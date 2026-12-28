@@ -1,0 +1,156 @@
+{
+  "name": "@veyra-lang/engine",
+  "version": "0.2.0",
+  "description": "Veyra Engine for games, interactive worlds and native simulation.",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "homepage": "https://veyra-lang.github.io/engine/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/veyra-lang/engine.git",
+    "directory": "packages/engine"
+  },
+  "bugs": {
+    "url": "https://github.com/veyra-lang/engine/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    },
+    "./render": {
+      "types": "./render/index.d.mts",
+      "import": "./render/index.mjs"
+    },
+    "./island": {
+      "types": "./island/index.d.mts",
+      "import": "./island/index.mjs"
+    },
+    "./lighting": {
+      "types": "./lighting/index.d.mts",
+      "import": "./lighting/index.mjs"
+    },
+    "./terrain": {
+      "types": "./terrain.d.mts",
+      "import": "./terrain.mjs"
+    },
+    "./physics": {
+      "types": "./physics/index.d.mts",
+      "import": "./physics/index.mjs"
+    },
+    "./assets": {
+      "types": "./assets/index.d.mts",
+      "import": "./assets/index.mjs"
+    },
+    "./compare": {
+      "types": "./compare.d.mts",
+      "import": "./compare.mjs"
+    },
+    "./play": {
+      "types": "./play/index.d.mts",
+      "import": "./play/index.mjs"
+    },
+    "./paint": {
+      "types": "./paint/index.d.mts",
+      "import": "./paint/index.mjs"
+    },
+    "./playtest": {
+      "types": "./playtest/index.d.mts",
+      "import": "./playtest/index.mjs"
+    },
+    "./prefabs": {
+      "types": "./prefabs/index.d.mts",
+      "import": "./prefabs/index.mjs"
+    },
+    "./rollback": {
+      "types": "./rollback/index.d.mts",
+      "import": "./rollback/index.mjs"
+    },
+    "./tiles": {
+      "types": "./tiles/index.d.mts",
+      "import": "./tiles/index.mjs"
+    },
+    "./tiles.vey": "./tiles/tiles.vey",
+    "./mesh": {
+      "types": "./mesh/index.d.mts",
+      "import": "./mesh/index.mjs"
+    },
+    "./motion": {
+      "types": "./motion.d.mts",
+      "import": "./motion.mjs"
+    },
+    "./scene": {
+      "types": "./scene.d.mts",
+      "import": "./scene.mjs"
+    },
+    "./view": {
+      "types": "./view.d.mts",
+      "import": "./view.mjs"
+    },
+    "./runtime": {
+      "types": "./runtime.d.mts",
+      "import": "./runtime.mjs"
+    },
+    "./templates": {
+      "types": "./templates.d.mts",
+      "import": "./templates.mjs"
+    },
+    "./stage.vey": "./kernels/stage.vey",
+    "./package.json": "./package.json",
+    "./character": {
+      "types": "./character/index.d.mts",
+      "import": "./character/index.mjs"
+    },
+    "./character/view": {
+      "types": "./character/view.d.mts",
+      "import": "./character/view.mjs"
+    }
+  },
+  "dependencies": {
+    "@veyra-lang/veyra": "0.2.0",
+    "fflate": "0.8.4"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts",
+    "runtime.mjs",
+    "runtime.d.mts",
+    "scene.mjs",
+    "scene.d.mts",
+    "templates.mjs",
+    "templates.d.mts",
+    "terrain.mjs",
+    "terrain.d.mts",
+    "view.mjs",
+    "view.d.mts",
+    "motion.mjs",
+    "motion.d.mts",
+    "compare.mjs",
+    "compare.d.mts",
+    "render3.mjs",
+    "render2.mjs",
+    "art.mjs",
+    "appearance.mjs",
+    "gen",
+    "kernels",
+    "physics",
+    "assets",
+    "play",
+    "paint",
+    "playtest",
+    "prefabs",
+    "rollback",
+    "tiles",
+    "lighting",
+    "character",
+    "island",
+    "render",
+    "mesh",
+    "LICENSE",
+    "README.md"
+  ],
+  "private": true
+}

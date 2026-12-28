@@ -1,0 +1,138 @@
+// These executable checks are compiled only by the test target. They use
+// the same public commands as the keyboard and traverse the actual courses.
+pub fn tableProof() -> int {
+    for stage in 1..5 {
+        if !start(stage) {
+            return 1
+        }
+        if configError != 0 || markers < 3 || coins != 3 || pieces < 12 {
+            return 2
+        }
+        if !grounded || support < 0 || abs(cy - R) > .0001 {
+            return 3
+        }
+        for i in 0..pieces {
+            let first = deck[i].a
+            let last = deck[i].b
+            if first >= last || deck[i].w0 <= .0 || deck[i].w1 <= .0 {
+                return 4
+            }
+            for k in 0..=8 {
+                let d = mix(first, last, real(k) / 8.0)
+                let x = lane(i, d)
+                if widthAt(i, d) < 1.76 || marginAt(i, x, d) <= .0 {
+                    return 5
+                }
+                if abs(heightAt(i, x, d)) > 3.0 || abs(grade(i, d)) > .79 {
+                    return 6
+                }
+            }
+        }
+        for j in 0..gates {
+            if gate[j].block < 0 || gate[j].block >= pieces {
+                return 7
+            }
+        }
+        for j in 0..markers {
+            if surface(mark[j].x, mark[j].s) < 0 {
+                return 8
+            }
+        }
+    }
+    return 0
+}
+
+pub fn bakeryProof() -> int {
+    if !start(1) {
+        return 1
+    }
+    repeat 3600 {
+        let before = cs
+        let last = cy
+        let onDeck = grounded
+        advance(FORWARD)
+        if cs < before || abs(vs) > 12.0 {
+            return 2
+        }
+        if onDeck && grounded && abs(last - cy) > .118 {
+            return 3
+        }
+        if grounded && support < 0 {
+            return 4
+        }
+        if phase == FINISHED {
+            break
+        }
+    }
+    if phase != FINISHED || falls != 0 || bumps != 0 || !clean {
+        return 5
+    }
+    if launched != 2 || rebounds != 2 || flags != 2 {
+        return 6
+    }
+    if crumbs != 1 || result > par || awards() != 6 {
+        return 7
+    }
+    return 0
+}
+
+pub fn brakeProof() -> int {
+    if !start(1) {
+        return 1
+    }
+    repeat 180 {
+        advance(FORWARD)
+    }
+    let at = cs
+    repeat 72 {
+        advance(FORWARD | BRAKE)
+    }
+    if pace > .009 || cs > at + 1.26 {
+        return 2
+    }
+    let stopped = cs
+    repeat 90 {
+        advance(BRAKE)
+    }
+    if abs(cs - stopped) > .002 {
+        return 3
+    }
+    return 0
+}
+
+pub fn recoveryProof() -> int {
+    if !start(4) {
+        return 1
+    }
+    repeat 65 {
+        advance(FORWARD | LEAN_RIGHT)
+    }
+    if danger <= 0 || recovery() != -1 {
+        return 2
+    }
+    repeat 25 {
+        advance(FORWARD | BRAKE | LEAN_LEFT)
+    }
+    repeat 95 {
+        advance(FORWARD | BRAKE)
+    }
+    if abs(lean) > .052 || danger != 0 || falls != 0 {
+        return 3
+    }
+    if !start(4) {
+        return 4
+    }
+    repeat 130 {
+        advance(FORWARD | LEAN_RIGHT)
+    }
+    if fallReason != 2 || falls != 1 || phase != FALLING {
+        return 5
+    }
+    repeat 110 {
+        advance(BRAKE)
+    }
+    if phase != RUNNING || !grounded || penalty != HZ || clean {
+        return 6
+    }
+    return 0
+}

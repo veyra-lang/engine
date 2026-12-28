@@ -1,0 +1,63 @@
+{
+  "name": "@veyra-lang/studio",
+  "version": "0.2.0",
+  "description": "Build and replay 2D and 3D games. Export HTML, C11, desktop players, mobile projects and native plugins.",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "homepage": "https://veyra-lang.github.io/engine/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/veyra-lang/engine.git",
+    "directory": "packages/studio"
+  },
+  "bugs": {
+    "url": "https://github.com/veyra-lang/engine/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    },
+    "./desktop": {
+      "types": "./desktop/index.d.mts",
+      "import": "./desktop/index.mjs"
+    },
+    "./godot": {
+      "types": "./godot/index.d.mts",
+      "import": "./godot/index.mjs"
+    },
+    "./package.json": "./package.json",
+    "./ports": {
+      "types": "./ports/index.d.mts",
+      "import": "./ports/index.mjs"
+    }
+  },
+  "bin": {
+    "veyra-studio": "./cli.mjs",
+    "veyra-ports": "./ports/cli.mjs",
+    "veyra-playtest": "./agent/cli.mjs"
+  },
+  "dependencies": {
+    "@veyra-lang/veyra": "0.2.0",
+    "@veyra-lang/engine": "0.2.0",
+    "fflate": "0.8.4"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts",
+    "standalone.mjs",
+    "cli.mjs",
+    "gen",
+    "desktop",
+    "app",
+    "godot",
+    "LICENSE",
+    "README.md",
+    "ports",
+    "agent"
+  ],
+  "private": true
+}

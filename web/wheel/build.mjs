@@ -1,0 +1,78 @@
+import { build } from 'esbuild'
+import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { compileWheel } from './compile.mjs'
+import { machine } from './runtime.mjs'
+import { tape } from '../../tools/wheel-routes.mjs'
+
+const folder = dirname(fileURLToPath(import.meta.url))
+const text = path => read(path, 'utf8')
+const escape = code => code.replace(/<\/script/gi, '<\\/script')
+export async function buildWheel(out = 'docs', { root = process.cwd(), inspect = false } = {}) {
+  const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
+  const bytes = compileWheel()
+  const vm = machine(bytes)
+  const plans = [1, 2, 3, 4].map(id => {
+    const route = tape(vm, id)
+    if (!route.won || vm.e.awards() !== 7) throw Error('Replay failed on course ' + id)
+    return route.actions
+  })
+  const result = await build({
+    entryPoints: [join(folder, 'app.mjs')],
+    format: 'iife',
+    platform: 'browser',
+    bundle: true,
+    write: false,
+    minify: true,
+    target: 'es2022',
+    charset: 'utf8',
+    legalComments: 'none',
+    metafile: true,
+    define: {
+      __WHEEL_INSPECT__: String(inspect),
+      __WHEEL_WASM__: JSON.stringify(Buffer.from(bytes).toString('base64')),
+      __WHEEL_LINES__: JSON.stringify(plans),
+    },
+  })
+  const faces = [600, 800].map(weight => {
+    const path = resolve(
+      root,
+      'node_modules/@fontsource/manrope/files/manrope-latin-' + weight + '-normal.woff2',
+    )
+    const data = read(path).toString('base64')
+    return (
+      '@font-face{font-family:Manrope;font-display:swap;font-weight:' +
+      weight +
+      ';src:url(data:font/woff2;base64,' +
+      data +
+      ') format("woff2")}'
+    )
+  })
+  const notices = [
+    'LICENSE',
+    'node_modules/@fontsource/manrope/LICENSE',
+    'node_modules/fflate/LICENSE',
+  ]
+    .map(f => text(resolve(root, f)))
+    .join('\n\n')
+  const html = protect(
+    text(join(folder, 'index.html'))
+      .replace('/*STYLE*/', () => faces.join('\n') + text(join(folder, 'style.css')))
+      .replace('/*CREDITS*/', () => escape(notices))
+      .replace('/*APP*/', () => escape(result.outputFiles[0].text)),
+  )
+  const output = join(out, 'wheel')
+  mkdirSync(output, { recursive: true })
+  write(join(output, 'index.html'), html)
+  return {
+    bytes: Buffer.byteLength(html),
+    wasm: bytes.byteLength,
+    inputs: Object.keys(result.metafile.inputs),
+    html,
+  }
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { bytes, wasm } = await buildWheel()
+  console.log('Mimo & the Moonwheel · ' + bytes + ' bytes · ' + wasm + ' bytes of WebAssembly')
+}

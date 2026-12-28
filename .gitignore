@@ -1,0 +1,13 @@
+node_modules/
+.tmp/
+.DS_Store
+__pycache__/
+*.log
+/build/
+/docs/
+/dist/
+*.pyc
+.env*
+.npmrc
+
+/packages/studio/gen/*.html.gz

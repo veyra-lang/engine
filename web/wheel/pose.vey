@@ -1,0 +1,415 @@
+// The axle is the origin of the rig. Local +Z points along the axis
+// of travel, local +X to the rider's left. Both feet follow the actual
+// circumference of the wheel during their contact phase.
+const TAIL = 23
+
+field limb[2] {
+    hipX: real, hipY: real, hipZ: real,
+    kneeX: real, kneeY: real, kneeZ: real,
+    pawX: real, pawY: real, pawZ: real, ankle: real,
+    elbowX: real, elbowY: real, elbowZ: real,
+    handX: real, handY: real, handZ: real, wrist: real,
+}
+field tail[TAIL] {
+    x: real,
+    y: real,
+    z: real,
+    oldX: real,
+    oldY: real,
+    oldZ: real,
+    restX: real,
+    restY: real,
+    restZ: real,
+    span: real
+}
+
+const TAIL_POINTS = 58
+
+field spline[TAIL_POINTS] {
+    x: real, y: real, z: real, ux: real, uy: real, uz: real,
+    vx: real, vy: real, vz: real, radius: real,
+}
+
+state gait = .0
+state bodyLean = .0
+state bodyPitch = .0
+state bodyTurn = .0
+state bodyLift = .0
+state pelvisX = .0
+state pelvisY = .0
+state pelvisZ = .0
+state headTurn = .0
+state headTilt = .0
+state headRoll = .0
+state earFlutter = .0
+state earKick = .0
+state liftEar = .0
+state waveHello = .0
+state blink = .0
+state tailSide = .0
+state jumpCurl = .0
+state smile = .0
+state celebration = .0
+state cameraX = .0
+state cameraY = .0
+state cameraS = .0
+state cameraAimX = .0
+state cameraAimY = .0
+state cameraAimS = .0
+state cameraFov = 49.0
+state cameraRoll = .0
+state smoothY = .0
+state smoothTurn = .0
+state trailV = .0
+state viewTilt = .0
+state viewYaw = .0
+state nearJump = 999.0
+state anticipation = .0
+
+fn bezier(a: real, b: real, c: real, d: real, t: real) -> real {
+    let v = 1.0 - t
+    return v * v * v * a + 3.0 * v * v * t * b + 3.0 * v * t * t * c + t * t * t * d
+}
+// The root emerges below the apron bow. Preserve the length and curl of
+// each arc separately, so a dangling tip cannot snap into a straight rod.
+fn tailRest() {
+    for k in 0..TAIL {
+        let f = real(k) / real(TAIL - 1)
+        let a = sat(f / .424)
+        let b = sat((f - .424) / .336)
+        let c = sat((f - .76) / .24)
+        let x = f < .424 ? bezier(-.13, -.286, -.459, -.425, a) :
+        f < .76 ? bezier(-.425, -.408, -.383, -.496, b) :
+        bezier(-.496, -.596, -.619, -.543, c)
+        let y = f < .424 ? bezier(-.097, -.142, -.083, .021, a) :
+        f < .76 ? bezier(.021, .116, .193, .196, b) :
+        bezier(.196, .198, .067, .088, c)
+        let z = -.126 - .037 * ease(f, .0, .38) + .083 * ease(f, .36, .83)
+        tail[k].restX = x;
+        tail[k].restY = y;
+        tail[k].restZ = z
+        if k > 0 {
+            tail[k].span = sqrt(square(x - tail[k - 1].restX) +
+                    square(y - tail[k - 1].restY) + square(z - tail[k - 1].restZ))
+        }
+        tail[k].x = x + pelvisX;
+        tail[k].y = y + pelvisY;
+        tail[k].z = z + pelvisZ
+        tail[k].oldX = tail[k].x;
+        tail[k].oldY = tail[k].y;
+        tail[k].oldZ = tail[k].z
+    }
+}
+
+fn startPose() {
+    gait = .0;
+    bodyLean = .0;
+    bodyPitch = .0;
+    bodyTurn = .0;
+    bodyLift = .0
+    pelvisX = .0;
+    pelvisY = CROWN + .221;
+    pelvisZ = .0
+    headTurn = .0;
+    headTilt = .0;
+    headRoll = .0
+    earFlutter = .0;
+    earKick = .0;
+    liftEar = .0;
+    waveHello = .0;
+    blink = .0;
+    tailSide = .0;
+    jumpCurl = .0;
+    smile = .0
+    smoothTurn = .0;
+    trailV = .0;
+    viewTilt = .0;
+    viewYaw = .0;
+    nearJump = 999.0
+    anticipation = .0;
+    celebration = .0
+    tailRest()
+    repeat 22 {
+        tailMove(.0, .0)
+    }
+}
+
+fn tailMove(t: real, run: real) {
+    tailSide = follow(tailSide, clamp(-lean * .16 +
+                .043 * lastBalance, -.131, .141), 5.87)
+    let rootX = pelvisX + .109 * bodyLean
+    tail[0].x = rootX + tail[0].restX
+    tail[0].y = pelvisY + tail[0].restY
+    tail[0].z = pelvisZ + tail[0].restZ
+    let bounce = clamp(-vy * .016, -.086, .126)
+    for k in 1..TAIL {
+        let f = real(k) / real(TAIL - 1)
+        let x = tail[k].x;
+        let y = tail[k].y;
+        let z = tail[k].z
+        let lift = sin(t * 3.47 - f * 2.9) * (.021 + .029 * run)
+        let sway = sin(t * 2.89 - f * 1.6) * (.026 + .034 * run)
+        let anchorX = rootX + tail[k].restX + (tailSide + sway) * f
+        let anchorY = pelvisY + tail[k].restY + (lift + bounce) * f
+        let anchorZ = pelvisZ + tail[k].restZ +
+            (.037 * sin(t * 3.29 - f * 3.21) - .147 * run) * f
+        tail[k].x += (x - tail[k].oldX) * .799 + .066 * (anchorX - x)
+        tail[k].y += (y - tail[k].oldY) * .821 +
+            .063 * (anchorY - y) - .000164 + leanV * .000179
+        tail[k].z += (z - tail[k].oldZ) * .795 + .061 * (anchorZ - z) - pace * .000041
+        tail[k].oldX = x;
+        tail[k].oldY = y;
+        tail[k].oldZ = z
+    }
+    repeat 3 {
+        for k in 1..TAIL {
+            let b = k - 1
+            let dx = tail[k].x - tail[b].x;
+            let dy = tail[k].y - tail[b].y;
+            let dz = tail[k].z - tail[b].z
+            let size = sqrt(dx * dx + dy * dy + dz * dz)
+            let weight = b == 0 ? .0 : .41
+            let excess = 1.0 - tail[k].span / max(.0001, size)
+            if b > 0 {
+                tail[b].x += dx * weight * excess
+                tail[b].y += dy * weight * excess
+                tail[b].z += dz * weight * excess
+            }
+            tail[k].x -= dx * (1.0 - weight) * excess
+            tail[k].y -= dy * (1.0 - weight) * excess
+            tail[k].z -= dz * (1.0 - weight) * excess
+            let q = tail[k].z
+            if abs(tail[k].x) < RIM / MIMO + .023 && abs(q) < CROWN {
+                tail[k].y = max(tail[k].y, sqrt(max(.0, CROWN * CROWN - q * q)) + .026)
+            }
+        }
+    }
+}
+
+fn limbPose(k: int, side: real, run: real, t: real) {
+    let swing = side * sin(gait)
+    let push = side * cos(gait)
+    let stride = mix(.056, .097, sat(pace * .16)) * run
+    let z = swing * stride + jumpCurl * side * .061 + .029 + .024 * side * waveHello
+    let lift = max(.0, -push) * run * .078 + jumpCurl * (.068 + .029 * side)
+    let foot = sqrt(max(.0, CROWN * CROWN - z * z)) + .032 + lift
+    let x = (.067 - .018 * run) * side + min(.009, abs(lean) * .016) * side
+    limb[k].hipX = pelvisX + .088 * side
+    limb[k].hipY = pelvisY - .048
+    limb[k].hipZ = pelvisZ
+    limb[k].pawX = x
+    limb[k].pawY = foot
+    limb[k].pawZ = z
+    limb[k].ankle = atan2(z, CROWN) + .22 * jumpCurl - .088 * max(.0, -push) * run
+    let sy = limb[k].hipY - foot
+    let sz = z - pelvisZ
+    let d = max(.036, length2(sy, sz))
+    let rotation = sqrt(max(.0, .109 * .109 - .25 * d * d)) / d
+    limb[k].kneeX = (x + limb[k].hipX) * .5 + side * .009
+    limb[k].kneeY = limb[k].hipY - .5 * sy + sz * rotation
+    limb[k].kneeZ = (z + pelvisZ) * .5 - .029 + sy * rotation * (.21 + .53 * run)
+    let tie = coatStyle == 3 && side < .0 ? .025 : .0
+    let greeting = waveHello
+    let hello = side < .0 ? greeting : .0
+    let reach = .338 + .043 * abs(lean) + jumpCurl * .029
+    let wave = sin(t * 7.7 + side * .7)
+    let rise = side * (shift * .121 - lean * .112) +
+        jumpCurl * .173 + celebration * (.161 + .057 * wave)
+    let px = pelvisX - .088 * bodyLean
+    limb[k].elbowX = px +
+        side * mix(.236 + .044 * celebration, .189 - .025 * hello, greeting)
+    limb[k].elbowY = pelvisY +
+        mix(.119 + rise * .57, .084 + .039 * hello + tie, greeting)
+    limb[k].elbowZ = pelvisZ +
+        mix(.071 - .041 * swing * run, .129 + .07 * hello, greeting)
+    limb[k].handX = px + side * mix(reach + .037 * celebration,
+        .167 - .046 * hello + .009 * wave * hello, greeting)
+    limb[k].handY = pelvisY + mix(.12 + rise + .013 * wave * (1.0 - run) -
+            .044 * run * push, .05 + .144 * hello + .009 * wave * hello + tie, greeting)
+    limb[k].handZ = pelvisZ + mix(.093 - .082 * swing * run +
+            .032 * celebration, .186 + .108 * hello, greeting)
+    limb[k].wrist = mix(side * (.157 + rise * .564), -2.147 +
+            .81 * hello + .22 * wave * hello, greeting)
+}
+
+fn pose() {
+    let t = time
+    let run = sat(pace * .47)
+    gait = travel * 6.37
+    let victory = phase == FINISHED
+    celebration = follow(celebration, victory ? 1.0 : .0, 5.22)
+    let onAir = !grounded && phase != FALLING
+    jumpCurl = follow(jumpCurl, onAir ? 1.0 : .0, 18.3)
+    let effort = sin(gait) * run
+    bodyLift = .017 * abs(effort) + .005 * sin(t * 4.57) - .016 * stomping
+    if victory {
+        bodyLift += max(.0, sin(t * 8.15)) * .067 * celebration
+    }
+    bodyLean = clamp(shift - .473 * lean, -.52, .52) - .044 * waveHello
+    bodyPitch = .027 + run * .129 - jumpCurl * .14 + .079 * stomping
+    bodyTurn = .097 * effort
+    pelvisX = -.069 * bodyLean
+    pelvisY = CROWN + .221 + bodyLift + .036 * abs(bodyLean)
+    pelvisZ = -.028 + .031 * jumpCurl
+    let rest = (1.0 - run) * (1.0 - celebration)
+    headTurn = follow(headTurn, clamp(-yaw * .87 + sin(t * 2.39) * .07 +
+                rest * (.86 + .44 * cos(t * 1.7)), -1.32, 1.36), 8.83)
+    headTilt = -.044 - .052 * run + .074 * stomping +
+        .043 * sin(t * 5.61) + .092 * jumpCurl
+    headRoll = -.59 * (lean + bodyLean) + .021 * sin(t * 4.0) - .26 * waveHello
+    earFlutter = .046 * sin(gait * 2.0) * run +
+        .044 * sin(t * 4.9) + .162 * stomping - .13 * jumpCurl
+    liftEar = follow(liftEar, lastBalance, 5.51)
+    earKick = .23 * (lastBalance - liftEar) + waveHello * .087 * sin(t * 5.31)
+    blink = smooth(sat(1.0 - abs(fract(t * .316 + .211) - .878) * 23.0))
+    smile = follow(smile, (signal == 1 && noticeAge < 87) || victory ? 1.0 : .0, 8.3)
+    limbPose(0, -1.0, run, t)
+    limbPose(1, 1.0, run, t)
+    tailMove(t, run)
+}
+
+fn setCamera(reset: bool) {
+    let progress = sat(pace / 7.7)
+    let winner = phase == FINISHED
+    let f = winner ? ease(real(duration), 22.0, 331.0) : .0
+    let t = time
+    let falling = phase == FALLING
+    let lift = falling ? max(cy, smoothY - .071) : cy
+    smoothY = reset ? cy : follow(smoothY, lift, grounded ? 14.55 : 7.09)
+    smoothTurn = reset ? yaw : follow(smoothTurn, yaw, 5.83)
+    trailV = follow(trailV, progress, 4.81)
+    let extra = theme == 3 ? .76 : theme == 2 ? .27 : theme == 1 ? .36 : .0
+    let orbit = viewYaw + .547 - .164 * trailV - .637 * smoothTurn + f * 2.46
+    let distance = (5.317 + .79 * trailV + extra - .85 * f)
+    let x = clamp(cx, -12.0, 12.0)
+    let base = smoothY + 1.153 + trailV * .049
+    let y = base + 1.023 + .697 * trailV + viewTilt + extra * .23 - .67 * f
+    let offset = sin(orbit) * distance
+    cameraX = x + offset
+    cameraS = cs - cos(orbit) * distance
+    cameraY = y
+    cameraAimX = x + smoothTurn * 1.86 + .415 * (1.0 - f)
+    cameraAimY = base - .127 + .041 * stomping - .16 * f
+    cameraAimS = cs + 1.379 + trailV * .711 - f * 1.481
+    cameraFov = 48.2 + trailV * 5.12 + 2.18 * jumpCurl - 6.15 * f
+    cameraRoll = -.034 * lean - .026 * smoothTurn
+    if grounded && support >= 0 {
+        let clearance = heightAt(support, cameraX, cameraS) + .67
+        cameraY = max(cameraY, clearance)
+    }
+}
+
+pub fn viewOffset(yawAmount: real, tiltAmount: real) {
+    if abs(yawAmount) < 4.0 && abs(tiltAmount) < 3.0 {
+        viewYaw = clamp(yawAmount, -1.45, 1.45)
+        viewTilt = clamp(tiltAmount, -.85, 1.75)
+    }
+}
+
+pub fn idle(frame: real) {
+    time = frame
+    waveHello = .974 + .023 * cos(time * 1.494)
+    headTurn = .481 + .064 * cos(time * 1.61)
+    pose()
+    setCamera(false)
+}
+
+// A close portrait becomes the chase camera along an arc. Shortening
+// the orbit half-way through avoids clipping through the nearby crockery.
+field framing[7] { v: real }
+
+pub fn openingView(aspect: real, progression: real) {
+    let f = smooth(sat(progression))
+    let d = ease(aspect, .87, 1.19)
+    let start = .446 + .037 * sin(time * .418)
+    let end = atan2(cameraX - cx, cs - cameraS)
+    let angle = mix(start + TAU * .5, end, f)
+    let radius = mix(4.986, length2(cameraX - cx, cameraS - cs), f) -
+        1.21 * sin(f * TAU * .5)
+    framing[0].v = cx + sin(angle) * radius
+    framing[1].v = mix(cy + 1.253 + .087 * cos(time * .33), cameraY, f) +
+        .567 * sin(f * TAU * .5)
+    framing[2].v = cs - cos(angle) * radius
+    framing[3].v = mix(cx + d * clamp(aspect * .764, .84, 1.48), cameraAimX, f)
+    framing[4].v = mix(cy + .664 + .071 * d, cameraAimY, f)
+    framing[5].v = mix(cs - .042, cameraAimS, f)
+    framing[6].v = mix(51.0 - 16.2 * d, cameraFov + (aspect < .75 ? 11.0 : .0), f)
+}
+
+// A cubic spline and parallel-transported cross-sections give the tail
+// a single silhouette, even when the underlying links bend sharply.
+pub fn smoothTail() {
+    for k in 0..TAIL_POINTS {
+        let f = real(k) / real(TAIL_POINTS - 1)
+        let at = f * real(TAIL - 1)
+        let i = int(floor(at))
+        let p = max(0, i - 1);
+        let q = i;
+        let r = min(TAIL - 1, i + 1);
+        let s = min(TAIL - 1, i + 2)
+        let t = fract(at)
+        let a = sqr(1.0 - t) * (1.0 - t) / 6.0
+        let b = (4.0 - 6.0 * t * t + 3.0 * t * t * t) / 6.0
+        let d = t * t * t / 6.0
+        let c = 1.0 - a - b - d
+        spline[k].x = a * tail[p].x + b * tail[q].x + c * tail[r].x + d * tail[s].x
+        spline[k].y = a * tail[p].y + b * tail[q].y + c * tail[r].y + d * tail[s].y
+        spline[k].z = a * tail[p].z + b * tail[q].z + c * tail[r].z + d * tail[s].z
+        spline[k].radius = .011 + .011 * (1.0 - f) -
+            .009 * smooth(sat((f - .824) / .176))
+    }
+    var ax = 1.0;
+    var ay = .0;
+    var az = .0
+    for i in 0..TAIL_POINTS {
+        let p = max(0, i - 1)
+        let q = min(TAIL_POINTS - 1, i + 1)
+        let dx = spline[q].x - spline[p].x
+        let dy = spline[q].y - spline[p].y
+        let dz = spline[q].z - spline[p].z
+        let len = max(.00001, sqrt(dx * dx + dy * dy + dz * dz))
+        let x = dx / len;
+        let y = dy / len;
+        let z = dz / len
+        if abs(x * ax + y * ay + z * az) > .998 {
+            ax = .0;
+            ay = .0;
+            az = 1.0
+            if abs(z) > .84 {
+                ax = 1.0;
+                az = .0
+            }
+        }
+        let dot = ax * x + ay * y + az * z
+        ax -= dot * x;
+        ay -= dot * y;
+        az -= dot * z
+        let scale = 1.0 / max(.00001, sqrt(ax * ax + ay * ay + az * az))
+        ax *= scale;
+        ay *= scale;
+        az *= scale
+        spline[i].ux = ax;
+        spline[i].uy = ay;
+        spline[i].uz = az
+        spline[i].vx = y * az - z * ay
+        spline[i].vy = z * ax - x * az
+        spline[i].vz = x * ay - y * ax
+    }
+}
+
+// A separate showcase camera circles the actual rider and axle. The
+// target offset is perpendicular to the orbit, keeping the controls clear.
+pub fn wardrobeView(aspect: real, heading: real) {
+    let landscape = ease(aspect, .87, 1.14)
+    let r = 3.186 + .371 * landscape
+    let x = sin(heading);
+    let y = cos(heading)
+    let shift = min(1.48, aspect * .685) * landscape
+    framing[0].v = cx - x * r
+    framing[1].v = cy + 1.198
+    framing[2].v = cs + y * r
+    framing[3].v = cx + y * shift
+    framing[4].v = cy - .259 + 1.02 * landscape
+    framing[5].v = cs + x * shift
+    framing[6].v = 84.0 - 38.6 * landscape
+}

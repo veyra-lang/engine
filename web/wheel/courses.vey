@@ -1,0 +1,283 @@
+// The scenery list belongs to the course data. Art uses the same positions
+// for collision markers, prop placement, arrows, shadows and the finish arch.
+const APPLE = 0
+const PEAR = 1
+const JAM = 2
+const HONEYJAR = 3
+const KNIFE = 4
+const VASE = 5
+const ORANGE = 6
+const PASTRY = 7
+const KETTLE = 8
+const PLATES = 9
+const POT = 10
+const TOASTER = 11
+const BOOKS = 12
+const TEACUP = 13
+const LADLE = 14
+const LAMP = 15
+const GEAR = 16
+const CLOCK = 17
+const BELL = 18
+const PULLEY = 19
+const BALLOON = 20
+const MILL = 21
+const PINE = 22
+const LOAF = 23
+const SPOOL = 24
+const CHEESE = 25
+const FLAGLINE = 26
+const CRATE = 27
+const SIGN = 28
+const NOOK = 29
+
+fn breakfast() {
+    theme = 0
+    baseSpeed = 5.8
+    assist = 1.0
+    floorLimit = -4.8
+    par = 24 * HZ
+    plank(PAVERS, -7.0, 12.0, .0, .0, .0, .0, 7.8)
+    post(.0, .0)
+    treat(8.7, .0)
+    bend(plank(BREAD, 12.0, 24.0, .0, 1.96, .0, .43, 7.75, 6.52), .36, .129)
+    gateAt(BERRY, 18.86, -1.23, .54)
+    plank(MAPLE, 24.0, 29.3, 1.96, 2.4, .43, .53, 6.52, 5.6)
+    catapult(plank(SPRING, 29.3, 31.0, 2.4, 2.4, .53, .73, 5.6), 5.92)
+    plank(WAFER, 33.05, 42.0, 2.2, 1.61, .38, .38, 7.3, 7.0)
+    post(38.45, -.124)
+    bend(plank(PAVERS, 42.0, 54.0, 1.61, -1.75, .38, .0, 7.0, 6.25), .19, .13, -.04)
+    gateAt(OLIVE, 49.0, 1.54, .41, .69, 4.7)
+    treat(53.3, -1.52)
+    plank(BOOK, 54.0, 58.4, -1.75, -1.95, .11, .11, 6.2)
+    plank(BOOK, 58.4, 63.1, -1.95, -1.64, .225, .225, 6.45)
+    plank(BOOK, 63.1, 68.0, -1.64, -1.33, .348, .348, 6.6)
+    plank(JELLY, 68.0, 74.0, -1.33, -.74, .348, .27, 6.15)
+    bend(plank(PLATE, 74.0, 86.0, -.74, 1.3, .27, .15, 6.93, 6.4), .52, -.22)
+    post(76.4, .0)
+    gateAt(ROLLER, 83.0, -1.82, .33, .41, 4.3)
+    plank(MAPLE, 86.0, 94.0, 1.3, 2.0, .15, .38, 6.33, 5.7)
+    treat(89.45, 1.71)
+    plank(BELT, 94.0, 100.0, 2.0, 1.74, .38, .3, 5.73)
+    catapult(plank(SPRING, 100.0, 102.0, 1.74, 1.55, .3, .53, 5.73), 6.2)
+    plank(BREAD, 105.0, 114.0, 1.26, .0, .08, .0, 7.2, 8.48)
+    plank(PAVERS, 114.0, 132.0, .0, .0, .0, .0, 9.3)
+    finish(119.0, .0)
+    setPiece(JAM, -5.24, -.56, 6.47, 1.14, .44)
+    setPiece(APPLE, 5.44, -.56, 5.22, 1.19)
+    setPiece(ORANGE, 4.74, -.53, 7.17, .92, -.42)
+    setPiece(VASE, 6.63, -.52, 10.64, 1.1)
+    setPiece(LOAF, -6.27, -.56, 13.4, 1.4, .65)
+    setPiece(FLAGLINE, .0, .0, 16.57, 1.08, -.08)
+    setPiece(HONEYJAR, 7.28, -.48, 18.1, 1.41)
+    setPiece(PEAR, -3.76, -.55, 21.4, 1.39)
+    setPiece(TEACUP, -5.13, -.57, 26.8, 1.28, -.44)
+    setPiece(PASTRY, 6.99, -.56, 27.7, 1.07)
+    setPiece(BELL, 6.69, .13, 32.4, .94)
+    setPiece(APPLE, -2.83, -.55, 34.3, 1.1)
+    setPiece(PLATES, 8.02, -.56, 40.5, 1.6)
+    setPiece(JAM, -5.1, -.56, 42.67, 1.38)
+    setPiece(ORANGE, 5.51, -.55, 49.44, 1.22)
+    setPiece(BOOKS, -7.67, -.56, 54.8, 1.3, -.74)
+    setPiece(VASE, 5.19, -.56, 57.3, 1.19)
+    setPiece(KNIFE, 4.98, -.53, 64.9, 1.54, .49)
+    setPiece(LOAF, -7.17, -.55, 67.63, 1.74, .83)
+    setPiece(FLAGLINE, -.36, .0, 73.6, 1.19, .096)
+    setPiece(JAM, 5.43, -.55, 73.43, 1.54, .22)
+    setPiece(PASTRY, -5.25, -.53, 80.34, 1.36)
+    setPiece(TEACUP, 7.23, -.55, 84.7, 1.25, .52)
+    setPiece(PEAR, -3.91, -.56, 89.7, 1.15)
+    setPiece(APPLE, 6.57, -.56, 94.4, 1.37)
+    setPiece(PLATES, -4.88, -.56, 96.43, 1.49)
+    setPiece(BELL, -3.62, -.52, 103.6, 1.02)
+    setPiece(HONEYJAR, 6.74, -.55, 106.34, 1.31)
+    setPiece(VASE, -5.51, -.56, 109.7, 1.26)
+    setPiece(ORANGE, 5.32, -.54, 115.34, 1.28)
+    setPiece(FLAGLINE, .0, .0, 125.7, 1.43)
+    setPiece(CHEESE, -6.59, -.57, 123.37, 1.56)
+}
+
+fn copper() {
+    theme = 1
+    baseSpeed = 6.01
+    assist = .82
+    floorLimit = -5.3
+    par = 26 * HZ
+    plank(RUNNER, -7.0, 10.0, .0, .0, .0, .0, 7.5)
+    post(.0, .0)
+    plank(SPOON, 10.0, 15.2, .0, -.62, .08, .216, 4.322, 2.737)
+    plank(SPOON, 15.2, 20.0, -.62, -1.54, .216, .2, 2.737, 4.836)
+    treat(18.6, -1.41)
+    bend(plank(SPOON, 20.0, 28.82, -1.54, -2.02, .2, .96, 4.84, 4.24), -.15, -.43)
+    plank(SPOON, 28.82, 32.12, -2.02, -2.02, .96, 1.47, 4.24)
+    catapult(plank(SPRING, 32.12, 33.51, -2.02, -2.02, 1.47, 1.73, 4.24), 6.36)
+    plank(MAPLE, 36.64, 47.0, -1.64, .0, .79, .79, 7.13, 7.31)
+    post(40.0, -1.19)
+    gateAt(OLIVE, 45.55, -2.29, .43, .41)
+    sway(plank(TURNER, 47.0, 55.0, .0, .8, .79, .79, 4.89, 4.29),
+        1.31, .074, .035, 4.37, .15)
+    plank(BOOK, 55.0, 62.0, .82, 1.9, .79, .91, 6.34)
+    gateAt(WHISK, 60.0, 2.38, .54, 1.37, 3.8, .43)
+    bend(plank(HONEY, 62.0, 69.0, 1.9, 2.44, .91, .56, 6.34), .51, .31)
+    treat(66.3, 3.14)
+    plank(RUNNER, 69.0, 78.0, 2.44, .0, .56, .14, 7.3)
+    post(74.5, 1.0)
+    bend(plank(TIN, 78.0, 89.0, .0, -2.7, .14, 1.1, 4.74, 4.3), -.66, -.67)
+    plank(TIN, 89.0, 97.0, -2.7, -2.74, 1.1, .89, 4.28)
+    // A slim butter knife avoids the swinging whisk. Either path reconnects.
+    let knife = plank(BRASS, 78.0, 97.0, 2.33, 2.61, .14, .89, 1.86)
+    deck[knife].carry = 2.14
+    gateAt(WHISK, 91.37, -2.12, .51, 1.25, 4.18, -.78)
+    plank(PLATE, 97.0, 105.0, .0, .0, .89, .41, 10.45, 7.1)
+    plank(BELT, 105.0, 112.0, .0, -.95, .41, .64, 6.2)
+    treat(108.6, -.62)
+    catapult(plank(SPRING, 112.0, 114.1, -.95, -.71, .64, .78, 5.53), 6.58)
+    plank(BOOK, 118.19, 128.5, -.51, 1.19, .14, .14, 6.23, 7.02)
+    plank(MAPLE, 128.5, 145.0, 1.19, 1.19, .14, .14, 8.5)
+    finish(132.41, 1.19)
+    for k in 0..12 {
+        let s = real(k) * 11.8 + 3.1
+        let sign = k % 2 == 0 ? 1.0 : -1.0
+        let n = match k % 4 { 0 => KETTLE, 1 => PLATES, 2 => POT, _ => BOOKS }
+        setPiece(n, sign * 7.7, -.6, s, 1.13 + .2 * real(k % 3), sign * .32)
+        setPiece(k % 3 == 0 ? TEACUP : k % 3 == 1 ? VASE : TOASTER,
+            -sign * 8.46, -.57, s + 5.23, 1.26, -sign * .55)
+        setPiece(k % 2 == 0 ? LADLE : POT, sign * 10.1, 5.28, s + 2.64, .86, sign * 1.1)
+    }
+    setPiece(LAMP, -2.18, 7.4, 31.4, 1.39)
+    setPiece(LAMP, 2.4, 8.23, 62.5, 1.41)
+    setPiece(LAMP, -1.63, 7.3, 85.3, 1.14)
+    setPiece(LAMP, .91, 7.7, 117.7, 1.54)
+}
+
+fn clockwork() {
+    theme = 2
+    baseSpeed = 6.38
+    assist = .69
+    floorLimit = -6.48
+    par = 26 * HZ
+    plank(TOAST, -8.0, 4.79, .0, .0, .0, .0, 7.81)
+    plank(TART, 5.02, 10.0, .0, .0, .0, .0, 7.81)
+    post(.0, .0)
+    plank(BELT, 10.0, 18.2, .0, 1.81, .0, .46, 5.41)
+    gateAt(ROLLER, 16.5, .43, .31, .93, 3.8)
+    gust(23.0, 45.0, 1.86, 5.3)
+    plank(DRUM, 18.2, 26.4, 1.81, 2.68, .46, .54, 5.89)
+    treat(22.5, 2.82)
+    sway(plank(BRASS, 26.4, 35.9, 2.68, .0, .54, .24, 4.45), .0, .0, .157, 4.1)
+    plank(TOAST, 35.9, 41.65, .0, -.726, .24, .45, 6.18)
+    plank(TART, 41.88, 46.6, -.726, -1.38, .45, .63, 6.18)
+    post(40.7, -.44)
+    bend(plank(BELT, 46.6, 55.8, -1.38, -2.44, .63, .94, 4.52), -.43, .12)
+    catapult(plank(SPRING, 55.8, 57.18, -2.44, -2.44, .94, 1.31, 4.52), 6.65)
+    plank(DRUM, 61.25, 69.0, -2.46, -1.78, .41, .41, 6.28)
+    gateAt(WHISK, 66.1, -3.15, .42, 1.04, 3.72)
+    sway(plank(MAPLE, 69.0, 76.72, -1.78, .0, .41, .41, 4.82),
+        -.88, .075, .057, 4.23, 1.34)
+    treat(73.88, -1.1)
+    plank(BOOK, 76.72, 82.64, .0, 1.61, .41, .56, 5.98)
+    plank(BRASS, 82.64, 91.3, 1.61, 1.61, .56, .56, 7.21)
+    post(86.7, 1.54)
+    // A direct belt and a safe, wider outside curve.
+    bend(plank(MAPLE, 91.3, 107.0, 2.53, 1.83, .56, .88, 4.65), 1.84, .03)
+    let shortcut = plank(BELT, 91.3, 97.2, -.68, -.99, .56, .8, 1.92)
+    deck[shortcut].launch = -1.0
+    plank(BELT, 100.02, 107.0, -1.21, -1.66, .74, .88, 1.92)
+    plank(DRUM, 107.0, 114.5, .0, .0, .88, .57, 9.54, 6.57)
+    gateAt(ROLLER, 110.72, 2.74, .51, .73, 5.05)
+    treat(112.6, .56)
+    bend(plank(ICE, 114.5, 126.1, .0, -.91, .57, .13, 4.18), -.31, .27)
+    plank(BRASS, 126.1, 143.0, -.91, -.91, .13, .13, 7.52)
+    finish(132.65, -.91)
+    for k in 0..14 {
+        let sign = k % 2 == 0 ? 1.0 : -1.0
+        let z = 4.8 + real(k) * 9.49
+        setPiece(k % 3 == 0 ? CLOCK : k % 3 == 1 ? GEAR : PULLEY,
+            sign * 7.74, .48, z, 1.23 + .14 * real(k % 4), -sign * .56)
+        setPiece(k % 3 == 0 ? SPOOL : k % 3 == 1 ? CRATE : BOOKS,
+            -sign * 8.41, -1.41, z + 1.51, 1.4, sign * .67)
+        setPiece(k % 2 == 0 ? LAMP : BELL, -sign * 5.12, 6.82, z + .36, 1.22)
+    }
+    setPiece(CLOCK, .0, 3.47, 144.51, 2.53)
+}
+
+fn skybridge() {
+    theme = 3
+    baseSpeed = 6.88
+    assist = .59
+    floorLimit = -7.5
+    par = 27 * HZ
+    plank(BREAD, -8.0, 13.1, .0, .0, .0, .0, 7.9)
+    post(.0, .0)
+    bend(plank(ROPE, 13.1, 26.52, .0, -2.45, .0, -.29, 4.49, 3.92), -.6, -.62)
+    treat(22.46, -2.33)
+    plank(HIGH, 26.52, 33.67, -2.45, -2.45, -.29, .94, 4.32)
+    post(27.84, -2.45)
+    // This first gap is deliberately unsprung. The preceding boards and
+    // the paint over the takeoff point mark the manual jump window.
+    let leap = plank(HIGH, 33.67, 35.24, -2.45, -2.45, .94, 1.21, 4.41)
+    deck[leap].launch = -1.0
+    plank(MAPLE, 39.292, 49.92, -2.1, -.1, .26, .26, 6.36)
+    post(43.1, -1.4)
+    gust(48.5, 121.6, 2.63, 5.95)
+    sway(plank(ROPE, 49.92, 62.2, -.1, 2.2, .26, 1.0, 4.24), .4, .034, .114, 4.86)
+    plank(BREAD, 62.2, 69.58, 2.2, 2.2, 1.0, 1.0, 5.31)
+    gateAt(BERRY, 67.66, 3.63, .47, .42, 3.43)
+    sway(plank(HIGH, 69.58, 78.0, 2.2, .24, 1.0, 1.0, 3.62), 1.13, .061, .079, 4.54, .2)
+    plank(MAPLE, 78.0, 87.33, .24, -1.72, 1.0, .76, 6.69)
+    treat(81.67, -.46)
+    post(84.61, -1.02)
+    bend(plank(BELT, 87.33, 95.3, -1.72, -2.6, .76, 1.63, 4.14), -.43, .03)
+    catapult(plank(SPRING, 95.3, 97.3, -2.6, -2.56, 1.63, 1.97, 4.21), 6.89)
+    plank(WAFER, 101.95, 108.65, -2.26, -1.32, .68, .68, 5.28)
+    bend(plank(ROPE, 108.65, 119.13, -1.32, 1.18, .68, .82, 3.43), -.16, -.51, .021)
+    plank(MAPLE, 119.13, 127.59, 1.18, 2.0, .82, .4, 6.27)
+    post(123.4, 1.81)
+    treat(125.26, 1.86)
+    plank(HIGH, 127.59, 137.63, 2.0, .42, .4, 1.18, 3.76)
+    catapult(plank(SPRING, 137.63, 139.44, .42, .17, 1.18, 1.54, 4.53), 6.43)
+    plank(MAPLE, 143.21, 166.4, .0, .0, .1, .1, 8.67)
+    finish(151.46, .0)
+    for k in 0..15 {
+        let z = 4.9 + real(k) * 10.15
+        let sign = k % 2 == 0 ? 1.0 : -1.0
+        setPiece(k % 3 == 0 ? BALLOON : k % 3 == 1 ? MILL : PINE,
+            sign * (8.92 + real(k % 3)), real(k % 5) - 2.94,
+            z, .94 + .15 * real(k % 4), -sign * .76, k % 3)
+        setPiece(k % 2 == 0 ? BALLOON : PINE, -sign * 15.3,
+            real(k % 7) - 2.4, z + 5.51, 1.44, 0.12, k % 4)
+        if k % 2 == 0 {
+            setPiece(FLAGLINE, .0, 1.16, z + 4.3, 1.41)
+        }
+    }
+    setPiece(BELL, 5.78, .0, 151.0, 2.57)
+}
+
+fn loadCourse(number: int) {
+    level = clamp(number, 1, 4)
+    pieces = 0;
+    gates = 0;
+    markers = 0;
+    scenery = 0;
+    coins = 0
+    configError = 0
+    checkpoint = 0
+    wind = .0
+    windForce = .0
+    windRate = .0
+    windFrom = .0
+    windUntil = .0
+    if level == 1 {
+        breakfast()
+    }
+    if level == 2 {
+        copper()
+    }
+    if level == 3 {
+        clockwork()
+    }
+    if level == 4 {
+        skybridge()
+    }
+    updateMotion(true)
+}

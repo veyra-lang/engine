@@ -1,0 +1,332 @@
+// Mimo & the Moonwheel. Positive s runs down the table, towards negative Z.
+// x is right. y is up. All lengths are metres, angles radians and time seconds.
+const HZ = 120
+const DT = 1.0 / 120.0
+const TAU = 6.28318530718
+const R = .378
+const RIM = .153
+const MIMO = 1.558
+const CROWN = R / MIMO
+
+state actorScale = MIMO
+state halfWidth = RIM
+
+const PIECES = 68
+const GATES = 32
+const MARKS = 16
+const BLOCKS = 56
+const BREAD = 0
+const MAPLE = 1
+const BOOK = 2
+const TIN = 3
+const TURNER = 4
+const SPRING = 5
+const JELLY = 6
+const BELT = 7
+const HONEY = 8
+const ROPE = 9
+const PLATE = 10
+const BRASS = 11
+const WAFER = 12
+const ICE = 13
+const HIGH = 14
+const DRUM = 15
+const PAVERS = 16
+const RUNNER = 17
+const SPOON = 18
+const TOAST = 19
+const TART = 20
+const OLIVE = 1
+const ROLLER = 2
+const WHISK = 3
+const BERRY = 4
+const CHIME = 5
+const COIN = 6
+const WIND = 7
+const FLAG = 8
+const GOAL = 9
+
+field deck[PIECES] {
+    kind: int, style: int,
+    a: real, b: real, x0: real, x1: real, y0: real, y1: real,
+    w0: real, w1: real, depth: real,
+    roll: real, curve: real, dip: real,
+    drift: real, lift: real, rate: real, phase: real, rock: real,
+    x: real, y: real, tilt: real, lastX: real, lastY: real, lastTilt: real,
+    grip: real, drag: real, carry: real, launch: real, pull: real,
+}
+field gate[GATES] {
+    kind: int, block: int, x: real, s: real, size: real,
+    reach: real, rate: real, phase: real, dx: real, dy: real, side: real,
+    hit: int, id: int,
+}
+field mark[MARKS] { x: real, s: real, id: int, lit: bool }
+field decor[BLOCKS] {
+    kind: int,
+    x: real,
+    y: real,
+    s: real,
+    scale: real,
+    yaw: real,
+    tint: int
+}
+
+state level = 1
+state pieces = 0
+state gates = 0
+state markers = 0
+state scenery = 0
+state coins = 0
+state finishS = .0
+state par = 0
+state lap = 0
+state time = .0
+state baseSpeed = 5.64
+state assist = 1.0
+state floorLimit = -5.7
+state wind = .0
+state windFrom = .0
+state windUntil = .0
+state windForce = .0
+state windRate = .0
+state theme = 0
+state checkpoint = 0
+state checkpointTime = 0
+state markDistance = 999.0
+state markType = 0
+state markSide = .0
+state markGate = -1
+state nextPad = 999.0
+state configError = 0
+
+fn square(x: real) -> real = x * x
+
+fn length2(x: real, y: real) -> real = sqrt(x * x + y * y)
+
+fn follow(x: real, y: real, r: real) -> real = mix(x, y, min(1.0, r * DT))
+
+fn toward(x: real, y: real, r: real) -> real = x + clamp(y - x, -r * DT, r * DT)
+
+fn ease(x: real, a: real, b: real) -> real = smooth(sat((x - a) / (b - a)))
+
+fn progress(i: int, s: real) -> real = sat((s - deck[i].a) / (deck[i].b - deck[i].a))
+
+pub fn lane(i: int, s: real) -> real {
+    let t = progress(i, s)
+    return mix(deck[i].x0, deck[i].x1, t) + deck[i].x +
+        deck[i].curve * 4.0 * t * (1.0 - t)
+}
+
+pub fn widthAt(i: int, s: real) -> real = mix(deck[i].w0, deck[i].w1, progress(i, s))
+
+pub fn heightAt(i: int, x: real, s: real) -> real {
+    let t = progress(i, s)
+    let bend = 4.0 * t * (1.0 - t)
+    let bank = (x - lane(i, s)) * deck[i].tilt
+    return mix(deck[i].y0, deck[i].y1, t) + deck[i].y + bank + deck[i].dip * bend
+}
+
+pub fn grade(i: int, s: real) -> real {
+    let f = 4.0 - 8.0 * progress(i, s)
+    return (deck[i].y1 - deck[i].y0 + deck[i].dip * f -
+            deck[i].tilt * (deck[i].x1 - deck[i].x0 +
+                deck[i].curve * f)) / (deck[i].b - deck[i].a)
+}
+
+pub fn marginAt(i: int, x: real, s: real) -> real =
+    widthAt(i, s) * .5 - abs(x - lane(i, s))
+
+pub fn surface(x: real, s: real) -> int {
+    var out = -1
+    var best = -100.0
+    for i in 0..pieces {
+        if s < deck[i].a || s > deck[i].b || marginAt(i, x, s) < .0 {
+            continue
+        }
+        let h = heightAt(i, x, s)
+        if h > best {
+            best = h;
+            out = i
+        }
+    }
+    return out
+}
+
+pub fn gateX(i: int) -> real = gate[i].x + deck[gate[i].block].x + gate[i].dx
+
+pub fn gateY(i: int) -> real = heightAt(gate[i].block, gateX(i), gate[i].s) + gate[i].dy
+
+fn plank(kind: int, a: real, b: real, x: real, z: real, y: real,
+    h: real, w: real, d: real = -1.0) -> int {
+    if pieces >= PIECES || b <= a || w <= .0 {
+        configError = 1;
+        return 0
+    }
+    let i = pieces
+    pieces += 1
+    deck[i].a = a
+    deck[i].b = b
+    deck[i].x0 = x
+    deck[i].x1 = z
+    deck[i].y0 = y
+    deck[i].y1 = h
+    deck[i].w0 = w
+    deck[i].w1 = d > .0 ? d : w
+    deck[i].kind = kind
+    deck[i].style = i % 4
+    deck[i].depth = match kind {
+        TIN => .106,
+        TURNER => .106,
+        ROPE => .17,
+        BRASS => .17,
+        BOOK => .46,
+        PAVERS => .173,
+        SPOON => .192,
+        TOAST => .396,
+        TART => .401,
+        BREAD => .52,
+        _ => .32
+    }
+    deck[i].roll = .0
+    deck[i].curve = .0
+    deck[i].dip = .0
+    deck[i].drift = .0
+    deck[i].lift = .0
+    deck[i].rate = .0
+    deck[i].phase = .0
+    deck[i].rock = .0
+    deck[i].x = .0
+    deck[i].y = .0
+    deck[i].tilt = .0
+    deck[i].grip = match kind {
+        ICE => .37,
+        TIN => .73,
+        SPOON => .73,
+        TURNER => .73,
+        HONEY => 1.3,
+        ROPE => .84,
+        _ => 1.0
+    }
+    deck[i].drag = match kind { ICE => .17, HONEY => 3.1, JELLY => 1.35, _ => 1.0 }
+    deck[i].carry = kind == BELT ? 2.45 : .0
+    deck[i].launch = kind == SPRING ? 6.0 : .0
+    deck[i].pull = .0
+    return i
+}
+
+fn bend(i: int, curve: real, dip: real, roll: real = .0) -> int {
+    deck[i].curve = curve;
+    deck[i].dip = dip;
+    deck[i].roll = roll
+    return i
+}
+
+fn sway(i: int, drift: real, lift: real, rock: real, period: real, phase: real = .0) {
+    deck[i].drift = drift;
+    deck[i].lift = lift;
+    deck[i].rock = rock
+    deck[i].rate = TAU / period;
+    deck[i].phase = phase
+}
+
+fn catapult(i: int, force: real) {
+    deck[i].launch = force
+}
+
+fn gateAt(kind: int, s: real, x: real, r: real, reach: real =
+        .0, period: real = 4.0, phase: real = .0) -> int {
+    if gates >= GATES {
+        configError = 2;
+        return 0
+    }
+    let k = surface(x, s)
+    if k < 0 {
+        configError = 100 + gates;
+        return 0
+    }
+    let i = gates
+    gates += 1
+    gate[i].kind = kind
+    gate[i].block = k
+    gate[i].s = s
+    gate[i].x = x
+    gate[i].size = r
+    gate[i].reach = reach
+    gate[i].rate = TAU / period
+    gate[i].phase = phase
+    gate[i].dx = .0
+    gate[i].dy = .0
+    gate[i].side = .0
+    gate[i].hit = 0
+    gate[i].id = 0
+    return i
+}
+
+fn treat(s: real, x: real) {
+    let i = gateAt(COIN, s, x, .38)
+    gate[i].id = coins
+    coins += 1
+}
+
+fn post(s: real, x: real) {
+    let i = gateAt(FLAG, s, x, .33)
+    gate[i].id = markers
+    mark[markers].x = x
+    mark[markers].s = s
+    mark[markers].id = gate[i].block
+    mark[markers].lit = markers == 0
+    markers += 1
+}
+
+fn finish(s: real, x: real) {
+    gateAt(GOAL, s, x, 1.53)
+    finishS = s
+}
+
+fn gust(a: real, b: real, v: real, period: real) {
+    windFrom = a;
+    windUntil = b;
+    windForce = v;
+    windRate = TAU / period
+}
+
+fn setPiece(kind: int, x: real, y: real, s: real, size: real, angle: real =
+        .0, tint: int = 0) {
+    if scenery >= BLOCKS {
+        configError = 3;
+        return
+    }
+    let i = scenery
+    scenery += 1
+    decor[i].kind = kind;
+    decor[i].x = x;
+    decor[i].y = y;
+    decor[i].s = s
+    decor[i].scale = size;
+    decor[i].yaw = angle;
+    decor[i].tint = tint
+}
+
+fn updateMotion(first: bool) {
+    for i in 0..pieces {
+        if !first && deck[i].rate == .0 {
+            continue
+        }
+        deck[i].lastX = deck[i].x
+        deck[i].lastY = deck[i].y
+        deck[i].lastTilt = deck[i].tilt
+        let t = time * deck[i].rate + deck[i].phase
+        deck[i].x = sin(t) * deck[i].drift
+        deck[i].y = sin(t + .4) * deck[i].lift
+        deck[i].tilt = deck[i].roll + sin(t - .27) * deck[i].rock
+    }
+    for i in 0..gates {
+        let t = time * gate[i].rate + gate[i].phase
+        gate[i].dx = gate[i].reach * sin(t)
+        gate[i].dy = gate[i].kind == COIN ? .974 + .134 * sin(t * 1.41) : .0
+        gate[i].side = gate[i].reach * cos(t) * gate[i].rate
+        if gate[i].hit > 0 {
+            gate[i].hit -= 1
+        }
+    }
+}

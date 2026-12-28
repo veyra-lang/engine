@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123c43">
+<title>Mimo &amp; the Moonwheel</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="moonIcon" viewBox="0 0 32 32"><path fill="currentColor" d="M22.7 2.5a14.9 14.9 0 1 0 7.5 15.1A12 12 0 0 1 22.7 2.5Z"/><path fill="currentColor" d="m25.4 4.1 1.4 4.1L31 9.6l-4.2 1.3-1.4 4.2-1.3-4.2L20 9.6l4.1-1.4Z"/></symbol>
+ <symbol id="rightIcon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.5q0-2.8 2.6-1.4l12.3 7.5q2.1 1.4 0 2.8L8.6 20.9Q6 22.3 6 19.5Z"/></symbol>
+ <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="5.1" d="M7 5v14m10-14v14"/></symbol>
+ <symbol id="againIcon" viewBox="0 0 24 24"><path d="M3 9a9.1 9.1 0 1 1 .6 8M3 3v6h6"/></symbol>
+ <symbol id="gearIcon" viewBox="0 0 24 24"><path d="M9 3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1l.6 2 2.1 1.1 2.3-.4 2.3 4-1.8 1.7v2l1.5 1.5-2.2 3.9-2.4-.5-2 1.1-.6 2.6H9.4L8.8 19l-2.1-1.1-2.5.5L2 14.6l1.8-1.7v-2L2 9.2l2.2-3.8 2.5.6 1.8-1.1Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+ <symbol id="mapIcon" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3Zm7-3v17m6-14v17"/></symbol>
+ <symbol id="closeIcon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="jumpIcon" viewBox="0 0 24 24"><path d="m5 11 7-8 7 8M12 4v13M3 20h18"/></symbol>
+ <symbol id="brakeIcon" viewBox="0 0 24 24"><path d="m6 6 6 5 6-5M6 13l6 5 6-5"/></symbol>
+ <symbol id="timeIcon" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.2"/><path d="M12 13V9m0 4 3.6 1.6M10 2h4M12 2v3M18 7l2-2"/></symbol>
+ <symbol id="flagIcon" viewBox="0 0 24 24"><path d="M5 22V3m0 1 5-1 5 2 5-1v9l-5 1-5-2-5 1"/></symbol>
+ <symbol id="heartIcon" viewBox="0 0 24 24"><path d="M12 20C-8 8 8-2 12 7c4-9 20 1 0 13Z"/></symbol>
+ <symbol id="kitIcon" viewBox="0 0 24 24"><path d="m8 3-6 4 3 6 3-2v10h8V11l3 2 3-6-6-4a4 4 0 0 1-8 0Z"/></symbol>
+ <symbol id="okIcon" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+</defs></svg>
+<main id="stage">
+ <canvas aria-label="Mimo balancing on an upright cheese wheel" id="game"></canvas>
+ <div id="splash"><svg class="moon"><use href="#moonIcon"/></svg><span>Heating the oven…</span></div>
+ <div id="welcome" hidden>
+    <div class="branding">
+       <h1 aria-label="Mimo and the Moonwheel"><span class="mimo">Mimo</span><span class="linker"><i></i>&amp; the<i></i></span><span class="wheel">Moonwheel</span></h1>
+    </div>
+    <div class="select">
+       <div class="pick">
+          <button id="prev" class="arrow" aria-label="Previous course"><svg class="left"><use href="#rightIcon"/></svg></button>
+          <button id="courses"><small id="number"></small><b id="course"></b></button>
+          <button id="next" class="arrow" aria-label="Next course"><svg><use href="#rightIcon"/></svg></button>
+       </div>
+       <button class="mainAction" id="go"><svg><use href="#playIcon"/></svg>Roll out</button>
+       <button id="manual" class="under">How to play</button>
+    </div>
+    <button class="disc" id="prefs" aria-label="Settings"><svg><use href="#gearIcon"/></svg></button>
+    <button class="disc" id="outfit" aria-label="Wardrobe" title="Wardrobe"><svg><use href="#kitIcon"/></svg></button>
+ </div>
+ <section id="closet" aria-label="Wardrobe" hidden>
+   <div class="tailor">
+      <header><h2>Wardrobe</h2><button class="disc" id="leaveKit" aria-label="Cancel changes"><svg><use href="#closeIcon"/></svg></button></header>
+      <div class="tabrow"><button id="allLooks" aria-pressed="true">All looks</button><button id="starred" aria-pressed="false">Favorites</button></div>
+      <div id="mix">
+         <div class="fabric"><h3>Baker <span id="bakerName"></span></h3><div id="bakers" class="swatches" role="group" aria-label="Choose a baker"></div></div>
+         <div class="fabric"><h3>Cheese <span id="wheelName"></span></h3><div id="rounds" class="swatches" role="group" aria-label="Choose a cheese"></div></div>
+      </div>
+      <div id="savedLooks" hidden></div>
+      <div class="wear">
+        <button id="defaultKit">Reset</button>
+        <button id="share">Copy link</button>
+        <button class="disc" id="heart" aria-label="Save as favorite" aria-pressed="false"><svg><use href="#heartIcon"/></svg></button>
+        <button class="mainAction" id="wear">Wear it</button>
+      </div>
+      <input id="lookURL" aria-label="Look link" readonly hidden>
+   </div>
+   <button id="rotate" class="under" aria-pressed="true"><svg><use href="#againIcon"/></svg><span>Pause turn</span></button>
+ </section>
+ <section id="hud" hidden aria-label="Race dashboard">
+    <div class="deck">
+       <button class="disc" aria-label="Pause" aria-keyshortcuts="Escape P" id="pause"><svg><use href="#pauseIcon"/></svg></button>
+       <div class="run"><b id="title"></b><span id="score" role="img"></span></div>
+       <div class="completion" aria-hidden="true"><div id="rail"><i></i></div><svg><use href="#flagIcon"/></svg></div>
+       <div class="speed"><b id="speed">0.0</b> m/s</div>
+       <div class="watch"><svg><use href="#timeIcon"/></svg><b id="time">0.00</b></div>
+    </div>
+    <div id="hint" hidden role="status"></div>
+    <div id="chat" hidden><b id="name"></b> <span id="quip"></span></div>
+    <div class="footer">
+       <div class="dial">
+          <button data-key="16" class="lean" aria-label="Lean left" aria-keyshortcuts="Q J" aria-pressed="false" title="Lean left (Q or J)"><span>Q</span><b>Lean left</b></button>
+          <div class="gauge" role="meter" aria-label="Wheel balance" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="track"><i id="needle"></i></div><small id="balance">Balance</small></div>
+          <button data-key="32" class="lean" aria-label="Lean right" aria-keyshortcuts="E L" aria-pressed="false" title="Lean right (E or L)"><span>E</span><b>Lean right</b></button>
+       </div>
+       <div id="keys"><div><kbd>A</kbd><kbd>D</kbd> steer</div><div><kbd>S</kbd> brake</div><div><kbd>Space</kbd> jump</div></div>
+    </div>
+    <div id="fingers">
+       <div id="steer" role="slider" aria-label="Steer" aria-keyshortcuts="A D ArrowLeft ArrowRight" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" aria-valuetext="Straight" tabindex="0">
+          <svg class="left"><use href="#rightIcon"/></svg><i>Steer</i><svg><use href="#rightIcon"/></svg>
+       </div>
+       <button data-key="2" class="brake" aria-keyshortcuts="S K ArrowDown" aria-pressed="false"><svg><use href="#brakeIcon"/></svg>Brake</button>
+       <button data-key="64" class="jump" aria-keyshortcuts="Space I" aria-pressed="false"><svg><use href="#jumpIcon"/></svg>Jump</button>
+    </div>
+ </section>
+ <div id="arrival" hidden>
+    <div class="award">
+       <small id="caption"></small>
+       <h2 id="story"></h2>
+       <div class="timeTaken"><strong id="elapsed"></strong> <span id="record"></span></div>
+       <ul id="ribbons"></ul>
+       <button class="mainAction" id="continue"><svg><use href="#playIcon"/></svg><b>Next course</b></button>
+       <div class="linkrow"><button id="again">One more run</button><button id="back">Courses</button></div>
+    </div>
+ </div>
+ <div id="fader" hidden></div>
+ <dialog id="dialog" aria-labelledby="heading">
+    <header><h2 id="heading"></h2><button id="close" class="disc" aria-label="Close"><svg><use href="#closeIcon"/></svg></button></header>
+    <div id="content"></div>
+ </dialog>
+ <div role="status" id="status" class="assist"></div>
+</main>
+<script type="text/plain" id="notices">/*CREDITS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

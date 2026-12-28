@@ -1,0 +1,106 @@
+// Each round is a single continuous surface. Across the curved shoulder
+// the sampling changes from a cylindrical chart to a pair of polar charts.
+// A point on either face is carved with individual fermentation eyes.
+const ARC = 192
+const CURED = .682
+const CUT = 50
+const BEVEL = 8
+const SIDEWALL = 10
+const CROSS = CUT + BEVEL + SIDEWALL
+const STRIP = (ARC + 1) * (CROSS * 2 + 1)
+
+field wax[STRIP] { x: real, y: real, z: real, red: real, green: real, blue: real }
+field hole[7] { u: real, v: real, r: real, d: real, t: real, f: real }
+
+fn carve(j: int, u: real, v: real, r: real, d: real, t: real) {
+    hole[j].u = u
+    hole[j].v = v
+    hole[j].r = r
+    hole[j].d = d
+    hole[j].t = t
+    hole[j].f = 3.0 + real(j)
+}
+
+pub fn rindWidth() -> int = ARC + 1
+
+pub fn rind(label: int = 0) -> int {
+    let style = clamp(label, 0, 3)
+    let berry = style == 3
+    let herb = style == 2
+    let red = style == 1
+    let patina = red ? .013 : herb ? .007 : berry ? .011 : .008
+    carve(0, -.179, .248, berry ? .162 : .183, .169, .981)
+    carve(1, .234, -.198, .209, .198, 1.027)
+    carve(2, .289, .188, herb ? .071 : .101, .136, .996)
+    carve(3, -.338, -.076, berry ? .103 : .116, .147, 1.01)
+    carve(4, -.127, -.336, .099, .125, 1.018)
+    carve(5, .058, .447, .041, .015, 1.024)
+    carve(6, -.393, .287, .024, .016, 1.1)
+    let shellR = red ? .656 : herb ? .202 : berry ? .081 : .954
+    let shellG = red ? .047 : herb ? .181 : berry ? .051 : .376
+    let shellB = red ? .021 : herb ? .032 : berry ? .151 : .019
+    let cutR = berry ? .844 : .998
+    let cutG = berry ? .417 : herb ? .685 : .623
+    let cutB = berry ? .556 : herb ? .186 : .151
+    for j in 0..=CROSS * 2 {
+        let side = j < CROSS ? -1.0 : 1.0
+        let band = CROSS - abs(CROSS - j)
+        let face = band <= CUT
+        let edge = clamp(real(CUT + BEVEL - band) / real(BEVEL), .0, 1.0)
+        let smoothArc = edge * 1.57079633
+        let ring = face ? .62 * real(band) / real(CUT) : .62 + .062 * cos(smoothArc)
+        let wall = sat(real(band - CUT - BEVEL) / real(SIDEWALL))
+        let axial = .224 * (1.0 - wall) + .062 * sin(smoothArc)
+        for i in 0..=ARC {
+            let k = j * (ARC + 1) + i
+            let phi = TAU * real(i % ARC) / real(ARC)
+            let sn = sin(phi);
+            let csn = cos(phi)
+            let a = face ? ring * sn : CURED * phi
+            let b = face ? ring * csn : side * axial
+            var pocket = .0
+            var rim = .0
+            var pit = .0
+            let first = 0
+            let last = face ? (berry ? 4 : 7) : 0
+            for n in first..last {
+                let dx = abs(a - hole[n].u)
+                let x = dx * hole[n].t
+                let y = b - hole[n].v
+                if x > .26 || abs(y) > .26 {
+                    continue
+                }
+                let scale = 1.0 / hole[n].r
+                let warp = 1.0 + .006 * sin(x * scale * hole[n].f + real(n)) +
+                    .009 * sin(y * scale * 5.7 - real(n))
+                let q = length2(x, y) * scale * warp
+                let bowl = sqrt(max(.0, 1.0 - q * q)) * (1.0 - ease(q, .961, 1.018))
+                pocket = max(pocket, bowl)
+                pit = max(pit, hole[n].d * bowl)
+                rim = max(rim, 1.0 - ease(abs(q - 1.071), .0, .22))
+            }
+            let freckle = sin(73.0 * a + 43.5 * b) * sin(37.0 * b + 45.0 * a)
+            let wrinkle = .47 * sin(a * 22.0 + b * 61.51) +
+                .38 * sin(b * 18.0 - a * 15.0) + .41 * freckle
+            let low = sin(a * 14.62 + b * 5.1) + .57 * cos(a * 9.15 - b * 12.17)
+            let rock = face ? .002 * wrinkle +
+                .002 * low : .0014 * sin(phi * 24.0 + side * .36) + .0011 * freckle
+            let lip = face ? ease(ring, .578, .602) - ease(ring, .613, .621) : .0
+            let valley = face ? 1.0 - ease(ring, .571, .611) : .0
+            let offset = rock * .571 - pit + .003 * rim + patina * lip - .009 * valley
+            let radius = ring + cos(smoothArc) * offset
+            let interior = face ? 1.0 - ease(ring + .002 * wrinkle, .574, .6) : .0
+            let scale = 1.0 + .036 * (wrinkle + .31 * low)
+            let ao = 1.0 - .346 * pocket + .074 * rim
+            wax[k].x = side * (axial + sin(smoothArc) * offset) * RIM / .286
+            wax[k].y = radius * csn * R / CURED
+            wax[k].z = radius * sn * R / CURED
+            wax[k].red = clamp(mix(shellR, cutR, interior) * ao * scale, .0, 1.0)
+            wax[k].green = clamp(mix(shellG, cutG, interior) * ao * scale -
+                    .103 * pocket, .0, 1.0)
+            wax[k].blue = clamp(mix(shellB, cutB, interior) * ao * scale -
+                    .047 * pocket, .0, 1.0)
+        }
+    }
+    return STRIP
+}

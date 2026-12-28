@@ -1,0 +1,214 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { compileWheel } from '../web/wheel/compile.mjs'
+import { machine, hz, controls as K } from '../web/wheel/runtime.mjs'
+import { perform, rehearsals, tape } from '../tools/wheel-routes.mjs'
+
+const code = compileWheel()
+const routes = rehearsals(machine(code))
+const close = (a, b, tol = 1e-4) => assert.ok(Math.abs(a - b) < tol, 'Expected ' + b + ', saw ' + a)
+const spin = (vm, ticks, mask) => {
+  for (let k = 0; k < ticks; k++) vm.e.advance(mask)
+}
+const course = n => {
+  const vm = machine(code)
+  vm.start(n)
+  return vm
+}
+
+test('the compiled course, single-key, brake and recovery proofs pass on both optimization settings', () => {
+  for (const optimize of [false, true]) {
+    const vm = machine(compileWheel({ tests: true, optimize }))
+    for (const name of ['tableProof', 'bakeryProof', 'brakeProof', 'recoveryProof']) {
+      assert.equal(vm.e[name](), 0, name)
+    }
+  }
+  assert.equal(machine(code).e.bakeryProof, undefined)
+})
+test('all four ordinary routes and both shortcuts win every stamp on replay', () => {
+  assert.equal(routes.length, 6)
+  const vm = machine(code)
+  assert.equal(hz, 120)
+  for (const route of routes) {
+    for (const [ticks, buttons] of route.actions) {
+      assert.ok(ticks > 0 && Number.isInteger(ticks))
+      assert.ok(buttons > 0 && buttons < 128)
+      assert.ok(!(buttons & K.retry))
+    }
+    const replay = perform(vm, JSON.parse(JSON.stringify(route)))
+    assert.equal(replay.ticks, route.ticks)
+    assert.equal(replay.won, true)
+    assert.equal(replay.awards, 7)
+    assert.equal(replay.crumbs, 3)
+    assert.equal(replay.bumps + replay.falls, 0)
+    assert.equal(replay.flags, vm.s.markers - 1)
+    assert.equal(replay.shortcut, route.short)
+    assert.ok(route.maxLean < 1.09)
+    assert.ok(route.maxVertical < 0.075)
+    assert.ok(route.maxGap >= 75)
+    assert.ok(route.minMargin > 0)
+    if (route.short) assert.ok(route.ticks < routes[route.id - 1].ticks)
+  }
+})
+test('ordinary analogue and digital inputs are deterministic across frame batching', () => {
+  const direct = machine(code),
+    other = machine(code)
+  for (const route of routes) {
+    perform(direct, route)
+    other.start(route.id)
+    for (const [count, buttons] of route.actions) {
+      for (let i = 0; i < count; i++) {
+        other.e.drive(
+          buttons & K.forward ? 1 : 0,
+          Number(!!(buttons & K.right)) - Number(!!(buttons & K.left)),
+          Number(!!(buttons & K.leanRight)) - Number(!!(buttons & K.leanLeft)),
+          !!(buttons & K.brake),
+          !!(buttons & K.jump),
+        )
+      }
+    }
+    for (const name of [
+      'cx',
+      'cs',
+      'cy',
+      'rolling',
+      'clock',
+      'found',
+      'flags',
+      'result',
+      'lean',
+      'checkpoint',
+      'bumps',
+      'falls',
+      'speedRecord',
+    ]) {
+      assert.equal(other.s[name], direct.s[name], name)
+    }
+  }
+})
+test('the axle maintains the contact height and angular displacement through real seams', () => {
+  const vm = machine(code)
+  for (const route of routes) {
+    let checks = 0,
+      lastAir = 0,
+      landed = 0
+    perform(vm, route, ({ s, e, a }) => {
+      if (!s.grounded) {
+        lastAir++
+        return
+      }
+      if (lastAir > 18) landed++
+      lastAir = 0
+      assert.ok(s.support >= 0)
+      assert.ok(
+        s.contactS >= a.deck.a[s.support] - 1e-4 && s.contactS <= a.deck.b[s.support] + 1e-4,
+      )
+      close(s.cy, s.contactY, 0.0003)
+      const deckY = e.heightAt(s.support, s.contactX, s.contactS)
+      assert.ok(s.cy <= deckY + e.reach(s.lean) + 0.0001)
+      assert.ok(s.cy > deckY + 0.13)
+      assert.ok(Math.abs(s.spin) < 36)
+      checks++
+    })
+    assert.ok(checks > 1730)
+    assert.equal(landed, route.jumps)
+  }
+  const start = course(1)
+  spin(start, 192, K.forward)
+  close(start.s.rolling * start.s.wheelRadius, start.s.travel, 0.002)
+  close(start.s.travel, start.s.cs, 0.002)
+})
+test('a late manual leap reaches Cloud Crossing, coasting under its lip does not', () => {
+  const vm = machine(code)
+  const missed = tape(vm, 4, { jump: [] })
+  assert.equal(missed.clean, false)
+  assert.equal(missed.faults[0][3], 5)
+  const received = []
+  perform(vm, routes[3], ({ e, s }) => {
+    if (s.cs >= 28 && s.cs <= 35.5) received.push(e.takeoff())
+  })
+  assert.ok(received.includes(1))
+  assert.ok(received.includes(2))
+  assert.equal(vm.s.launched, 3)
+  assert.equal(vm.s.falls, 0)
+})
+test('a held key triggers one jump and a new press after landing triggers another', () => {
+  const vm = course(1)
+  spin(vm, 176, K.jump)
+  assert.equal(vm.s.launched, 1)
+  assert.equal(vm.s.rebounds, 1)
+  assert.ok(vm.s.grounded)
+  vm.e.advance(0)
+  vm.e.advance(K.jump)
+  assert.equal(vm.s.launched, 2)
+  assert.equal(vm.s.grounded, false)
+})
+test('the flag restart keeps collected crumbs and adds one second exactly once', () => {
+  const vm = course(1)
+  spin(vm, 906, K.forward)
+  const { e, s, a } = vm
+  const clock = s.clock,
+    mark = s.checkpoint,
+    bits = s.found
+  assert.equal(mark, 1)
+  e.advance(K.retry)
+  close(s.cs, a.mark.s[mark])
+  assert.equal(s.clock, clock)
+  assert.equal(s.found, bits)
+  assert.equal(s.falls, 1)
+  assert.equal(s.penalty, hz)
+  assert.equal(s.clean, false)
+  spin(vm, 16, K.retry)
+  assert.equal(s.falls, 1)
+  spin(vm, 2500, K.forward)
+  assert.equal(s.phase, 2)
+  assert.equal(s.result, s.clock + s.penalty)
+  assert.equal(e.awards() & 4, 0)
+  const result = s.result
+  spin(vm, 300, K.forward | K.jump | K.retry)
+  assert.equal(s.phase, 2)
+  assert.equal(s.result, result)
+})
+test('the rolling pin imparts a bounded impulse and a cooldown prevents repeated hits', () => {
+  const vm = course(3)
+  spin(vm, 314, K.forward)
+  assert.equal(vm.s.bumps, 1)
+  assert.equal(vm.s.clean, false)
+  assert.ok(vm.s.stun > 0)
+  assert.ok(Math.abs(vm.s.slip) > 1)
+  spin(vm, 85, K.forward)
+  assert.equal(vm.s.bumps, 1)
+  assert.equal(vm.s.stun, 0)
+})
+test('the moving turner carries a stopped player sideways and preserves support', () => {
+  const vm = course(2),
+    { s, e, a } = vm
+  for (let i = 0; i < 1300 && s.cs < 49.2; i++) e.advance(K.forward)
+  spin(vm, 78, K.brake)
+  assert.equal(s.grounded, true)
+  assert.equal(a.deck.kind[s.support], 4)
+  const point = s.cx,
+    origin = a.deck.x[s.support]
+  spin(vm, 62, K.brake)
+  const carried = a.deck.x[s.support] - origin
+  assert.ok(Math.abs(carried) > 0.09)
+  close(s.cx - point, carried, 0.081)
+  assert.ok(s.grounded)
+})
+test('rejects invalid IDs, malformed controls and tapes without mutating a live pose', () => {
+  const vm = course(1),
+    { e, s } = vm
+  for (const id of [0, 5, 1.3, NaN]) assert.throws(() => vm.start(id), RangeError)
+  for (const inputs of [
+    [2, 0, 0, 0],
+    [1, 1.5, 0, 0],
+    [1, 0, 2, 0],
+    [1, 0, 0, -1],
+    [NaN, 0, 0, 0],
+  ])
+    e.drive(...inputs, 0)
+  assert.equal(s.clock, 0)
+  assert.equal(s.lap, 0)
+  assert.throws(() => perform(vm, { id: 2, actions: [[10, 999]] }), RangeError)
+  assert.throws(() => perform(vm, { id: 2, actions: [[6001, 0]] }), RangeError)
+})

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Veyra Playtest"
+  short_description: "Replay a Veyra game and check a rule change"
+  default_prompt: "Use $veyra-playtest to identify the first changed tick in this Studio recording."

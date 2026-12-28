@@ -1,0 +1,90 @@
+<dialog id="animation" aria-labelledby="motionHeading">
+  <div class="heading">
+    <h2 id="motionHeading">Animation</h2>
+    <button id="pathCancel">Cancel</button>
+    <button class="primary" id="pathApply">Apply</button>
+  </div>
+  <div class="path-editor">
+    <div class="motion-stage">
+      <div id="pathPreview"></div>
+      <canvas id="pathTrail" aria-hidden="true"></canvas>
+      <div class="path-overlay">
+        <select id="pathTarget" aria-label="Animated object" title="Animated object"></select>
+        <div class="pair">
+          <button id="pathMinus" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
+          <button id="pathPlus" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
+        </div>
+      </div>
+      <div id="pathReadout"></div>
+    </div>
+    <section class="path-bottom">
+      <div class="path-controls">
+        <button id="pathPlay" data-icon="play" aria-label="Preview motion" title="Preview motion"></button>
+        <output for="pathSeek" id="pathTime"></output>
+        <input type="range" min="0" max="120" value="0" step="1" id="pathSeek" aria-label="Position on path" title="Position on path">
+        <button class="bordered" id="pathAdd">Add key</button>
+      </div>
+      <div class="curve-head">
+        <div class="curve-axes">
+          <button data-axis="x">X</button><button data-axis="y">Y</button><button data-axis="z">Z</button>
+        </div>
+        <small id="pathTip">Drag a point here or in the scene.</small>
+      </div>
+      <canvas id="pathChart" role="img" aria-describedby="pathTip" aria-label="Displacement over time" title="Displacement over time"></canvas>
+    </section>
+    <section class="path-form">
+      <div class="path-inner">
+        <h3>Motion path</h3>
+        <div class="path-presets">
+          <button id="pathLift">Lift</button>
+          <button id="pathFerry">Ferry</button>
+          <button id="pathArc">Arc</button>
+        </div>
+        <label><span>Playback</span>
+          <select id="pathMode">
+            <option value="pingpong">Out and back</option>
+            <option value="loop">Loop</option>
+            <option value="once">Once</option>
+          </select>
+        </label>
+        <div class="key-choice">
+          <button id="pathPrev" class="bordered" aria-label="Previous key" title="Previous key" data-icon="previous"></button>
+          <select id="pathWhich" aria-label="Edit key" title="Edit key"></select>
+          <button id="pathNext" class="bordered" aria-label="Next key" title="Next key" data-icon="next"></button>
+        </div>
+        <label><span>Time · seconds</span>
+          <input type="number" step="0.05" id="pathSeconds" min="0" max="180" inputmode="decimal">
+        </label>
+        <div class="xyz">
+          <label>X · m<input id="pathX" type="number" min="-160" max="160" step=".1"></label>
+          <label>Y · m<input id="pathY" type="number" min="-160" max="160" step=".1"></label>
+          <label>Z · m<input id="pathZ" type="number" min="-160" max="160" step=".1"></label>
+        </div>
+        <label><span>Approach</span>
+          <select id="pathEase">
+            <option value="linear">Linear</option>
+            <option value="smooth">Smooth</option>
+            <option value="smoother">Smoother</option>
+            <option value="easeIn">Speed up</option>
+            <option value="easeOut">Slow down</option>
+            <option value="hold">Hold, then jump</option>
+          </select>
+        </label>
+        <p id="pathDescription" class="note"></p>
+        <div class="path-edit">
+          <button id="pathRemove" class="danger">Delete key</button>
+          <button id="pathUndo" data-icon="undo">Undo</button>
+        </div>
+        <div class="path-source">
+          <button class="bordered" id="pathCode" data-icon="code">See Veyra</button>
+          <button id="pathClear" class="danger">Remove path</button>
+        </div>
+        <p id="pathProblem" role="alert"></p>
+      </div>
+    </section>
+  </div>
+  <section id="pathListing" hidden>
+    <div><button id="pathBack">Back to scene</button><button class="primary" id="pathSave">Save .vey</button></div>
+    <pre tabindex="0"><code id="pathText"></code></pre>
+  </section>
+</dialog>

@@ -1,0 +1,628 @@
+// The road is sampled along the wheel's rolling direction. On a slope m,
+// the tangent is m R / sqrt(1 + m²) ahead of the axle. Clamping that
+// tangent to each deck's real edges gives continuous contact across seams.
+const FORWARD = 1
+const BRAKE = 2
+const LEFT = 4
+const RIGHT = 8
+const LEAN_LEFT = 16
+const LEAN_RIGHT = 32
+const JUMP = 64
+const RETURN = 128
+const RUNNING = 0
+const FALLING = 1
+const FINISHED = 2
+
+state clock = 0
+state penalty = 0
+state phase = 0
+state duration = 0
+state result = 0
+state fallReason = 0
+state falls = 0
+state bumps = 0
+state clean = true
+state cx = .0
+state cy = .0
+state cs = .0
+state vx = .0
+state vy = .0
+state vs = .0
+state rolling = .0
+state pace = .0
+state spin = .0
+state travel = .0
+state yaw = .0
+state lean = .0
+state leanV = .0
+state rider = .0
+state shift = .0
+state slip = .0
+state danger = 0
+state grounded = true
+state support = -1
+state spring = -1
+state candidate = -1
+state contactY = -100.0
+state contactX = .0
+state contactS = .0
+state edgeGap = .0
+state airTime = 0
+state jumpTimer = 0
+state airGrace = 0
+state held = false
+state brakeTime = 0
+state lastKeys = 0
+state lastMove = .0
+state lastBalance = .0
+state stomping = .0
+state stun = 0
+state launched = 0
+state crumbs = 0
+state found = 0
+state flags = 0
+state signal = 0
+state sequence = 0
+state marker = -1
+state noticeAge = 0
+state flash = 0
+state crossed = .0
+state rebounds = 0
+state airMax = .0
+state wheelRadius = R
+state speedRecord = .0
+state skipPath = false
+state stopPoint = .0
+state exitTick = 0
+
+fn announce(kind: int, who: int = -1) {
+    signal = kind
+    sequence += 1
+    marker = who
+    noticeAge = 0
+}
+// A rounded shoulder spreads contact as the rind tips. The support axis
+// crosses the centre of the hub while the point under load shifts sideways.
+pub fn reach(angle: real) -> real {
+    let a = sin(angle)
+    return R * cos(angle) + .096 * (sqrt(a * a + .016) - .1264911)
+}
+
+pub fn contact(x: real, s: real, angle: real, heading: real, height: real) -> int {
+    candidate = -1
+    contactY = -100.0
+    contactX = x
+    contactS = s
+    let sn = sin(heading)
+    let csn = cos(heading)
+    let leanFace = sin(angle)
+    let lateral = -.351 * leanFace + .081 * leanFace / sqrt(leanFace * leanFace + .033)
+    let hubX = x + lateral * csn
+    let hubS = s - lateral * sn
+    let lift = reach(angle)
+    let ring = R * max(.31, cos(angle))
+    for k in 0..pieces {
+        let first = deck[k].a
+        let last = deck[k].b
+        if hubS < first - R || hubS > last + R {
+            continue
+        }
+        let slope = grade(k, hubS) * csn + deck[k].tilt * sn
+        let ideal = R * slope / sqrt(1.0 + slope * slope)
+        let q = clamp(hubS + ideal * csn, first, last)
+        let d = (q - hubS) / csn
+        if abs(d) > R - .0002 {
+            continue
+        }
+        let qx = hubX + d * sn
+        if marginAt(k, qx, q) < -.064 {
+            continue
+        }
+        let floor = heightAt(k, qx, q)
+        // A wheel below the landing lip cannot hook onto its underside.
+        // Accept a glancing strike only above the outer quarter of the tyre.
+        if !grounded && height < floor + lift - .108 {
+            continue
+        }
+        let h = floor + lift + ring * (sqrt(max(.0, 1.0 - sqr(d / R))) - 1.0)
+        if h > height + .27 || h <= contactY {
+            continue
+        }
+        if pace > 2.31 && hubS > last + .148 && k == support {
+            continue
+        }
+        contactY = h
+        contactX = qx
+        contactS = q
+        candidate = k
+    }
+    return candidate
+}
+
+fn resetWheel() {
+    let i = mark[checkpoint].id
+    cx = mark[checkpoint].x + deck[i].x
+    cs = mark[checkpoint].s
+    cy = heightAt(i, cx, cs) + R
+    contact(cx, cs, .0, .0, cy)
+    if candidate >= 0 {
+        cy = contactY
+    }
+    grounded = true
+    support = i
+    edgeGap = marginAt(i, cx, cs)
+    vx = .0;
+    vy = .0;
+    vs = .0;
+    pace = .0;
+    spin = .0;
+    rolling = .0
+    slip = .0;
+    lean = .0;
+    leanV = .0;
+    yaw = .0;
+    shift = .0;
+    rider = .0
+    stun = 0;
+    airTime = 0;
+    danger = 0;
+    held = false
+    phase = RUNNING;
+    duration = 0;
+    airGrace = 13
+    spring = -1;
+    jumpTimer = 0
+    brakeTime = 0;
+    stomping = .0;
+    flash = 0
+    lastMove = .0;
+    lastBalance = .0
+    lastKeys = 0
+    stopPoint = cs
+    exitTick = 0
+    checkpointTime = clock
+    for j in 0..gates {
+        gate[j].hit = 0
+    }
+}
+
+fn failRun(reason: int) {
+    if phase != RUNNING {
+        return
+    }
+    falls += 1
+    penalty += 120
+    clean = false
+    phase = FALLING
+    fallReason = reason
+    duration = 0
+    announce(5, reason)
+}
+
+pub fn retry() {
+    if phase == FINISHED {
+        return
+    }
+    if phase == RUNNING {
+        clean = false
+        falls += 1
+        penalty += 120
+    }
+    resetWheel()
+    startPose()
+    setCamera(true)
+    announce(6)
+}
+
+fn launch(speed: real, deckId: int) {
+    vy = speed
+    grounded = false
+    support = -1
+    airTime = 0
+    jumpTimer = 0
+    airGrace = 0
+    spring = deckId
+    launched += 1
+    announce(2, deckId)
+}
+
+fn interact() {
+    for j in 0..gates {
+        let kind = gate[j].kind
+        let distance = gate[j].s - cs
+        if abs(distance) > 2.1 && kind != GOAL {
+            continue
+        }
+        let x = gateX(j)
+        let dx = cx - x
+        let alt = cy - gateY(j)
+        if kind == COIN {
+            let code = 1 << gate[j].id
+            if (found & code) == 0 &&
+                sqr(dx) + sqr(distance) < 1.02 && abs(alt) < 2.06 {
+                found = found | code
+                crumbs += 1
+                flash = 48
+                announce(1, j)
+            }
+        } else if kind == FLAG {
+            let next = gate[j].id
+            if next > checkpoint && distance <= .0 && grounded {
+                checkpoint = next
+                mark[next].lit = true
+                flags += 1
+                checkpointTime = clock
+                announce(3, j)
+            }
+        } else if kind == GOAL {
+            if distance <= .0 && exitTick == 0 {
+                exitTick = clock + penalty
+            }
+            if distance <= .0 && grounded {
+                result = exitTick
+                phase = FINISHED
+                duration = 0
+                announce(7, j)
+            }
+        } else {
+            if gate[j].hit > 0 || stun > 0 {
+                continue
+            }
+            let radius = gate[j].size
+            let sideReach = RIM + radius * (kind == ROLLER ? 2.36 : 1.0)
+            let height = kind == WHISK ? 1.17 : radius * 1.91
+            if alt - R > height || alt + R < .0 {
+                continue
+            }
+            if sqr(dx / sideReach) + sqr(distance / (R + radius)) >= 1.0 {
+                continue
+            }
+            let sign = dx >= .0 ? 1.0 : -1.0
+            gate[j].hit = 110
+            bumps += 1
+            clean = false
+            stun = 24
+            flash = 26
+            slip += sign * (1.05 + pace * .24)
+            leanV += sign * 2.85
+            pace *= .48
+            vy = max(vy, 1.63)
+            grounded = false
+            support = -1
+            airGrace = 0
+            announce(4, j)
+        }
+    }
+}
+
+fn nextFeature() {
+    markDistance = 999.0
+    markGate = -1
+    markType = 0
+    markSide = .0
+    nextPad = 999.0
+    nearJump = 999.0
+    for i in 0..gates {
+        let d = gate[i].s - cs
+        if d < -.46 || d > markDistance {
+            continue
+        }
+        if gate[i].kind == COIN && (found & (1 << gate[i].id)) != 0 {
+            continue
+        }
+        if gate[i].kind == FLAG && gate[i].id <= checkpoint {
+            continue
+        }
+        markGate = i;
+        markDistance = d;
+        markType = gate[i].kind;
+        markSide = gateX(i) - cx
+    }
+    for i in 0..pieces {
+        let d = deck[i].b - cs
+        if deck[i].kind == SPRING && d > .0 && d < nextPad {
+            nextPad = d
+        }
+        if deck[i].launch < .0 && d > -.39 &&
+            d < nearJump && marginAt(i, cx, cs) > -.29 {
+            nearJump = d
+        }
+    }
+}
+
+fn balance(step: real, counter: real, brake: real, bank: real, grip: real) {
+    let turn = (yaw - step) / DT
+    let stress = pace * turn
+    let control = counter * (.86 + 1.1 * (1.0 - assist))
+    rider = follow(rider, control, 12.0)
+    let target = clamp(rider - .058 * stress - .94 * bank +
+            (.13 + (1.0 - assist) * .55) * wind - .074 * slip, -1.33, 1.33)
+    let weakness = smooth(sat((abs(lean) - .46) / .6))
+    let servo = (32.0 + 15.0 * assist) * (1.0 - .52 * weakness)
+    let feedback = (1.0 - assist) * 9.6 * sin(lean) + bank * .65
+    let torque = (target - lean) * servo + feedback - (8.48 + brake * 4.4) * leanV
+    leanV = clamp(leanV + torque * DT, -5.7, 5.7)
+    lean = clamp(lean + leanV * DT, -1.41, 1.41)
+    shift = follow(shift, clamp(-lean * .61 + counter * .37, -.7, .7), 16.7)
+    if abs(lean) > 1.09 {
+        danger += 1
+        if danger > 44 {
+            failRun(2)
+        }
+    } else {
+        danger = max(0, danger - 3)
+    }
+}
+
+fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: bool) {
+    if stun > 0 {
+        stun -= 1
+    }
+    if flash > 0 {
+        flash -= 1
+    }
+    if noticeAge < 8000 {
+        noticeAge += 1
+    }
+    if jump && !held {
+        jumpTimer = 16
+    }
+    held = jump
+    if jumpTimer > 0 {
+        jumpTimer -= 1
+    }
+    if airGrace > 0 {
+        airGrace -= 1
+    }
+    if brake > .34 {
+        brakeTime += 1
+    } else {
+        brakeTime = 0
+    }
+    let current = support
+    var grip = .73
+    var drag = .21
+    var slope = .0
+    var bank = .0
+    var conveyor = .0
+    if grounded && current >= 0 {
+        let offset = deck[current].x - deck[current].lastX
+        cx += offset
+        cy += deck[current].y - deck[current].lastY +
+            (deck[current].tilt - deck[current].lastTilt) * (cx - lane(current, cs))
+        grip = deck[current].grip
+        drag = deck[current].drag
+        slope = grade(current, cs)
+        bank = deck[current].tilt
+        conveyor = deck[current].carry
+        if (level == 2 || level == 3) &&
+            deck[current].kind == BRASS && deck[current].w0 < 2.1 {
+            skipPath = true
+        }
+        if level == 3 && deck[current].kind == BELT && deck[current].w0 < 2.1 {
+            skipPath = true
+        }
+    }
+    let inWind = ease(cs, windFrom, windFrom + 3.0) * (1.0 -
+            ease(cs, windUntil - 3.0, windUntil))
+    wind = windForce * sin(time * windRate + .21) * inWind
+    let oldYaw = yaw
+    let forward = throttle * (1.0 - brake)
+    let maxTurn = .65 - .25 * sat(pace / 9.9)
+    let aim = steer * maxTurn
+    let steering = grounded ? grip : .59
+    yaw = toward(yaw, aim, (1.06 + 1.12 * steering) * (abs(aim) < .04 ? 1.13 : 1.0))
+    let rate = grounded ? (forward > .0 ? 9.07 : 4.08) * clamp(grip, .42, 1.09) : .38
+    let topSpeed = baseSpeed * (1.0 - .073 * max(.0, drag - 1.0))
+    pace = toward(pace, topSpeed * forward, rate)
+    if grounded {
+        pace -= slope * DT * 6.37
+        pace = toward(pace, .0, 13.2 * brake + drag * .57)
+    } else {
+        pace = toward(pace, .0, brake * 3.1)
+    }
+    pace = clamp(pace, .0, 10.81)
+    let sideWind = wind * (grounded ? .61 : 1.22)
+    let offAxis = lean * .96 + rider * .61 + sideWind - bank * 4.3
+    slip = follow(slip, offAxis, grounded ? 4.8 * grip : 2.06)
+    let speed = pace + conveyor
+    if brake > .5 && pace < .02 && grounded {
+        slip = toward(slip, .0, 12.4)
+    }
+    vs = speed * cos(yaw)
+    vx = sin(yaw) * speed + slip + steer * max(.0, 1.0 - pace * .4) * .83
+    lastMove = steer
+    lastBalance = counter
+    balance(oldYaw, counter, brake, bank, grip)
+    if phase != RUNNING {
+        return
+    }
+    if grounded && current >= 0 && deck[current].launch > .0 &&
+        deck[current].b - cs < .24 && pace > .85 {
+        pace = max(pace + conveyor * .47, baseSpeed * .98)
+        launch(deck[current].launch, current)
+    } else if jumpTimer > 0 && (grounded || airGrace > 0) {
+        let pad = grounded && current >= 0 && deck[current].kind == SPRING
+        if pad {
+            pace = max(pace, baseSpeed)
+            launch(deck[current].launch, current)
+        } else {
+            launch(5.58, -1)
+        }
+    }
+    let prevX = cx
+    let prevS = cs
+    cx += vx * DT
+    cs += vs * DT
+    let before = grounded
+    if !grounded {
+        vy = max(-24.0, vy - 17.15 * DT)
+    }
+    let desiredY = cy + vy * DT
+    let next = contact(cx, cs, lean, yaw, cy)
+    let stick = before ? .094 : .0
+    if next >= 0 && (before || vy <= .0) && contactY >= desiredY - stick {
+        if !before {
+            rebounds += 1
+            stomping = sat(abs(vy) * .103)
+            if airTime > 21 {
+                announce(8)
+            }
+        }
+        cy = contactY
+        vy = grade(next, cs) * vs + deck[next].tilt * vx
+        grounded = true
+        support = next
+        edgeGap = marginAt(next, cx, cs)
+        airGrace = 13
+        spring = -1
+        airTime = 0
+        let travelX = cx - prevX
+        let travelS = cs - prevS - conveyor * DT
+        let stride = travelX * sin(yaw) + travelS * cos(yaw)
+        let slopeFactor = sqrt(1.0 + sqr(grade(next, cs)))
+        let distance = stride * slopeFactor
+        spin = distance / (R * DT)
+        rolling += distance / R
+        travel += distance
+    } else {
+        grounded = false
+        support = -1
+        airTime += 1
+        cy = desiredY
+        airMax = max(airMax, real(airTime) * DT)
+        spin *= .9992
+        rolling += spin * DT
+        edgeGap = 999.0
+        if airTime > 25 && !before && (abs(cx) > 23.0 || cy < floorLimit) {
+            failRun(1)
+        }
+    }
+    speedRecord = max(speedRecord, speed)
+    crossed = max(crossed, cs)
+    stomping = follow(stomping, .0, 11.0)
+    interact()
+    nextFeature()
+    if cs > finishS + 6.6 && phase == RUNNING {
+        failRun(3)
+    }
+}
+
+pub fn start(number: int) -> bool {
+    lap = 0;
+    clock = 0;
+    time = .0
+    loadCourse(number)
+    falls = 0;
+    bumps = 0;
+    clean = true;
+    result = 0;
+    fallReason = 0
+    penalty = 0;
+    launched = 0;
+    rebounds = 0
+    crumbs = 0;
+    found = 0;
+    flags = 0
+    sequence = 0;
+    signal = 0;
+    marker = -1;
+    noticeAge = 800
+    crossed = .0;
+    speedRecord = .0;
+    travel = .0;
+    airMax = .0;
+    skipPath = false
+    resetWheel()
+    startPose()
+    pose()
+    nextFeature()
+    setCamera(true)
+    return configError == 0 && coins == 3 && markers >= 2 && finishS > 100.0
+}
+
+pub fn drive(throttle: real, steer: real, counter: real, brake: real, jump: bool) {
+    if !(throttle >= .0 && throttle <= 1.0 && abs(steer) <= 1.0 &&
+            abs(counter) <= 1.0 && brake >= .0 && brake <= 1.0) {
+        return
+    }
+    lap += 1
+    waveHello = follow(waveHello, .0, 8.36)
+    time = real(lap) * DT
+    updateMotion(false)
+    if phase == RUNNING {
+        clock += 1
+        activeStep(throttle, steer, counter, brake, jump)
+    } else if phase == FALLING {
+        duration += 1
+        cx += vx * DT;
+        cs += vs * DT
+        vy -= 14.6 * DT;
+        cy += vy * DT
+        lean += clamp(leanV, -2.16, 2.16) * DT
+        rolling += spin * DT
+        if duration >= 97 {
+            retry()
+        }
+    } else {
+        duration += 1
+        pace = toward(pace, .0, 7.8)
+        rolling += pace * DT / R;
+        travel += pace * DT
+        lean = follow(lean, .0, 6.1);
+        yaw = follow(yaw, .0, 5.5)
+        vs = pace
+        cs += pace * DT
+        if support >= 0 {
+            cy = heightAt(support, cx, cs) + reach(lean);
+            contactX = cx;
+            contactS = cs
+        }
+        if duration > 3000 {
+            duration = 3000
+        }
+    }
+    pose()
+    setCamera(false)
+}
+
+pub fn advance(keys: int) {
+    if (keys & RETURN) != 0 && (lastKeys & RETURN) == 0 {
+        retry();
+        lastKeys = keys;
+        return
+    }
+    let thrust = (keys & FORWARD) != 0 ? 1.0 : .0
+    let brake = (keys & BRAKE) != 0 ? 1.0 : .0
+    let steer = real(int((keys & RIGHT) != 0) - int((keys & LEFT) != 0))
+    let body = real(int((keys & LEAN_RIGHT) != 0) - int((keys & LEAN_LEFT) != 0))
+    drive(thrust, steer, body, brake, (keys & JUMP) != 0)
+    lastKeys = keys
+}
+
+// Wins, not attempts, can award stamps. The three conditions are independent.
+pub fn awards() -> int {
+    if phase != FINISHED {
+        return 0
+    }
+    return (crumbs == 3 ? 1 : 0) | (result <= par ? 2 : 0) | (clean ? 4 : 0)
+}
+
+pub fn courseDone() -> real = sat(cs / max(.01, finishS))
+
+pub fn recovery() -> int {
+    let forecast = lean + .126 * leanV
+    if abs(forecast) < .451 {
+        return 0
+    }
+    return forecast > .0 ? -1 : 1
+}
+
+pub fn takeoff() -> int {
+    if !grounded || nearJump > 8.5 {
+        return 0
+    }
+    let clear = level == 4 ? 4.052 : 2.82
+    let range = vs * (level == 4 ? .755 : .641) - clear
+    return nearJump <= clamp(range, .563, 1.52) ? 2 : 1
+}

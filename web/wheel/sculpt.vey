@@ -1,0 +1,154 @@
+// A soft union of asymmetric pads forms the whole paw or mitten as one
+// volume. The surface is sampled once, in local joint coordinates.
+fn blendSdf(a: real, b: real, k: real) -> real {
+    let h = sat(.5 + .5 * (b - a) / k)
+    return mix(b, a, h) - k * h * (1.0 - h)
+}
+
+fn pad(x: real, y: real, z: real, w: real, h: real, d: real) -> real =
+    (sqrt(square(x / w) + square(y / h) + square(z / d)) - 1.0) * min(w, min(h, d))
+
+pub fn pawField(hand: bool, x: real, y: real, z: real) -> real {
+    if hand {
+        let palm = pad(x - .004, y, z, .046, .049, .03)
+        let wrist = pad(x + .031, y + .003, z, .032, .031, .027)
+        var a = blendSdf(palm, wrist, .014)
+        for k in 0..3 {
+            let f = real(k - 1)
+            let tx = x - .041 + .011 * abs(f)
+            let ty = y - f * (.024 + .081 * x)
+            let tz = z - .021 + .094 * tx
+            a = blendSdf(a, pad(tx, ty, tz, .024 - .002 * abs(f), .0157, .018), .005)
+        }
+        let thumb = pad(x - .005 + .18 * y, y - .044, z - .013, .021, .013, .018)
+        return blendSdf(a, thumb, .009)
+    }
+    let heel = pad(x, y - .004, z + .013, .055, .057, .073)
+    let top = pad(x, y - .027, z + .026, .049, .051, .056)
+    let foot = pad(x, y + .005 + .035 * z, z - .048, .063, .045, .072)
+    var a = blendSdf(heel, top, .013)
+    a = blendSdf(a, foot, .021)
+    for k in 0..2 {
+        let f = real(k * 2 - 1)
+        let tx = x - f * (.016 + .088 * z)
+        let ty = y + .024 + .128 * (z - .102) - .094 * abs(tx)
+        let tz = z - .105 + .006 * f
+        a = blendSdf(a, pad(tx, ty, tz, .026, .031, .038 - .002 * f), .012)
+    }
+    let sole = -.048 - y - .379 * z * z
+    return -blendSdf(-a, -sole, .006)
+}
+
+const BONE_STEPS = 39
+
+state coatStyle = 0
+
+pub fn dress(id: int) {
+    if id >= 0 && id < 4 {
+        coatStyle = id
+    }
+}
+
+field skin[156] {
+    x: real, y: real, z: real, w: real, d: real,
+    ux: real, uy: real, uz: real, vx: real, vy: real, vz: real,
+    red: real, green: real, blue: real, cloth: real,
+}
+
+fn softAxis(a: real, b: real, c: real, t: real) -> real {
+    let f = sat((t - .276) / .448)
+    let p = mix(a, b, t * 2.0)
+    let q = mix(b, c, t * 2.0 - 1.0)
+    return mix(p, q, f) + .224 * f * (1.0 - f) * (c + a - 2.0 * b)
+}
+
+fn bumpAt(t: real, centre: real, radius: real) -> real =
+    1.0 - ease(abs(t - centre), .0, radius)
+
+pub fn shapeLimbs() {
+    for k in 0..4 {
+        let j = k % 2
+        let sign = j == 0 ? -1.0 : 1.0
+        let arm = k >= 2
+        let ax = arm ? pelvisX + .146 * sign - .128 * bodyLean : limb[j].hipX
+        let ay = arm ? pelvisY + .128 + .145 * bodyLean * sign +
+            .026 * bodyPitch : limb[j].hipY
+        let az = arm ? pelvisZ + .077 + .124 * bodyPitch : limb[j].hipZ
+        let bx = arm ? limb[j].elbowX : limb[j].kneeX
+        let by = arm ? limb[j].elbowY : limb[j].kneeY
+        let bz = arm ? limb[j].elbowZ : limb[j].kneeZ
+        let cx = arm ? limb[j].handX : limb[j].pawX
+        let cy = arm ? limb[j].handY : limb[j].pawY + .019
+        let cz = arm ? limb[j].handZ : limb[j].pawZ - .013
+        let first = BONE_STEPS * k
+        for i in 0..BONE_STEPS {
+            let at = first + i
+            let t = real(i) / real(BONE_STEPS - 1)
+            let cap = .2 + .8 * ease(t, .0, .122)
+            let inset = 1.0 - .12 * ease(t, .78, 1.0)
+            skin[at].x = softAxis(ax, bx, cx, t)
+            skin[at].y = softAxis(ay, by, cy, t)
+            skin[at].z = softAxis(az, bz, cz, t)
+            let warmth = .092 * bumpAt(t, .646, .36)
+            let hair = 1.0 - ease(t, .81, .979)
+            let shade = (.74 + .227 * ease(t, .0, .427)) * (.914 + .084 * hair)
+            let shortArm = arm && (coatStyle == 1 || coatStyle == 2)
+            let cuff = shortArm ? 1.0 - ease(t, .427, .514) : .0
+            let seam = shortArm ? bumpAt(t, .415, .086) : .0
+            let weave = coatStyle == 1 && !arm
+            if arm {
+                let envelope = .026 + .021 * bumpAt(t, .45, .54) +
+                    .012 * (1.0 - t) + .014 * cuff + .013 * seam
+                skin[at].w = cap * inset * envelope
+                skin[at].d = cap * inset * envelope * .991
+            } else {
+                let w = .029 + .029 * (1.0 - t) + .006 * bumpAt(t, .534, .417)
+                skin[at].w = cap * w
+                skin[at].d = cap * w
+            }
+            let r = coatStyle == 1 ? .888 : coatStyle == 2 ?
+                .343 : coatStyle == 3 ? .871 : .789 + warmth
+            let g = coatStyle == 1 ? .694 : coatStyle == 2 ?
+                .097 : coatStyle == 3 ? .51 : .316 + warmth
+            let b = coatStyle == 1 ? .429 : coatStyle == 2 ?
+                .037 : coatStyle == 3 ? .198 : .071 + .41 * warmth
+            let rolled = shade * (1.0 + .215 * seam -
+                    .31 * bumpAt(t, .331, .056) * cuff)
+            skin[at].cloth = weave || cuff > .57 ? 1.0 : .0
+            skin[at].red = weave ? .021 : rolled * mix(mix(.963, r, hair), 1.0, cuff)
+            skin[at].green = weave ? .065 : rolled * mix(mix(.366, g, hair),
+                coatStyle == 1 ? .871 : .745, cuff)
+            skin[at].blue = weave ? .114 : rolled * mix(mix(.254, b, hair),
+                coatStyle == 1 ? .604 : .412, cuff)
+        }
+        var nx = arm ? .0 : 1.0
+        var ny = arm ? 1.0 : .0
+        var nz = .0
+        for i in 0..BONE_STEPS {
+            let p = first + max(i - 1, 0)
+            let q = first + min(BONE_STEPS - 1, i + 1)
+            let dx = skin[q].x - skin[p].x
+            let dy = skin[q].y - skin[p].y
+            let dz = skin[q].z - skin[p].z
+            let r = 1.0 / max(.00001, sqrt(dx * dx + dy * dy + dz * dz))
+            let x = dx * r;
+            let y = dy * r;
+            let z = dz * r
+            let dot = nx * x + ny * y + nz * z
+            nx -= x * dot;
+            ny -= y * dot;
+            nz -= z * dot
+            let scale = 1.0 / max(.00001, sqrt(nx * nx + ny * ny + nz * nz))
+            nx *= scale;
+            ny *= scale;
+            nz *= scale
+            let at = first + i
+            skin[at].ux = nx;
+            skin[at].uy = ny;
+            skin[at].uz = nz
+            skin[at].vx = y * nz - z * ny;
+            skin[at].vy = z * nx - x * nz;
+            skin[at].vz = x * ny - y * nx
+        }
+    }
+}

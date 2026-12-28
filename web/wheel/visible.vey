@@ -1,0 +1,83 @@
+// Static props upload their bounds once. Screen-space culling produces a
+// compact list of rows per batch so decoration off the table costs no draws.
+const OBJECTS = 24576
+
+field object[OBJECTS] { x: real, y: real, z: real, r: real }
+field shown[OBJECTS] { id: int }
+
+state eyeX = .0
+state eyeY = .0
+state eyeZ = .0
+state eyeXX = 1.0
+state eyeXY = .0
+state eyeXZ = .0
+state eyeYX = .0
+state eyeYY = 1.0
+state eyeYZ = .0
+state eyeZX = .0
+state eyeZY = .0
+state eyeZZ = 1.0
+state hSlope = .0
+state vSlope = .0
+state hMargin = .0
+state vMargin = .0
+state farEdge = 45.0
+state tiny = .0
+
+pub fn eye(x: real, y: real, z: real, xx: real, xy: real, xz: real, yx: real, yy: real,
+    yz: real, zx: real, zy: real, zz: real, aspect: real,
+    slope: real, limit: real, pixel: real) {
+    eyeX = x;
+    eyeY = y;
+    eyeZ = z
+    eyeXX = xx;
+    eyeXY = xy;
+    eyeXZ = xz
+    eyeYX = yx;
+    eyeYY = yy;
+    eyeYZ = yz
+    eyeZX = zx;
+    eyeZY = zy;
+    eyeZZ = zz
+    hSlope = aspect * slope
+    vSlope = slope
+    hMargin = sqrt(1.0 + hSlope * hSlope)
+    vMargin = sqrt(1.0 + vSlope * vSlope)
+    farEdge = limit
+    tiny = pixel
+}
+
+pub fn visibleRows(first: int, last: int, shadows: bool) -> int {
+    var count = 0
+    for k in first..last {
+        let r = object[k].r
+        let z = object[k].z - eyeZ
+        if abs(z) > farEdge + r {
+            continue
+        }
+        let x = object[k].x - eyeX
+        let y = object[k].y - eyeY
+        let d = -(eyeZX * x + eyeZY * y + eyeZZ * z)
+        if d > farEdge + r || r < tiny * d {
+            continue
+        }
+        let candid = shadows && abs(object[k].x - cx) < 6.0 + r &&
+            abs(object[k].z + cs) < 7.0 + r
+        if !candid {
+            if d < -r {
+                continue
+            }
+            let h = eyeXX * x + eyeXY * y + eyeXZ * z
+            if abs(h) > hSlope * d + r * hMargin {
+                continue
+            }
+            let v = eyeYX * x + eyeYY * y + eyeYZ * z
+            if abs(v) > vSlope * d + r * vMargin {
+                continue
+            }
+        }
+        shown[count].id = k - first
+        count += 1
+    }
+    return count
+}

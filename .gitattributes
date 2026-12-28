@@ -1,0 +1,14 @@
+* text=auto
+*.vey text eol=lf
+*.mjs text eol=lf
+*.mts text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.wasm binary
+*.gz binary
+*.icns binary
+*.bin binary
+*.mp4 binary
+*.webp binary
+*.jpg binary
+*.png binary

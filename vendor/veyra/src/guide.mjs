@@ -1,0 +1,191 @@
+// Intentionally short enough to include in a code generation prompt.
+import { describe, terms } from './reference.mjs'
+const topics = {
+  start: `pub fn main(x: int = 6) -> int = x * 7
+test "answer" { assert main() == 42 }`,
+  properties: `fn high(a: int, b: int) -> int = max(a, b)
+test "upper bound" for a, b in samples(256, seed: 7) {
+    assert high(a, b) >= a
+    assert high(a, b) >= b
+}`,
+  types: `// int = signed i32 with wrapping addition. real = f32. double = f64.
+// bool = true or false. byte is buffer storage. Convert explicitly.
+const DT = 16ms
+state elapsed = 0.0
+pub fn tick(frames: int) -> real {
+    let count = max(0, frames)
+    var t = elapsed
+    repeat count { t += DT }
+    elapsed = t
+    return t
+}`,
+  flow: `// Exclusive .., inclusive ..= . No automatic conversion to bool.
+pub fn score(n: int) -> int {
+    guard n >= 0 else { return -1 }
+    var sum = 0
+    for i in 0..n {
+        unless i % 2 == 0 { continue }
+        sum += i
+    }
+    return sum |> clamp(0, 100)
+}`,
+  localArrays: `// Score each target once.
+buffer shots = [2, 0, 2, 1, 2, 0]
+
+pub fn main() -> int {
+    buffer hit: bool[4]
+    var score = 0
+    for i in 0..shots.len {
+        let target = shots[i]
+        if !hit[target] {
+            hit[target] = true
+            score += 1
+        }
+    }
+    return score
+}
+
+test "a repeated hit gives no extra point" {
+    assert main() == 3
+    assert main() == 3
+}`,
+  arrays: `buffer samples: real[256]
+mask active[256]
+field bodies[256] { x: real, vx: real }
+pub kernel fn step(dt: real) {
+    each body in bodies { body.x += body.vx * dt }
+}
+pub fn gather() {
+    for i in active { samples[i] = bodies[i].x }
+}`,
+  views: `buffer samples: real[120]
+view "Wave" = plot(samples)
+pub fn main() -> real {
+    for i in 0..samples.len {
+        samples[i] = sin(real(i) * 0.1)
+    }
+    return samples[60]
+}`,
+  volume: `volume Cave[24, 24, 24] chunk 8 { air, rock }
+pub fn main() -> int {
+    Cave.clear()
+    Cave.ball(12.0, 12.0, 12.0, 9.0, Cave.rock)
+    Cave.tunnel(12.0, 12.0, 0.0, 12.0, 12.0, 24.0, 3.0)
+    var faces = 0
+    for part in Cave.dirty { faces += Cave.mesh(part, Cave.smooth) }
+    return faces
+}`,
+  exact: `big ways[64] = 9007199254740993n
+pub fn main() -> int {
+    ways *= 3
+    return ways.digits
+}
+test "exact" {
+    assert main() == 17
+    assert ways == 27021597764222979n
+}`,
+  motion: `curve Lift pingpong {
+    0s: 0.0,
+    500ms: 2.0 smooth,
+    1s: 2.0 hold
+}
+pub fn main(t: real = 250ms) -> real = Lift.at(t)
+test "on the way back" {
+    assert main(1.75s) == 1.0
+    assert Lift.velocity(1.75s) < 0.0
+}`,
+  growth: `list samples: int[] limit 4096
+text label[] limit 64
+pub fn main() -> int {
+    if !samples.reserve(20) { return -1 }
+    repeat 20 { samples.push(samples.len) }
+    label.set("Last ")
+    label.appendInt(samples.last())
+    return samples.last()
+}`,
+  random: `rng loot = 42
+rng weather = 99
+pub fn main() -> int {
+    let count = loot.roll(6)
+    return weather.chance(0.25) ? count * 2 : count
+}
+test "save and resume" {
+    let checkpoint = loot.state
+    let treasure = loot.int(1, 101)
+    loot.seed(checkpoint)
+    assert loot.int(1, 101) == treasure
+}`,
+  ai: `net Pilot[4] { 16 tanh 1 tanh }
+tensor query[4]
+tensor key[4]
+pub fn similarity() -> real = dot(query, key)`,
+  world: `world Land[32, 16, 32] chunk 16 { air, rock }
+pub fn build() {
+    for x, z in Land { Land[x, 0, z] = 1 }
+}`,
+  packet: `packet Move[17] { id: int, x: real, y: real, jump: bool }
+pub fn encode() -> int = Move.pack(7, 0.5, 1.0, false)
+test "round trip" {
+    let bytes = encode()
+    assert bytes == Move.size
+    assert Move.unpack(bytes)
+    assert Move.id == 7
+}`,
+  collections: `list events: int[16]
+ring recent: real[120]
+text label[48]
+pub fn main() -> int {
+    events.tryPush(42)
+    recent.push(.5)
+    label.set("Score ")
+    label.appendInt(events.last())
+    return label.len
+}`,
+  bytes: `buffer out: byte[64]
+pub fn length() -> int = writeText(out, 0, "Hello")`,
+}
+const preface = `Veyra 0.2. Write one .vey file. Each listing below stands alone.
+Use typed functions, state, list, ring, UTF-8 text and fixed buffers. Declare
+capacities at compile time. Use tryPush or tryAppend to handle full storage.
+No object heap, imports, implicit I/O or inline JavaScript.
+Use pub for host entry points. The host supplies rendering and I/O. Use vm.call
+for defaults and vm.arrays["bodies.x"] for a zero-copy view. Write a test.
+Check with veyra check file.vey --json, then veyra test file.vey --coverage --json.
+Use veyra fmt file.vey for consistent layout. It writes the result to stdout.
+Plot any fixed buffer with view "Loss" = plot(loss) and veyra view file.vey.
+Replay with veyra debug file.vey main 6 --step 1 --json. Steps start at 1.
+Build with veyra build file.vey -o app.wasm or --native -o app. Run only trusted
+source locally. The debug budget counts calls and loop iterations, not time.`
+export function guide(topic) {
+  if (topic && !Object.hasOwn(topics, topic)) {
+    let info = describe(topic)
+    if (!info && typeof topic === 'string') {
+      const matches = Object.keys(terms).filter(key => key.endsWith('.' + topic))
+      if (matches.length > 1)
+        throw Error('Choose a specific operation. Try ' + matches.join(', ') + '.')
+      if (matches.length === 1) info = describe(matches[0])
+    }
+    if (!info)
+      throw Error(
+        'Available topics: ' +
+          Object.keys(topics).join(', ') +
+          '. You can also ask for a term such as kernel, net.train or list.push.',
+      )
+    return {
+      format: 'veyra.term.1',
+      ...info,
+      text: [info.key, info.meaning, info.lowering, info.example].join('\n\n'),
+    }
+  }
+  const examples = topic ? { [topic]: topics[topic] } : topics
+  return {
+    format: 'veyra.guide.1',
+    examples,
+    text:
+      preface +
+      '\n\n' +
+      Object.entries(examples)
+        .map(([name, s]) => '## ' + name + '\n' + s)
+        .join('\n\n'),
+  }
+}

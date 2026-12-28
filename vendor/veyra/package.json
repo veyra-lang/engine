@@ -1,0 +1,58 @@
+{
+  "name": "@veyra-lang/veyra",
+  "version": "0.2.0",
+  "description": "Veyra, an AI-native programming language for WebAssembly, native code and WebGPU.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/index.d.mts",
+      "import": "./src/index.mjs"
+    },
+    "./native": {
+      "types": "./src/native.d.mts",
+      "import": "./src/native.mjs"
+    },
+    "./package.json": "./package.json",
+    "./language-service": {
+      "types": "./src/language-service.d.mts",
+      "import": "./src/language-service.mjs"
+    },
+    "./guide": "./src/guide.mjs",
+    "./review": {
+      "types": "./src/review.d.mts",
+      "import": "./src/review.mjs"
+    },
+    "./views": {
+      "types": "./src/views.d.mts",
+      "import": "./src/views.mjs"
+    },
+    "./trace": {
+      "types": "./src/trace.d.mts",
+      "import": "./src/trace.mjs"
+    },
+    "./context": {
+      "types": "./src/agent-context.d.mts",
+      "import": "./src/agent-context.mjs"
+    },
+    "./shader-tree": "./src/shader-tree.mjs",
+    "./worker": "./src/flow-worker.mjs",
+    "./veyrac.wasm": "./compiler/veyrac.wasm",
+    "./compiler": {
+      "types": "./compiler/browser.d.mts",
+      "import": "./compiler/browser.mjs"
+    }
+  },
+  "bin": {
+    "veyra": "./src/cli.mjs",
+    "veyra-lsp": "./src/lsp.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/veyra-lang/labs.git"
+  }
+}

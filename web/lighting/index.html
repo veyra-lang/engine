@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131517">
+<meta name="description" content="Explore 16 lighting and material techniques on a live mechanical solar system. Change Veyra code, compare a frozen moment and measure the cost on this device.">
+<title>The Sun Room · Veyra Lighting Lab</title>
+<link rel="icon" href="__FAVICON__">
+<style>__STYLE__</style>
+</head>
+<body>
+<a class="skip" href="#settings">Skip to effect controls</a>
+<header class="mast">
+  <a class="brand" href="../" aria-label="Veyra Engine home"><!--MARK--><strong>Veyra</strong></a>
+  <span class="slash" aria-hidden="true">/</span><span class="crumb">Lighting lab</span>
+  <nav aria-label="Tools"><button id="about">Help</button><a id="open-code" href="#editor">Code</a></nav>
+</header>
+<main>
+  <div class="top">
+    <h1>The Sun Room</h1>
+    <div class="looks" role="group" aria-label="Light presets">
+      <button data-preset="honey" aria-pressed="true"><i></i>Honey hour</button>
+      <button data-preset="blue" aria-pressed="false"><i></i>Blue hour</button>
+      <button data-preset="storm" aria-pressed="false"><i></i>After rain</button>
+    </div>
+    <label class="quality">Quality<select id="quality"><option value="economy">Economy</option><option value="balanced" selected>Balanced</option><option value="cinema">Cinema</option></select></label>
+  </div>
+  <div class="workspace">
+    <section class="view" aria-label="Interactive preview">
+      <div id="player">
+        <div id="stage">
+          <canvas id="canvas" tabindex="0" aria-label="A clockwork solar system in a stone observatory. Drag to orbit, or use the arrow keys. Use plus and minus to zoom."></canvas>
+          <div class="status" id="status" role="status">Preparing the observatory…</div>
+          <div id="comparison" hidden>
+            <span class="left-label" id="baseline"></span><span class="right-label" id="treated"></span>
+            <div class="line" aria-hidden="true"></div>
+            <input id="split" type="range" min="0" max="100" step="1" value="50" aria-label="Before and after divider">
+          </div>
+          <button id="difference" aria-pressed="false" title="Show colour changes at five times their size" hidden>Difference ×5</button>
+          <button id="center" title="Reset camera" aria-label="Reset camera"></button>
+        </div>
+        <div class="transport">
+          <button id="play" aria-label="Pause animation" title="Pause animation"></button>
+          <input type="range" min="0" max="2400" step="1" value="50" id="time" aria-label="Scene time">
+          <output id="seconds" for="time">0.50 s</output>
+          <button id="compare" aria-pressed="false">Compare</button>
+          <button id="expand" aria-label="Expand preview" title="Expand preview"></button>
+        </div>
+      </div>
+      <button class="info" id="open-stats" title="View performance measurements"><span id="cadence">Frame —</span><span id="gpu">GPU —</span><span id="budget">Buffers —</span><span id="resolution">Size —</span><span class="more">Details</span></button>
+    </section>
+    <section id="settings" aria-label="Effect controls">
+      <div class="tabs" role="group" aria-label="Effect groups"></div>
+      <div id="options"></div>
+      <div id="selected">
+        <h2 id="effect-name">HDRI sky</h2>
+        <p id="description"></p>
+        <div class="slider"><label id="amount-label" for="amount">Strength</label><output for="amount" id="percent"></output></div>
+        <input id="amount" type="range" min="0" max="100" step="1" value="76">
+        <details id="tech"><summary>How it works</summary>
+          <b id="method"></b><p id="scope"></p><p id="cost"></p>
+          <a id="reference" target="_blank" rel="noopener noreferrer"></a>
+        </details>
+      </div>
+      <div class="actions">
+        <button id="browse">All effects</button>
+        <button id="share">Copy link</button><button id="reset">Reset preset</button>
+      </div>
+    </section>
+  </div>
+  <div class="warning" id="warning" role="alert" hidden></div>
+  <section id="editor" aria-label="Veyra lighting program">
+    <div class="section-title">
+      <div><p class="eyebrow">LIVE PROGRAM</p><h2>Drive the light with Veyra</h2></div>
+      <div class="actions">
+        <button id="save">Save .vey</button><button id="apply" class="primary">Run changes</button>
+      </div>
+    </div>
+    <div class="source-grid">
+      <div class="source-field">
+        <div class="file-bar">
+          <label for="source">sun-room.vey</label>
+          <label class="chosen"><span>Find effect</span><select id="chosen"></select></label>
+        </div>
+        <textarea id="source" rows="17" autocapitalize="off" spellcheck="false" autocomplete="off"></textarea>
+        <p class="outcome" id="outcome" role="status" aria-live="polite"></p>
+      </div>
+      <aside class="guide">
+        <h3>Try a moving glow</h3>
+        <p>Inside <code>frame</code>, set the bloom amount using elapsed seconds. Run the program and press Play.</p>
+        <pre><code>bloom = 0.45 + 0.4 * sin(seconds * 2.0)</code></pre>
+        <button id="insert">Insert example</button>
+        <h3>Use it in a scene</h3>
+        <p>Supply your own Veyra renderer, scene and perspective camera. Compile the saved text once.</p>
+        <pre><code id="connect"></code></pre>
+        <a id="manual" href="https://github.com/veyra-lang/engine/blob/main/manual/lighting.md" target="_blank" rel="noopener noreferrer">Read the integration guide</a>
+      </aside>
+    </div>
+  </section>
+</main>
+<footer><span>Procedural scene · Runs locally with WebGL 2</span><button id="licence">Licences</button></footer>
+<dialog id="modal" aria-labelledby="modal-heading">
+  <div class="dialog-body">
+    <header><h2 id="modal-heading">Lighting lab</h2><button id="close" aria-label="Close dialog">Close</button></header>
+    <div id="help" hidden>
+      <p>Drag on the image to move around the dial. Pinch or use the mouse wheel to zoom. Use the switch beside any effect to turn it off.</p>
+      <p>Choose an effect and press Compare. The left side shows it at zero. The right side uses your setting. Both share the same camera and instant. Drag the divider to reveal either side.</p>
+      <p>On a slower device try Economy first. If movement still stutters, disable the reflection, light shafts and motion blur.</p>
+      <dl>
+        <dt>Space</dt><dd>Play or pause</dd>
+        <dt>C</dt><dd>Compare one effect</dd>
+        <dt>D</dt><dd>Show differences instead of the split view</dd>
+        <dt>R</dt><dd>Return to the first camera</dd>
+        <dt>Arrows</dt><dd>Orbit when the image has focus</dd>
+        <dt>+ and −</dt><dd>Zoom when the image has focus</dd>
+        <dt>Escape</dt><dd>Leave comparison or close a dialog</dd>
+      </dl>
+      <p>The editor compiles locally. Sliders adjust the starting values. Code in <code>frame</code> can override them for each instant. Save any edits you want to keep before loading another preset.</p>
+    </div>
+    <div id="metrics" hidden>
+      <p id="sample-count"></p><dl id="numbers"></dl>
+      <p>Frame intervals are measured between animation callbacks. CPU time measures how long the renderer takes to submit commands. GPU time is reported only after the browser returns a valid timer query.</p>
+      <p>The estimate adds unique geometry arrays, source pixels, the Veyra renderer and material workspaces, the filtered sky atlas and allocated colour, depth and shadow targets. It excludes driver overhead, ordinary texture mipmaps, canvas buffers, compiler memory and system memory. Leaving comparison releases the extra frame on the next draw.</p>
+      <p id="device"></p>
+    </div>
+    <div id="library" hidden></div>
+    <div id="confirm-loss" hidden>
+      <p>Resetting the scene or loading a preset replaces your Veyra edits. Save a copy first if you want to keep them.</p>
+      <div class="copy-row">
+        <button id="keep" class="primary">Keep editing</button>
+        <button id="backup">Save .vey</button>
+        <button id="discard">Discard changes</button>
+      </div>
+    </div>
+    <pre id="licences" hidden>__LEGAL__</pre>
+  </div>
+</dialog>
+<script>__SCRIPT__</script>
+</body>
+</html>

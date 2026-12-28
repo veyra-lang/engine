@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' ; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ed">
+<title>Ship a desktop game · Veyra Engine</title>
+<meta name="description" content="Build a native player, run a recording and export a frame.">
+<link rel="canonical" href="https://veyra-lang.github.io/engine/guide/desktop.html">
+<meta property="og:title" content="Ship a desktop game">
+<meta property="og:description" content="Build a native player, run a recording and export a frame.">
+<meta property="og:image" content="https://veyra-lang.github.io/engine/assets/cala.jpg">
+<link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
+<link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<style>.manual{padding:clamp(34px,4.7vw,87px) 0}
+.manual>.eyebrow,.section-label{color:var(--sea)}
+.manual h1{margin:.19em 0 .50em}
+.manual h2{font-size:clamp(27px,2.4vw,48px)}
+.opening{background:#183331;color:#f8f6ed;display:grid;grid-template-columns:1.07fr 1fr;border-radius:12px;overflow:hidden}
+.opening img,.chapter-image{width:100%;height:auto;object-fit:cover}
+.opening img{height:100%;max-height:min(28vw,455px);min-height:290px;aspect-ratio:1.67}
+.opening>div{align-self:center;padding:clamp(30px,4vw,82px)}
+.opening>div>div,.chapter-actions{display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap;font-size:.94rem;font-weight:800}
+.opening p{margin:1em 0 1.5em;color:#e6eeea;max-width:43ch;font-size:clamp(17px,1.3vw,23px)}
+.opening a:not(.btn):hover{color:#ffcca2}
+.filter{display:flex;align-items:center;padding:clamp(28px,4vw,62px) 0 25px;gap:10px 24px}
+.filter label{font-size:1.2rem;font-weight:800;letter-spacing:-.03em}
+.filter input{padding:10px 16px;width:clamp(210px,45%,540px);max-width:100%;min-height:47px;border:1px solid #878e82;border-radius:7px;background:#fffef9;font-size:16px}
+.filter output{color:var(--quiet);margin-left:auto;font:700 14px var(--mono)}
+#reset-filter{text-decoration:underline;color:var(--sea);min-height:44px;font-weight:700}
+.topic-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:30px;padding:clamp(28px,3vw,53px) 0;border-top:1px solid var(--stroke)}
+.topic-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 52px}
+.topic{display:block;text-decoration:none}
+.topic h3,.sections .overview{font-size:clamp(19px,1.55vw,27px);font-weight:800;letter-spacing:-.025em}
+.topic p,.lookup p{margin-top:8px;color:var(--quiet);max-width:39ch}
+.topic h3 span{color:var(--sea)}
+.topic:hover h3{text-decoration:underline;text-underline-offset:.2em}
+.lookup{border-top:1px solid var(--stroke);padding-top:30px}
+.lookup p{max-width:76ch}.lookup a{color:var(--sea);font-weight:800}
+.article-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3.8fr) minmax(155px,1fr);gap:clamp(25px,3.1vw,65px);padding-block:clamp(30px,3.8vw,64px) 80px}
+.sections,aside.outline{align-self:start;position:sticky;top:15px;max-height:calc(100dvh - 30px);overflow:auto;padding:3px 12px 5px 3px;scrollbar-width:thin}
+.sections h3,.outline h3,.section-label{font-size:.86rem;font-weight:800;letter-spacing:0;line-height:1.38}
+.section-label a{font-weight:800}
+.sections h3,.outline h3{color:var(--quiet);margin-bottom:5px}
+.sections a,.outline a{display:block;font-size:.88rem;text-decoration:none;line-height:1.35;padding:7px 0;font-weight:700;overflow-wrap:anywhere}
+.sections .overview{font-size:1.18rem;line-height:1.2;padding-top:0}
+.sections section{margin-top:19px;border-top:1px solid var(--stroke);padding-top:17px}
+.sections a[aria-current]{color:var(--accent);font-weight:800}
+.sections a:hover,.outline a:hover{text-decoration:underline}
+.outline.compact{display:none;margin:1.3em 0}
+.outline.compact summary{cursor:pointer;font-weight:800}
+.prose{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:clamp(17px,1.08vw,20px)}
+.prose :is(p,li){max-width:75ch;line-height:1.68}
+.prose :is(h1,h2,h3){scroll-margin-block-start:18px;text-wrap:pretty}
+.prose h1{font-size:clamp(39px,4.1vw,76px);margin:10px 0 14px}
+.prose h2{font-size:clamp(26px,2.05vw,39px);line-height:1.16;margin:1.5em 0 .5em}
+.prose h3{font-size:1.25em;margin:1.6em 0 .7em}
+.prose p,.prose li{margin:.78em 0}
+.prose a:not(.btn){color:var(--sea);font-weight:700}
+.prose a:hover:not(.btn){color:var(--accent)}
+.prose ol,.prose ul{padding-left:1.3em}
+.chapter-actions{margin-top:13px;font-size:.9em}
+.chapter-image{margin:22px 0;border-radius:10px;aspect-ratio:16/8.5}
+.prose :not(pre)>code{background:#e8e7dd;color:#1c342e;font-size:.86em;padding:.1em .3em;border-radius:4px}
+.prose .scroll{overflow-x:auto;margin:22px 0}
+.prose table{border-collapse:collapse;font-size:.91em;width:100%;min-width:min(580px,80vw);overflow-wrap:normal}
+.prose td,.prose th{border-bottom:1px solid var(--stroke);text-align:left;padding:11px 15px;vertical-align:top}
+.prose th{background:#e9e9de}.prose tr:last-child td{border-bottom:1px solid var(--stroke)}
+.prose td:first-child{min-width:7rem}
+.prose td code{overflow-wrap:anywhere}
+.snippet{margin:1.3em 0;border-radius:9px;overflow:hidden;color:#f9f8ef;background:#18201f}
+.snip-head{padding:3px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff36;gap:12px}
+.snip-head span{font:500 14px var(--mono);color:#dadfd5}
+.copy{font-size:.87rem;font-weight:800;min-height:42px}
+.copy:hover{text-decoration:underline;text-underline-offset:.22em}
+.snippet pre{margin:0;padding:19px 21px;overflow:auto;tab-size:4;line-height:1.62;font-size:clamp(15px,1.05vw,18px)}
+.snippet code{font-size:1em}
+.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.snippet pre code span{white-space:inherit}
+@media(min-width:1350px){.snippet pre{overflow-wrap:break-word}}
+.snippet pre:focus-visible{outline-offset:-3px;outline-color:#65d5be}
+.lit-keyword{color:#ffa07e}.lit-value{color:#ffde86}.lit-comment{color:#bbc6bd}.lit-call{color:#98e3be}.lit-type{color:#b4ceff}
+.snippet :focus-visible{outline-color:#ffd092}
+.task{border-radius:8px;background:#e4eee6;margin:1.3em 0;color:#163f34}
+.task summary{cursor:pointer;padding:16px 21px;font-weight:800;line-height:1.35}
+.task summary span{font-weight:700}
+.task>div{padding:0 21px 14px}
+.task p{margin:0}
+.task .copy{margin-top:6px;color:var(--sea);text-decoration:underline;text-underline-offset:.2em}
+.task-index>div{display:flex;align-items:start;gap:15px;margin:.6em 0}
+.task-index .task{flex:1;margin:0}
+.task-index a{padding:13px 0;font-size:.9em}
+.next-article{border-top:1px solid var(--stroke);margin-top:3em;padding-top:1.3em;font-weight:800;display:flex;justify-content:end}
+@media(min-width:1500px){.sections a,.outline a{font-size:.95rem}}
+@media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
+@media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
+@media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+[data-v] {
+  cursor: help;
+  text-underline-offset: 0.2em;
+}
+[data-v]:hover,
+[data-v].v-lit {
+  background: #ffcb672a;
+  text-decoration: underline;
+  text-decoration-color: #ffd17c;
+  border-radius: 2px;
+}
+#term-help {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483645;
+  width: 374px;
+  margin: 0;
+  padding: 16px 18px 17px;
+  border-radius: 5px;
+  border: 1px solid #2b302b;
+  box-shadow:
+    0 6px 0 #15201838,
+    0 16px 45px #0e191941;
+  color: #1c211e;
+  background: #fffdf6;
+  font:
+    600 14px/1.53 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  pointer-events: auto;
+}
+#term-help[hidden] {
+  display: none;
+}
+#term-help header {
+  display: flex;
+  position: static;
+  background: none;
+  color: #17221a;
+  line-height: 1.2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  height: auto;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 0;
+  border-bottom: 1px solid #dbdbcd;
+}
+#term-help header b {
+  font:
+    500 19px/1.3 Plex,
+    ui-monospace,
+    monospace;
+  color: #ac3514;
+}
+#term-help header small {
+  font:
+    600 11px/1.2 Manrope,
+    Arial,
+    sans-serif;
+  color: #59625d;
+  flex-shrink: 0;
+}
+#term-help p {
+  font:
+    600 14px/1.5 Manrope,
+    Arial,
+    sans-serif;
+  color: #212722;
+  margin: 0;
+}
+#term-help strong {
+  display: block;
+  font:
+    800 12px/1.25 Manrope,
+    Arial,
+    sans-serif;
+  margin: 13px 0 4px;
+  color: #40514a;
+}
+#term-help .term-context {
+  color: #535b54;
+  margin: 0 0 7px;
+  font:
+    500 12px/1.5 Plex,
+    ui-monospace,
+    monospace;
+}
+#term-help samp {
+  display: block;
+  color: #175240;
+  font:
+    500 13px/1.6 Plex,
+    ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  #term-help {
+    padding: 12px 14px;
+  }
+  #term-help p {
+    font-size: 13px;
+  }
+  #term-help header small {
+    max-width: 48%;
+  }
+}
+</style>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="">
+<a href="#main" class="skip">Skip to content</a>
+<header class="mast">
+<div class="rail mastrow">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav id="primary" aria-label="Main navigation">
+<a href="../studio/start.html#orchard">Studio</a>
+<a href="../guide/" aria-current="page">Manual</a>
+<a href="../compare/">Compare</a>
+<a href="https://github.com/veyra-lang/engine">GitHub</a>
+</nav>
+<div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
+</div></header>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly a courier</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a aria-current="page" href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+   <article class="prose">
+    <div class="section-label"><a href="index.html">Manual</a> / Test and share</div>
+    <h1>Ship a desktop game</h1>
+    <div class="chapter-actions"><a href="https://github.com/veyra-lang/engine/blob/main/manual/desktop.md">View source <span aria-hidden="true">↗</span></a></div>
+    
+    <details class="compact outline"><summary>On this page</summary><a href="#get-a-board-and-a-recording">Get a board and a recording</a><a href="#build-straight-from-the-browser">Build straight from the browser</a><a href="#choose-a-target">Choose a target</a><a href="#build-a-3d-level">Build a 3D level</a><a href="#rewind-take-over-and-send-a-run-back-to-studio">Rewind, take over and send a run back to Studio</a><a href="#make-the-mac-prove-it-saw-the-same-ending">Make the Mac prove it saw the same ending</a><a href="#check-an-edit-against-a-saved-run">Check an edit against a saved run</a><a href="#profile-a-recorded-game">Profile a recorded game</a><a href="#run-without-a-window">Run without a window</a><a href="#scope-of-this-target">Scope of this target</a></details>
+    <p>A Studio project contains its rules, controls, artwork and level data. Keep that file. You can build a browser page, a macOS application and a portable C11 simulation from it. The macOS application draws 2D boards with Quartz and stages with Metal. It runs offline without Node.js, a web view or a WebAssembly runtime.</p>
+<p>In the <a href="studio.html#run-studio-locally">Mac editor</a>, press Command-B to build the open game without a terminal. The commands below also work with projects saved from the browser.</p>
+<p>For Windows or Linux, select <strong>Export → Choose platforms</strong> in Studio. Pick the operating system and CPU, then <strong>Download project</strong>. Unzip it and run <code>npm run ports:doctor</code>, <code>npm run build:ports</code> and <code>npm run check:ports</code>. See the <a href="ports.html">platform guide</a> for cross-compilation, mobile builds and Steam preparation.</p>
+<details class="task">
+    <summary>Ask an agent <span>· Build a playable desktop copy</span></summary>
+    <div><p>From the supplied Studio export, build a new Mac app and a portable C11 project. Reproduce the recording, compare its tick and final observations, and save a PNG from the jump. Keep the original project unchanged.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="get-a-board-and-a-recording">Get a board and a recording</h2><ol>
+<li>Open <a href="../studio/play.html#sparks">Five sparks</a>. Use <strong>Play</strong>, light the five studs and open <strong>Export</strong>.</li>
+<li>Choose <strong>Editable project</strong>. This saves <code>game.json</code>. A saved project always starts from its initial state.</li>
+<li>Choose <strong>Recording</strong>. This saves <code>play.json</code>, which contains the same game, your inputs and the final values. If the option is missing, start a new run and play at least one tick. Editing a script during a run can break its recording history.</li>
+</ol>
+<p>Work from the directory containing the files. Install the <a href="studio.html#run-studio-locally">Studio command</a> and make sure you have Node.js 22.18 or newer. The Mac build uses Apple&#39;s command line developer tools. Check that <code>cc --version</code> works before you start.</p>
+<h2 id="build-straight-from-the-browser">Build straight from the browser</h2><p>Choose <strong>Export</strong>, then <strong>Desktop project</strong>. Unzip <code>desktop.zip</code> and open a terminal in its <code>desktop</code> folder. This route needs a C compiler and Make. It works offline without installing any npm packages.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>make</code></pre></div><p>The build plays your recorded inputs and prints the final values. On macOS, use <code>make play</code> to start a new round in a window. The desktop folder is also part of <strong>Complete project</strong>. After editing a downloaded project, use <code>npm run build:desktop</code> at its root to regenerate its C sources. That command, <code>npm test</code> and <code>npm run preview</code> use the included compiler and work offline before dependency installation.</p>
+<h2 id="choose-a-target">Choose a target</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Command</th>
+<th>What the player needs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Browser</td>
+<td><code>npx veyra-studio build game.json -o sparks.html</code></td>
+<td>A current browser</td>
+</tr>
+<tr>
+<td>Mac application</td>
+<td><code>npx veyra-studio build game.json --native -o Sparks.app</code></td>
+<td>macOS on the architecture you built for</td>
+</tr>
+<tr>
+<td>Godot 4.8 project</td>
+<td><code>npx veyra-studio build play.json --godot godot -o game</code></td>
+<td>A matching editor and C compiler for the build</td>
+</tr>
+<tr>
+<td>C11 project</td>
+<td><code>npx veyra-studio build play.json --source -o sources</code></td>
+<td>A C11 compiler to build the included command-line player</td>
+</tr>
+</tbody></table>
+</div><p>Use a new name for each build. Studio refuses to overwrite an existing output. Add <code>--size</code> to either desktop command to favour smaller code. This switch does not rescale the artwork.</p>
+<p>Open <code>Sparks.app</code> from Finder. The keys come from the game&#39;s input map. In Five sparks you can move with the arrows and use Space to light a stud. Click inside the board to use a pointer. Escape pauses or resumes. Option-R restarts. On the result screen, click or press Space to play again.</p>
+<h2 id="build-a-3d-level">Build a 3D level</h2><p>Open <a href="../studio/index.html#orchard">Orchard run</a>, choose <strong>Show a run</strong> and wait for the character to reach the gate. Save the editable scene and a replay. The project archive uses <code>scene.json</code> and <code>replay.json</code>.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>npx veyra-studio build scene.json --native -o Orchard.app
+npx veyra-studio build replay.json --native -o Test.app
+./Test.app/Contents/MacOS/Game --verify
+./Test.app/Contents/MacOS/Game --frame <span class="lit-value">125</span> jump.png</code></pre></div><p>With the original inputs, Pip has picked up one light and left the ground by tick 125. The final state is a win with three lights and 500 points at tick 366. Change a rule and use the original inputs to see which observation changes first.</p>
+<p>The app contains a native C11 simulation, a compressed mesh and Metal shader source. The build reuses the same model geometry that Studio draws in the browser. At runtime the game sends transforms to the GPU for the current tick. The display presents the result directly from a Metal layer. The PNG command reads the frame back to the CPU.</p>
+<p>A 3D stage needs a Metal device for the window and PNG export. Its <code>--verify</code> command works without a graphics device. With <strong>Desktop project</strong>, run <code>make</code> to check the recording or <code>make play</code> to open a local window. Keep <code>scene.zlib</code> and <code>stage.metal</code> next to an executable made with Make.</p>
+<h2 id="rewind-take-over-and-send-a-run-back-to-studio">Rewind, take over and send a run back to Studio</h2><p>The controls below the board work with mouse and keyboard. Pause, drag the timeline to a mistake and press Play. The original inputs continue from the selected point. Steer or click the board to replace the rest of the run with new input. The button next to Play moves back one second. A game built from a recording has a separate button that restores the original attempt at any time.</p>
+<p>Use Command-S to save <code>recording.json</code>. It contains button and pointer commands and the final observations. It omits the game&#39;s source and artwork. To replay it in the browser, open the matching game in Studio. Select the project name, choose <strong>Open a file</strong> and load the recording. The editor reports whether the final observations match. A mismatch can indicate different rules, object positions or controls. Keep the project alongside any input file you want to reuse.</p>
+<p>The Mac player keeps at most 36,000 input words. That&#39;s five minutes at 120 ticks per second. It continues playing beyond the limit. To save a longer game&#39;s first minutes, drag the slider into the recorded region before using Command-S. Seeking to an earlier point runs the simulation again from the start in short batches. Very long runs can take several refreshes.</p>
+<h2 id="make-the-mac-prove-it-saw-the-same-ending">Make the Mac prove it saw the same ending</h2><p>Compile the recording and play it without opening a window.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>npx veyra-studio build play.json --native -o Recorded.app
+./Recorded.app/Contents/MacOS/Game --verify
+./Recorded.app/Contents/MacOS/Game --frame <span class="lit-value">0</span> first.png</code></pre></div><p>The verifier prints the final tick, outcome, observations and drawing counts. It exits with status 4 if the tick, outcome or any recorded observation differs. Check the exit code in a build job. A successful result only covers the observations declared in this game. Add hidden observations for details such as the number of unlit studs or a collision counter.</p>
+<p>Replace <code>0</code> with the final tick from the report to see the last frame. A PNG contains the board at the project&#39;s resolution, without the window or pause overlay. Use a fresh path. A recording accepts frame numbers up to its last input. A plain project accepts up to 36,000 ticks with no input. PNG capture supports at most 16,777,216 pixels. Text rasterisation and gradients can differ from the browser even when positions and colours agree.</p>
+<h2 id="check-an-edit-against-a-saved-run">Check an edit against a saved run</h2><p><strong>Complete project</strong> downloads a folder in which <code>recording.json</code> holds only the commands and observations. Its matching project lives in <code>game.json</code>. After editing <code>rules.vey</code>, use the project&#39;s build script to refresh <code>dist/game.json</code>. Then pair the new board with the old inputs.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>npm run preview
+npx veyra-studio build dist/game.json --recording recording.json --native -o Edited.app
+./Edited.app/Contents/MacOS/Game --verify</code></pre></div><p>If the result changes, open the original <code>play.json</code> in Studio. Pin the run, change the relevant rule and use <strong>Compare</strong> to find the first different observation. Changing the action order changes the meaning of recorded bits. Keep that order stable when testing a rule change.</p>
+<h2 id="profile-a-recorded-game">Profile a recorded game</h2><p>Use any recorded game you built with <code>--native</code>. The app can draw at selected ticks and measure the time spent on each part of the frame.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>./Recorded.app/Contents/MacOS/Game --profile &gt; run.json
+./Recorded.app/Contents/MacOS/Game --frames snapshots</code></pre></div><p>Open <a href="https://veyra-lang.github.io/veyra/benchmarks/frames.html">Game frame timings</a>, choose <strong>Open JSON</strong> and select <code>run.json</code>. Select <strong>Rules per tick</strong> to see how long the Veyra simulation took, including its checks. Switch to <strong>Drawing</strong> to find expensive scenes. <strong>Jump to peak</strong> selects the largest value in the chosen series. The local file stays in the browser.</p>
+<p>The profile covers up to 180 sampled frames. It advances every recorded input and draws only the last state in each interval. For a 7,200-step game each row contains 40 steps and one draw. The Metal timer includes command submission and waiting for the GPU. The Quartz timer includes drawing into a bitmap. Neither includes shader startup or screen refresh. Short operations can be smaller than the clock resolution.</p>
+<p>The second command produces matching PNGs in a new directory. At tick 120 look for <code>000120.png</code> if that tick is a sample. A long run can generate hundreds of megabytes of images. Use <code>--frame</code> instead to save just one.</p>
+<h3 id="put-the-pictures-on-the-timeline">Put the pictures on the timeline</h3><p>A single command writes both the measurements and the images to a new folder. It runs the game twice. The first pass collects timings. The second pass saves pictures. The cost of encoding a PNG is outside the measurement.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>./Recorded.app/Contents/MacOS/Game --capture take</code></pre></div><p>Open <a href="https://veyra-lang.github.io/veyra/benchmarks/frames.html">the frame explorer</a> and choose <strong>Open JSON</strong>. Select <code>run.json</code> and the PNGs from <strong>take</strong> in the same file picker. On macOS, press Command-A inside the folder. Drag the slider or choose <strong>Jump to peak</strong>, then <strong>Show this frame</strong>. The browser reads one picture at a time. It checks the file size, image dimensions and SHA-256 checksum against the timing record. A missing or mismatched picture leaves the timings available. Opening <code>run.json</code> alone also works.</p>
+<p>For a sample game on the site, <strong>Play from here</strong> loads the same inputs up to that tick and pauses in Studio. Take control to try another move. Browser graphics may differ from the captured desktop frame. At the end of a winning run the link becomes <strong>Inspect finish</strong>.</p>
+<h3 id="choose-the-memory-tradeoff">Choose the memory tradeoff</h3><p>Under <strong>Memory for this build</strong>, <strong>Veyra state</strong> is the size of the fixed simulation structure. <strong>Frame storage</strong> is the size of the C structure that holds draw commands, observations and scene data. These two sizes exclude stack frames and any separately allocated memory.</p>
+<p>For 2D games, <strong>Quartz drawing cache</strong> is the peak retained pixel and shape data observed at the sampled ticks. Quartz can keep a backdrop and up to 384 unchanged drawing commands. On a water surface the waves and foam remain live. A separate cache can hold the painted faces of up to 32 rocks. Each cache is bounded. The backdrop has room for 4,194,304 pixels, and rock faces share 524,288 pixels. A resize changes the pixel grid, so retained surfaces are rebuilt at the new scale. Antialiased edges may differ slightly when the renderer combines translucent layers.</p>
+<p>For lower memory use, disable these caches in a native build. The simulation and the input file stay the same.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>npx veyra-studio build play.json --native --no-drawing-cache -o Direct.app
+./Direct.app/Contents/MacOS/Game --profile &gt; direct.json</code></pre></div><p>Open each file in the frame explorer to see the cost on your own Mac. The numbers omit the rest of the process, GPU resources, decoded images, the input history and display buffers. The Metal renderer for stages has separate storage and ignores this option.</p>
+<h2 id="run-without-a-window">Run without a window</h2><p>From the <code>sources</code> directory created above, use a C11 compiler with support for the standard math library.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>cc -std=c11 -O3 -ffp-contract=off game.c board.c replay.c -lm -o replay
+./replay</code></pre></div><p>On success the portable player prints the final state in project order. Result 0 means running, 1 means won and 2 means lost. A failed simulation step returns an error. With a recording, the player checks the tick, outcome and every observation. If a value differs, the portable driver and the Mac player&#39;s <code>--verify</code> command print only the first differing field, its expected value and the value reached. The diagnostic goes to standard error. Standard output stays empty and the process returns status 4.</p>
+<p>In your own renderer, <code>vg_verify(frame)</code> returns the mismatch code. To get the field ID and its two numbers as well, pass a <code>vg_difference</code> to <code>vg_verify_detail(frame, &amp;detail)</code>. Boolean values use 0 and 1. Both functions return −1 without a recording, 0 for a match, 1 for the tick or outcome, 2 for the number of observations and 3 plus the zero-based index for a differing observation.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>game.c</code> and <code>game.h</code></td>
+<td>The compiler&#39;s C11 translation of the Veyra rules and generated bindings</td>
+</tr>
+<tr>
+<td><code>board.c</code> and <code>board.h</code></td>
+<td>Frame data, observations, command packing, metadata and embedded PNGs</td>
+</tr>
+<tr>
+<td><code>replay.c</code></td>
+<td>A portable example of creating a game, advancing it and reading the result</td>
+</tr>
+<tr>
+<td><code>player.m</code> and <code>drawing.m</code></td>
+<td>The macOS window, input events, text and drawing code</td>
+</tr>
+</tbody></table>
+</div><p>To embed the game, create one <code>vg_game</code> with <code>vg_create</code>. Read its initial frame with <code>vg_read</code>. Pass one <code>vg_command</code> word to <code>vg_step</code> for every elapsed simulation tick. The clock comes from <code>frame-&gt;hz</code>, independent of the display&#39;s refresh rate. Use <code>vg_read</code> after advancing, render the returned shapes in order and release the game with <code>vg_free</code>. Frame pointers belong to the game. Copy any data you need to keep across frames. The exported README describes the data layout and the top-left origin.</p>
+<h2 id="scope-of-this-target">Scope of this target</h2><ul>
+<li>A 2D board renders its layers directly. Both 3D and side-view stages use meshes. The export accepts up to 400,000 triangles, 2,048 moving or static parts and 4,194,304 texture pixels. Base colour maps and vertex colours transfer. Additional normal, occlusion, emission and roughness textures do not. Camera movement, background details, shadows and transparency can differ from WebGL.</li>
+<li>The compiler limits simulation memory and work per tick. The drawing host separately owns its frame arrays, decoded assets, window and graphics resources. A memory limit on the simulation excludes those costs.</li>
+<li>The Mac build targets the local machine. The exporter does not sign a release with a developer identity, notarise it or produce an installer. Review <a href="https://developer.apple.com/documentation/bundleresources/placing-content-in-a-bundle">Apple&#39;s bundle layout</a> before preparing your own distribution. The drawing implementation uses <a href="https://developer.apple.com/documentation/coregraphics/cgcontext">Core Graphics</a>.</li>
+<li>Open projects you trust when building and running native executables. Use the browser editor for inspecting unfamiliar game logic. Keep the licence with the compiled game and any sources you distribute.</li>
+</ul>
+
+    <div class="next-article"><a href="ports.html">Next · Choose your targets <span aria-hidden="true">↗</span></a></div>
+   </article>
+   <aside class="outline"><h3>On this page</h3><a href="#get-a-board-and-a-recording">Get a board and a recording</a><a href="#build-straight-from-the-browser">Build straight from the browser</a><a href="#choose-a-target">Choose a target</a><a href="#build-a-3d-level">Build a 3D level</a><a href="#rewind-take-over-and-send-a-run-back-to-studio">Rewind, take over and send a run back to Studio</a><a href="#make-the-mac-prove-it-saw-the-same-ending">Make the Mac prove it saw the same ending</a><a href="#check-an-edit-against-a-saved-run">Check an edit against a saved run</a><a href="#profile-a-recorded-game">Profile a recorded game</a><a href="#run-without-a-window">Run without a window</a><a href="#scope-of-this-target">Scope of this target</a></aside>
+   </div></main>
+<footer><div class="rail foot">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav aria-label="Project links">
+<a href="https://veyra-lang.github.io/veyra/">Language</a>
+<a href="https://veyra-lang.github.io/veyra/#gallery">Games</a>
+<a href="../techniques/">Reference</a>
+<a href="../guide/ports.html">Export</a>
+<a href="https://github.com/veyra-lang/engine/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="../LICENSE.txt">MITNC-1.0</a>
+</nav>
+</div></footer>
+<script src="../assets/manual.js" defer></script><script src="../assets/help.js" defer></script>
+</body>
+</html>

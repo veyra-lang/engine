@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' ; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ed">
+<title>Engine manual · Veyra Engine</title>
+<meta name="description" content="Build a game, test a change and export a working project.">
+<link rel="canonical" href="https://veyra-lang.github.io/engine/guide/">
+<meta property="og:title" content="Engine manual">
+<meta property="og:description" content="Build a game, test a change and export a working project.">
+<meta property="og:image" content="https://veyra-lang.github.io/engine/assets/character.jpg">
+<link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
+<link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<style>.manual{padding:clamp(34px,4.7vw,87px) 0}
+.manual>.eyebrow,.section-label{color:var(--sea)}
+.manual h1{margin:.19em 0 .50em}
+.manual h2{font-size:clamp(27px,2.4vw,48px)}
+.opening{background:#183331;color:#f8f6ed;display:grid;grid-template-columns:1.07fr 1fr;border-radius:12px;overflow:hidden}
+.opening img,.chapter-image{width:100%;height:auto;object-fit:cover}
+.opening img{height:100%;max-height:min(28vw,455px);min-height:290px;aspect-ratio:1.67}
+.opening>div{align-self:center;padding:clamp(30px,4vw,82px)}
+.opening>div>div,.chapter-actions{display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap;font-size:.94rem;font-weight:800}
+.opening p{margin:1em 0 1.5em;color:#e6eeea;max-width:43ch;font-size:clamp(17px,1.3vw,23px)}
+.opening a:not(.btn):hover{color:#ffcca2}
+.filter{display:flex;align-items:center;padding:clamp(28px,4vw,62px) 0 25px;gap:10px 24px}
+.filter label{font-size:1.2rem;font-weight:800;letter-spacing:-.03em}
+.filter input{padding:10px 16px;width:clamp(210px,45%,540px);max-width:100%;min-height:47px;border:1px solid #878e82;border-radius:7px;background:#fffef9;font-size:16px}
+.filter output{color:var(--quiet);margin-left:auto;font:700 14px var(--mono)}
+#reset-filter{text-decoration:underline;color:var(--sea);min-height:44px;font-weight:700}
+.topic-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:30px;padding:clamp(28px,3vw,53px) 0;border-top:1px solid var(--stroke)}
+.topic-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 52px}
+.topic{display:block;text-decoration:none}
+.topic h3,.sections .overview{font-size:clamp(19px,1.55vw,27px);font-weight:800;letter-spacing:-.025em}
+.topic p,.lookup p{margin-top:8px;color:var(--quiet);max-width:39ch}
+.topic h3 span{color:var(--sea)}
+.topic:hover h3{text-decoration:underline;text-underline-offset:.2em}
+.lookup{border-top:1px solid var(--stroke);padding-top:30px}
+.lookup p{max-width:76ch}.lookup a{color:var(--sea);font-weight:800}
+.article-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3.8fr) minmax(155px,1fr);gap:clamp(25px,3.1vw,65px);padding-block:clamp(30px,3.8vw,64px) 80px}
+.sections,aside.outline{align-self:start;position:sticky;top:15px;max-height:calc(100dvh - 30px);overflow:auto;padding:3px 12px 5px 3px;scrollbar-width:thin}
+.sections h3,.outline h3,.section-label{font-size:.86rem;font-weight:800;letter-spacing:0;line-height:1.38}
+.section-label a{font-weight:800}
+.sections h3,.outline h3{color:var(--quiet);margin-bottom:5px}
+.sections a,.outline a{display:block;font-size:.88rem;text-decoration:none;line-height:1.35;padding:7px 0;font-weight:700;overflow-wrap:anywhere}
+.sections .overview{font-size:1.18rem;line-height:1.2;padding-top:0}
+.sections section{margin-top:19px;border-top:1px solid var(--stroke);padding-top:17px}
+.sections a[aria-current]{color:var(--accent);font-weight:800}
+.sections a:hover,.outline a:hover{text-decoration:underline}
+.outline.compact{display:none;margin:1.3em 0}
+.outline.compact summary{cursor:pointer;font-weight:800}
+.prose{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:clamp(17px,1.08vw,20px)}
+.prose :is(p,li){max-width:75ch;line-height:1.68}
+.prose :is(h1,h2,h3){scroll-margin-block-start:18px;text-wrap:pretty}
+.prose h1{font-size:clamp(39px,4.1vw,76px);margin:10px 0 14px}
+.prose h2{font-size:clamp(26px,2.05vw,39px);line-height:1.16;margin:1.5em 0 .5em}
+.prose h3{font-size:1.25em;margin:1.6em 0 .7em}
+.prose p,.prose li{margin:.78em 0}
+.prose a:not(.btn){color:var(--sea);font-weight:700}
+.prose a:hover:not(.btn){color:var(--accent)}
+.prose ol,.prose ul{padding-left:1.3em}
+.chapter-actions{margin-top:13px;font-size:.9em}
+.chapter-image{margin:22px 0;border-radius:10px;aspect-ratio:16/8.5}
+.prose :not(pre)>code{background:#e8e7dd;color:#1c342e;font-size:.86em;padding:.1em .3em;border-radius:4px}
+.prose .scroll{overflow-x:auto;margin:22px 0}
+.prose table{border-collapse:collapse;font-size:.91em;width:100%;min-width:min(580px,80vw);overflow-wrap:normal}
+.prose td,.prose th{border-bottom:1px solid var(--stroke);text-align:left;padding:11px 15px;vertical-align:top}
+.prose th{background:#e9e9de}.prose tr:last-child td{border-bottom:1px solid var(--stroke)}
+.prose td:first-child{min-width:7rem}
+.prose td code{overflow-wrap:anywhere}
+.snippet{margin:1.3em 0;border-radius:9px;overflow:hidden;color:#f9f8ef;background:#18201f}
+.snip-head{padding:3px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff36;gap:12px}
+.snip-head span{font:500 14px var(--mono);color:#dadfd5}
+.copy{font-size:.87rem;font-weight:800;min-height:42px}
+.copy:hover{text-decoration:underline;text-underline-offset:.22em}
+.snippet pre{margin:0;padding:19px 21px;overflow:auto;tab-size:4;line-height:1.62;font-size:clamp(15px,1.05vw,18px)}
+.snippet code{font-size:1em}
+.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.snippet pre code span{white-space:inherit}
+@media(min-width:1350px){.snippet pre{overflow-wrap:break-word}}
+.snippet pre:focus-visible{outline-offset:-3px;outline-color:#65d5be}
+.lit-keyword{color:#ffa07e}.lit-value{color:#ffde86}.lit-comment{color:#bbc6bd}.lit-call{color:#98e3be}.lit-type{color:#b4ceff}
+.snippet :focus-visible{outline-color:#ffd092}
+.task{border-radius:8px;background:#e4eee6;margin:1.3em 0;color:#163f34}
+.task summary{cursor:pointer;padding:16px 21px;font-weight:800;line-height:1.35}
+.task summary span{font-weight:700}
+.task>div{padding:0 21px 14px}
+.task p{margin:0}
+.task .copy{margin-top:6px;color:var(--sea);text-decoration:underline;text-underline-offset:.2em}
+.task-index>div{display:flex;align-items:start;gap:15px;margin:.6em 0}
+.task-index .task{flex:1;margin:0}
+.task-index a{padding:13px 0;font-size:.9em}
+.next-article{border-top:1px solid var(--stroke);margin-top:3em;padding-top:1.3em;font-weight:800;display:flex;justify-content:end}
+@media(min-width:1500px){.sections a,.outline a{font-size:.95rem}}
+@media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
+@media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
+@media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+[data-v] {
+  cursor: help;
+  text-underline-offset: 0.2em;
+}
+[data-v]:hover,
+[data-v].v-lit {
+  background: #ffcb672a;
+  text-decoration: underline;
+  text-decoration-color: #ffd17c;
+  border-radius: 2px;
+}
+#term-help {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483645;
+  width: 374px;
+  margin: 0;
+  padding: 16px 18px 17px;
+  border-radius: 5px;
+  border: 1px solid #2b302b;
+  box-shadow:
+    0 6px 0 #15201838,
+    0 16px 45px #0e191941;
+  color: #1c211e;
+  background: #fffdf6;
+  font:
+    600 14px/1.53 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  pointer-events: auto;
+}
+#term-help[hidden] {
+  display: none;
+}
+#term-help header {
+  display: flex;
+  position: static;
+  background: none;
+  color: #17221a;
+  line-height: 1.2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  height: auto;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 0;
+  border-bottom: 1px solid #dbdbcd;
+}
+#term-help header b {
+  font:
+    500 19px/1.3 Plex,
+    ui-monospace,
+    monospace;
+  color: #ac3514;
+}
+#term-help header small {
+  font:
+    600 11px/1.2 Manrope,
+    Arial,
+    sans-serif;
+  color: #59625d;
+  flex-shrink: 0;
+}
+#term-help p {
+  font:
+    600 14px/1.5 Manrope,
+    Arial,
+    sans-serif;
+  color: #212722;
+  margin: 0;
+}
+#term-help strong {
+  display: block;
+  font:
+    800 12px/1.25 Manrope,
+    Arial,
+    sans-serif;
+  margin: 13px 0 4px;
+  color: #40514a;
+}
+#term-help .term-context {
+  color: #535b54;
+  margin: 0 0 7px;
+  font:
+    500 12px/1.5 Plex,
+    ui-monospace,
+    monospace;
+}
+#term-help samp {
+  display: block;
+  color: #175240;
+  font:
+    500 13px/1.6 Plex,
+    ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  #term-help {
+    padding: 12px 14px;
+  }
+  #term-help p {
+    font-size: 13px;
+  }
+  #term-help header small {
+    max-width: 48%;
+  }
+}
+</style>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="">
+<a href="#main" class="skip">Skip to content</a>
+<header class="mast">
+<div class="rail mastrow">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav id="primary" aria-label="Main navigation">
+<a href="../studio/start.html#orchard">Studio</a>
+<a href="../guide/" aria-current="page">Manual</a>
+<a href="../compare/">Compare</a>
+<a href="https://github.com/veyra-lang/engine">GitHub</a>
+</nav>
+<div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
+</div></header>
+<main id="main"><div class="rail manual">
+    <p class="eyebrow">Veyra Engine · Manual</p>
+    <h1>Make a game</h1>
+    <div class="opening"><img alt="A courier gliding through the golden ring above a mountain village" src="../assets/character.jpg" width="1280" height="800">
+      <div><h2>Deliver three letters</h2>
+       <p>Run beneath the gate. Launch from the orange pad and glide across the gorge. Replay the trip and change how the courier moves.</p>
+       <div><a class="btn light" href="../character/">Play Kite Post</a><a href="character.html">Build the flight</a></div>
+      </div>
+    </div>
+    <div class="filter"><label for="find">Find a guide</label>
+      <input id="find" type="search" autocapitalize="off" placeholder="Try a jump, lighting or a mobile build">
+      <output for="find" id="matches">20 guides</output>
+    </div>
+    <p hidden id="nothing">Try a shorter word or <button id="reset-filter">show every guide</button>.</p>
+    <section class="topic-group"><h2>Start a project</h2>
+   <div><a class="topic" href="studio.html" data-index="studio undo redo levels player movement controller physics collision platform platformer gravity jump orchard Change the first jump Draw a route without writing code Start a level Keep two projects open Reuse a group Group objects Try the same movement in two dimensions Give the player your own artwork Save the game's camera Change the background Draw a moving platform Make a rule without typing Refer to one object in a rule Change a running script Find the tick that changed the result Follow a moving wall Take a test home What comes in a project Run Studio locally Try a network game Export for another device Use the runtime alone Choosing a tool">
+   <h3>Build a 3D platformer <span aria-hidden="true">↗</span></h3><p>Run Orchard. Reshape the level and give the first light a bonus.</p></a><a class="topic" href="game-editor.html" data-index="game-editor undo redo gamepad controller keyboard mouse touch inputs 2d board logic template Place a sixth light Objects and layers Compare two voyages Design a light puzzle Connect a new action Change rules with an assistant Prepare a copy for another device Save a copy">
+   <h3>Make a 2D game <span aria-hidden="true">↗</span></h3><p>Add one light to a board, test every tap and export the result.</p></a><a class="topic" href="agents.html" data-index="agents replay input timing protocol mcp agent assistant prompts score sweep Start with a known recording Connect your editor Read the smallest useful result Make the edit permanent">
+   <h3>Work with an agent <span aria-hidden="true">↗</span></h3><p>Give your assistant a recording and find the first tick affected by a change.</p></a><a class="topic" href="tiles.html" data-index="tiles map editor route pathfinding tilemap floor level design undo collision pilot Make the first bridge What does a successful test prove? Where the memory goes Keep an editable copy Generate a map from code">
+   <h3>Draw a level <span aria-hidden="true">↗</span></h3><p>Bridge two islands. Use the same buttons as a player to check the route.</p></a></div></section><section class="topic-group"><h2>Create a world</h2>
+   <div><a class="topic" href="island.html" data-index="island undo redo terrain painting village bridge navigation sky modelling world builder Open the island Shape the village Build the same things in code Embed a working view Read and test the implementation">
+   <h3>Build a harbour <span aria-hidden="true">↗</span></h3><p>Dig a canal, lay a bridge and follow Zest to the lighthouse.</p></a><a class="topic" href="character.html" data-index="character animator physics collision gliding controller camera clipping pilot sky glider Try the route Watch a camera avoid a wall Reuse the pilot Edit one thing at a time Run the same route without a window Change a rule in Veyra Save and reopen Verify the example">
+   <h3>Fly a courier <span aria-hidden="true">↗</span></h3><p>Glide through a ring, change a movement rule and test the camera in a tight space.</p></a><a class="topic" href="wheel.html" data-index="wheel balance rolling physics collision jump controller touch skin costume outfit wheel cheese First ride Courses and stamps Wardrobe Picture, motion and sound Run and inspect the project Repeat a ride">
+   <h3>Balance on a wheel <span aria-hidden="true">↗</span></h3><p>Ride four courses, edit a wardrobe and learn how the wheel touches a moving floor.</p></a><a class="topic" href="lighting.html" data-index="lighting occlusion ao ssao shadows ambient hdr hdri reflection light shadows metal material roughness maps shaders brass particles image See the effect first What changes in each comparison Connect a scene Budget by device Independent material comparison Reproduce the checks Implementation references">
+   <h3>Light an observatory <span aria-hidden="true">↗</span></h3><p>Move one light and study reflections on stone, brass and amber.</p></a><a class="topic" href="rendering.html" data-index="rendering sharp blurry blur image resolution shadows pixel density fps perf profiling antialiasing canvas shader webgl Draw the first frame What changes under load Account for the resources">
+   <h3>Keep a scene sharp <span aria-hidden="true">↗</span></h3><p>Control pixel density and shadow cost while a camera moves.</p></a></div></section><section class="topic-group"><h2>Shape a game</h2>
+   <div><a class="topic" href="assets.html" data-index="assets image png texture mesh animation glb gltf model import texture sprite rig Try an animated hero Place a model Choose a model animation Manage shared files Prepare a file Use files in code Control clips from code Rebuild with local files">
+   <h3>Bring your artwork <span aria-hidden="true">↗</span></h3><p>Import a sprite or an animated GLB and replace an existing character.</p></a><a class="topic" href="motion.html" data-index="motion motion movement animation animation curve easing physics interpolation timeline keyframe lift platform Pick a clock Choose a segment Change a rendering parameter Cost and limits">
+   <h3>Animate a lift <span aria-hidden="true">↗</span></h3><p>Place keys, shape a curve and check the position at a particular tick.</p></a><a class="topic" href="prefabs.html" data-index="prefabs group inheritance template override undo level design Extend Orchard run Choose which changes to share Connect switches and event rules Move a component or project Use the engine API Verify the workflow">
+   <h3>Reuse a group <span aria-hidden="true">↗</span></h3><p>Edit a row of linked hills without losing local adjustments.</p></a><a class="topic" href="game-drawing.html" data-index="game-drawing image pixel drawing sprite text paint 2d layers visual ui undo Try a complete game Reproduce the result from a checkout Put the game on a page Build a different board Design artwork with data Fit the screen and export a frame Verify the implementation">
+   <h3>Draw a puzzle <span aria-hidden="true">↗</span></h3><p>Paint a playable board, rotate a mirror and export a frame.</p></a><a class="topic" href="game-runtime.html" data-index="game-runtime gamepad controller input keyboard events clock replay physics time step fixed Try a complete game Start with one action Connect an existing game Choose the data Follow a specific object Read the controls Draw without coupling rules to graphics Rewind, replace and verify Limits">
+   <h3>Write the game loop <span aria-hidden="true">↗</span></h3><p>Connect Veyra rules to buttons, a fixed clock, events and a display.</p></a></div></section><section class="topic-group"><h2>Test and share</h2>
+   <div><a class="topic" href="playtesting.html" data-index="playtesting replay agent testing controller timing keyboard input recording sweep undo Test your own run Read the result Keep a useful case Use the engine directly Work and privacy limits">
+   <h3>Test the last jump <span aria-hidden="true">↗</span></h3><p>Find out how early or late a player can press jump and still land.</p></a><a class="topic" href="compare.html" data-index="compare replay regression scores recording timing first difference compare run rewind test Try it in Studio Compare your own change Use the same operation in a test Scope of the result">
+   <h3>Compare two runs <span aria-hidden="true">↗</span></h3><p>Pin the inputs and find the earliest difference between two rule sets.</p></a><a class="topic" href="rollback.html" data-index="rollback network multiplayer netcode rollback online latency prediction delay simulation replay Try it in twenty seconds Play with friends Inspect or change a race Build a different game Limits and checks">
+   <h3>Handle late input <span aria-hidden="true">↗</span></h3><p>Rewind a race, insert a delayed move and replay the missing ticks.</p></a><a class="topic" href="desktop.html" data-index="desktop native application windows linux macos mac metal quartz profiling performance frame Get a board and a recording Build straight from the browser Choose a target Build a 3D level Rewind, take over and send a run back to Studio Make the Mac prove it saw the same ending Check an edit against a saved run Profile a recorded game Run without a window Scope of this target">
+   <h3>Run a desktop game <span aria-hidden="true">↗</span></h3><p>Build a native player, run a recording and export a frame.</p></a><a class="topic" href="ports.html" data-index="ports build export distribution deploy release compile game android ios phone steam mobile apk simulator windows linux macos web unreal abi c++ First game in five minutes Start in Studio Start from a checkout Choose a target Agent interface Release checks">
+   <h3>Choose your targets <span aria-hidden="true">↗</span></h3><p>Package a browser game, a desktop executable or a mobile project. Check a Steam depot or a native plugin.</p></a><a class="topic" href="studio-offline.html" data-index="studio-offline installation service worker offline app cache restore download install standalone browser Add an icon Update, remove or recover How the web copy works Check a local build">
+   <h3>Take Studio offline <span aria-hidden="true">↗</span></h3><p>Keep an editor and saved projects available without a connection.</p></a></div></section>
+    <div class="lookup"><h2>Looking for one effect?</h2>
+      <p>Compare the same frame with and without <a href="../techniques/#occlusion">contact shading <span aria-hidden="true">↗</span></a>, explore <a href="../techniques/#spring-arm">camera collision <span aria-hidden="true">↗</span></a> or <a href="../techniques/">look up a term <span aria-hidden="true">↗</span></a>.</p>
+    </div>
+  </div></main>
+<footer><div class="rail foot">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav aria-label="Project links">
+<a href="https://veyra-lang.github.io/veyra/">Language</a>
+<a href="https://veyra-lang.github.io/veyra/#gallery">Games</a>
+<a href="../techniques/">Reference</a>
+<a href="../guide/ports.html">Export</a>
+<a href="https://github.com/veyra-lang/engine/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="../LICENSE.txt">MITNC-1.0</a>
+</nav>
+</div></footer>
+<script src="../assets/manual.js" defer></script><script src="../assets/help.js" defer></script>
+</body>
+</html>

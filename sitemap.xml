@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://veyra-lang.github.io/engine/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/island/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/wheel/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/lighting/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/character/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/techniques/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/compare/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/studio/start.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/studio/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/studio/play.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/studio/rollback.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/studio.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/game-editor.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/agents.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/tiles.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/island.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/character.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/wheel.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/lighting.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/rendering.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/assets.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/motion.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/prefabs.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/game-drawing.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/game-runtime.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/playtesting.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/compare.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/rollback.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/desktop.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/ports.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/studio-offline.html</loc></url>
+</urlset>

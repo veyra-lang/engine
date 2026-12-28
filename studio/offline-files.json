@@ -1,0 +1,53 @@
+{
+  "format": "veyra.studio.offline.1",
+  "version": "0.2.0",
+  "revision": "e1883f32f516c8b51c2e8c7b35261af07f43a5dcbb2590104ac7a85110fd5b59",
+  "bytes": 11378345,
+  "files": [
+    {
+      "name": "start.html",
+      "bytes": 552904,
+      "sha256": "198f65b9b509277717257b89f339de8b7e2419559c27cf5b8cc9488fce368333"
+    },
+    {
+      "name": "index.html",
+      "bytes": 4578231,
+      "sha256": "a522a1622176b2008327cd080a458c6416611cb0d92f2c7f6f92e27b24c9bb9c"
+    },
+    {
+      "name": "play.html",
+      "bytes": 4079639,
+      "sha256": "0d4d2e85f6221c4ec4a8a1e248c2a9d17c2bd1d8117bf92a76782748ce01f862"
+    },
+    {
+      "name": "rollback.html",
+      "bytes": 2146574,
+      "sha256": "0b3c4cf5fe069de4ab6d8f93f4617a2c2b97b14551e8d3d7bf40f47868d2918e"
+    },
+    {
+      "name": "manifest.json",
+      "bytes": 874,
+      "sha256": "395fb34af50ec977d2445dec6d0b4a89ec78533478e7d6a52a1d00f9bb7869e2"
+    },
+    {
+      "name": "studio-180.png",
+      "bytes": 2472,
+      "sha256": "c368fc0f90991150003d4f3adba83537cbac41c7b3ba5357aa918dbffb0f9d2b"
+    },
+    {
+      "name": "studio-192.png",
+      "bytes": 2680,
+      "sha256": "97fa9c9f3602a75de5ea080c75744d8a41f5fb77b76cea421070b81b497cd512"
+    },
+    {
+      "name": "studio-512.png",
+      "bytes": 7870,
+      "sha256": "c8408ee2a0f794af55007e8a7b33e05ee49080bca9260a7c9eca31459c22484c"
+    },
+    {
+      "name": "studio-maskable-512.png",
+      "bytes": 7101,
+      "sha256": "0c1bcc957f6255bf0d0a809efc7379e8f5016cc3f004b1b1fbe5652a642eb37f"
+    }
+  ]
+}

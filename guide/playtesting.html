@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Xhrudtzr12lWfud86WKZas/dQlL7yittQ8XTXOiHanA='; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ed">
+<title>How much timing can a player miss? · Veyra Engine</title>
+<meta name="description" content="Find out how early or late a player can press jump and still land.">
+<link rel="canonical" href="https://veyra-lang.github.io/engine/guide/playtesting.html">
+<meta property="og:title" content="How much timing can a player miss?">
+<meta property="og:description" content="Find out how early or late a player can press jump and still land.">
+<meta property="og:image" content="https://veyra-lang.github.io/engine/assets/cala.jpg">
+<link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
+<link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<style>.manual{padding:clamp(34px,4.7vw,87px) 0}
+.manual>.eyebrow,.section-label{color:var(--sea)}
+.manual h1{margin:.19em 0 .50em}
+.manual h2{font-size:clamp(27px,2.4vw,48px)}
+.opening{background:#183331;color:#f8f6ed;display:grid;grid-template-columns:1.07fr 1fr;border-radius:12px;overflow:hidden}
+.opening img,.chapter-image{width:100%;height:auto;object-fit:cover}
+.opening img{height:100%;max-height:min(28vw,455px);min-height:290px;aspect-ratio:1.67}
+.opening>div{align-self:center;padding:clamp(30px,4vw,82px)}
+.opening>div>div,.chapter-actions{display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap;font-size:.94rem;font-weight:800}
+.opening p{margin:1em 0 1.5em;color:#e6eeea;max-width:43ch;font-size:clamp(17px,1.3vw,23px)}
+.opening a:not(.btn):hover{color:#ffcca2}
+.filter{display:flex;align-items:center;padding:clamp(28px,4vw,62px) 0 25px;gap:10px 24px}
+.filter label{font-size:1.2rem;font-weight:800;letter-spacing:-.03em}
+.filter input{padding:10px 16px;width:clamp(210px,45%,540px);max-width:100%;min-height:47px;border:1px solid #878e82;border-radius:7px;background:#fffef9;font-size:16px}
+.filter output{color:var(--quiet);margin-left:auto;font:700 14px var(--mono)}
+#reset-filter{text-decoration:underline;color:var(--sea);min-height:44px;font-weight:700}
+.topic-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:30px;padding:clamp(28px,3vw,53px) 0;border-top:1px solid var(--stroke)}
+.topic-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 52px}
+.topic{display:block;text-decoration:none}
+.topic h3,.sections .overview{font-size:clamp(19px,1.55vw,27px);font-weight:800;letter-spacing:-.025em}
+.topic p,.lookup p{margin-top:8px;color:var(--quiet);max-width:39ch}
+.topic h3 span{color:var(--sea)}
+.topic:hover h3{text-decoration:underline;text-underline-offset:.2em}
+.lookup{border-top:1px solid var(--stroke);padding-top:30px}
+.lookup p{max-width:76ch}.lookup a{color:var(--sea);font-weight:800}
+.article-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3.8fr) minmax(155px,1fr);gap:clamp(25px,3.1vw,65px);padding-block:clamp(30px,3.8vw,64px) 80px}
+.sections,aside.outline{align-self:start;position:sticky;top:15px;max-height:calc(100dvh - 30px);overflow:auto;padding:3px 12px 5px 3px;scrollbar-width:thin}
+.sections h3,.outline h3,.section-label{font-size:.86rem;font-weight:800;letter-spacing:0;line-height:1.38}
+.section-label a{font-weight:800}
+.sections h3,.outline h3{color:var(--quiet);margin-bottom:5px}
+.sections a,.outline a{display:block;font-size:.88rem;text-decoration:none;line-height:1.35;padding:7px 0;font-weight:700;overflow-wrap:anywhere}
+.sections .overview{font-size:1.18rem;line-height:1.2;padding-top:0}
+.sections section{margin-top:19px;border-top:1px solid var(--stroke);padding-top:17px}
+.sections a[aria-current]{color:var(--accent);font-weight:800}
+.sections a:hover,.outline a:hover{text-decoration:underline}
+.outline.compact{display:none;margin:1.3em 0}
+.outline.compact summary{cursor:pointer;font-weight:800}
+.prose{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:clamp(17px,1.08vw,20px)}
+.prose :is(p,li){max-width:75ch;line-height:1.68}
+.prose :is(h1,h2,h3){scroll-margin-block-start:18px;text-wrap:pretty}
+.prose h1{font-size:clamp(39px,4.1vw,76px);margin:10px 0 14px}
+.prose h2{font-size:clamp(26px,2.05vw,39px);line-height:1.16;margin:1.5em 0 .5em}
+.prose h3{font-size:1.25em;margin:1.6em 0 .7em}
+.prose p,.prose li{margin:.78em 0}
+.prose a:not(.btn){color:var(--sea);font-weight:700}
+.prose a:hover:not(.btn){color:var(--accent)}
+.prose ol,.prose ul{padding-left:1.3em}
+.chapter-actions{margin-top:13px;font-size:.9em}
+.chapter-image{margin:22px 0;border-radius:10px;aspect-ratio:16/8.5}
+.prose :not(pre)>code{background:#e8e7dd;color:#1c342e;font-size:.86em;padding:.1em .3em;border-radius:4px}
+.prose .scroll{overflow-x:auto;margin:22px 0}
+.prose table{border-collapse:collapse;font-size:.91em;width:100%;min-width:min(580px,80vw);overflow-wrap:normal}
+.prose td,.prose th{border-bottom:1px solid var(--stroke);text-align:left;padding:11px 15px;vertical-align:top}
+.prose th{background:#e9e9de}.prose tr:last-child td{border-bottom:1px solid var(--stroke)}
+.prose td:first-child{min-width:7rem}
+.prose td code{overflow-wrap:anywhere}
+.snippet{margin:1.3em 0;border-radius:9px;overflow:hidden;color:#f9f8ef;background:#18201f}
+.snip-head{padding:3px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff36;gap:12px}
+.snip-head span{font:500 14px var(--mono);color:#dadfd5}
+.copy{font-size:.87rem;font-weight:800;min-height:42px}
+.copy:hover{text-decoration:underline;text-underline-offset:.22em}
+.snippet pre{margin:0;padding:19px 21px;overflow:auto;tab-size:4;line-height:1.62;font-size:clamp(15px,1.05vw,18px)}
+.snippet code{font-size:1em}
+.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.snippet pre code span{white-space:inherit}
+@media(min-width:1350px){.snippet pre{overflow-wrap:break-word}}
+.snippet pre:focus-visible{outline-offset:-3px;outline-color:#65d5be}
+.lit-keyword{color:#ffa07e}.lit-value{color:#ffde86}.lit-comment{color:#bbc6bd}.lit-call{color:#98e3be}.lit-type{color:#b4ceff}
+.snippet :focus-visible{outline-color:#ffd092}
+.task{border-radius:8px;background:#e4eee6;margin:1.3em 0;color:#163f34}
+.task summary{cursor:pointer;padding:16px 21px;font-weight:800;line-height:1.35}
+.task summary span{font-weight:700}
+.task>div{padding:0 21px 14px}
+.task p{margin:0}
+.task .copy{margin-top:6px;color:var(--sea);text-decoration:underline;text-underline-offset:.2em}
+.task-index>div{display:flex;align-items:start;gap:15px;margin:.6em 0}
+.task-index .task{flex:1;margin:0}
+.task-index a{padding:13px 0;font-size:.9em}
+.next-article{border-top:1px solid var(--stroke);margin-top:3em;padding-top:1.3em;font-weight:800;display:flex;justify-content:end}
+@media(min-width:1500px){.sections a,.outline a{font-size:.95rem}}
+@media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
+@media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
+@media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+[data-v] {
+  cursor: help;
+  text-underline-offset: 0.2em;
+}
+[data-v]:hover,
+[data-v].v-lit {
+  background: #ffcb672a;
+  text-decoration: underline;
+  text-decoration-color: #ffd17c;
+  border-radius: 2px;
+}
+#term-help {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483645;
+  width: 374px;
+  margin: 0;
+  padding: 16px 18px 17px;
+  border-radius: 5px;
+  border: 1px solid #2b302b;
+  box-shadow:
+    0 6px 0 #15201838,
+    0 16px 45px #0e191941;
+  color: #1c211e;
+  background: #fffdf6;
+  font:
+    600 14px/1.53 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  pointer-events: auto;
+}
+#term-help[hidden] {
+  display: none;
+}
+#term-help header {
+  display: flex;
+  position: static;
+  background: none;
+  color: #17221a;
+  line-height: 1.2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  height: auto;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 0;
+  border-bottom: 1px solid #dbdbcd;
+}
+#term-help header b {
+  font:
+    500 19px/1.3 Plex,
+    ui-monospace,
+    monospace;
+  color: #ac3514;
+}
+#term-help header small {
+  font:
+    600 11px/1.2 Manrope,
+    Arial,
+    sans-serif;
+  color: #59625d;
+  flex-shrink: 0;
+}
+#term-help p {
+  font:
+    600 14px/1.5 Manrope,
+    Arial,
+    sans-serif;
+  color: #212722;
+  margin: 0;
+}
+#term-help strong {
+  display: block;
+  font:
+    800 12px/1.25 Manrope,
+    Arial,
+    sans-serif;
+  margin: 13px 0 4px;
+  color: #40514a;
+}
+#term-help .term-context {
+  color: #535b54;
+  margin: 0 0 7px;
+  font:
+    500 12px/1.5 Plex,
+    ui-monospace,
+    monospace;
+}
+#term-help samp {
+  display: block;
+  color: #175240;
+  font:
+    500 13px/1.6 Plex,
+    ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  #term-help {
+    padding: 12px 14px;
+  }
+  #term-help p {
+    font-size: 13px;
+  }
+  #term-help header small {
+    max-width: 48%;
+  }
+}
+.jump-study{background:#fffcf5;border:1px solid var(--stroke);border-radius:11px;overflow:hidden;margin:22px 0 36px}
+.jump-readout,.jump-time,.jump-cases{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:14px 22px}
+.jump-readout{justify-content:space-between}
+#jump-score{font-size:.92em;color:#a43b1d;letter-spacing:-.02em}
+#jump-score.won{color:#086348}
+#trajectory{width:100%;aspect-ratio:760/243}
+.jump-time{padding-bottom:0}
+.jump-time label{font-weight:800}
+#jump-shift{color:var(--quiet);font-size:.88em}
+#jump-play{margin-left:auto;padding:8px 18px;min-height:44px}
+#jump-tick{font:800 1.14em var(--mono);letter-spacing:-.04em}
+#jump-at{margin:0 22px;width:calc(100% - 44px);min-height:44px;accent-color:var(--sea)}
+.jump-cases{padding-top:0;gap:4px 20px}
+.jump-cases button{font-size:.87em;min-height:38px;line-height:1.28;font-weight:700;border-bottom:2px solid transparent}
+.jump-cases button[aria-pressed=true]{color:var(--sea);border-color:var(--sea)}
+.jump-cases span{font-family:var(--mono)}
+.jump-study .jump-note{font-size:.89em;padding:12px 22px 20px;margin:0;color:var(--quiet);max-width:80ch}
+.jump-note a{font-weight:800;color:var(--sea)}
+@media(max-width:540px){.jump-study{border-radius:8px}.jump-time,.jump-readout,.jump-cases{padding-left:13px;padding-right:13px;gap:3px 14px}.jump-time{display:grid;grid-template-columns:1fr auto}.jump-time label{font-size:.96em}.jump-time .btn{grid-column:2;grid-row:1/3;padding:6px 10px}.jump-cases button{font-size:.83em}.jump-study .jump-note{padding:10px 13px 15px}#jump-at{margin:0 13px;width:calc(100% - 26px)}}
+</style>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="">
+<a href="#main" class="skip">Skip to content</a>
+<header class="mast">
+<div class="rail mastrow">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav id="primary" aria-label="Main navigation">
+<a href="../studio/start.html#orchard">Studio</a>
+<a href="../guide/" aria-current="page">Manual</a>
+<a href="../compare/">Compare</a>
+<a href="https://github.com/veyra-lang/engine">GitHub</a>
+</nav>
+<div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
+</div></header>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly a courier</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a aria-current="page" href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+   <article class="prose">
+    <div class="section-label"><a href="index.html">Manual</a> / Test and share</div>
+    <h1>How much timing can a player miss?</h1>
+    <div class="chapter-actions"><a class="btn" href="../studio/index.html#orchard">Open Studio <span aria-hidden="true">↗</span></a><a href="https://github.com/veyra-lang/engine/blob/main/manual/playtesting.md">View source <span aria-hidden="true">↗</span></a></div>
+    
+    <details class="compact outline"><summary>On this page</summary><a href="#test-your-own-run">Test your own run</a><a href="#read-the-result">Read the result</a><a href="#keep-a-useful-case">Keep a useful case</a><a href="#use-the-engine-directly">Use the engine directly</a><a href="#work-and-privacy-limits">Work and privacy limits</a></details>
+    <p>Try <strong>Timing</strong> in the Studio scene editor or game editor. The first example needs no code. Open Orchard run, start Timing and select Jump. The centre of the table is the recorded jump. Each column moves the moment you press the button. Each row moves the moment you release it. Negative numbers mean earlier, positive numbers mean later.</p><section class="jump-study" id="jump-window" aria-label="Orchard recording">
+    <div class="jump-readout"><span class="eyebrow">Orchard · 120 ticks/s</span><strong id="jump-score" aria-live="polite"></strong></div>
+    <svg id="trajectory" aria-label="Side view of the player’s measured path" role="img" viewBox="0 0 760 243" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#f0b495"/><stop offset="1" stop-color="#fbe7b9"/></linearGradient>
+        <linearGradient id="river" x2="0" y2="1"><stop stop-color="#57b7ac"/><stop offset="1" stop-color="#107276"/></linearGradient>
+        <pattern id="rock" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M2 5l3-1" stroke="#ffe0a2" stroke-width="2" opacity=".27"/></pattern>
+      </defs>
+      <rect width="760" height="243" fill="url(#dawn)"/>
+      <circle cx="566" cy="69" r="44" fill="#fff1bc"/>
+      <path d="M0 167L57 94 87 101 151 43 244 124 280 109 316 147 352 115 412 144 464 81 541 139 613 73 664 103 706 59 760 128V243H0" fill="#d99873"/>
+      <path d="M0 157L86 109 118 130 165 85 213 130 276 98 357 173 430 117 493 160 575 124 632 149 686 116 760 142V243H0" fill="#af8273"/>
+      <path d="M0 161Q65 100 149 148T312 164T519 144T760 127V243H0" fill="#508579"/>
+      <path d="M0 191H760V243H0" fill="url(#river)"/>
+      <path d="M93 212h121m9-7h25m-46 17h64m245-19h107m-118 13h78m-49 14h16" fill="none" stroke="#c7edce" opacity=".7" stroke-width="2"/>
+      <g id="jump-level"></g>
+      <path id="jump-ghost" stroke="#fff9eb" stroke-width="4" stroke-dasharray="3 7" stroke-linecap="round" fill="none"/>
+      <path id="jump-line" stroke="#111f2a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+      <g id="runner">
+        <path d="M-5-3l-5 3m12-3 5 3" stroke="#142932" stroke-width="5" stroke-linecap="round"/>
+        <rect x="-7" y="-19" width="14" height="16" rx="4" fill="#1e7871" stroke="#152932" stroke-width="2"/>
+        <path d="M-5-15l-16 5 5-6-4-3 14-1" fill="#da4726"/>
+        <rect x="-10" y="-31" width="22" height="17" rx="6" fill="#fab83c" stroke="#19282c" stroke-width="2"/>
+        <rect x="-5" y="-27" width="17" height="10" rx="4" fill="#142932"/>
+        <path d="M1-24v4m7-4v4" stroke="#fff" stroke-width="2.5"/>
+      </g>
+    </svg>
+    <div class="jump-time">
+      <label for="jump-at">Press Jump at tick <output id="jump-tick">90</output></label>
+      <span id="jump-shift"></span><button type="button" class="btn" id="jump-play">Replay</button>
+    </div>
+    <input id="jump-at" type="range" min="1" max="267" value="90" step="1">
+    <div class="jump-cases"><button type="button" data-press="58" aria-pressed="false">One tick early <span>58</span></button><button type="button" data-press="59" aria-pressed="false">First win <span>59</span></button><button type="button" data-press="90" aria-pressed="true">Original <span>90</span></button><button type="button" data-press="132" aria-pressed="false">Last win <span>132</span></button><button type="button" data-press="133" aria-pressed="false">One tick late <span>133</span></button></div>
+    <p class="jump-note">Hold Jump for 100 ticks. The dotted path is the original run. 74 of 267 starting ticks reach the gate with all three lights. <a href="../studio/index.html#orchard">Open the level</a></p>
+    <script type="application/json" id="jump-tape">{"items":[["floor",-6.5,0,7],["light",-5.6,0.26,0.56],["floor",1.25,0.4,5],["light",1.25,0.68,0.56],["pad",3.0300000000000002,0.4,1],["floor",7.9,1.35,5.6],["light",7.65,1.6400000000000001,0.56],["portal",9.3,1.35,1.55]],"hold":100,"first":1,"last":267,"original":90,"hz":120,"ticks":366,"spans":[{"first":1,"last":58,"outcome":"open"},{"first":59,"last":132,"outcome":"won"},{"first":133,"last":267,"outcome":"open"}],"won":74,"words":[[2,89],[18,100],[2,177]],"bytes":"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IjoiaXRlbS5sb2NhbFkiLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6NTEyLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmxvY2FsWiIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0Ijo2NDAsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0ueCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0Ijo3NjgsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0ueSIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0Ijo4OTYsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0ueiIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxMDI0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLnNoaWZ0WCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxMTUyLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLnJpc2UiLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MTI4MCwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiaXRlbS5zaGlmdFoiLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MTQwOCwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiaXRlbS53aWR0aCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxNTM2LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmhlaWdodCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxNjY0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmRlcHRoIiwidHkiOiJyZWFsIiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjE3OTIsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0uYXhpcyIsInR5IjoiaW50Iiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjE5MjAsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0udHJhdmVsIiwidHkiOiJyZWFsIiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjIwNDgsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0uZHVyYXRpb24iLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MjE3NiwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiaXRlbS5waGFzZSIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyMzA0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmZvcmNlIiwidHkiOiJyZWFsIiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjI0MzIsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0uZW5hYmxlZCIsInR5IjoiYm9vbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyNTYwLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmFjdGl2ZSIsInR5IjoiYm9vbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyNjg4LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJzb2xpZHMiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyODE2LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJzZW5zb3JzIiwidHkiOiJpbnQiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6Mjk0NCwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiYW5pbWF0ZWQiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjozMDcyLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJnYXRlcyIsInR5IjoiYm9vbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjoxNiwib2Zmc2V0IjozMjAwLCJieXRlcyI6NjR9LHsibmFtZSI6Im1lc3NhZ2VzLmtpbmQiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjozMjY0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJtZXNzYWdlcy5ub2RlIiwidHkiOiJpbnQiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MzM5MiwiYnl0ZXMiOjEyOH0seyJuYW1lIjoibWVzc2FnZXMuYXQiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjozNTIwLCJieXRlcyI6MTI4fV0sImdsb2JhbHMiOlt7Im5hbWUiOiJub2RlQ291bnQiLCJ0eSI6ImludCJ9LHsibmFtZSI6InNvbGlkQ291bnQiLCJ0eSI6ImludCJ9LHsibmFtZSI6InNlbnNvckNvdW50IiwidHkiOiJpbnQifSx7Im5hbWUiOiJtb3ZpbmdDb3VudCIsInR5IjoiaW50In0seyJuYW1lIjoibWVzc2FnZUNvdW50IiwidHkiOiJpbnQifSx7Im5hbWUiOiJ0aWNrIiwidHkiOiJpbnQifSx7Im5hbWUiOiJzaWRlVmlldyIsInR5IjoiYm9vbCJ9LHsibmFtZSI6ImdyYXZpdHkiLCJ0eSI6InJlYWwifSx7Im5hbWUiOiJzcGVlZCIsInR5IjoicmVhbCJ9LHsibmFtZSI6Imp1bXBTcGVlZCIsInR5IjoicmVhbCJ9LHsibmFtZSI6ImZhbGxMaW1pdCIsInR5IjoicmVhbCJ9LHsibmFtZSI6InBsYXllcklkIiwidHkiOiJpbnQifSx7Im5hbWUiOiJob21lIiwidHkiOiJpbnQifSx7Im5hbWUiOiJob21lRGVjayIsInR5IjoiaW50In0seyJuYW1lIjoid2FpdGluZ0ZvclJvb20iLCJ0eSI6ImJvb2wifSx7Im5hbWUiOiJwbGF5ZXJYIiwidHkiOiJyZWFsIn0seyJuYW1lIjoicGxheWVyWSIsInR5IjoicmVhbCJ9LHsibmFtZSI6InBsYXllcloiLCJ0eSI6InJlYWwifSx7Im5hbWUiOiJ2eCIsInR5IjoicmVhbCJ9LHsibmFtZSI6InZ5IiwidHkiOiJyZWFsIn0seyJuYW1lIjoidnoiLCJ0eSI6InJlYWwifSx7Im5hbWUiOiJheGlzWCIsInR5IjoicmVhbCJ9LHsibmFtZSI6ImF4aXNaIiwidHkiOiJyZWFsIn0seyJuYW1lIjoiZ3JvdW5kZWQiLCJ0eSI6ImJvb2wifSx7Im5hbWUiOiJyaWRlIiwidHkiOiJpbnQifSx7Im5hbWUiOiJjb3lvdGUiLCJ0eSI6ImludCJ9LHsibmFtZSI6InBlbmRpbmdKdW1wIiwidHkiOiJpbnQifSx7Im5hbWUiOiJoZWxkIiwidHkiOiJib29sIn0seyJuYW1lIjoic2hpZWxkIiwidHkiOiJpbnQifSx7Im5hbWUiOiJqdW1wcyIsInR5IjoiaW50In0seyJuYW1lIjoiZmFsbHMiLCJ0eSI6ImludCJ9LHsibmFtZSI6ImxpZ2h0cyIsInR5IjoiaW50In0seyJuYW1lIjoicmVxdWlyZWQiLCJ0eSI6ImludCJ9LHsibmFtZSI6InNjb3JlIiwidHkiOiJpbnQifSx7Im5hbWUiOiJ3b24iLCJ0eSI6ImJvb2wifSx7Im5hbWUiOiJjbG9zZWQiLCJ0eSI6ImJvb2wifV0sImZvb3RwcmludCI6eyJwYXlsb2FkIjozNjQ4LCJhbGlnbm1lbnQiOjAsInBhZ2VzIjoxLCJ1bnVzZWQiOjYxODg4LCJnbG9iYWxzIjoxNDR9LCJmdW5jdGlvbnMiOlt7Im5hbWUiOiJvcGVuIiwicmVzdWx0Ijoidm9pZCIsInBhcmFtcyI6W3sibmFtZSI6ImNoYW5uZWwiLCJ0eXBlIjoiaW50In1dfSx7Im5hbWUiOiJzdGFydCIsInJlc3VsdCI6InZvaWQiLCJwYXJhbXMiOltdfSx7Im5hbWUiOiJhZHZhbmNlIiwicmVzdWx0Ijoidm9pZCIsInBhcmFtcyI6W3sibmFtZSI6ImJ1dHRvbnMiLCJ0eXBlIjoiaW50In1dfSx7Im5hbWUiOiJob2xkIiwicmVzdWx0Ijoidm9pZCIsInBhcmFtcyI6W3sibmFtZSI6ImJ1dHRvbnMiLCJ0eXBlIjoiaW50In0seyJuYW1lIjoiZnJhbWVzIiwidHlwZSI6ImludCJ9XX1dLCJpbXBvcnRzIjpbInNpbiJdLCJwYWNrZXRzIjpbXSwidGVzdHMiOltdfQ=="}</script>
+  </section>
+<p>Orchard runs at 120 steps per second. A shift of 15 steps is one eighth of a second. Choose a cell that moves both ends of the jump 45 steps earlier. The character falls. Moving the same jump 30 steps earlier still reaches the gate. Use the first difference button and advance the two previews together to see the landing change.</p>
+<details class="task">
+    <summary>Ask an agent <span>· Measure jump timing</span></summary>
+    <div><p>Replay Orchard run, shift the first jump and release 30 ticks earlier, then 45 ticks earlier. Compare each attempt with the original. Report the first changed observation and save one failing jump as a regression case.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="test-your-own-run">Test your own run</h2><ol>
+<li>Play from the start. Pause at the end of the sequence you want to test, or finish the level.</li>
+<li>Open <strong>Timing</strong>. It uses a pinned run first, then your recorded input. The supplied examples also have a built-in solution. The dialog identifies which recording is being tested.</li>
+<li>Pick an action and a numbered press. The search samples the recording and suggests actions where the outcome, the chosen value or the finish time changes. You can inspect a press the search did not sample.</li>
+<li>Choose how many steps separate adjacent cells. Larger gaps cover a wider interval. Set the gap to one to inspect adjacent frames.</li>
+<li>Pick a cell and compare the two runs. Use the time slider to see the same step on both sides. Closing the study leaves the editor, recording and code as they were when you opened it.</li>
+</ol>
+<p>A press starts at the first step where its button is down. Its release is the first step where the button is up. A press at step 90 and a release at 190 holds for 100 steps. If a button stays down at the end of a 366-step recording, the release boundary is 367.</p>
+<p>The study changes just that action. Other buttons keep their original values. A pointer gesture keeps its recorded positions and speed. A shorter hold omits the end of the path. A longer hold waits at its final point. The pointer can still hover where a press used to be. A cell is unavailable when the hold would be empty, cross either end of the recording or merge with another press of the same button.</p>
+<h2 id="read-the-result">Read the result</h2><ul>
+<li><strong>Won</strong> and <strong>Lost</strong> come from the game rules.</li>
+<li><strong>Open</strong> means the recording ran out before a terminal result. A game with no end condition stays open. Check a value such as falls, score or any declared game measurement.</li>
+<li><strong>Error</strong> means the changed input caused the rules to stop. Other cells start from a clean checkpoint.</li>
+<li>The two previews share a clock. A run that finishes early holds its last frame while the other continues. Its saved recording stops at its real final step.</li>
+</ul>
+<p>The first input difference tells you when the commands changed. The first observed difference tells you when that change affected a recorded value. A delay between the two can explain why a mistimed button looks harmless until a later collision.</p>
+<h2 id="keep-a-useful-case">Keep a useful case</h2><p>The selected variation can be saved in three forms.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it checks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Replay JSON</td>
+<td>Reopen the project in Studio with the selected commands and their actual result.</td>
+</tr>
+<tr>
+<td>Result test</td>
+<td>Reproduce the selected result as a standalone Veyra test. A recorded failure can be a passing regression test when it reproduces exactly.</td>
+</tr>
+<tr>
+<td>Goal test</td>
+<td>Ask the modified input to preserve a win. If the original run was unfinished or lost, require the original value of the selected measurement instead.</td>
+</tr>
+</tbody></table>
+</div><p>A goal test that fails can serve as the starting point for changing a jump, collision, cooldown or other rule. Run the downloaded file locally with <code>veyra test timing-goal.vey</code>. A result test describes what happened. A goal test describes what you want to keep.</p>
+<h2 id="use-the-engine-directly">Use the engine directly</h2><div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { Playtest } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/playtest'</span>
+<span class="lit-keyword">import</span> { sampleScene } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/templates'</span>
+<span class="lit-keyword">import</span> { expandInputs } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/scene'</span>
+
+<span class="lit-keyword">const</span> project = <span class="lit-call">sampleScene</span>(<span class="lit-value">'orchard'</span>)
+<span class="lit-keyword">const</span> commands = <span class="lit-call">expandInputs</span>([[<span class="lit-value">2</span>, <span class="lit-value">89</span>], [<span class="lit-value">18</span>, <span class="lit-value">100</span>], [<span class="lit-value">2</span>, <span class="lit-value">177</span>]])
+
+<span class="lit-keyword">const</span> study = <span class="lit-keyword">new</span> <span class="lit-call">Playtest</span>(project, commands)
+try {
+  <span class="lit-keyword">const</span> { rows } = study.<span class="lit-call">scan</span>({ step: <span class="lit-value">6</span> })
+  <span class="lit-keyword">const</span> best = rows.<span class="lit-call">find</span>(row =&gt; row.example)
+  <span class="lit-call">if</span> (best) {
+    <span class="lit-keyword">const</span> { action, index } = best.window
+    <span class="lit-keyword">const</span> grid = study.<span class="lit-call">grid</span>(action, index, { step: <span class="lit-value">6</span> })
+    console.<span class="lit-call">log</span>(grid.cells.<span class="lit-call">map</span>(cell =&gt; cell.outcome))
+
+    <span class="lit-keyword">const</span> change = best.example
+    <span class="lit-keyword">const</span> <span class="lit-keyword">field</span> = study.fields[<span class="lit-value">0</span>].id
+    <span class="lit-keyword">const</span> diff = study.<span class="lit-call">compare</span>(change, { fields: [<span class="lit-keyword">field</span>] })
+    console.<span class="lit-call">log</span>(diff.first, diff.before.<span class="lit-keyword">state</span>[<span class="lit-keyword">field</span>], diff.after.<span class="lit-keyword">state</span>[<span class="lit-keyword">field</span>])
+
+    <span class="lit-keyword">const</span> { replay, <span class="lit-keyword">test</span>, goal } = study.<span class="lit-call">capture</span>(change, { <span class="lit-keyword">field</span> })
+    <span class="lit-comment">// Save these values to files in the host of your choice.</span>
+  }
+} finally {
+  study.<span class="lit-call">dispose</span>()
+}</code></pre></div><p>Pass a validated scene or game project and its original integer commands. A scene uses five button bits. A game uses its declared action order and can include a signed pointer command. Pass <code>stage.loop.commands()</code> or <code>game.loop.commands()</code> while the loop is replayable. Start a new recording after changing active code or losing the beginning of a long recording.</p>
+<p>Window indices begin at zero in the JavaScript API. Commands begin at step one. <code>study.window(action, index)</code> returns the original press and release boundaries. Both <code>pressBy</code> and <code>releaseBy</code> are offsets from those boundaries. <code>study.commands(change)</code> returns a copy. <code>study.views(change, tick)</code> returns detached snapshots of both scenes or frames for both games.</p>
+<h2 id="work-and-privacy-limits">Work and privacy limits</h2><p>Studio computes the variations in an isolated browser worker. Closing the dialog or pressing Cancel stops that worker even during compilation. The engine API is synchronous. In an interactive host, call it in a worker and impose a host deadline too.</p>
+<p>The recording limit is 36,000 steps. Each batch allows up to one million replayed steps, 15 seconds and 64 MiB of simulation checkpoint storage. The step budget includes restoring the partial interval after a checkpoint. A grid normally contains 49 cells and becomes smaller for long recordings. The search tries at most 72 perturbations. Comparison traces include at most 16 numeric or Boolean values. The engine and the browser also need space for the project, generated code and rendering.</p>
+<p>This is sampled evidence for one recording. It cannot prove that every possible input works or that a game is easy for a new player. Studio performs the checks locally. A downloaded project or test can contain your own assets, code and input history. Review it before sharing.</p>
+
+    <div class="next-article"><a href="compare.html">Next · Compare two runs <span aria-hidden="true">↗</span></a></div>
+   </article>
+   <aside class="outline"><h3>On this page</h3><a href="#test-your-own-run">Test your own run</a><a href="#read-the-result">Read the result</a><a href="#keep-a-useful-case">Keep a useful case</a><a href="#use-the-engine-directly">Use the engine directly</a><a href="#work-and-privacy-limits">Work and privacy limits</a></aside>
+   </div></main>
+<footer><div class="rail foot">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav aria-label="Project links">
+<a href="https://veyra-lang.github.io/veyra/">Language</a>
+<a href="https://veyra-lang.github.io/veyra/#gallery">Games</a>
+<a href="../techniques/">Reference</a>
+<a href="../guide/ports.html">Export</a>
+<a href="https://github.com/veyra-lang/engine/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="../LICENSE.txt">MITNC-1.0</a>
+</nav>
+</div></footer>
+<script src="../assets/manual.js" defer></script><script src="../assets/help.js" defer></script><script defer src="../assets/jump.js"></script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+{
+  "format": "veyra.native-ports-verification.1",
+  "date": "2026-12-28",
+  "compiler": {
+    "revision": "a73450a17450f9e143b6db9f9a0417e432e7f178",
+    "wasmSHA256": "79d452f60aafe0aadaf5fe33e33e41f33eb0eeecf7308b2c806972d2e57e08b4"
+  },
+  "evidence": {
+    "Game ABI": "C11 and parallel C++ handles, Apple Clang 21 AddressSanitizer and UndefinedBehaviorSanitizer. Opening and winning pixels of the existing desktop C renderer stayed identical in six fixture comparisons.",
+    "Frames": "FNV-1a over 32-bit opaque ARGB words in scan order, using a 960 by 640 bounding box and no host controls. C, C++, desktop JNI, iOS Simulator and the standalone host used by the Unreal component matched. An image checksum detects changes and is not an authenticity proof.",
+    "Bytes": "Requested storage per handle, including art, simulation, renderer, adapter and command history. Restore peak includes a second temporary simulation. Host image copies, operating system memory, runtime, stack, allocator overhead and GPU resources are excluded.",
+    "Studio": "Two offline ZIP builds per fixture, from the actual project and board editors in Chromium. Both WebView and native choices rebuilt edited rules from source. Stale replay and invalid source checks passed.",
+    "Web": "Chromium and WebKit offline restart, portrait, landscape and touch checks.",
+    "iOS": "iPhone 17 simulator, iOS 26.2. All six native UIs launched and played to a verified win. All six default WebKit apps launched with live canvases. Xcode additionally built Orchard Debug for the simulator and Tidepost Release for iPhoneOS with signing disabled. No physical device or distribution archive.",
+    "Android": "Each native APK contains arm64-v8a and x86_64. Java classes compiled against Android 16 Robolectric classes with Eclipse Compiler for Java. D8 and AAPT2 packaged code and assets. Clang and LLD used public AOSP API 26 C headers and stubs. All 12 ELF libraries passed 16 KiB load segment alignment checks. Apksig verified v2 and v3 signatures with a temporary debug key. JNI ran in a desktop JVM. Android Studio Gradle, device and emulator launch remain unverified.",
+    "Unreal": "The generated C++ host used by the component reproduced each recording and checked BGRA output, saves, restoration, isolation and reset. The Editor, UnrealBuildTool, UnrealHeaderTool, Blueprint and GPU uploads remain unverified.",
+    "Steam": "Local dry runs only. Five unique depot destinations per game. Binary, launch option, VDF, SHA-256 and tampering checks. All 30 staged launch paths verified a win and produced a PNG at tick 30. No SteamCMD, account access, partner validation, store review or upload.",
+    "Desktop": "macOS on Apple Silicon. Linux ARM64 in a local virtual machine and x86-64 via QEMU user mode. Windows ARM64 and x86-64 via Wine, with QEMU for x86-64. Headless checks do not verify graphical interaction on Windows or Linux.",
+    "Android framework": "Robolectric 4.18 Android API 35. Native graphics in a desktop JVM. Generated Java classes before D8, debug APK resources and a host build of the JNI code. Each activity passed a short tap, keyboard input, action combinations where available, pause, recreation, save and reset, invalid data, replay isolation and a verified win. Simulated 392 by 816 and 816 by 392 layouts at 1 pixel per dp with synthetic system insets. No system gestures, Android DEX or device library execution.",
+    "Android samples": "Each source bitmap matched the native pixels exactly before drawing. The host then sampled a 20 by 20 grid on each of three scaled views including portrait, landscape and the verified finish. A close sample had a summed absolute RGB error below 56 relative to the nearest mapped source pixel. Each view required at least 70 percent close samples. Scaling and filtering can change edge colours."
+  },
+  "games": [
+    {
+      "id": "orchard",
+      "projectSHA256": "bee59031ab626d938bf806cf10561e6d41fd540066e0dcc0b203d23a6c4635e3",
+      "tick": 366,
+      "result": 1,
+      "gameABI": {
+        "version": 65536,
+        "initialFrame": "7430af5d",
+        "finalFrame": "ff864a03",
+        "checkpointBytes": 1516,
+        "liveBytes": 8235680,
+        "restorePeakBytes": 8242656
+      },
+      "iOSNative": {
+        "simulatorTick": 366,
+        "frame": "ff864a03",
+        "matches": true
+      },
+      "iOSWebView": {
+        "width": 1206,
+        "height": 2334,
+        "touchControls": 5
+      },
+      "androidNative": {
+        "debugApkBytes": 471671,
+        "libraries": [
+          {
+            "cpu": "arm64-v8a",
+            "bytes": 40400,
+            "loadSegments": 4,
+            "sha256": "89b951a43c75ea7c8bcd7c3625d410e91bbfb8330ac9bf2ebd47d479e93c0eea"
+          },
+          {
+            "cpu": "x86_64",
+            "bytes": 46648,
+            "loadSegments": 4,
+            "sha256": "e0dd257774ec849c598b4434ff8ffb85e980bae1a964b5106c17bfa8a33ea078"
+          }
+        ],
+        "framework": {
+          "restoredTick": 12,
+          "savedBytes": 100,
+          "restoredFrame": "57beece9",
+          "touchWord": "00000010",
+          "dpadWord": 2,
+          "combinedButtons": 17,
+          "replayTick": 366,
+          "replayFrame": "ff864a03",
+          "portraitStatusLines": 1,
+          "portraitClippedCharacters": 0,
+          "renderedSamples": 1200,
+          "closeSamples": 1168
+        }
+      },
+      "browserWasmSHA256": "ea267581e1b6fd76453b0473bfd7336a0f72f5724e0afc327e3f24287c6c8529",
+      "depotBinarySHA256": {
+        "macos": "0fea7bc110cd3e1321ef9a3b3eb3046771424e0b89ff70ee6ef11a5dd21260cd",
+        "linux-x64": "622c17ad4ef7d9992cfeb38d650e037ee96bbac0eacf65c6c0910ad46477cb03",
+        "linux-arm64": "47ec01dc3329fef26237d572151f9616261c10a0c3424b8b0028adf83714801d",
+        "win32-x64": "2427970d982cd2c6484a507687c0559259dcabfee33c8a1cf1e18247f447e647",
+        "win32-arm64": "0f8eb0c460eb1c498d7174f3ee54277c6ae158cc1dd1317d01abe599f3a6ebe2"
+      },
+      "depotFrame30PngSHA256": {
+        "macos": "73c3ddcca23cf8284d1cd4cbcd25114c5de661f17ea26996c6bb22804e1d052e",
+        "linux-x64": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc",
+        "linux-arm64": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc",
+        "win32-x64": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc",
+        "win32-arm64": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc"
+      }
+    },
+    {
+      "id": "crossing",
+      "projectSHA256": "a5150a36b03161468e9afcf755d42d2a5b3b5e6b5a508b126c635269eed29386",
+      "tick": 604,
+      "result": 1,
+      "gameABI": {
+        "version": 65536,
+        "initialFrame": "c6516e8f",
+        "finalFrame": "ef498754",
+        "checkpointBytes": 2468,
+        "liveBytes": 8433344,
+        "restorePeakBytes": 8440224
+      },
+      "iOSNative": {
+        "simulatorTick": 604,
+        "frame": "ef498754",
+        "matches": true
+      },
+      "iOSWebView": {
+        "width": 1206,
+        "height": 2334,
+        "touchControls": 5
+      },
+      "androidNative": {
+        "debugApkBytes": 483959,
+        "libraries": [
+          {
+            "cpu": "arm64-v8a",
+            "bytes": 40240,
+            "loadSegments": 4,
+            "sha256": "d7d46ca51693ec3fabc490c52572ba5d841672cc6ee54ffef3e3c511a2820e5b"
+          },
+          {
+            "cpu": "x86_64",
+            "bytes": 46456,
+            "loadSegments": 4,
+            "sha256": "25afe981a0336085071f30c4fa900acaf79b143dd74d4c099973750aca617173"
+          }
+        ],
+        "framework": {
+          "restoredTick": 12,
+          "savedBytes": 100,
+          "restoredFrame": "e70082d7",
+          "touchWord": "00000010",
+          "dpadWord": 2,
+          "combinedButtons": 17,
+          "replayTick": 604,
+          "replayFrame": "ef498754",
+          "portraitStatusLines": 1,
+          "portraitClippedCharacters": 0,
+          "renderedSamples": 1200,
+          "closeSamples": 1168
+        }
+      },
+      "browserWasmSHA256": "101dab09695dfad220e0d0a1d914a35156b80487cde99d7949a473c570a6b51e",
+      "depotBinarySHA256": {
+        "macos": "425fc51d04f27b06021cbc2b4c0e9ce4fb87d3b616342d85ce1575f5f2e1a300",
+        "linux-x64": "a5fe6329203e67a2f3b16f4593db16d5a37e8884939a5273623e314986c52c36",
+        "linux-arm64": "342555dd6a2ab782c07e48f09ced0124e705c510b0bc3718a17cc87f580e4bb0",
+        "win32-x64": "c87686169a5d87db722d8dbd26250906696ca45e5213ab7e71d2a6d7bf312d61",
+        "win32-arm64": "e71b85e23fb47c86e0f5f65281a2f9769c486b4ccb1b52a7f0c57c25be861510"
+      },
+      "depotFrame30PngSHA256": {
+        "macos": "a19bb6a174f332d110fda2e2a924af813bc5713fe69fdc9c1cadd38c8a6fa856",
+        "linux-x64": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757",
+        "linux-arm64": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757",
+        "win32-x64": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757",
+        "win32-arm64": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757"
+      }
+    },
+    {
+      "id": "midnight",
+      "projectSHA256": "bc3fc8b2e11e9f6a987ffb01122f3bb433032bf172bcdacd5c63122d77680642",
+      "tick": 336,
+      "result": 1,
+      "gameABI": {
+        "version": 65536,
+        "initialFrame": "fca835c6",
+        "finalFrame": "d442ddad",
+        "checkpointBytes": 1396,
+        "liveBytes": 7080920,
+        "restorePeakBytes": 7086096
+      },
+      "iOSNative": {
+        "simulatorTick": 336,
+        "frame": "d442ddad",
+        "matches": true
+      },
+      "iOSWebView": {
+        "width": 804,
+        "height": 1556,
+        "touchControls": 3
+      },
+      "androidNative": {
+        "debugApkBytes": 316023,
+        "libraries": [
+          {
+            "cpu": "arm64-v8a",
+            "bytes": 37552,
+            "loadSegments": 4,
+            "sha256": "25e586c707a3dc35c74347f34042fae21d5aed803c6927fe40bd66bb7ae95435"
+          },
+          {
+            "cpu": "x86_64",
+            "bytes": 43320,
+            "loadSegments": 4,
+            "sha256": "b27a6e45dbf44fc9c30caa9c7668b571b7eee81e9685ef9edea7904622717b88"
+          }
+        ],
+        "framework": {
+          "restoredTick": 12,
+          "savedBytes": 100,
+          "restoredFrame": "a7f96ebc",
+          "touchWord": "00000010",
+          "dpadWord": 2,
+          "combinedButtons": 17,
+          "replayTick": 336,
+          "replayFrame": "d442ddad",
+          "portraitStatusLines": 1,
+          "portraitClippedCharacters": 0,
+          "renderedSamples": 1200,
+          "closeSamples": 1195
+        }
+      },
+      "browserWasmSHA256": "c26d0f5396adbe071dc7900bf4e66919995c2ef5a65c361d99d038fe0a38ec05",
+      "depotBinarySHA256": {
+        "macos": "20b67a7253a2a3f1ce1535d6baaf849e9ca243c9ed705c00053986d3ada9735d",
+        "linux-x64": "c62cc2801e017baa6f5235a8d652f7124a9871959e143b0d19620c1bfd6d2e56",
+        "linux-arm64": "85c8d8212075c62768b436b8bed083d7a610a03a21b88063ac49bad40057b4f5",
+        "win32-x64": "cd426ddf261114fb974e69e45e28e2a1ac480af70690006856e224175aa8f532",
+        "win32-arm64": "3be749e7603fce2a24620e9e013efc73c6a665cb7948b2571316ecdeac61b840"
+      },
+      "depotFrame30PngSHA256": {
+        "macos": "118b8e4250ea233e73f120ae2826bd4b3a2d29c25afcc2c6f3b81d44e4bd676e",
+        "linux-x64": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567",
+        "linux-arm64": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567",
+        "win32-x64": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567",
+        "win32-arm64": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567"
+      }
+    },
+    {
+      "id": "tidepost",
+      "projectSHA256": "9a53977668d1878601e716e3776d4668ab9df2e28275e52bf48588df68bb3c06",
+      "tick": 7200,
+      "result": 1,
+      "gameABI": {
+        "version": 65536,
+        "initialFrame": "0a5ab69f",
+        "finalFrame": "11d33f93",
+        "checkpointBytes": 28852,
+        "liveBytes": 2269961,
+        "restorePeakBytes": 2321777
+      },
+      "iOSNative": {
+        "simulatorTick": 7200,
+        "frame": "11d33f93",
+        "matches": true
+      },
+      "iOSWebView": {
+        "width": 1206,
+        "height": 1836,
+        "touchControls": 5
+      },
+      "androidNative": {
+        "debugApkBytes": 74359,
+        "libraries": [
+          {
+            "cpu": "arm64-v8a",
+            "bytes": 76640,
+            "loadSegments": 4,
+            "sha256": "e7d64a72d90c3b07bace03e668f3b5ee2b0b83db6cd672bfe6b4551f82c4a097"
+          },
+          {
+            "cpu": "x86_64",
+            "bytes": 81112,
+            "loadSegments": 4,
+            "sha256": "4c68c05a950d345e66754876c97d08e8ff1d40f8f6b5898ab3d8ce811478d817"
+          }
+        ],
+        "framework": {
+          "restoredTick": 12,
+          "savedBytes": 100,
+          "restoredFrame": "18ffb9b9",
+          "touchWord": "2b88dc00",
+          "dpadWord": 2,
+          "combinedButtons": 17,
+          "replayTick": 7200,
+          "replayFrame": "11d33f93",
+          "portraitStatusLines": 2,
+          "portraitClippedCharacters": 0,
+          "renderedSamples": 1200,
+          "closeSamples": 1176
+        }
+      },
+      "browserWasmSHA256": "48fa72e941204dff05dabdbf3d49193e9ebecdc5d1c6f880f56cc8d1861a6f30",
+      "depotBinarySHA256": {
+        "macos": "374607e4e7d8a4c0803d4b092ac276b369192b3db8dd18a6dd254fa056a63c05",
+        "linux-x64": "329b62087bd9ef46a4a2fb9bcbdb96fb3fe66b309f01f4dafe23fb517a0d77fe",
+        "linux-arm64": "342df92e8a51fd69f428d93a287c8816623e35ddbafd8f06489c7eca4aa5ebcb",
+        "win32-x64": "1fe435dcae5ed44cb363b5884b438b23003c2fce15c64cd6b18a1e4c22ce8f93",
+        "win32-arm64": "d90408998798ad5c8982a87ba44bdb2f2d39bbf949fae1e3baf5f0f96e36e6fa"
+      },
+      "depotFrame30PngSHA256": {
+        "macos": "4d86f0e30a4241f2cae6e87c7f0384568c3e29e3652f562445a9e00db18fbc89",
+        "linux-x64": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f",
+        "linux-arm64": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f",
+        "win32-x64": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f",
+        "win32-arm64": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f"
+      }
+    },
+    {
+      "id": "prism",
+      "projectSHA256": "25221336f022afc68c0a0b2b6160d8d13b10e09fe25d310bfba8a09500966b59",
+      "tick": 227,
+      "result": 1,
+      "gameABI": {
+        "version": 65536,
+        "initialFrame": "0d1745b5",
+        "finalFrame": "61831951",
+        "checkpointBytes": 960,
+        "liveBytes": 1944417,
+        "restorePeakBytes": 2105889
+      },
+      "iOSNative": {
+        "simulatorTick": 227,
+        "frame": "61831951",
+        "matches": true
+      },
+      "iOSWebView": {
+        "width": 1206,
+        "height": 1989,
+        "touchControls": 2
+      },
+      "androidNative": {
+        "debugApkBytes": 90743,
+        "libraries": [
+          {
+            "cpu": "arm64-v8a",
+            "bytes": 88472,
+            "loadSegments": 4,
+            "sha256": "84f64538e56f606338d700980eae8ee0ac6838611f64ee3e233723b32af42a68"
+          },
+          {
+            "cpu": "x86_64",
+            "bytes": 97632,
+            "loadSegments": 4,
+            "sha256": "e85ac0ece29d51029cc29f6e576f437b0e44997b3255d8d3cd255dbfc0458cf5"
+          }
+        ],
+        "framework": {
+          "restoredTick": 43,
+          "savedBytes": 224,
+          "restoredFrame": "5fc643b9",
+          "touchWord": "3f681c00",
+          "dpadWord": 2,
+          "combinedButtons": 24,
+          "replayTick": 227,
+          "replayFrame": "61831951",
+          "portraitStatusLines": 1,
+          "portraitClippedCharacters": 0,
+          "renderedSamples": 1200,
+          "closeSamples": 1136
+        }
+      },
+      "browserWasmSHA256": "e73d0c3a62101fe44f37d344a3335138d85b5a97bd8d5905a1c5dc7eda1bd710",
+      "depotBinarySHA256": {
+        "macos": "cb9e89c968d64fba5b8d28f253233f293be33244d9bc237eef0f288e52c41674",
+        "linux-x64": "7b534fef1bbfdc4ac8ff46a6a66bbde584cee000e9fac825e3ee2daf199b992a",
+        "linux-arm64": "a42a5b713a8fd9a6865e394b7182edc23c08664225837aa3b20a1114eceee351",
+        "win32-x64": "357674a58f9273701d0a778cde0a763c5155474734a0e39e7b16dc17c9aac400",
+        "win32-arm64": "d5167b07d11845594a4998d677623369915da8fe2dc8fd93029de66c32ae5a0e"
+      },
+      "depotFrame30PngSHA256": {
+        "macos": "ef401ecdc7476a367c211d13c72c547d35f9841b311bf47f70c7497d52ddd171",
+        "linux-x64": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4",
+        "linux-arm64": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4",
+        "win32-x64": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4",
+        "win32-arm64": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4"
+      }
+    },
+    {
+      "id": "sparks",
+      "projectSHA256": "8ef377d9c1193e099d2d45b5bae4235b71b474e3ef8c6a51d1d9f628e7827c41",
+      "tick": 145,
+      "result": 1,
+      "gameABI": {
+        "version": 65536,
+        "initialFrame": "fecc50cb",
+        "finalFrame": "a5e8f143",
+        "checkpointBytes": 632,
+        "liveBytes": 2351665,
+        "restorePeakBytes": 2369985
+      },
+      "iOSNative": {
+        "simulatorTick": 145,
+        "frame": "a5e8f143",
+        "matches": true
+      },
+      "iOSWebView": {
+        "width": 1206,
+        "height": 2163,
+        "touchControls": 0
+      },
+      "androidNative": {
+        "debugApkBytes": 62071,
+        "libraries": [
+          {
+            "cpu": "arm64-v8a",
+            "bytes": 29848,
+            "loadSegments": 4,
+            "sha256": "1de1fea0d1e401edfddee773f72da7abad8a48d8085949d0844023debfe86a72"
+          },
+          {
+            "cpu": "x86_64",
+            "bytes": 32848,
+            "loadSegments": 4,
+            "sha256": "ce070f6cb36079edb39cf2f4cb3bfd536f2decdf8170ea82d29ef5bdb884bca5"
+          }
+        ],
+        "framework": {
+          "restoredTick": 7,
+          "savedBytes": 80,
+          "restoredFrame": "0a80da62",
+          "touchWord": "a2c96c00",
+          "dpadWord": 1,
+          "combinedButtons": null,
+          "replayTick": 145,
+          "replayFrame": "a5e8f143",
+          "portraitStatusLines": 1,
+          "portraitClippedCharacters": 0,
+          "renderedSamples": 1200,
+          "closeSamples": 1181
+        }
+      },
+      "browserWasmSHA256": "f1c3508870e679db49262e7ae0b87ba9f65d9598dd490c308dd3c6f27e28ef3a",
+      "depotBinarySHA256": {
+        "macos": "27ae6e139301cc1dc81e451cf706ea82c734ad7bce8ba73b96cb93f201546bf9",
+        "linux-x64": "82cd757f480e1f2fac711d13bc7e42ba03caca3b96c489a47aa990871979c2fb",
+        "linux-arm64": "390b676a6fc94c8d610e9dbe18848459c4b0116cc3ae6a5864bccbb2799cd3db",
+        "win32-x64": "96abb64aab62b38e78066ec79dc30c363427fb91e6e95d26b25a0949e362fcd4",
+        "win32-arm64": "a5ef1c27d37d8f1fc7dced53fef65d0b5694c435fd8803addeb652b6698e2d38"
+      },
+      "depotFrame30PngSHA256": {
+        "macos": "973590b4413c3c3e5772913a4a2c6e97816a8e1781be00cadd6a4267f4f3e4b8",
+        "linux-x64": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57",
+        "linux-arm64": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57",
+        "win32-x64": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57",
+        "win32-arm64": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57"
+      }
+    }
+  ]
+}

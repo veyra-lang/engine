@@ -1,0 +1,61 @@
+@font-face{font-family:Manrope;font-display:swap;font-weight:500;src:url(manrope-latin-500-normal.woff2)}
+@font-face{font-family:Manrope;font-display:swap;font-weight:700;src:url(manrope-latin-700-normal.woff2)}
+@font-face{font-family:Manrope;font-display:swap;font-weight:800;src:url(manrope-latin-800-normal.woff2)}
+:root{--ink:#131b1c;--paper:#f8f6ee;--quiet:#4e5a56;--stroke:#cfcec3;--accent:#b63812;--warm:#ff6531;--sea:#006456;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--side:clamp(20px,4.2vw,88px);--mast:78px;font:500 17px/1.53 Manrope,system-ui,sans-serif;color:var(--ink);background:var(--paper);font-synthesis:none}
+*{box-sizing:border-box}
+body,h1,h2,h3,h4,p,figure,pre,dl,dd,ul,ol{margin:0}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{color:var(--accent)}
+h1,h2,h3,h4,strong,th{font-weight:800;text-wrap:balance}
+h1,h2{line-height:1.04;letter-spacing:-.037em}
+h1{font-size:clamp(42px,5vw,81px)}
+h2{font-size:clamp(32px,3.8vw,64px)}
+h3{font-size:clamp(23px,2.1vw,36px);letter-spacing:-.035em;line-height:1.18}
+p{max-width:70ch;text-wrap:pretty}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:0;background:none;padding:0}
+button:disabled{opacity:.55;cursor:default}
+pre,code,kbd,samp{font: .92em/1.65 var(--mono);letter-spacing:normal}
+button,summary,a,select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #0871b4;outline-offset:4px}
+:where([hidden]){display:none!important}
+img,svg,video{max-width:100%;height:auto;display:block}
+.rail{width:min(1640px,100% - var(--side)*2);margin-inline:auto}
+.skip{position:fixed;z-index:90;top:15px;left:var(--side);transform:translateY(-180%);background:var(--paper);color:var(--ink);padding:.5em 1em}
+.skip:focus{transform:none}
+.mast{position:relative;z-index:20}
+.mastrow,.foot,.mastrow nav,.foot nav,.wordmark,.utilities{display:flex;align-items:center}
+.mastrow,.foot{justify-content:space-between;border-bottom:1px solid var(--stroke);min-height:var(--mast);gap:clamp(14px,2.6vw,48px)}
+.mastrow,.foot nav,.btn,.minor{font-weight:800;font-size:.92rem}
+.wordmark{word-spacing:.04em;font-size:1.42rem;letter-spacing:-.033em;gap:.45em;font-weight:800}
+.wordmark svg{height:1.28em;width:1.28em;color:var(--warm)}
+.wordmark b{font-weight:500}
+.mastrow nav,.foot nav,.utilities{gap:clamp(18px,2.6vw,46px)}
+.mastrow nav{margin-left:auto}
+.mastrow a,.foot a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.mastrow nav a[aria-current]{color:var(--accent);box-shadow:inset 0 -2px currentColor}
+.utilities{font:700 .88rem/1.4 Manrope;letter-spacing:.03em}
+.utilities a{min-width:40px;justify-content:center}
+#toggle-nav{display:none}
+footer{padding-block-end:22px}
+.foot{border-block:1px solid var(--stroke);border-bottom:0;gap:12px;padding-block:20px;flex-wrap:wrap}
+.foot nav{flex-wrap:wrap;row-gap:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;background:var(--ink);border:1px solid var(--ink);color:#fff;padding:.86em 1.28em;border-radius:8px;line-height:1.25;min-height:48px}
+.btn:hover{background:#374541;border-color:#374541;color:#fff}
+.btn.light{color:var(--ink);background:#fffaf0;border-color:transparent}
+.btn.light:hover{background:#f7d8b8}
+.btn.ghost{color:inherit;background:transparent;border-color:currentColor}
+.btn.ghost:hover{background:#fff3}
+.eyebrow{font:700 .84rem/1.45 var(--mono);letter-spacing:.055em;text-transform:uppercase}
+@media (max-width:960px){
+ :root{font-size:16px;--mast:66px}
+ #toggle-nav{display:block;min-height:44px;min-width:44px}
+ .mast:not(.expanded) nav{display:none}
+ .mast.expanded{background:var(--paper);color:var(--ink)}
+ .mast.expanded nav{position:absolute;left:0;right:0;top:calc(100% - 1px);background:var(--paper);color:var(--ink);padding:4px var(--side) 22px;gap:0;flex-direction:column;align-items:stretch;border-bottom:1px solid var(--stroke);box-shadow:0 12px 15px #1018180d}
+ .mast.expanded nav a{padding:.68em 0;min-height:50px;border-bottom:1px solid var(--stroke)}
+ .foot{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:410px){.wordmark{font-size:1.15rem}.utilities{gap:8px}:root{--side:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}

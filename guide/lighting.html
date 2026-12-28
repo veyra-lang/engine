@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' ; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ed">
+<title>The Sun Room · Veyra Engine</title>
+<meta name="description" content="Move one light and study reflections on stone, brass and amber.">
+<link rel="canonical" href="https://veyra-lang.github.io/engine/guide/lighting.html">
+<meta property="og:title" content="The Sun Room">
+<meta property="og:description" content="Move one light and study reflections on stone, brass and amber.">
+<meta property="og:image" content="https://veyra-lang.github.io/engine/assets/honey.webp">
+<link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
+<link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<style>.manual{padding:clamp(34px,4.7vw,87px) 0}
+.manual>.eyebrow,.section-label{color:var(--sea)}
+.manual h1{margin:.19em 0 .50em}
+.manual h2{font-size:clamp(27px,2.4vw,48px)}
+.opening{background:#183331;color:#f8f6ed;display:grid;grid-template-columns:1.07fr 1fr;border-radius:12px;overflow:hidden}
+.opening img,.chapter-image{width:100%;height:auto;object-fit:cover}
+.opening img{height:100%;max-height:min(28vw,455px);min-height:290px;aspect-ratio:1.67}
+.opening>div{align-self:center;padding:clamp(30px,4vw,82px)}
+.opening>div>div,.chapter-actions{display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap;font-size:.94rem;font-weight:800}
+.opening p{margin:1em 0 1.5em;color:#e6eeea;max-width:43ch;font-size:clamp(17px,1.3vw,23px)}
+.opening a:not(.btn):hover{color:#ffcca2}
+.filter{display:flex;align-items:center;padding:clamp(28px,4vw,62px) 0 25px;gap:10px 24px}
+.filter label{font-size:1.2rem;font-weight:800;letter-spacing:-.03em}
+.filter input{padding:10px 16px;width:clamp(210px,45%,540px);max-width:100%;min-height:47px;border:1px solid #878e82;border-radius:7px;background:#fffef9;font-size:16px}
+.filter output{color:var(--quiet);margin-left:auto;font:700 14px var(--mono)}
+#reset-filter{text-decoration:underline;color:var(--sea);min-height:44px;font-weight:700}
+.topic-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:30px;padding:clamp(28px,3vw,53px) 0;border-top:1px solid var(--stroke)}
+.topic-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 52px}
+.topic{display:block;text-decoration:none}
+.topic h3,.sections .overview{font-size:clamp(19px,1.55vw,27px);font-weight:800;letter-spacing:-.025em}
+.topic p,.lookup p{margin-top:8px;color:var(--quiet);max-width:39ch}
+.topic h3 span{color:var(--sea)}
+.topic:hover h3{text-decoration:underline;text-underline-offset:.2em}
+.lookup{border-top:1px solid var(--stroke);padding-top:30px}
+.lookup p{max-width:76ch}.lookup a{color:var(--sea);font-weight:800}
+.article-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3.8fr) minmax(155px,1fr);gap:clamp(25px,3.1vw,65px);padding-block:clamp(30px,3.8vw,64px) 80px}
+.sections,aside.outline{align-self:start;position:sticky;top:15px;max-height:calc(100dvh - 30px);overflow:auto;padding:3px 12px 5px 3px;scrollbar-width:thin}
+.sections h3,.outline h3,.section-label{font-size:.86rem;font-weight:800;letter-spacing:0;line-height:1.38}
+.section-label a{font-weight:800}
+.sections h3,.outline h3{color:var(--quiet);margin-bottom:5px}
+.sections a,.outline a{display:block;font-size:.88rem;text-decoration:none;line-height:1.35;padding:7px 0;font-weight:700;overflow-wrap:anywhere}
+.sections .overview{font-size:1.18rem;line-height:1.2;padding-top:0}
+.sections section{margin-top:19px;border-top:1px solid var(--stroke);padding-top:17px}
+.sections a[aria-current]{color:var(--accent);font-weight:800}
+.sections a:hover,.outline a:hover{text-decoration:underline}
+.outline.compact{display:none;margin:1.3em 0}
+.outline.compact summary{cursor:pointer;font-weight:800}
+.prose{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:clamp(17px,1.08vw,20px)}
+.prose :is(p,li){max-width:75ch;line-height:1.68}
+.prose :is(h1,h2,h3){scroll-margin-block-start:18px;text-wrap:pretty}
+.prose h1{font-size:clamp(39px,4.1vw,76px);margin:10px 0 14px}
+.prose h2{font-size:clamp(26px,2.05vw,39px);line-height:1.16;margin:1.5em 0 .5em}
+.prose h3{font-size:1.25em;margin:1.6em 0 .7em}
+.prose p,.prose li{margin:.78em 0}
+.prose a:not(.btn){color:var(--sea);font-weight:700}
+.prose a:hover:not(.btn){color:var(--accent)}
+.prose ol,.prose ul{padding-left:1.3em}
+.chapter-actions{margin-top:13px;font-size:.9em}
+.chapter-image{margin:22px 0;border-radius:10px;aspect-ratio:16/8.5}
+.prose :not(pre)>code{background:#e8e7dd;color:#1c342e;font-size:.86em;padding:.1em .3em;border-radius:4px}
+.prose .scroll{overflow-x:auto;margin:22px 0}
+.prose table{border-collapse:collapse;font-size:.91em;width:100%;min-width:min(580px,80vw);overflow-wrap:normal}
+.prose td,.prose th{border-bottom:1px solid var(--stroke);text-align:left;padding:11px 15px;vertical-align:top}
+.prose th{background:#e9e9de}.prose tr:last-child td{border-bottom:1px solid var(--stroke)}
+.prose td:first-child{min-width:7rem}
+.prose td code{overflow-wrap:anywhere}
+.snippet{margin:1.3em 0;border-radius:9px;overflow:hidden;color:#f9f8ef;background:#18201f}
+.snip-head{padding:3px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff36;gap:12px}
+.snip-head span{font:500 14px var(--mono);color:#dadfd5}
+.copy{font-size:.87rem;font-weight:800;min-height:42px}
+.copy:hover{text-decoration:underline;text-underline-offset:.22em}
+.snippet pre{margin:0;padding:19px 21px;overflow:auto;tab-size:4;line-height:1.62;font-size:clamp(15px,1.05vw,18px)}
+.snippet code{font-size:1em}
+.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.snippet pre code span{white-space:inherit}
+@media(min-width:1350px){.snippet pre{overflow-wrap:break-word}}
+.snippet pre:focus-visible{outline-offset:-3px;outline-color:#65d5be}
+.lit-keyword{color:#ffa07e}.lit-value{color:#ffde86}.lit-comment{color:#bbc6bd}.lit-call{color:#98e3be}.lit-type{color:#b4ceff}
+.snippet :focus-visible{outline-color:#ffd092}
+.task{border-radius:8px;background:#e4eee6;margin:1.3em 0;color:#163f34}
+.task summary{cursor:pointer;padding:16px 21px;font-weight:800;line-height:1.35}
+.task summary span{font-weight:700}
+.task>div{padding:0 21px 14px}
+.task p{margin:0}
+.task .copy{margin-top:6px;color:var(--sea);text-decoration:underline;text-underline-offset:.2em}
+.task-index>div{display:flex;align-items:start;gap:15px;margin:.6em 0}
+.task-index .task{flex:1;margin:0}
+.task-index a{padding:13px 0;font-size:.9em}
+.next-article{border-top:1px solid var(--stroke);margin-top:3em;padding-top:1.3em;font-weight:800;display:flex;justify-content:end}
+@media(min-width:1500px){.sections a,.outline a{font-size:.95rem}}
+@media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
+@media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
+@media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+[data-v] {
+  cursor: help;
+  text-underline-offset: 0.2em;
+}
+[data-v]:hover,
+[data-v].v-lit {
+  background: #ffcb672a;
+  text-decoration: underline;
+  text-decoration-color: #ffd17c;
+  border-radius: 2px;
+}
+#term-help {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483645;
+  width: 374px;
+  margin: 0;
+  padding: 16px 18px 17px;
+  border-radius: 5px;
+  border: 1px solid #2b302b;
+  box-shadow:
+    0 6px 0 #15201838,
+    0 16px 45px #0e191941;
+  color: #1c211e;
+  background: #fffdf6;
+  font:
+    600 14px/1.53 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  pointer-events: auto;
+}
+#term-help[hidden] {
+  display: none;
+}
+#term-help header {
+  display: flex;
+  position: static;
+  background: none;
+  color: #17221a;
+  line-height: 1.2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  height: auto;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 0;
+  border-bottom: 1px solid #dbdbcd;
+}
+#term-help header b {
+  font:
+    500 19px/1.3 Plex,
+    ui-monospace,
+    monospace;
+  color: #ac3514;
+}
+#term-help header small {
+  font:
+    600 11px/1.2 Manrope,
+    Arial,
+    sans-serif;
+  color: #59625d;
+  flex-shrink: 0;
+}
+#term-help p {
+  font:
+    600 14px/1.5 Manrope,
+    Arial,
+    sans-serif;
+  color: #212722;
+  margin: 0;
+}
+#term-help strong {
+  display: block;
+  font:
+    800 12px/1.25 Manrope,
+    Arial,
+    sans-serif;
+  margin: 13px 0 4px;
+  color: #40514a;
+}
+#term-help .term-context {
+  color: #535b54;
+  margin: 0 0 7px;
+  font:
+    500 12px/1.5 Plex,
+    ui-monospace,
+    monospace;
+}
+#term-help samp {
+  display: block;
+  color: #175240;
+  font:
+    500 13px/1.6 Plex,
+    ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  #term-help {
+    padding: 12px 14px;
+  }
+  #term-help p {
+    font-size: 13px;
+  }
+  #term-help header small {
+    max-width: 48%;
+  }
+}
+</style>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="">
+<a href="#main" class="skip">Skip to content</a>
+<header class="mast">
+<div class="rail mastrow">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav id="primary" aria-label="Main navigation">
+<a href="../studio/start.html#orchard">Studio</a>
+<a href="../guide/" aria-current="page">Manual</a>
+<a href="../compare/">Compare</a>
+<a href="https://github.com/veyra-lang/engine">GitHub</a>
+</nav>
+<div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
+</div></header>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly a courier</a><a href="wheel.html">Balance on a wheel</a><a aria-current="page" href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+   <article class="prose">
+    <div class="section-label"><a href="index.html">Manual</a> / Create a world</div>
+    <h1>The Sun Room</h1>
+    <div class="chapter-actions"><a class="btn" href="../lighting/">Open The Sun Room <span aria-hidden="true">↗</span></a><a href="https://github.com/veyra-lang/engine/blob/main/manual/lighting.md">View source <span aria-hidden="true">↗</span></a></div>
+    <img class="chapter-image" alt="" width="1280" height="800" src="../assets/honey.webp">
+    <details class="compact outline"><summary>On this page</summary><a href="#see-the-effect-first">See the effect first</a><a href="#what-changes-in-each-comparison">What changes in each comparison</a><a href="#connect-a-scene">Connect a scene</a><a href="#budget-by-device">Budget by device</a><a href="#independent-material-comparison">Independent material comparison</a><a href="#reproduce-the-checks">Reproduce the checks</a><a href="#implementation-references">Implementation references</a></details>
+    <p>Learn sixteen lighting techniques by changing one working scene in the Veyra renderer. The room, orbits, carved dial, metal finishes, plants and sky are generated from code. The scene runs from a single HTML file and makes no requests for assets.</p><details class="task">
+    <summary>Ask an agent <span>· Soften the shadows</span></summary>
+    <div><p>Add soft contact shading under the pedestal in the Sun Room. Leave the sunlit floor alone. Compare both views at 0.5 seconds.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details>
+<h2 id="see-the-effect-first">See the effect first</h2><p>From the engine checkout, install the pinned packages with <code>npm ci</code> and run the following command.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>node web/lighting/build.mjs</code></pre></div><p>Open <code>docs/lighting/index.html</code> in a WebGL 2 browser. You can also open <a href="../lighting/">the room</a>.</p>
+<ol>
+<li>Choose <strong>Surfaces → Subsurface scattering</strong>. Press <strong>Compare</strong>. The left side sets this one effect to zero. The right side uses its current strength. Drag the divider across the amber.</li>
+<li>Select <strong>Difference ×5</strong>. Each colour channel now shows five times the absolute difference between the two cached views, clamped to display white. This makes subtle changes easier to locate. It does not measure perceptual quality.</li>
+<li>Press <strong>Play</strong>, then drag to orbit. Click the scene before using the mouse wheel. On a touchscreen use one finger to orbit and two to zoom. The camera button restores the starting view.</li>
+<li>Open <strong>Details</strong> below the image. Compare the same camera and display size on Economy, Balanced and Cinema. Disable reflection first if drawing the room twice is too expensive.</li>
+<li>Under <strong>Code</strong>, insert the example and run it. The glow now follows the clock. Download the program as a <code>.vey</code> file to keep it. Resetting or switching presets asks before replacing your edits.</li>
+<li>Use <strong>Find effect</strong> above the program to jump to the state for a different control.</li>
+</ol>
+<p>With the image focused, the arrow keys orbit and plus or minus zoom. Space toggles playback, C toggles comparison, D toggles the difference view, R restores the camera and Escape closes a dialog or comparison. Reduced-motion mode starts paused. Playback also stops submitting frames when the page is hidden or the preview is outside the viewport.</p>
+<h3 id="link-directly-to-one-effect">Link directly to one effect</h3><div class="snippet"><div class="snip-head"><span>text</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>lighting/?effect=scattering&amp;compare=<span class="lit-value">1</span>&amp;amount=<span class="lit-value">100</span>&amp;split=<span class="lit-value">44</span>&amp;preset=honey&amp;quality=cinema&amp;t=<span class="lit-value">0.5</span></code></pre></div><p>Use one of the channel IDs below. Choose <strong>Code</strong> to select the same channel in an unmodified program. <code>amount</code> and <code>split</code> are percentages. <code>t</code> selects an instant from 0 to 24 seconds and pauses playback. <code>diff=1</code> enables the difference view when <code>compare=1</code>. The available presets are <code>honey</code>, <code>blue</code> and <code>storm</code>. A shared link includes the selected control, preset, quality, instant and comparison settings. It omits arbitrary source edits, other modified controls and camera gestures.</p>
+<h2 id="what-changes-in-each-comparison">What changes in each comparison</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>What to look at</th>
+<th>Implementation and limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>noise</code></td>
+<td>Stone veins and blue mineral bands</td>
+<td>Six octaves of periodic value noise generate colour textures at scene creation. The slider fades their contribution.</td>
+</tr>
+<tr>
+<td><code>normal</code></td>
+<td>Broken highlights on brass</td>
+<td>Central height differences produce tangent-space normal maps. The silhouette stays fixed.</td>
+</tr>
+<tr>
+<td><code>roughness</code></td>
+<td>Width of a reflection</td>
+<td>Green stores roughness in a packed data texture. At zero each finish starts with a constant roughness. Curvature within a pixel broadens sharp glints independently.</td>
+</tr>
+<tr>
+<td><code>occlusion</code></td>
+<td>Contact around the base</td>
+<td>Screen-space depth and reconstructed normals estimate nearby occlusion. Hidden geometry is unavailable and the composite darkens direct light too.</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>Arches and polished rings</td>
+<td>A synthetic half-float panorama includes radiance above one. The sky and a filtered environment light come from it. Without a renderable HDR target, the background falls back to a solid colour.</td>
+</tr>
+<tr>
+<td><code>shadows</code></td>
+<td>Penumbra under the stand</td>
+<td>Hardware depth comparisons sample a rotated disk. Zero leaves a hard shadow. At a given setting, the filter footprint does not grow with blocker distance.</td>
+</tr>
+<tr>
+<td><code>reflection</code></td>
+<td>The pedestal in the floor</td>
+<td>A reflected camera uses an oblique clip plane and skips the floor. One horizontal mirror is supported.</td>
+</tr>
+<tr>
+<td><code>scattering</code></td>
+<td>Amber lit from behind</td>
+<td>Eight steps integrate single scattering along a chord. The light path to each point is solved for a homogeneous sphere. The approximation assumes direct light and omits multiple scattering.</td>
+</tr>
+<tr>
+<td><code>particles</code></td>
+<td>Dust near a window</td>
+<td>Seeded point sprites drift with time, without collisions or self-shadowing.</td>
+</tr>
+<tr>
+<td><code>shafts</code></td>
+<td>Light crossing the room</td>
+<td>A ray march tests the directional shadow map up to visible depth, with a 15-unit limit. This approximates single scattering in a uniform medium.</td>
+</tr>
+<tr>
+<td><code>blur</code></td>
+<td>Moving satellites</td>
+<td>Rigid object transforms give a velocity buffer. The filter cannot reconstruct hidden surfaces, particles or deforming skin.</td>
+</tr>
+<tr>
+<td><code>grade</code></td>
+<td>Warm highlights and cool shadows</td>
+<td>A split-tone curve follows the filmic shoulder. Output is standard display RGB.</td>
+</tr>
+<tr>
+<td><code>bloom</code></td>
+<td>Glow around bright edges</td>
+<td>Highlight extraction and separable filtering at one quarter of each image dimension. One blur scale.</td>
+</tr>
+<tr>
+<td><code>focus</code></td>
+<td>Leaves and arches</td>
+<td>A depth-dependent blur disk samples prefiltered colour. Foreground boundaries can still produce halos.</td>
+</tr>
+<tr>
+<td><code>vignette</code></td>
+<td>Corners of the frame</td>
+<td>Lens falloff in screen coordinates. Strong settings can conceal important edge details.</td>
+</tr>
+<tr>
+<td><code>grain</code></td>
+<td>Dark, smooth areas</td>
+<td>One deterministic noise value per pixel and instant. Strong grain can increase encoded video size.</td>
+</tr>
+</tbody></table>
+</div><p>The page bundles the Veyra compiler, renderer, text, font, shaders and licences. The scene uses the engine’s WebGL 2 device, cameras, scene graph, materials and targets. Veyra programs supply the light controls, motion, geometry and procedural texture fields. At startup the browser compiles the chosen Veyra preset to WebAssembly, creates meshes and bakes material maps. A new preset or quality tier regenerates the panorama. A GPU pass filters it into six roughness bands using GGX importance sampling. A normal-incidence lobe, a Fresnel approximation and a diffuse lookup keep the per-frame cost bounded. Neither local lights nor objects enter the panorama. Light transport and post-processing run on the graphics device at render time. The comparison views are real renders at one instant. Sliding the divider reuses them.</p>
+<h2 id="connect-a-scene">Connect a scene</h2><p>Add <code>&lt;canvas&gt;&lt;/canvas&gt;</code> to a page and bundle the following module from the engine workspace. The renderer needs a dedicated canvas and a perspective camera with the normal WebGL depth convention. The light rig is scaled for a small scene centred near the origin. Pass <code>bounds</code> when the scene has a different scale.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> * <span class="lit-keyword">as</span> R <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/render'</span>
+<span class="lit-keyword">import</span> {
+  bakeField,
+  compileLighting,
+  createLighting,
+  lightingSource,
+} <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/lighting'</span>
+
+<span class="lit-keyword">const</span> renderer = <span class="lit-keyword">new</span> R.<span class="lit-call">Renderer</span>({ canvas: document.<span class="lit-call">querySelector</span>(<span class="lit-value">'canvas'</span>) })
+<span class="lit-keyword">const</span> camera = <span class="lit-keyword">new</span> R.<span class="lit-call">Perspective</span>(<span class="lit-value">36</span>, <span class="lit-value">1</span>, <span class="lit-value">0.08</span>, <span class="lit-value">64</span>)
+camera.position.<span class="lit-call">set</span>(<span class="lit-value">1</span>, <span class="lit-value">2</span>, <span class="lit-value">6</span>)
+camera.<span class="lit-call">lookAt</span>(<span class="lit-value">0</span>, <span class="lit-value">1</span>, <span class="lit-value">0</span>)
+<span class="lit-keyword">const</span> scene = <span class="lit-keyword">new</span> R.<span class="lit-call">Scene</span>()
+<span class="lit-keyword">const</span> maps = <span class="lit-call">bakeField</span>(<span class="lit-value">'amber'</span>)
+<span class="lit-keyword">const</span> sphere = <span class="lit-keyword">new</span> R.<span class="lit-call">Mesh</span>(
+  R.<span class="lit-call">sphere</span>(<span class="lit-value">0.85</span>, <span class="lit-value">72</span>, <span class="lit-value">48</span>),
+  <span class="lit-keyword">new</span> R.<span class="lit-call">Standard</span>({ color: <span class="lit-value">0xf18a32</span>, roughness: <span class="lit-value">0.62</span>, ...maps }),
+)
+sphere.position.y = <span class="lit-value">1</span>
+sphere.castShadow = <span class="lit-keyword">true</span>
+scene.<span class="lit-call">add</span>(sphere)
+<span class="lit-keyword">const</span> floor = <span class="lit-keyword">new</span> R.<span class="lit-call">Mesh</span>(
+  R.<span class="lit-call">plane</span>(<span class="lit-value">12</span>, <span class="lit-value">12</span>),
+  <span class="lit-keyword">new</span> R.<span class="lit-call">Standard</span>({ color: <span class="lit-value">0x18272a</span>, roughness: <span class="lit-value">0.29</span> }),
+)
+floor.rotation.x = -Math.PI / <span class="lit-value">2</span>
+floor.receiveShadow = <span class="lit-keyword">true</span>
+scene.<span class="lit-call">add</span>(floor)
+
+<span class="lit-keyword">const</span> program = <span class="lit-call">compileLighting</span>(<span class="lit-call">lightingSource</span>({ preset: <span class="lit-value">'honey'</span> }))
+<span class="lit-keyword">const</span> light = <span class="lit-call">createLighting</span>(renderer, scene, camera, {
+  program,
+  bounds: { center: [<span class="lit-value">0</span>, <span class="lit-value">1</span>, <span class="lit-value">0</span>], radius: <span class="lit-value">5</span> },
+  focusDistance: <span class="lit-value">6</span>,
+  <span class="lit-call">animate</span>(seconds, orbit) { sphere.rotation.y = orbit },
+})
+light.<span class="lit-call">surface</span>(sphere.material, { amber: <span class="lit-keyword">true</span> })
+light.<span class="lit-call">reflect</span>(floor, <span class="lit-value">0</span>)
+light.<span class="lit-call">track</span>(sphere)
+light.<span class="lit-call">resize</span>(<span class="lit-value">960</span>, <span class="lit-value">600</span>, devicePixelRatio)
+light.<span class="lit-call">compare</span>(<span class="lit-value">'scattering'</span>, <span class="lit-value">0.5</span>)
+<span class="lit-keyword">const</span> report = light.<span class="lit-call">render</span>(<span class="lit-value">0.5</span>)
+console.<span class="lit-call">log</span>(report.memory.estimatedBytes)</code></pre></div><h3 id="control-the-program">Control the program</h3><p>The editor’s saved text can replace the result of <code>lightingSource</code>. It declares sixteen <code>real</code> states in the interval 0–1, an <code>orbit</code> angle in radians and <code>pub fn frame(seconds: real)</code>. For a moving glow, change the body of that function.</p>
+<div class="snippet"><div class="snip-head"><span>text</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">pub</span> <span class="lit-keyword">fn</span> <span class="lit-call">frame</span>(seconds: <span class="lit-type">real</span>) {
+    orbit = seconds * <span class="lit-value">0.67</span>
+    bloom = <span class="lit-value">0.45</span> + <span class="lit-value">0.4</span> * <span class="lit-call">sin</span>(seconds * <span class="lit-value">2.0</span>)
+}</code></pre></div><p>Compile once and sample at absolute times. Preset evaluation restores its original state and memory before each call. It rejects missing channels, out-of-range values and non-finite times. The editor limits source length to 16,384 characters, linear memory to two pages, forbids memory growth and sets an execution budget of 4,096 fuel units. The optional animation callback can run twice, including at a negative shutter offset. Set absolute transforms there. Avoid incremental updates or game logic with side effects.</p>
+<h3 id="reuse-and-clean-up">Reuse and clean up</h3><ul>
+<li><code>light.apply({ preset: &#39;blue&#39;, quality: &#39;economy&#39;, program: null })</code> selects static controls. A supplied program takes precedence over static <code>values</code>. Pass the matching scene preset and program together when changing both.</li>
+<li><code>light.surface(material)</code> opts an <code>R.Standard</code> material into the map controls and filtered shadows. <code>{ amber: true }</code> assumes a uniformly scaled sphere. Other meshes need an appropriate thickness model.</li>
+<li><code>light.reflect(mesh, height)</code> attaches a separate material to the mirror pipeline. Use a horizontal plane with its own standard material. Avoid sharing it with anything else.</li>
+<li><code>light.track(root)</code> registers the rigid meshes currently under a moving object. Skinned and instanced meshes are excluded. <code>light.refresh()</code> invalidates the resource estimate after adding geometry.</li>
+<li><code>light.compare(id, 0.5)</code> selects one control. Render the scene once, then call <code>compare</code> with the same ID and a new fraction to reveal either side. A third argument of <code>true</code> shows the amplified difference. Call <code>light.compare(null)</code> and render to return to a single view.</li>
+<li>Call <code>light.resize(width, height, devicePixelRatio)</code> when the viewport changes. CSS controls layout. The renderer sets its internal pixel ratio to one and sizes the drawing buffer itself.</li>
+<li><code>light.dispose()</code> releases the light rig, its targets, sky and shader hooks. The caller still owns the original mesh geometries, materials, map textures and renderer. Dispose those separately. The pipeline controls the scene background, fog, shadows and drawing buffer while active. On graphics context restoration, the next draw rebuilds the filtered environment and frame targets. An unsaved draft and camera pose remain in place.</li>
+</ul>
+<h2 id="budget-by-device">Budget by device</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Budget</th>
+<th align="right">Economy</th>
+<th align="right">Balanced</th>
+<th align="right">Cinema</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Maximum primary pixels</td>
+<td align="right">960,000</td>
+<td align="right">2,100,000</td>
+<td align="right">3,350,000</td>
+</tr>
+<tr>
+<td>Environment filter samples per pixel</td>
+<td align="right">32</td>
+<td align="right">64</td>
+<td align="right">96</td>
+</tr>
+<tr>
+<td>Width of a filtered band</td>
+<td align="right">192</td>
+<td align="right">320</td>
+<td align="right">512</td>
+</tr>
+<tr>
+<td>Requested shadow edge</td>
+<td align="right">768</td>
+<td align="right">1,536</td>
+<td align="right">3,072</td>
+</tr>
+<tr>
+<td>Filtered shadow comparisons</td>
+<td align="right">8</td>
+<td align="right">20</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td>Air steps</td>
+<td align="right">8</td>
+<td align="right">16</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td>Contact samples</td>
+<td align="right">6</td>
+<td align="right">10</td>
+<td align="right">18</td>
+</tr>
+<tr>
+<td>Shared lens samples</td>
+<td align="right">6</td>
+<td align="right">10</td>
+<td align="right">18</td>
+</tr>
+<tr>
+<td>Mirror width and height</td>
+<td align="right">36%</td>
+<td align="right">58%</td>
+<td align="right">90%</td>
+</tr>
+<tr>
+<td>Maximum dust points per view</td>
+<td align="right">200</td>
+<td align="right">560</td>
+<td align="right">1,200</td>
+</tr>
+</tbody></table>
+</div><p>Economy starts automatically on a narrow phone viewport unless the address specifies a quality. Balanced and Cinema can multisample the main colour pass up to 1.65 million pixels if supported. Above that size the renderer relies on the higher pixel count. Some devices expose only a subset of renderable texture formats.</p>
+<p>The preview passes the real device pixel ratio into <code>light.resize</code>. Economy and Balanced request up to twice the CSS size. Cinema can request three times that size. The limits above and a 4,096-pixel edge cap still apply. During animation, call <code>light.observe(intervalMs)</code> after each render and <code>light.pause()</code> while idle. Balanced uses <code>DisplayQuality</code> to reduce shadow resolution first, then sample counts and buffer size under sustained pressure. It keeps a depth map for light shafts. Comparison locks the tier until playback resumes.</p>
+<p>Open <strong>Details</strong> after playing for several seconds. The interface displays recent medians for browser frame intervals, CPU command submission and completed graphics timer queries. A browser without an available timer reports no GPU figure. The figures cover different parts of the pipeline and cannot be added to compute a frame budget. Resizing, the first shader compilation and unrelated device load can all affect a short sample.</p>
+<p>Memory is an estimate based on unique geometry arrays, source pixels and target dimensions. It includes the renderer’s WebAssembly workspace, one shared 65,536-byte material workspace, synthetic panorama, filtered atlas, colour, depth, shadow and multisample buffers. It excludes driver overhead, ordinary material mipmaps, implicit environment conversions, browser presentation surfaces, compiler allocations and system memory. Switching comparison mode, resizing or changing quality releases and rebuilds the target set. Some targets are created only after the effect first runs. Disabling an effect can save computation before any memory is returned.</p>
+<h2 id="independent-material-comparison">Independent material comparison</h2><p>The optional Godot check uses four meshes, three directional sources, an ambient term and a 768 × 512 perspective camera. Both sides receive the same positions, indices, normals, tangents, UV coordinates, colour bytes, normal maps and packed roughness. Godot reverses triangle order for its front-face convention. Its light energy is scaled for its diffuse convention. The browser uses Veyra’s WebGL 2 renderer with a custom <code>R.Standard</code> surface. Its tangent frame is reconstructed from texture and position derivatives. Godot reads the mesh tangents directly. Godot uses its built-in <code>StandardMaterial3D</code> and a <code>SubViewport</code>. No image from one renderer is used as input to the other.</p>
+<p>Each engine renders the same five conditions. Both perform one full warm-up round followed by a recorded round, ten frames per condition. A reference run on Apple Silicon used Chromium 147 and the mobile renderer in Godot 4.8. The counts below are pixels whose largest absolute RGB channel change reached at least 5 levels out of 255 compared with that renderer’s own full material.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th align="right">Veyra WebGL 2</th>
+<th align="right">Godot</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Remove procedural colour</td>
+<td align="right">124,224</td>
+<td align="right">125,679</td>
+</tr>
+<tr>
+<td>Remove the normal map</td>
+<td align="right">19,644</td>
+<td align="right">29,315</td>
+</tr>
+<tr>
+<td>Replace mapped roughness with a constant</td>
+<td align="right">33,232</td>
+<td align="right">34,766</td>
+</tr>
+<tr>
+<td>Restore the original material</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+</div><p>Each side reproduced its own starting image exactly. Across the two full-material images, the mean absolute difference was 3.456 levels per colour channel on 128,108 foreground pixels. The 99th percentile of the largest channel error per pixel was 27. The peak was 130. The test excludes pixels that match each renderer’s own flat background in both images.</p>
+<p>This comparison checks the transfer of surface data and the direction of visible changes on one fixture. Differences in rasterization, sampling, specular response, light units and display conversion remain. It does not rank engine speed, assess artistic quality, compare the whole observatory or establish pixel parity on other machines.</p>
+<h2 id="reproduce-the-checks">Reproduce the checks</h2><p>Use a fresh output directory for each command. Browser checks require local Playwright browser binaries. The Godot check uses a local graphical renderer and may briefly open a small window. Supply the executable with <code>--godot</code> if it is not on the search path.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>node tools/lighting-<span class="lit-keyword">kernel</span>.mjs --check
+node --<span class="lit-keyword">test</span> tests/lighting.<span class="lit-keyword">test</span>.mjs
+node tools/lighting-resources.mjs
+node web/lighting/build.mjs
+node tools/lighting-browser.mjs --out .tmp/light-chrome --screens --captures
+node tools/lighting-browser.mjs --engine webkit --out .tmp/light-webkit
+node tools/lighting-browser.mjs --engine firefox --out .tmp/light-firefox
+node tools/lighting-godot.mjs --out .tmp/light-control --godot godot
+node tools/lighting-frames.mjs --out .tmp/light-pairs --width <span class="lit-value">1200</span> --height <span class="lit-value">760</span> --format webp
+node tools/lighting-frames.mjs --out .tmp/light-hero --width <span class="lit-value">1600</span> --height <span class="lit-value">900</span> --format webp --hero</code></pre></div><p>The browser test opens the bundled file directly, blocks external requests, exercises the live editor and reads the WebGL framebuffer. It intercepts clipboard writes inside the test page and checks the fallback when the clipboard is unavailable. It also exercises context recovery where supported and checks a simulated double-density display. It verifies all effects, a byte-identical return after moving the divider, keyboard controls, responsive layouts and automated accessibility checks. A synthetic mobile viewport remains a desktop browser test. Real phones need separate checks for heat, memory pressure, touch gestures and display quality.</p>
+<p>The resource test runs the integration example above in a local browser. It recreates the lighting pipeline, switches presets, checks host resource counters after disposal and closes the renderer. To rebuild the embedded WebAssembly scan-line kernel after editing <code>packages/engine/lighting/fields.vey</code>, run <code>node tools/lighting-kernel.mjs</code>. The <code>--check</code> mode compiles the source, runs its tests and verifies the generated bytes.</p>
+<p>Frame exports use an unchanged camera, an absolute time and the same scene on both sides. By default the selected effect is at 1 on one side and 0 on the other. The index records file hashes, render dimensions and pixel changes measured before image encoding. Choose <code>--amount 0.7</code>, <code>--time 2.5</code>, <code>--preset blue</code> or <code>--only normal,roughness</code> to narrow a comparison. Choose PNG for lossless delivery.</p>
+<h2 id="implementation-references">Implementation references</h2><ul>
+<li><a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials">Khronos material conventions</a> describe channel packing and tangent-space normals. <a href="https://google.github.io/filament/main/filament.html">Filament’s lighting notes</a> explain image-based lighting and roughness-dependent filtering.</li>
+<li><a href="https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/post-processing-ssao.html">Unity screen-space ambient occlusion</a> and <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-fog-in-unreal-engine">Unreal volumetric fog</a> provide background on the trade-offs. The lab uses a reduced-resolution screen-space pass shared by two effects.</li>
+<li><a href="https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-16-real-time-approximations-subsurface-scattering">NVIDIA subsurface scattering</a> and <a href="https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-27-motion-blur-post-processing-effect">motion blur</a> discuss families of real-time approximations.</li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/API/EXT_disjoint_timer_query">MDN graphics timer queries</a> explains why timing support depends on the browser and invalid samples must be discarded.</li>
+</ul>
+<section class="task-index"><h2 id="more-tasks">Other changes to try</h2><div><details class="task">
+    <summary>Ask an agent <span>· Noise</span></summary>
+    <div><p>Give the blue planet uneven mineral bands with seamless procedural noise. Keep its silhouette round.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#noise">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Normal</span></summary>
+    <div><p>Add a fine hammered normal map to the brass rings. Break up the highlights without changing the ring outlines.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#normal">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Roughness</span></summary>
+    <div><p>Polish the raised edges of the dial and leave the tarnished brass matte. Use a roughness map to vary the width of the highlights.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#roughness">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Occlusion</span></summary>
+    <div><p>Add soft contact shading with ambient occlusion under the pedestal and between its stacked rings. Keep the open floor bright.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#occlusion">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Environment</span></summary>
+    <div><p>Light the room with a warm HDR sky. Reflect the bright sky behind the arches in the brass without washing out the shadows.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#environment">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Shadows</span></summary>
+    <div><p>Soften the dial’s shadow across the stone floor. Keep the thin bands of sunlight between the window bars distinct.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#shadows">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Reflection</span></summary>
+    <div><p>Reflect the whole mechanism in the polished floor with a mirrored camera. Keep the reflection aligned as I orbit the dial.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#reflection">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Scattering</span></summary>
+    <div><p>Let sunlight scatter inside the amber sphere. Make its thin rim glow while keeping the mineral veins visible.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#scattering">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Particles</span></summary>
+    <div><p>Float a few bright dust motes through the light by the windows. Give each a slow, repeatable drift and leave the dial easy to read.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#particles">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Shafts</span></summary>
+    <div><p>Trace soft shafts of sunlight through the arches. Let the columns interrupt the light and keep the air around the dial clear.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#shafts">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Blur</span></summary>
+    <div><p>Add a short motion-blur trail to the orbiting moons. Keep the stationary pedestal and Roman numerals sharp.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#blur">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Grade</span></summary>
+    <div><p>Warm the gold highlights and cool the shadows in the stone arches. Preserve the blue planet’s colour and the amber texture.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#grade">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Bloom</span></summary>
+    <div><p>Give the brightest edges of the amber sun a subtle halo. Keep the dark enamel and the Roman numerals clear.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#bloom">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Focus</span></summary>
+    <div><p>Focus the lens on the dial. Soften the nearest leaves and the distant arches while keeping the brass markings legible.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#focus">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Vignette</span></summary>
+    <div><p>Darken the four corners gently to draw attention to the amber sphere. Keep the red berries visible at the edges.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#vignette">View effect <span aria-hidden="true">↗</span></a></div><div><details class="task">
+    <summary>Ask an agent <span>· Grain</span></summary>
+    <div><p>Add fine film grain to the smooth shadows on the far wall. Keep the minute marks crisp and freeze the grain when paused.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><a href="../techniques/#grain">View effect <span aria-hidden="true">↗</span></a></div></section>
+    <div class="next-article"><a href="rendering.html">Next · Keep a scene sharp <span aria-hidden="true">↗</span></a></div>
+   </article>
+   <aside class="outline"><h3>On this page</h3><a href="#see-the-effect-first">See the effect first</a><a href="#what-changes-in-each-comparison">What changes in each comparison</a><a href="#connect-a-scene">Connect a scene</a><a href="#budget-by-device">Budget by device</a><a href="#independent-material-comparison">Independent material comparison</a><a href="#reproduce-the-checks">Reproduce the checks</a><a href="#implementation-references">Implementation references</a><a href="#more-tasks">Other changes to try</a></aside>
+   </div></main>
+<footer><div class="rail foot">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav aria-label="Project links">
+<a href="https://veyra-lang.github.io/veyra/">Language</a>
+<a href="https://veyra-lang.github.io/veyra/#gallery">Games</a>
+<a href="../techniques/">Reference</a>
+<a href="../guide/ports.html">Export</a>
+<a href="https://github.com/veyra-lang/engine/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="../LICENSE.txt">MITNC-1.0</a>
+</nav>
+</div></footer>
+<script src="../assets/manual.js" defer></script><script src="../assets/help.js" defer></script>
+</body>
+</html>

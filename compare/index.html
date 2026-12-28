@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' ; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ed">
+<title>Choosing a game engine · Veyra Engine</title>
+<meta name="description" content="Compare game projects by workflow, see physics measurements and check the builds that have actually run.">
+<link rel="canonical" href="https://veyra-lang.github.io/engine/compare/">
+<meta property="og:title" content="Choosing a game engine">
+<meta property="og:description" content="Compare game projects by workflow, see physics measurements and check the builds that have actually run.">
+<meta property="og:image" content="https://veyra-lang.github.io/engine/assets/cala.jpg">
+<link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
+<link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<style>.study{padding-block:clamp(22px,3vw,64px) 24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#workflows{padding-top:0}
+#workflows .controls{margin-block:12px}
+.study h1{margin:.23em 0 .4em;font-size:clamp(45px,6.8vw,112px)}
+.study .eyebrow{color:var(--sea)}
+.study .intro{font-size:clamp(18px,1.52vw,25px);max-width:65ch;color:var(--quiet)}
+.study h2{font-size:clamp(32px,3.8vw,65px);margin-bottom:.55em}
+.study h3{margin-bottom:1rem}
+.study section{padding-block:clamp(36px,4.2vw,70px);border-top:1px solid var(--stroke)}
+.study section .eyebrow{margin-bottom:1.2em}
+.study a{font-weight:800}
+.study>.tabs{margin:13px 0 24px}
+.tabs,.picker,.controls{display:flex;gap:6px clamp(18px,2.4vw,36px);align-items:center;flex-wrap:wrap}
+.tabs a{color:var(--sea);min-height:44px;display:inline-flex;align-items:center}
+.tabs a:hover{color:var(--accent)}
+.controls{justify-content:space-between;margin-block:1.8rem 1rem}
+.picker{gap:4px 20px}
+.picker button{min-height:44px;border-bottom:2px solid transparent;color:var(--quiet);font-weight:800}
+.picker button:hover{color:var(--accent)}
+.picker [aria-pressed=true]{color:var(--ink);border-color:var(--warm)}
+#showing{color:var(--quiet);font: .85rem/1.5 var(--mono)}
+.matrix{width:100%;border-collapse:collapse;line-height:1.6;font-size:clamp(.92rem,1.16vw,1.14rem)}
+.matrix caption,.note,.plot p{font-size:.9rem;line-height:1.55;color:var(--quiet)}
+.matrix caption{text-align:left}
+.matrix tr{border-block:1px solid var(--stroke)}
+.matrix th,.matrix td{text-align:left;vertical-align:top;padding:1.45em 1.35em}
+.matrix th{padding-left:0;width:16%;font-size:1.1em}
+.matrix th a{text-decoration-color:var(--stroke)}
+.matrix th a span{font-size:.9em;color:var(--sea)}
+.matrix :is(td,th):last-child{padding-right:0}
+.matrix td{width:28%}
+.matrix td:last-child{color:var(--quiet)}
+.matrix td a{display:block;color:var(--sea);margin-top:.45em;width:max-content;max-width:100%}
+.matrix td a:hover{color:var(--accent)}
+.matrix thead th{padding-block:1em;font-size:.94em}
+.matrix :is(th,td):nth-child(3){background:#e5eee6}
+.result{display:grid;grid-template-columns: minmax(0, .76fr) minmax(0,1.1fr);gap:clamp(20px,4vw,68px);align-items:center;padding:clamp(24px,3.1vw,56px);background:#edece2;margin-block:22px;border-radius:12px}
+.result p+p{margin-top:1em;color:var(--quiet)}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px;align-items:center;padding-block:.65em}
+.bar dt{font-weight:800}
+.bar dd{display:grid;grid-template-columns:minmax(0,1fr) 6.7em;align-items:center;gap:12px}
+.bar b{font:700 .93rem var(--mono);text-align:right}
+.bar span{display:block;background:#919890;height:16px;border-radius:2px}
+.bar[data-v=true]{color:var(--sea)}
+.bar[data-v=true] span{background:var(--sea)}
+.plot p{margin-block:1rem .5rem;border-top:1px solid #ccc9ba;padding-top:1em}
+.note{max-width:88ch;margin-bottom:.6em}
+.devices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 4vw;margin-block:2rem}
+.devices div{border-top:1px solid var(--stroke);padding-top:1em}
+.devices dt{font-size:1.3rem;font-weight:800;margin-bottom:.4em;letter-spacing:-.03em}
+.devices dd{color:var(--quiet)}
+@media(max-width:1050px){
+  .result{grid-template-columns:minmax(0,1fr)}
+  .devices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .matrix th,.matrix td{padding:1em}
+}
+@media(max-width:820px){
+  .matrix,.matrix tbody,.matrix caption{display:block}
+  .matrix thead{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+  .matrix tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:none;column-gap:20px;padding-block:20px}
+  .matrix th,.matrix td{display:block;width:100%;padding:.9rem 0;font-size:1rem}
+  .matrix th{grid-column:1/-1;font-size:1.45rem;padding:.3rem 0}
+  .matrix td:nth-child(3){background:transparent}
+  .matrix td::before{content:attr(data-field);display:block;text-transform:uppercase;letter-spacing:.04em;font:700 .79rem var(--mono);color:var(--quiet);margin-bottom:.7em}
+  .matrix td:last-child{grid-column:1/-1}
+  .matrix td:nth-child(3)::before{color:var(--sea)}
+}
+@media(max-width:590px){
+  .matrix tr,.devices{grid-template-columns:minmax(0,1fr)}
+  .matrix :is(th,td){padding-block:.65rem}
+  .matrix td::before{margin-bottom:.4em}
+  .picker{gap:2px 15px}
+  .tabs{gap:0 20px}
+  .result{padding:20px 16px}
+  .bar{grid-template-columns:minmax(0,1fr);padding-block:.2em;gap:2px}
+  .bar dd{grid-template-columns:minmax(0,1fr) 5.2em}
+  .bar span{height:13px}
+  .controls{row-gap:12px}
+  .study h1{font-size:clamp(42px,11vw,60px)}
+}
+</style>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="">
+<a href="#main" class="skip">Skip to content</a>
+<header class="mast">
+<div class="rail mastrow">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav id="primary" aria-label="Main navigation">
+<a href="../studio/start.html#orchard">Studio</a>
+<a href="../guide/">Manual</a>
+<a href="../compare/" aria-current="page">Compare</a>
+<a href="https://github.com/veyra-lang/engine">GitHub</a>
+</nav>
+<div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
+</div></header>
+<main id="main"><div class="rail study">
+    <h1>Choosing an engine</h1>
+    <p class="intro">Compare a task, then try it in Veyra. Each example includes a check you can run before committing to a tool.</p>
+    <nav class="tabs" aria-label="On this page"><a href="#workflows">Compare 13 engines</a><a href="#time">Physics timings</a><a href="#shipping">Build targets</a></nav>
+    <section id="workflows" aria-labelledby="job">
+     <h2 class="sr" id="job">Workflows</h2>
+     <div class="controls"><div role="group" class="picker" aria-label="Choose a workflow"><button type="button" data-filter="All" aria-pressed="true">All engines</button><button type="button" data-filter="Agent" aria-pressed="false">Agent tools</button><button type="button" data-filter="World" aria-pressed="false">3D worlds</button><button type="button" data-filter="2D" aria-pressed="false">2D games</button><button type="button" data-filter="Release" aria-pressed="false">Publishing</button></div> <span id="showing" role="status">13 engines</span></div>
+     <table class="matrix">
+       <caption class="sr">Game development workflows, working examples and limitations.</caption>
+       <thead><tr><th scope="col">Engine or library</th><th scope="col">Workflow</th><th scope="col">In Veyra</th><th scope="col">Check before choosing</th></tr></thead>
+       <tbody><tr data-topic="Agent"><th scope="row"><a href="https://clayengine.com/">Clay Engine<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Start with a coding agent, build a native game and ask the agent to play it. Clay lists navigation meshes, crowds and 3D sound.</td>
+   <td data-field="In Veyra">Hand an agent an Orchard recording. Shift the jump and get all 74 winning press times out of 267 attempts. <a href="../guide/agents.html#jump-window">See the jump window</a></td>
+   <td data-field="Check before choosing">An input sweep checks one change. It cannot discover an arbitrary route through a crowd.</td></tr><tr data-topic="Agent"><th scope="row"><a href="https://unity.com/blog/unity-ai-mcp-how-to-get-started">Unity<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Connect an agent to a running Unity editor over the Model Context Protocol.</td>
+   <td data-field="In Veyra">Run six local tools against one recording. Ask for the score at a tick or preview a change without opening the editor. <a href="../guide/compare.html">Compare two rules</a></td>
+   <td data-field="Check before choosing">The playtest server cannot edit the open scene. Save a reviewed change in Studio or the project files.</td></tr><tr data-topic="Agent"><th scope="row">Godot 4.8</th>
+   <td data-field="Workflow">Use a scene tree, typed GDScript and editor controls. An extension can host compiled game rules.</td>
+   <td data-field="In Veyra">Keep a recording with the rules. Inspect the first changed tick in Studio and export the simulation for another host. <a href="../guide/playtesting.html">Shift an input</a></td>
+   <td data-field="Check before choosing">Compare the scene, collision behaviour and script boundary costs separately. A fast function alone says little about frame rate.</td></tr><tr data-topic="World"><th scope="row"><a href="https://developer.playcanvas.com/user-manual/engine/">PlayCanvas<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Use a collaborative browser editor or a typed engine API with WebGPU and WebGL 2.</td>
+   <td data-field="In Veyra">Build in a local browser editor. Put your project, commands and assets in a source archive that runs offline. <a href="../guide/studio-offline.html">Work offline</a></td>
+   <td data-field="Check before choosing">Studio keeps projects on your device. Agree on a file and revision workflow before two artists edit the same level.</td></tr><tr data-topic="World"><th scope="row"><a href="https://www.babylonjs.com/specifications/">Babylon.js<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Compose a browser scene graph with WebGPU, WebGL, cameras, material systems and a physics integration.</td>
+   <td data-field="In Veyra">Change one pass in a WebGL 2 scene. Compare identical camera positions with and without contact shadows, reflections or motion blur. <a href="../guide/lighting.html">Light the room</a></td>
+   <td data-field="Check before choosing">Veyra can run compute kernels on WebGPU. The 3D renderer here draws with WebGL 2. Check both device paths.</td></tr><tr data-topic="World"><th scope="row"><a href="https://bevy.org/learn/quick-start/getting-started/ecs/">Bevy<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Describe entities with components and update them in Rust systems.</td>
+   <td data-field="In Veyra">Use Veyra fields for columns of game data. Fixed ticks produce events, and the renderer reads state independently. <a href="../guide/game-runtime.html">Write a game loop</a></td>
+   <td data-field="Check before choosing">Changing the shape or capacity of a field requires a new build. Plan a migration for saved state.</td></tr><tr data-topic="World"><th scope="row"><a href="https://www.stride3d.net/">Stride<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Edit a 3D project in Game Studio and build behaviours with C#.</td>
+   <td data-field="In Veyra">Import a self-contained glTF model, play a supported clip and bind it to a stage object. <a href="../guide/assets.html">Import a model</a></td>
+   <td data-field="Check before choosing">Test an actual animated asset in the target player. Some native hosts use a fixed pose.</td></tr><tr data-topic="World"><th scope="row"><a href="https://www.cocos.com/en/creator">Cocos Creator<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Use a visual editor for 2D and 3D content and build for multiple platforms.</td>
+   <td data-field="In Veyra">Rearrange a reusable group and preserve the exceptions made by the level designer. <a href="../guide/prefabs.html">Update a prefab</a></td>
+   <td data-field="Check before choosing">Exercise a local override and a shared change together. Test each target display.</td></tr><tr data-topic="2D"><th scope="row"><a href="https://docs.phaser.io/phaser/getting-started/what-is-phaser">Phaser<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Use JavaScript or TypeScript to make a 2D game for the web.</td>
+   <td data-field="In Veyra">Write the game rules in Veyra and attach shapes, text and sprites to the board. Export a recording and an HTML player. <a href="../guide/game-drawing.html">Draw a playable board</a></td>
+   <td data-field="Check before choosing">A portable board has a fixed drawing vocabulary. Custom browser controls still live in your host.</td></tr><tr data-topic="2D"><th scope="row"><a href="https://defold.com/product/">Defold<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Lay out objects in a scene editor and write scripts and shaders from the same project.</td>
+   <td data-field="In Veyra">Paint a route from a start to an exit. Rehearse a crossing with ordinary player controls before exporting it. <a href="../guide/tiles.html">Find a crossing</a></td>
+   <td data-field="Check before choosing">The tile pilot solves the board it understands. It cannot certify every path through a custom stage.</td></tr><tr data-topic="2D"><th scope="row"><a href="https://www.raylib.com/">raylib<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Write a game loop in C using a small library for drawing, input and sound.</td>
+   <td data-field="In Veyra">Call a generated C interface to advance the game. Read events and pixels, and keep the window code in the host. <a href="../guide/desktop.html">Build a player</a></td>
+   <td data-field="Check before choosing">Supply your own device services and audio. Compare the same input sequence before moving to real-time play.</td></tr><tr data-topic="Release"><th scope="row"><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/packaging-your-project">Unreal Engine<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Compile the project and plugins, cook assets and stage a distributable game for each target.</td>
+   <td data-field="In Veyra">Export a C++ component, drive an actor with observations and display a frame through a texture. <a href="../guide/ports.html">Inspect a native build</a></td>
+   <td data-field="Check before choosing">The standalone host passed the replay and pixel checks. Compile the plugin and package a test level in your own Unreal installation.</td></tr><tr data-topic="Release"><th scope="row"><a href="https://create.roblox.com/docs/studio">Roblox Studio<span aria-hidden="true"> ↗</span></a></th>
+   <td data-field="Workflow">Create and publish an experience within the Roblox platform.</td>
+   <td data-field="In Veyra">Export a standalone HTML game or prepare your own desktop and mobile builds. <a href="../guide/ports.html">Choose a target</a></td>
+   <td data-field="Check before choosing">Distribution, player identity, moderation and matchmaking are services you arrange separately.</td></tr></tbody>
+     </table>
+    </section>
+    <section aria-labelledby="cost" id="time">
+      <p class="eyebrow">Selected Veyra speedups · Apple M3 Pro</p>
+      <h2 id="cost">Time for one physics calculation</h2>
+      <p>The bars measure time. Shorter is faster. Each row gives the median of 21 batches in microseconds per call. Rendering, input and loading are outside the timer.</p>
+      <div class="controls">
+        <div role="group" class="picker" aria-label="Choose a calculation"><button type="button" data-case="impulses" aria-pressed="true">Collisions</button><button type="button" data-case="gravity" aria-pressed="false">Gravity</button><button type="button" data-case="pendulum" aria-pressed="false">Pendulums</button></div>
+        <div role="group" class="picker" aria-label="Choose an execution target"><button type="button" data-mode="web" aria-pressed="true">WebAssembly</button><button type="button" data-mode="native" aria-pressed="false">Native</button></div>
+      </div>
+      <div aria-live="polite" aria-atomic="true"><article class="result" data-panel="impulses-web">
+   <div><h3>Veyra was 1.28× faster than Rust.</h3><p>Check 4,095 adjacent pairs. Add an impulse only when the two positions are close and the first body is moving faster.</p><p>Most pairs skip the division. A different position distribution changes how often that happens.</p></div>
+   <div class="plot">
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:26.53213021442444%"></span><b>2.023 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:31.97799019148061%"></span><b>2.438 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:33.94831276281604%"></span><b>2.588 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:62.309534413446734%"></span><b>4.750 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>7.623 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 1.204 to 1.310.</p>
+   </div>
+  </article><article class="result" data-panel="impulses-native" hidden>
+   <div><h3>Veyra was 2.69× faster than Rust.</h3><p>Check 4,095 adjacent pairs. Add an impulse only when the two positions are close and the first body is moving faster.</p><p>Most pairs skip the division. A different position distribution changes how often that happens.</p></div>
+   <div class="plot">
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:17.983393088135763%"></span><b>1.108 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:48.462870600150296%"></span><b>2.986 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:49.254961217537236%"></span><b>3.035 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>6.161 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 2.563 to 2.752.</p>
+   </div>
+  </article><article class="result" data-panel="gravity-web" hidden>
+   <div><h3>Veyra was 2.04× faster than Rust.</h3><p>For each of 96 bodies, add up the force contributed by all 96. A small offset keeps the denominator positive.</p><p>The same square root and division run for every pair. Double the body count and there are four times as many pairs.</p></div>
+   <div class="plot">
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:26.317219944894703%"></span><b>4.204 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:53.7725569817516%"></span><b>8.590 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:54.586160379483786%"></span><b>8.720 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:56.807135282643905%"></span><b>9.075 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>15.976 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 1.975 to 2.116.</p>
+   </div>
+  </article><article class="result" data-panel="gravity-native" hidden>
+   <div><h3>Veyra was 1.40× faster than Rust.</h3><p>For each of 96 bodies, add up the force contributed by all 96. A small offset keeps the denominator positive.</p><p>The same square root and division run for every pair. Double the body count and there are four times as many pairs.</p></div>
+   <div class="plot">
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:44.44260294175471%"></span><b>4.363 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:62.105436543775404%"></span><b>6.097 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:62.916958596341686%"></span><b>6.176 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>9.817 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 1.359 to 1.430.</p>
+   </div>
+  </article><article class="result" data-panel="pendulum-web" hidden>
+   <div><h3>Veyra was 6.19× faster than Rust.</h3><p>Simulate 128 pendulums for 80 steps each. Each step uses the previous position and speed.</p><p>The 128 pendulums are independent of one another. Each individual trajectory must still advance in order.</p></div>
+   <div class="plot">
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:15.775514039912203%"></span><b>12.506 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:96.15269192925803%"></span><b>76.224 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:97.65078714332567%"></span><b>77.412 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:98.94252339985367%"></span><b>78.436 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>79.274 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 6.065 to 6.377.</p>
+   </div>
+  </article><article class="result" data-panel="pendulum-native" hidden>
+   <div><h3>Veyra was 6.26× faster than Rust.</h3><p>Simulate 128 pendulums for 80 steps each. Each step uses the previous position and speed.</p><p>The 128 pendulums are independent of one another. Each individual trajectory must still advance in order.</p></div>
+   <div class="plot">
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:15.982099536755396%"></span><b>12.437 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:84.36973654309142%"></span><b>65.654 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:99.90327460236172%"></span><b>77.742 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:100%"></span><b>77.817 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 6.154 to 6.518.</p>
+   </div>
+  </article></div>
+      <p class="note" id="runtime-note">The web run used Node v25.9.0 and V8. TypeScript compiled to JavaScript. The four other versions ran as WebAssembly.</p>
+      <p class="note" id="native-note" hidden>Native code ran on darwin arm64 25.4.0. Go used a separate timing harness. TypeScript only appears in the web run.</p>
+      <p class="note">These three examples use the first random input set from 2026-12-28. Other languages win some tasks in the full study. Compare all four input sets before estimating a frame budget.</p>
+      <div class="tabs"><a href="https://veyra-lang.github.io/veyra/benchmarks/">All 120 tasks and outcomes</a><a href="observations.json" download>Raw samples</a><a href="https://github.com/veyra-lang/engine/tree/main/research/physics">Method</a></div>
+    </section>
+    <section id="shipping">
+      <h2>Which builds have been tested?</h2>
+      <p>Six games share the same recorded inputs across builds. The checks cover the game rules and selected images. The final store submission remains with the publisher.</p>
+      <dl class="devices">
+       <div><dt>Browser</dt><dd>Open a single exported HTML game, play it offline and compare the recorded outcome.</dd></div>
+       <div><dt>Desktop</dt><dd>macOS ran locally. Linux ran in a virtual machine. Windows ran with Wine. Test native Windows before shipping.</dd></div>
+       <div><dt>iPhone</dt><dd>Six games completed in the iPhone 17 simulator. Check touch, memory and heat on a phone.</dd></div>
+       <div><dt>Android</dt><dd>Built six debug packages and tested activity behaviour in a simulated framework. The device graphics path still needs a hardware run.</dd></div>
+       <div><dt>Steam</dt><dd>Validated 30 launch paths locally. Uploads and storefront configuration are separate steps.</dd></div>
+       <div><dt>Unreal</dt><dd>The standalone C++ host ran the recordings. Verify the component in the editor and in a packaged level.</dd></div>
+      </dl>
+      <div class="tabs"><a href="../guide/ports.html">Build a game</a><a href="../guide/verified-native-ports.json">Verification report</a></div>
+    </section>
+   </div></main>
+<footer><div class="rail foot">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav aria-label="Project links">
+<a href="https://veyra-lang.github.io/veyra/">Language</a>
+<a href="https://veyra-lang.github.io/veyra/#gallery">Games</a>
+<a href="../techniques/">Reference</a>
+<a href="../guide/ports.html">Export</a>
+<a href="https://github.com/veyra-lang/engine/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="../LICENSE.txt">MITNC-1.0</a>
+</nav>
+</div></footer>
+<script defer src="../assets/compare.js"></script>
+</body>
+</html>

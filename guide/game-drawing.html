@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' ; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ed">
+<title>Drawing and playing a 2D game · Veyra Engine</title>
+<meta name="description" content="Paint a playable board, rotate a mirror and export a frame.">
+<link rel="canonical" href="https://veyra-lang.github.io/engine/guide/game-drawing.html">
+<meta property="og:title" content="Drawing and playing a 2D game">
+<meta property="og:description" content="Paint a playable board, rotate a mirror and export a frame.">
+<meta property="og:image" content="https://veyra-lang.github.io/engine/assets/cala.jpg">
+<link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
+<link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<style>.manual{padding:clamp(34px,4.7vw,87px) 0}
+.manual>.eyebrow,.section-label{color:var(--sea)}
+.manual h1{margin:.19em 0 .50em}
+.manual h2{font-size:clamp(27px,2.4vw,48px)}
+.opening{background:#183331;color:#f8f6ed;display:grid;grid-template-columns:1.07fr 1fr;border-radius:12px;overflow:hidden}
+.opening img,.chapter-image{width:100%;height:auto;object-fit:cover}
+.opening img{height:100%;max-height:min(28vw,455px);min-height:290px;aspect-ratio:1.67}
+.opening>div{align-self:center;padding:clamp(30px,4vw,82px)}
+.opening>div>div,.chapter-actions{display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap;font-size:.94rem;font-weight:800}
+.opening p{margin:1em 0 1.5em;color:#e6eeea;max-width:43ch;font-size:clamp(17px,1.3vw,23px)}
+.opening a:not(.btn):hover{color:#ffcca2}
+.filter{display:flex;align-items:center;padding:clamp(28px,4vw,62px) 0 25px;gap:10px 24px}
+.filter label{font-size:1.2rem;font-weight:800;letter-spacing:-.03em}
+.filter input{padding:10px 16px;width:clamp(210px,45%,540px);max-width:100%;min-height:47px;border:1px solid #878e82;border-radius:7px;background:#fffef9;font-size:16px}
+.filter output{color:var(--quiet);margin-left:auto;font:700 14px var(--mono)}
+#reset-filter{text-decoration:underline;color:var(--sea);min-height:44px;font-weight:700}
+.topic-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:30px;padding:clamp(28px,3vw,53px) 0;border-top:1px solid var(--stroke)}
+.topic-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 52px}
+.topic{display:block;text-decoration:none}
+.topic h3,.sections .overview{font-size:clamp(19px,1.55vw,27px);font-weight:800;letter-spacing:-.025em}
+.topic p,.lookup p{margin-top:8px;color:var(--quiet);max-width:39ch}
+.topic h3 span{color:var(--sea)}
+.topic:hover h3{text-decoration:underline;text-underline-offset:.2em}
+.lookup{border-top:1px solid var(--stroke);padding-top:30px}
+.lookup p{max-width:76ch}.lookup a{color:var(--sea);font-weight:800}
+.article-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3.8fr) minmax(155px,1fr);gap:clamp(25px,3.1vw,65px);padding-block:clamp(30px,3.8vw,64px) 80px}
+.sections,aside.outline{align-self:start;position:sticky;top:15px;max-height:calc(100dvh - 30px);overflow:auto;padding:3px 12px 5px 3px;scrollbar-width:thin}
+.sections h3,.outline h3,.section-label{font-size:.86rem;font-weight:800;letter-spacing:0;line-height:1.38}
+.section-label a{font-weight:800}
+.sections h3,.outline h3{color:var(--quiet);margin-bottom:5px}
+.sections a,.outline a{display:block;font-size:.88rem;text-decoration:none;line-height:1.35;padding:7px 0;font-weight:700;overflow-wrap:anywhere}
+.sections .overview{font-size:1.18rem;line-height:1.2;padding-top:0}
+.sections section{margin-top:19px;border-top:1px solid var(--stroke);padding-top:17px}
+.sections a[aria-current]{color:var(--accent);font-weight:800}
+.sections a:hover,.outline a:hover{text-decoration:underline}
+.outline.compact{display:none;margin:1.3em 0}
+.outline.compact summary{cursor:pointer;font-weight:800}
+.prose{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:clamp(17px,1.08vw,20px)}
+.prose :is(p,li){max-width:75ch;line-height:1.68}
+.prose :is(h1,h2,h3){scroll-margin-block-start:18px;text-wrap:pretty}
+.prose h1{font-size:clamp(39px,4.1vw,76px);margin:10px 0 14px}
+.prose h2{font-size:clamp(26px,2.05vw,39px);line-height:1.16;margin:1.5em 0 .5em}
+.prose h3{font-size:1.25em;margin:1.6em 0 .7em}
+.prose p,.prose li{margin:.78em 0}
+.prose a:not(.btn){color:var(--sea);font-weight:700}
+.prose a:hover:not(.btn){color:var(--accent)}
+.prose ol,.prose ul{padding-left:1.3em}
+.chapter-actions{margin-top:13px;font-size:.9em}
+.chapter-image{margin:22px 0;border-radius:10px;aspect-ratio:16/8.5}
+.prose :not(pre)>code{background:#e8e7dd;color:#1c342e;font-size:.86em;padding:.1em .3em;border-radius:4px}
+.prose .scroll{overflow-x:auto;margin:22px 0}
+.prose table{border-collapse:collapse;font-size:.91em;width:100%;min-width:min(580px,80vw);overflow-wrap:normal}
+.prose td,.prose th{border-bottom:1px solid var(--stroke);text-align:left;padding:11px 15px;vertical-align:top}
+.prose th{background:#e9e9de}.prose tr:last-child td{border-bottom:1px solid var(--stroke)}
+.prose td:first-child{min-width:7rem}
+.prose td code{overflow-wrap:anywhere}
+.snippet{margin:1.3em 0;border-radius:9px;overflow:hidden;color:#f9f8ef;background:#18201f}
+.snip-head{padding:3px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff36;gap:12px}
+.snip-head span{font:500 14px var(--mono);color:#dadfd5}
+.copy{font-size:.87rem;font-weight:800;min-height:42px}
+.copy:hover{text-decoration:underline;text-underline-offset:.22em}
+.snippet pre{margin:0;padding:19px 21px;overflow:auto;tab-size:4;line-height:1.62;font-size:clamp(15px,1.05vw,18px)}
+.snippet code{font-size:1em}
+.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.snippet pre code span{white-space:inherit}
+@media(min-width:1350px){.snippet pre{overflow-wrap:break-word}}
+.snippet pre:focus-visible{outline-offset:-3px;outline-color:#65d5be}
+.lit-keyword{color:#ffa07e}.lit-value{color:#ffde86}.lit-comment{color:#bbc6bd}.lit-call{color:#98e3be}.lit-type{color:#b4ceff}
+.snippet :focus-visible{outline-color:#ffd092}
+.task{border-radius:8px;background:#e4eee6;margin:1.3em 0;color:#163f34}
+.task summary{cursor:pointer;padding:16px 21px;font-weight:800;line-height:1.35}
+.task summary span{font-weight:700}
+.task>div{padding:0 21px 14px}
+.task p{margin:0}
+.task .copy{margin-top:6px;color:var(--sea);text-decoration:underline;text-underline-offset:.2em}
+.task-index>div{display:flex;align-items:start;gap:15px;margin:.6em 0}
+.task-index .task{flex:1;margin:0}
+.task-index a{padding:13px 0;font-size:.9em}
+.next-article{border-top:1px solid var(--stroke);margin-top:3em;padding-top:1.3em;font-weight:800;display:flex;justify-content:end}
+@media(min-width:1500px){.sections a,.outline a{font-size:.95rem}}
+@media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
+@media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
+@media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+[data-v] {
+  cursor: help;
+  text-underline-offset: 0.2em;
+}
+[data-v]:hover,
+[data-v].v-lit {
+  background: #ffcb672a;
+  text-decoration: underline;
+  text-decoration-color: #ffd17c;
+  border-radius: 2px;
+}
+#term-help {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483645;
+  width: 374px;
+  margin: 0;
+  padding: 16px 18px 17px;
+  border-radius: 5px;
+  border: 1px solid #2b302b;
+  box-shadow:
+    0 6px 0 #15201838,
+    0 16px 45px #0e191941;
+  color: #1c211e;
+  background: #fffdf6;
+  font:
+    600 14px/1.53 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  pointer-events: auto;
+}
+#term-help[hidden] {
+  display: none;
+}
+#term-help header {
+  display: flex;
+  position: static;
+  background: none;
+  color: #17221a;
+  line-height: 1.2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  height: auto;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 0;
+  border-bottom: 1px solid #dbdbcd;
+}
+#term-help header b {
+  font:
+    500 19px/1.3 Plex,
+    ui-monospace,
+    monospace;
+  color: #ac3514;
+}
+#term-help header small {
+  font:
+    600 11px/1.2 Manrope,
+    Arial,
+    sans-serif;
+  color: #59625d;
+  flex-shrink: 0;
+}
+#term-help p {
+  font:
+    600 14px/1.5 Manrope,
+    Arial,
+    sans-serif;
+  color: #212722;
+  margin: 0;
+}
+#term-help strong {
+  display: block;
+  font:
+    800 12px/1.25 Manrope,
+    Arial,
+    sans-serif;
+  margin: 13px 0 4px;
+  color: #40514a;
+}
+#term-help .term-context {
+  color: #535b54;
+  margin: 0 0 7px;
+  font:
+    500 12px/1.5 Plex,
+    ui-monospace,
+    monospace;
+}
+#term-help samp {
+  display: block;
+  color: #175240;
+  font:
+    500 13px/1.6 Plex,
+    ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  #term-help {
+    padding: 12px 14px;
+  }
+  #term-help p {
+    font-size: 13px;
+  }
+  #term-help header small {
+    max-width: 48%;
+  }
+}
+</style>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="">
+<a href="#main" class="skip">Skip to content</a>
+<header class="mast">
+<div class="rail mastrow">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav id="primary" aria-label="Main navigation">
+<a href="../studio/start.html#orchard">Studio</a>
+<a href="../guide/" aria-current="page">Manual</a>
+<a href="../compare/">Compare</a>
+<a href="https://github.com/veyra-lang/engine">GitHub</a>
+</nav>
+<div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
+</div></header>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly a courier</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a aria-current="page" href="game-drawing.html">Draw a puzzle</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+   <article class="prose">
+    <div class="section-label"><a href="index.html">Manual</a> / Shape a game</div>
+    <h1>Drawing and playing a 2D game</h1>
+    <div class="chapter-actions"><a class="btn" href="../studio/play.html#prism">Open Studio <span aria-hidden="true">↗</span></a><a href="https://github.com/veyra-lang/engine/blob/main/manual/game-drawing.md">View source <span aria-hidden="true">↗</span></a></div>
+    
+    <details class="compact outline"><summary>On this page</summary><a href="#try-a-complete-game">Try a complete game</a><a href="#reproduce-the-result-from-a-checkout">Reproduce the result from a checkout</a><a href="#put-the-game-on-a-page">Put the game on a page</a><a href="#build-a-different-board">Build a different board</a><a href="#design-artwork-with-data">Design artwork with data</a><a href="#fit-the-screen-and-export-a-frame">Fit the screen and export a frame</a><a href="#verify-the-implementation">Verify the implementation</a></details>
+    <p>A project contains the rules, artwork and control mapping. Veyra advances it by a fixed time step. A frame describes what is visible at one step. The painter converts that frame to a regular HTML canvas. It never advances the game or listens for input. This separation lets the player, editor, replay viewer and PNG exporter all use the same picture.</p>
+<details class="task">
+    <summary>Ask an agent <span>· Build a one-turn puzzle</span></summary>
+    <div><p>Use the Prism Foundry board and place a red source at (92, 92), a mirror at (284, 92) and a red receiver at (284, 284). Verify that one turn wins with 95 points. Export the final frame and a playable HTML file.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="try-a-complete-game">Try a complete game</h2><p>Open <a href="../studio/play.html#prism">the game editor</a> and choose <strong>Prism Foundry</strong>. Tap the mirrors to route the red, green and blue beams. A triangular prism lets a beam continue straight and sends a second beam around the corner. The dots under the rim tell you which colours a receiver requires. The central lens shows what it has. A check appears on an exact match.</p>
+<p>Arrow keys select a piece, Space turns it, Z undoes one change and H highlights a move. One press makes one change even if the key stays down. A turn costs five points and a successful hint costs twenty. By default each lit receiver earns one hundred. The seventh chamber needs six turns for three receivers. To try the solution by hand, count rows and columns from one at the top left.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Turn</th>
+<th>Row</th>
+<th>Column</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>2</td>
+<td>5</td>
+</tr>
+<tr>
+<td>2</td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>4</td>
+<td>5</td>
+</tr>
+<tr>
+<td>4</td>
+<td>5</td>
+<td>7</td>
+</tr>
+<tr>
+<td>5</td>
+<td>6</td>
+<td>3</td>
+</tr>
+<tr>
+<td>6</td>
+<td>7</td>
+<td>4</td>
+</tr>
+</tbody></table>
+</div><p>In chambers eight and nine, matching the light unlocks a timing puzzle. Tap each source to cycle its delay from zero through five beats. Light needs one beat per cell and an extra beat for each reflection. Press Enter or <strong>Send</strong>. If the pulses arrive apart, the top line reports the gap in beats. Try delaying the shorter route and send again.</p>
+<p>The project includes the full <a href="https://github.com/veyra-lang/engine/blob/main/gallery/glass/sim.vey">Glass solver</a>, a <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/paint/optics.vey">board adapter</a> and <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/paint/rules.vey">editable rules</a>. The supplied recordings contain ordinary presses and releases. Replaying a recording still runs the solver on every step.</p>
+<h2 id="reproduce-the-result-from-a-checkout">Reproduce the result from a checkout</h2><p>With the repository dependencies installed, run this from its root.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>node --input-<span class="lit-keyword">type</span>=module &lt;&lt;<span class="lit-value">'JS'</span>
+<span class="lit-keyword">import</span> { Game } <span class="lit-keyword">from</span> <span class="lit-value">'./packages/engine/play/index.mjs'</span>
+<span class="lit-keyword">import</span> { glassProject, glassRun } <span class="lit-keyword">from</span> <span class="lit-value">'./packages/engine/paint/index.mjs'</span>
+
+<span class="lit-keyword">const</span> game = <span class="lit-keyword">new</span> <span class="lit-call">Game</span>(<span class="lit-call">glassProject</span>(<span class="lit-value">7</span>))
+try {
+  <span class="lit-call">for</span> (<span class="lit-keyword">const</span> word <span class="lit-keyword">of</span> <span class="lit-call">glassRun</span>(<span class="lit-value">7</span>)) game.<span class="lit-call">step</span>(word)
+  console.<span class="lit-call">log</span>(game.tick, game.result, game.<span class="lit-keyword">state</span>.turnScore)
+  <span class="lit-call">if</span> (game.tick !== <span class="lit-value">227</span> || game.result !== <span class="lit-value">'won'</span> || game.<span class="lit-keyword">state</span>.turnScore !== <span class="lit-value">270</span>)
+    throw <span class="lit-call">Error</span>(<span class="lit-value">'Unexpected outcome'</span>)
+  <span class="lit-keyword">const</span> saved = game.<span class="lit-call">replay</span>()
+  <span class="lit-keyword">const</span> check = Game.<span class="lit-call">fromReplay</span>(saved)
+  try {
+    console.<span class="lit-call">log</span>(check.<span class="lit-keyword">state</span>)
+  } finally {
+    check.<span class="lit-call">dispose</span>()
+  }
+} finally {
+  game.<span class="lit-call">dispose</span>()
+}
+JS</code></pre></div><p><code>glassProject(n)</code> returns a fresh, editable project for chamber 1 through 9. <code>glassRun(n)</code> returns the corresponding <code>Int32Array</code>. Both default to chamber 7. A solution only applies to the layout and controls that produced it. Use <code>game.testSource()</code> to turn a playthrough of your own version into a self-contained Veyra program with a test of the final state.</p>
+<h2 id="put-the-game-on-a-page">Put the game on a page</h2><p>Use the matching 0.2.0 packages of <code>@veyra-lang/engine</code> and <code>@veyra-lang/veyra</code> in a browser project with a JavaScript bundler. Give the canvas its own size through CSS. A border or padding belongs on its wrapper so pointer coordinates correspond to the drawing area.</p>
+<div class="snippet"><div class="snip-head"><span>html</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>&lt;canvas id=<span class="lit-value">&quot;board&quot;</span> aria-label=<span class="lit-value">&quot;Prism Foundry. Rotate mirrors to light every receiver.&quot;</span>&gt;&lt;/canvas&gt;
+&lt;button id=<span class="lit-value">&quot;save&quot;</span>&gt;Save frame&lt;/button&gt;
+&lt;output id=<span class="lit-value">&quot;score&quot;</span> aria-live=<span class="lit-value">&quot;polite&quot;</span>&gt;&lt;/output&gt;
+&lt;style&gt;
+  #board { display: block; width: <span class="lit-call">min</span>(94vw, 760px); aspect-ratio: <span class="lit-value">1</span>; touch-action: none }
+&lt;/style&gt;</code></pre></div><p>This small host accepts one tap or key press per turn, with a release between turns. It is designed for the puzzle. A driving game would keep the current direction pressed for successive steps instead.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { Game, encodeInput, gameLimits } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/play'</span>
+<span class="lit-keyword">import</span> { createPainter, glassProject } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/paint'</span>
+
+<span class="lit-keyword">const</span> project = <span class="lit-call">glassProject</span>()
+<span class="lit-keyword">const</span> game = <span class="lit-keyword">new</span> <span class="lit-call">Game</span>(project)
+<span class="lit-keyword">const</span> canvas = document.<span class="lit-call">querySelector</span>(<span class="lit-value">'#board'</span>)
+<span class="lit-keyword">const</span> score = document.<span class="lit-call">querySelector</span>(<span class="lit-value">'#score'</span>)
+<span class="lit-keyword">const</span> painter = <span class="lit-call">createPainter</span>(canvas, project, {
+  reducedMotion: <span class="lit-call">matchMedia</span>(<span class="lit-value">'(prefers-reduced-motion: reduce)'</span>).matches,
+})
+<span class="lit-keyword">const</span> queue = []
+<span class="lit-keyword">const</span> events = <span class="lit-keyword">new</span> <span class="lit-call">AbortController</span>()
+<span class="lit-keyword">const</span> options = { signal: events.signal }
+
+canvas.<span class="lit-call">addEventListener</span>(
+  <span class="lit-value">'pointerdown'</span>,
+  event =&gt; {
+    <span class="lit-keyword">const</span> point = painter.<span class="lit-call">point</span>(event.clientX, event.clientY)
+    <span class="lit-call">if</span> (point &amp;&amp; queue.length &lt; <span class="lit-value">16</span>)
+      queue.<span class="lit-call">push</span>(
+        <span class="lit-call">encodeInput</span>(project, {
+          pointer: { x: point.u, y: point.v, down: <span class="lit-keyword">true</span> },
+        }),
+        <span class="lit-value">0</span>,
+      )
+  },
+  options,
+)
+window.<span class="lit-call">addEventListener</span>(
+  <span class="lit-value">'keydown'</span>,
+  event =&gt; {
+    <span class="lit-call">if</span> (
+      event.<span class="lit-keyword">repeat</span> ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.target instanceof HTMLButtonElement
+    )
+      <span class="lit-keyword">return</span>
+    <span class="lit-keyword">const</span> action = project.actions.<span class="lit-call">find</span>(a =&gt; a.keys.<span class="lit-call">includes</span>(event.code))
+    <span class="lit-call">if</span> (!action || queue.length &gt;= <span class="lit-value">16</span>) <span class="lit-keyword">return</span>
+    event.<span class="lit-call">preventDefault</span>()
+    queue.<span class="lit-call">push</span>(<span class="lit-call">encodeInput</span>(project, { actions: [action.id] }), <span class="lit-value">0</span>)
+  },
+  options,
+)
+
+<span class="lit-keyword">let</span> last = performance.<span class="lit-call">now</span>(),
+  debt = <span class="lit-value">0</span>,
+  request = <span class="lit-value">0</span>
+<span class="lit-keyword">function</span> <span class="lit-call">draw</span>(now) {
+  debt += Math.<span class="lit-call">min</span>(<span class="lit-value">0.1</span>, (now - last) / <span class="lit-value">1000</span>) * project.hz
+  last = now
+  <span class="lit-call">while</span> (
+    debt &gt;= <span class="lit-value">1</span> &amp;&amp;
+    game.result === <span class="lit-value">'running'</span> &amp;&amp;
+    game.tick &lt; gameLimits.commands
+  ) {
+    game.<span class="lit-call">step</span>(queue.<span class="lit-call">shift</span>() ?? <span class="lit-value">0</span>)
+    debt -= <span class="lit-value">1</span>
+  }
+  painter.<span class="lit-call">draw</span>(game.<span class="lit-call">frame</span>())
+  <span class="lit-keyword">const</span> full = game.tick &gt;= gameLimits.commands
+  <span class="lit-keyword">const</span> message =
+    (full ? <span class="lit-value">'Recording full'</span> : game.result) + <span class="lit-value">' · '</span> + game.<span class="lit-keyword">state</span>.turnScore
+  <span class="lit-call">if</span> (score.textContent !== message) score.textContent = message
+  <span class="lit-call">if</span> (!full &amp;&amp; game.result === <span class="lit-value">'running'</span>) request = <span class="lit-call">requestAnimationFrame</span>(draw)
+}
+<span class="lit-call">draw</span>(last)
+
+document.<span class="lit-call">querySelector</span>(<span class="lit-value">'#save'</span>).<span class="lit-call">addEventListener</span>(
+  <span class="lit-value">'click'</span>,
+  <span class="lit-call">async</span> () =&gt; {
+    <span class="lit-keyword">const</span> url = URL.<span class="lit-call">createObjectURL</span>(<span class="lit-keyword">await</span> painter.<span class="lit-call">snapshot</span>())
+    <span class="lit-keyword">const</span> link = document.<span class="lit-call">createElement</span>(<span class="lit-value">'a'</span>)
+    link.download = <span class="lit-value">'prism.png'</span>
+    link.href = url
+    link.<span class="lit-call">click</span>()
+    <span class="lit-call">setTimeout</span>(() =&gt; URL.<span class="lit-call">revokeObjectURL</span>(url), <span class="lit-value">1000</span>)
+  },
+  options,
+)
+
+<span class="lit-keyword">function</span> <span class="lit-call">closeGame</span>() {
+  <span class="lit-call">cancelAnimationFrame</span>(request)
+  events.<span class="lit-call">abort</span>()
+  painter.<span class="lit-call">dispose</span>()
+  game.<span class="lit-call">dispose</span>()
+}</code></pre></div><p>Call <code>closeGame()</code> when removing the view. A long-running host should also handle the recording limit, restart, pause, resize while paused and release held controls on blur. The default game clock records at most 36,000 commands per run. At 60 steps per second that is ten minutes.</p>
+<h2 id="build-a-different-board">Build a different board</h2><p>Use the project grid of 96 units with its first centre at (92, 92). Valid cell centres go up to (668, 668). The adapter snaps a piece to the cell containing its centre. Outside positions, overlaps and missing sources or receivers block completion. A red rim identifies a conflicting piece. The grid belongs to this project, so you can also turn it off or use a different grid for other games.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Object tag</th>
+<th>Role</th>
+<th>Angle in radians</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Mirror</td>
+<td><code>π/4</code> or <code>-π/4</code></td>
+<td>Ignored</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Splitter</td>
+<td>Same as a mirror</td>
+<td>Ignored</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Source</td>
+<td><code>0</code>, <code>π/2</code>, <code>π</code>, <code>-π/2</code> for east, south, west, north</td>
+<td>Emitted colour</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Receiver</td>
+<td>Ignored</td>
+<td>Required colour</td>
+</tr>
+</tbody></table>
+</div><p>Add 1 for red, 2 for green and 4 for blue. For instance, 3 requires red plus green and 7 requires all three. Other object tags are available for your own rules. Width and height resize the visible part, while radius resizes its mount. Art scales stay between 68% and 108% of the original size so the cells remain readable. Changing art size does not move a ray.</p>
+<p>Here is a three-piece board for a first experiment. Reuse the imports from the browser example. One turn of the mirror sends the red beam south to the receiver.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">const</span> custom = <span class="lit-call">glassProject</span>(<span class="lit-value">1</span>)
+custom.objects = [
+  { id: <span class="lit-value">'source'</span>, label: <span class="lit-value">'Red source'</span>, tag: <span class="lit-value">3</span>, x: <span class="lit-value">92</span>, y: <span class="lit-value">92</span>, angle: <span class="lit-value">0</span>, value: <span class="lit-value">1</span> },
+  { id: <span class="lit-value">'corner'</span>, label: <span class="lit-value">'Mirror'</span>, tag: <span class="lit-value">1</span>, x: <span class="lit-value">284</span>, y: <span class="lit-value">92</span>, angle: -Math.PI / <span class="lit-value">4</span> },
+  { id: <span class="lit-value">'goal'</span>, label: <span class="lit-value">'Receiver'</span>, tag: <span class="lit-value">4</span>, x: <span class="lit-value">284</span>, y: <span class="lit-value">284</span>, value: <span class="lit-value">1</span> },
+]
+<span class="lit-keyword">const</span> trial = <span class="lit-keyword">new</span> <span class="lit-call">Game</span>(custom)
+try {
+  trial.<span class="lit-call">step</span>(<span class="lit-call">encodeInput</span>(custom, { actions: [<span class="lit-value">'turn'</span>] }))
+  <span class="lit-call">for</span> (<span class="lit-keyword">let</span> i = <span class="lit-value">0</span>; i &lt; <span class="lit-value">35</span>; i++) trial.<span class="lit-call">step</span>()
+  console.<span class="lit-call">log</span>(trial.result, trial.<span class="lit-keyword">state</span>.turnScore) <span class="lit-comment">// won 95</span>
+} finally {
+  trial.<span class="lit-call">dispose</span>()
+}</code></pre></div><p>The timing proof remains valid if you only change initial mirror orientations. Moving pieces between cells, redirecting a source or changing a colour switches the board to a colour puzzle. For a custom layout, H tries every combination of up to seven mirrors and splitters. It restores the board after the search and marks one turn from a shortest solution if found. More than seven pieces can still be played by hand. A missing hint is not a proof of impossibility.</p>
+<h2 id="design-artwork-with-data">Design artwork with data</h2><p>The renderer is independent of the two supplied games. Objects store scene data. The <code>graphics</code> array describes pictures in back-to-front order. A layer can emit one shape, an item per static object using <code>field: &#39;playObject&#39;</code>, or an item per entry in a Veyra field or buffer. The same object can have several layers. For example, an envelope has a body, a flap and a glowing rim.</p>
+<p>Every numeric binding accepts a literal, a state or parameter name, a field lane such as <code>&#39;playObject.x&#39;</code>, or a linear transform such as <code>{ read: &#39;pulse&#39;, scale: 3, offset: 16 }</code>. Read a lane from another field only when both fields have the same declared capacity. <code>active</code> hides zero values, <code>when</code> tests equality and <code>limit</code> caps the number of entries considered. A palette maps integer <code>tint</code> values to colours with <code>color</code> as the fallback. Use six-digit hex colours. For example, add this layer to a board to outline all its receivers.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>custom.graphics.<span class="lit-call">push</span>({
+  id: <span class="lit-value">'targetGuide'</span>,
+  label: <span class="lit-value">'Goal marker'</span>,
+  kind: <span class="lit-value">'ring'</span>,
+  <span class="lit-keyword">field</span>: <span class="lit-value">'playObject'</span>,
+  when: { read: <span class="lit-value">'playObject.tag'</span>, equals: <span class="lit-value">4</span> },
+  x: <span class="lit-value">'playObject.x'</span>,
+  y: <span class="lit-value">'playObject.y'</span>,
+  radius: <span class="lit-value">45</span>,
+  color: <span class="lit-value">'#ffe590'</span>,
+  strokeWidth: <span class="lit-value">2</span>,
+  glow: <span class="lit-value">4</span>,
+})</code></pre></div><p>All positions are in world units. The origin is at the top left. Positive X points right and positive Y points down. Angles are clockwise radians measured from the right. Every shape except a line is centred at its position.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Shape</th>
+<th>Geometry and picking</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>disc</code>, <code>ring</code></td>
+<td><code>radius</code> sets the circle, <code>strokeWidth</code> sets ring thickness. A hollow centre passes through.</td>
+</tr>
+<tr>
+<td><code>rect</code></td>
+<td>Width, height and optional corner radius.</td>
+</tr>
+<tr>
+<td><code>kite</code>, <code>polygon</code></td>
+<td>Width and height with regular polygon <code>sides</code> from 3 to 12.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>A closed silhouette of 3 to 64 pairs in <code>points: [x0, y0, x1, y1, ...]</code>. Each coordinate runs from −1 to 1 relative to half the width or height. Filling and picking use the even–odd rule.</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td>From <code>x, y</code> to <code>x2, y2</code> with round caps. <code>width</code> gives thickness.</td>
+</tr>
+<tr>
+<td><code>sprite</code></td>
+<td>Embedded PNG asset id in <code>asset</code>. Picking samples source alpha before display filtering.</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>Height is the font size and width limits the text. Picking uses the box. Write <code>Score {value}</code> to insert the current score.</td>
+</tr>
+</tbody></table>
+</div><p>Choose a project <code>surface</code> of <code>plain</code>, <code>paper</code>, <code>slate</code> or <code>water</code>. The latter three build a seeded texture over the background colour. Filled shapes support <code>flat</code>, <code>enamel</code>, <code>metal</code>, <code>glass</code>, <code>stone</code> and <code>glow</code> finishes. A stone on water has foam along its rim. The numeric <code>glow</code> binding controls the halo. <code>shadow</code> offsets a solid shape or adds a shadow to text and sprites. A reflected beam uses two end points, so rotate that line by computing its ends in Veyra.</p>
+<p>Declare effects on the project before calling <code>playEmit</code> in Veyra. For example, the following event is a burst of sparks. During a replay its seed and age come from the recorded tick and event sequence.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>custom.events.<span class="lit-call">push</span>({
+  id: <span class="lit-value">'collect'</span>,
+  label: <span class="lit-value">'Collect'</span>,
+  effect: <span class="lit-value">'spark'</span>,
+  color: <span class="lit-value">'#fff3ac'</span>,
+  duration: <span class="lit-value">0.6</span>,
+  count: <span class="lit-value">16</span>,
+})</code></pre></div><p>The following small game uses the same event on a 568 by 568 board. It emits one spark burst at the centre on the first tick. The game runtime supplies <code>playReset</code>, <code>playStep</code>, <code>playEmit</code> and the event constants. Create a board with a <code>collect</code> event before running these rules.</p>
+<div class="snippet"><div class="snip-head"><span>veyra game=spark</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">fn</span> <span class="lit-call">start</span>() {}
+
+<span class="lit-keyword">fn</span> <span class="lit-call">advance</span>(command: <span class="lit-type">int</span>) {
+    <span class="lit-keyword">if</span> playTick == <span class="lit-value">1</span> {
+        <span class="lit-call">playEmit</span>(EVT_collect, <span class="lit-value">284.0</span>, <span class="lit-value">284.0</span>)
+    }
+}
+
+<span class="lit-keyword">pub</span> <span class="lit-keyword">fn</span> <span class="lit-call">main</span>() -&gt; <span class="lit-type">int</span> {
+    <span class="lit-call">playReset</span>()
+    <span class="lit-call">playStep</span>(<span class="lit-value">0</span>)
+    <span class="lit-call">playStep</span>(<span class="lit-value">0</span>)
+    <span class="lit-keyword">return</span> playCount
+}
+
+<span class="lit-keyword">test</span> <span class="lit-value">&quot;one event on the first tick&quot;</span> {
+    <span class="lit-keyword">assert</span> <span class="lit-call">main</span>() == <span class="lit-value">1</span>
+    <span class="lit-keyword">assert</span> playMessage[<span class="lit-value">0</span>].kind == EVT_collect
+    <span class="lit-keyword">assert</span> playMessage[<span class="lit-value">0</span>].tick == <span class="lit-value">1</span>
+}</code></pre></div><p>Other effects are <code>ring</code>, <code>pulse</code>, <code>burst</code>, <code>trail</code> and <code>label</code>. The optional last three arguments to <code>playEmit</code> give the value and two velocity components in world units per second. Events use the last 128 messages and at most 128 particles per effect. Reduced motion keeps the scenery still and replaces moving particles with fading markers. Scripted gameplay motion, including a laser pulse, remains under Veyra&#39;s control.</p>
+<p>For original art, use <code>importAsset</code> from <code>@veyra-lang/engine/assets</code> on a local PNG.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">const</span> image = <span class="lit-call">importAsset</span>(<span class="lit-keyword">await</span> file.<span class="lit-call">arrayBuffer</span>(), {
+  id: <span class="lit-value">'star'</span>,
+  name: file.name,
+})
+custom.assets.<span class="lit-call">push</span>(image)
+custom.graphics.<span class="lit-call">push</span>({
+  id: <span class="lit-value">'badge'</span>,
+  label: <span class="lit-value">'Star'</span>,
+  kind: <span class="lit-value">'sprite'</span>,
+  asset: image.id,
+  x: <span class="lit-value">380</span>,
+  y: <span class="lit-value">380</span>,
+  width: <span class="lit-value">56</span>,
+  height: <span class="lit-value">56</span>,
+  angle: <span class="lit-value">0</span>,
+})</code></pre></div><p>Apply your edited project with a fresh <code>Game</code> and <code>painter.setProject(game.project)</code>. Then draw its first frame. The project embeds the sprite and the renderer needs no remote image. A project can contain up to 128 layers and 8,192 possible shapes in total, including at most 1,024 sprite instances. These are storage and validation limits. Actual frame time depends on screen area, materials, particles and device speed.</p>
+<h2 id="fit-the-screen-and-export-a-frame">Fit the screen and export a frame</h2><p><code>createPainter(canvas, project, options)</code> returns a synchronous painter. Use <code>draw(game.frame(), view)</code> after a step, a seek or a resize. For a compiled game without the clock, the equivalent input is <code>readFrame(project, vm)</code> from <code>@veyra-lang/engine/play</code>.</p>
+<ul>
+<li><code>view.camera</code> has optional centre coordinates <code>x</code>, <code>y</code> and a <code>zoom</code> between 0.05 and 64. One fits the entire project.</li>
+<li><code>view.grid: true</code> follows the project grid, falling back to 32-unit intervals. A positive number gives an interval starting at the world origin. Very small intervals are doubled until the visible lines are far enough apart.</li>
+<li><code>view.selected</code> accepts a layer id, a scene object id or a specific <code>{ id, index }</code> from a frame. A selected multi-part object gets one enclosing box.</li>
+<li><code>painter.box</code> gives the world rectangle in CSS pixels relative to the canvas, its scale, pixel ratio and rotation flag. A zoomed view can extend past the edges.</li>
+<li><code>screen(x, y)</code> maps world coordinates to the same viewport coordinates used by <code>PointerEvent.clientX</code> and <code>clientY</code>. <code>point(clientX, clientY)</code> maps back, returning world <code>x, y</code> and normalised <code>u, v</code>. It returns <code>null</code> outside the project. During an active drag, pass a third argument of <code>true</code> to clamp and inspect <code>inside</code>.</li>
+<li><code>pick(clientX, clientY)</code> returns the topmost visible shape under a point. Use <code>{ objectsOnly: true }</code> as a third argument to pick through labels or rays belonging to separate graphics. Effects, shadows and halos do not intercept a click.</li>
+<li><code>resize(w, h, dpr)</code> fixes logical dimensions and density for subsequent draws. <code>resize()</code> resumes automatic sizing. The default live pixel budget is 6,000,000 and <code>options.maxPixels</code> can change it. Either edge is limited to 8,192 pixels. Use <code>options.letterbox</code> to set the colour of the margins.</li>
+</ul>
+<p>For a landscape game that permits a quarter-turn, a host can let the larger fit win. The editor normally keeps the original orientation while placing objects.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">const</span> fit = (w, h) =&gt; Math.<span class="lit-call">min</span>(canvas.clientWidth / w, canvas.clientHeight / h)
+<span class="lit-keyword">const</span> rotate =
+  project.portrait === <span class="lit-value">'rotate'</span> &amp;&amp;
+  <span class="lit-call">fit</span>(project.height, project.width) &gt; <span class="lit-call">fit</span>(project.width, project.height)
+painter.<span class="lit-call">draw</span>(game.<span class="lit-call">frame</span>(), { rotate })</code></pre></div><p>This rotates the display clockwise. The pointer conversion already reverses it for the rules. A host offering screen-relative directions should map screen up to world left, right to up, down to right and left to down. A stored recording always uses world directions.</p>
+<p><code>await painter.snapshot({ scale: 2 })</code> returns a PNG Blob of the complete world. The default scale is two. The export includes gameplay effects and omits editor guides, selection, camera crop, display rotation and margins. Use a smaller scale on large worlds. Each export is capped at 16,777,216 pixels and 8,192 pixels per edge. The current frame and embedded assets must stay available until the draw call. Treat frame records as immutable after submission.</p>
+<p><code>painter.dispose()</code> releases textures and sprite references. A painter retains at most one textured background and a cache of at most 160 material images totalling at most 6,291,456 pixels. The visible canvas, embedded sprites, temporary export surfaces and browser graphics buffers are additional memory.</p>
+<h2 id="verify-the-implementation">Verify the implementation</h2><p>Run these checks at the repository root with its development dependencies and browser binaries installed.</p>
+<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>node tools/glass-template.mjs --check
+node --<span class="lit-keyword">test</span> tests/play-paint.<span class="lit-keyword">test</span>.mjs
+node tests/play-paint-browser.mjs --both
+node tests/play-paint-browser.mjs --firefox</code></pre></div><p>After an intentional change to the original solver or either adapter source, run <code>node tools/glass-template.mjs</code> to regenerate the bundled text and the nine optimal move lists. The build checks the original puzzle tests. The Node suite plays every solution and exercises custom layouts, incorrect timing, input history, picking, replay and generated Veyra assertions.</p>
+<p>The browser suite uses mouse and touch events on isolated synthetic scenes. It solves the puzzle, steers the boat on a rotated phone-sized canvas, tests alpha picking and sprite replacement, and compares every exported pixel before and after rewind with a different camera. This checks repeatability within each browser. Different browsers can rasterise the same outlines and fonts differently. Device emulation leaves physical touchscreen and mobile graphics performance unmeasured.</p>
+
+    <div class="next-article"><a href="game-runtime.html">Next · Write the game loop <span aria-hidden="true">↗</span></a></div>
+   </article>
+   <aside class="outline"><h3>On this page</h3><a href="#try-a-complete-game">Try a complete game</a><a href="#reproduce-the-result-from-a-checkout">Reproduce the result from a checkout</a><a href="#put-the-game-on-a-page">Put the game on a page</a><a href="#build-a-different-board">Build a different board</a><a href="#design-artwork-with-data">Design artwork with data</a><a href="#fit-the-screen-and-export-a-frame">Fit the screen and export a frame</a><a href="#verify-the-implementation">Verify the implementation</a></aside>
+   </div></main>
+<footer><div class="rail foot">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav aria-label="Project links">
+<a href="https://veyra-lang.github.io/veyra/">Language</a>
+<a href="https://veyra-lang.github.io/veyra/#gallery">Games</a>
+<a href="../techniques/">Reference</a>
+<a href="../guide/ports.html">Export</a>
+<a href="https://github.com/veyra-lang/engine/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="../LICENSE.txt">MITNC-1.0</a>
+</nav>
+</div></footer>
+<script src="../assets/manual.js" defer></script><script src="../assets/help.js" defer></script>
+</body>
+</html>

@@ -106,6 +106,14 @@ header {
   font-size: 14px;
   gap: 24px;
 }
+.top > a,
+.top > button,
+.open,
+.brand {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
 .top :hover,
 .open:hover,
 #blank a:hover {

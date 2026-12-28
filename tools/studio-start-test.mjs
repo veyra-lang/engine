@@ -180,6 +180,13 @@ for (const browser of [chromium, webkit]) {
         const url = home + 'studio/start.html'
         await p.goto(url + '#orchard' + (mobile ? '/en' : ''))
         await p.locator('#view canvas').waitFor()
+        for (const selector of ['#recent', '#open', '#manual']) {
+          const control = p.locator(selector)
+          if (await control.isVisible()) {
+            const box = await control.boundingBox()
+            assert.ok(box && box.height >= 44, selector + ' should be easy to tap at ' + width)
+          }
+        }
         await p.evaluate(axe)
         const problems = await p.evaluate(async () =>
           (
@@ -311,6 +318,13 @@ for (const browser of [chromium, webkit]) {
           await hit(type === 'stage' ? '.brand' : '.wordmark')
           await p.waitForURL(/studio\/start.html/)
           await p.locator('#view canvas').waitFor()
+          for (const selector of ['#recent', '#open', '#manual']) {
+            const control = p.locator(selector)
+            if (await control.isVisible()) {
+              const box = await control.boundingBox()
+              assert.ok(box && box.height >= 44, selector + ' should be easy to tap at ' + width)
+            }
+          }
         }
         if ([320, 1440].includes(width)) await linkedReplay(p, url, hit, mobile)
         console.log(

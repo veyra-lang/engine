@@ -4,9 +4,11 @@ Play a saved game, edit its Veyra rules, then build the same simulation for othe
 
 ## First game in five minutes
 
-From a clean checkout, install the pinned development dependencies with `npm ci`. Use a new directory for each build. This example creates six editable recordings, then builds Five Sparks for a browser and as a native simulation.
+From a clean Engine checkout, install the pinned dependencies and build the local player templates. Use a new directory for each export. This example creates six editable recordings, then builds Five Sparks for a browser and as a native simulation.
 
 ```sh
+npm ci
+npm run build:studio
 node tools/ports-fixtures.mjs my-games
 node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs build my-games/sparks.json --target web,source --out my-first-game
 node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs check my-first-game
@@ -46,7 +48,7 @@ The folder reader uses the current editable files. For a stage it loads `scene.j
 
 ## Start from a checkout
 
-Run from the root of the engine source tree with its development dependencies installed. Either supply a Studio JSON file or point the command at an unpacked Studio source folder.
+Run from the root of the Engine checkout. Run `npm ci` once and `npm run build:studio` before exporting a web player or mobile web view. Rebuild the templates after changing the player. Either supply a Studio JSON file or point the command at an unpacked Studio source folder.
 
 ```sh
 node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs doctor --json

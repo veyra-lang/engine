@@ -35,6 +35,14 @@ const names = [
   'motion',
   'studio-offline',
 ]
+const start = read('manual/ports.md', 'utf8').match(/\x60{3}sh\n([\s\S]*?)\x60{3}/)?.[1]?.trim()
+assert.deepEqual(start?.split('\n'), [
+  'npm ci',
+  'npm run build:studio',
+  'node tools/ports-fixtures.mjs my-games',
+  'node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs build my-games/sparks.json --target web,source --out my-first-game',
+  'node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs check my-first-game',
+], 'The first web export needs a Studio build in a clean checkout')
 const docs = {},
   blocks = {}
 const engines = JSON.parse(read('packages/engine/package.json', 'utf8')).exports

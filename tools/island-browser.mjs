@@ -68,6 +68,7 @@ const village = p =>
       wall: s.selected >= 0 ? a.house.wall[s.selected] : 0,
       roof: s.selected >= 0 ? a.house.roof[s.selected] : 0,
       width: s.selected >= 0 ? a.house.w[s.selected] : 0,
+      depth: s.selected >= 0 ? a.house.d[s.selected] : 0,
       style: s.selected >= 0 ? a.house.style[s.selected] : -1,
       player: [s.playerX, s.playerY, s.playerZ],
       cat: [s.catX, s.catY, s.catZ],
@@ -140,7 +141,8 @@ async function build(page) {
   log.placed = placed
   assert.equal(placed.homes, log.baseline.homes + 1)
   assert.equal(placed.width, 4)
-  check('draw a four-cell house')
+  assert.equal(placed.depth, 3)
+  check('draw a four-by-three house')
   await click(page, 'style-2')
   assert.equal((await village(page)).style, 2)
   await handle(page, 'wall', 0, -32)
@@ -208,8 +210,21 @@ async function build(page) {
   assert.equal(restored.spans, shot.spans)
   assert.equal(restored.mode, 'photo')
   assert.ok(Math.abs(restored.hour - shot.hour) < 0.01)
-  assert.ok(Math.abs(restored.pose.distance - shot.pose.distance) < 0.01)
+  for (const key of ['x', 'y', 'z', 'yaw', 'tilt', 'distance', 'lens', 'hour'])
+    assert.ok(Math.abs(restored.pose[key] - shot.pose[key]) < 0.001, 'restored camera ' + key)
   check('bookmarks, unadorned PNG and portable link')
+  await click(page, 'return')
+  const plan = () => page.evaluate(() => Array.from(cala.vm.save()))
+  const editedPlan = await plan()
+  assert.equal(restored.homes, log.baseline.homes + 1)
+  await click(page, 'walk')
+  await page.waitForFunction(() => cala.c.mode === 'walk')
+  const startHeight = (await village(page)).player[1]
+  await page.keyboard.press('Space')
+  await page.waitForFunction(y => cala.vm.s.playerY > y + 0.15, startHeight, { timeout: 3000 })
+  await click(page, 'edit')
+  assert.deepEqual(await plan(), editedPlan, 'walk must preserve the complete edited plan')
+  check('walk and return to the edited plan')
   await page.goto(origin + '/island/?quality=auto')
   await waitReady(page)
   await click(page, 'walk')
@@ -402,6 +417,25 @@ async function mobile() {
   const n = (await village(p)).revision
   await p.touchscreen.tap(target.x, target.y)
   assert.ok((await village(p)).revision > n)
+  const start = await village(p)
+  const last = await pos(p, 24, 22)
+  const client = await p.context().newCDPSession(p)
+  try {
+    for (let k = 0; k <= 6; k++) {
+      const x = target.x + ((last.x - target.x) * k) / 6
+      const y = target.y + ((last.y - target.y) * k) / 6
+      await client.send('Input.dispatchTouchEvent', {
+        type: k ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x, y, id: 1 }],
+      })
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  } finally {
+    await client.detach()
+  }
+  const stroke = await village(p)
+  assert.ok(stroke.revision > start.revision, 'touch drag changes the plan')
+  assert.deepEqual(stroke.pose, start.pose, 'painting keeps the camera still')
   assert.deepEqual(
     log.mobile.flatMap(r => r.overflow),
     [],

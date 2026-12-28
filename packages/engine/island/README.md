@@ -50,4 +50,4 @@ The two lines and bridge form one undo step. `village.undo()` returns the villag
 
 Each plan stores 3,544 bytes of seed, brush data, house dimensions and bridge endpoints. The live instance keeps the latest 47 undo steps, 36 house slots, 16 bridge slots and a 24,576-row geometry buffer. `s.overflow` reports a full geometry buffer. Save with `save()` and check the boolean result of `restore(bytes)`. Camera, clock, history and quest progress live outside these bytes.
 
-In the engine checkout, edit the eight named Veyra sources and run `node tools/island-source.mjs` to update `source.mjs`. The [walkthrough](../../../manual/island.md) covers controls, the iframe protocol and local verification.
+In the engine checkout, edit the eight named Veyra sources and run `node tools/island-source.mjs` to update `source.mjs`. The [walkthrough](https://veyra-lang.github.io/engine/guide/island.html) covers controls, the iframe protocol and local verification.

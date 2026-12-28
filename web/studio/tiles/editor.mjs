@@ -40,7 +40,7 @@ export function drawChart(api) {
   const modal = make('dialog')
   modal.id = 'tile-window'
   modal.setAttribute('aria-labelledby', 'tile-title')
-  // Only fixed bilingual labels enter this markup. Chart names use value.
+  // Only fixed labels enter this markup. Assign user-supplied chart names through value.
   modal.innerHTML = `
   <div class="tile-shell">
     <div class="tile-header">

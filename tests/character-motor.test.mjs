@@ -99,10 +99,18 @@ test('raw inputs, replays and a standalone Veyra program reach the same tick and
   }
   const first = replayCharacter(take, { until: 690 })
   assert.equal(first.pose, 'glide')
-  const prediction = first.preview({ forward: 1, glide: true }, 132, 6)
-  const projected = replayCharacter(take, { until: 822 })
-  assert.deepEqual(prediction.at(-1), projected.point())
+  const original = first.point()
+  const prediction = first.preview({ forward: 1, glide: true }, 150, 1)
+  const projected = replayCharacter(take, { until: 690 })
+  for (const point of prediction) {
+    assert.deepEqual(point, projected.point(), 'preview at ' + projected.s.tick)
+    projected.step({ forward: 1, glide: true })
+  }
+  const landing = prediction.findIndex(point => point.grounded)
+  assert.equal(690 + landing, 831)
+  assert.deepEqual(prediction[landing], replayCharacter(take, { until: 831 }).point())
   assert.equal(first.s.tick, 690)
+  assert.deepEqual(first.point(), original)
 })
 test('a low gate prevents standing until the back of the capsule clears it', () => {
   const original = createCharacter()

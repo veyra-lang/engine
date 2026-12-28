@@ -239,6 +239,20 @@ try {
     assert.equal(restored.changed, 0, 'Split must reveal identical pixels after a round trip')
     assert.equal(await frame(), n, 'Moving the divider must reuse the frame pair')
     assert.ok(delta.visible > 25 && delta.peak >= 6, id + ' has no visible contribution')
+    if (id === 'particles') {
+      // Split 0 shows all effects. Split 100 removes just the dust.
+      // Compare both views with a new draw after a change of time.
+      for (const split of [0, 100]) {
+        await range('split', split)
+        await pixels('save')
+        await advance(() => range('time', 361))
+        assert.ok((await pixels('compare')).changed > 0, 'Animated view must advance')
+        await advance(() => range('time', 50))
+        assert.equal((await pixels('compare')).changed, 0, 'Particle rewind at split ' + split)
+      }
+      await range('split', 0)
+      evidence.particleRewind = true
+    }
     evidence.effects.push({ id, ...delta })
     console.log(id, delta.visible, 'pixels changed by at least 5 levels, peak', delta.peak)
   }

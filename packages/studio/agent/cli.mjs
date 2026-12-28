@@ -45,6 +45,12 @@ try {
     if (!result.ok) throw Error(result.diagnostic.message)
     if (
       result.first?.tick !== 45 ||
+      result.first.before.score !== 100 ||
+      result.first.after.score !== 250 ||
+      result.changedFields.length !== 1 ||
+      result.changedFields[0].name !== 'score' ||
+      result.changedTicks !== 322 ||
+      result.final.tick !== 366 ||
       result.final.before.score !== 500 ||
       result.final.after.score !== 950 ||
       !result.final.before.won ||

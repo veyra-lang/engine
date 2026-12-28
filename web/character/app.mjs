@@ -16,7 +16,26 @@ import {
   palettes,
 } from '../../packages/engine/character/index.mjs'
 import { mountCharacter, characterInput } from '../../packages/engine/character/view.mjs'
-import { button, metric, top, tools, hud, touch, dialog, esc, label, tabs, courses } from './ui.mjs'
+import {
+  watchGamepad,
+  navigateGamepad,
+  characterControls,
+  Pad,
+} from '../../packages/engine/gamepad/index.mjs'
+import {
+  button,
+  metric,
+  top,
+  tools,
+  hud,
+  keyHints,
+  touch,
+  dialog,
+  esc,
+  label,
+  tabs,
+  courses,
+} from './ui.mjs'
 import { icon } from './icons.mjs'
 
 const $ = id => document.getElementById(id)
@@ -83,7 +102,8 @@ function main() {
   const canvas = $('flight'),
     input = characterInput(canvas)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let compiler = null,
+  let pad = null,
+    compiler = null,
     activeCode = startingRules,
     compiled = null,
     game = null,
@@ -118,9 +138,13 @@ function main() {
     if (name && !c.modal) dialogFocus = document.activeElement
     c.modal = name
     input.reset()
+    pad?.consumeButtons()
     for (const id of ['stage', 'bar', 'tools']) $(id).inert = !!name
     $('dialog').innerHTML = name ? dialog(c, name) : ''
-    if (name) $('dialog').querySelector('button')?.focus({ preventScroll: true })
+    if (name)
+      $('dialog')
+        .querySelector(name === 'flight' ? '.sheet > div button' : 'button')
+        ?.focus({ preventScroll: true })
     else if (dialogFocus) {
       ;(c.mode === 'play' ? canvas : dialogFocus).focus({ preventScroll: true })
       dialogFocus = null
@@ -737,7 +761,8 @@ function main() {
     if (c.mode === 'demo') {
       return { forward: 1, crouch: s.pz < 2.1 && s.pz > -0.7, glide: true }
     }
-    return input.read()
+    const buttons = input.read()
+    return pad?.using ? characterControls(pad.read(), buttons) : buttons
   }
   function status(rig) {
     const { s } = rig
@@ -757,10 +782,18 @@ function main() {
     else if (replay && !replay.left) action = 'End of recording'
     else if (s.squeezed) action = 'Stay low'
     else if (c.route === 'post' && s.pz < 4.2 && s.pz > 1.1)
-      action = touch ? 'Hold the down arrow' : 'Hold C under the gate'
+      action = c.gamepad
+        ? 'Hold B under the gate'
+        : touch
+          ? 'Hold the down arrow'
+          : 'Hold C under the gate'
     else if (s.wingOpen) action = 'Keep gliding'
     else if (c.route === 'post' && s.pz < -8.18 && s.pz > -21)
-      action = touch ? 'Hold the wing button' : 'Hold Space to glide'
+      action = c.gamepad
+        ? 'Hold A to glide'
+        : touch
+          ? 'Hold the wing button'
+          : 'Hold Space to glide'
     else if (rig.nodes[s.destination]?.kind === 'switch') action = 'Find the switch'
     else if (s.collected === s.goalCount)
       action = rig.nodes[s.destination]?.skin === 'bell' ? 'Reach the bell' : 'Reach the exit'
@@ -910,6 +943,43 @@ function main() {
       if (previous) transition('edit', 'code')
     },
   })
+  if (!cover)
+    pad = watchGamepad({
+      onUse(active) {
+        c.gamepad = active
+        document.body.classList.toggle('gamepad', active)
+        if (active) $('padIssue')?.remove()
+        if ($('keys')) $('keys').innerHTML = keyHints(c)
+      },
+      onLost(reason) {
+        if (c.mode === 'play' && !c.modal && !game.controller.s.victory) {
+          c.interrupted = reason === 'disconnected' || reason === 'unavailable'
+          modal('flight')
+          c.interrupted = false
+        }
+      },
+      onInput(frame) {
+        if (c.mode === 'edit' || (!frame.pressed && !frame.move)) return
+        const { pressed } = frame
+        if (c.modal) {
+          if (pressed & (Pad.east | Pad.start)) modal()
+          else if (c.modal === 'flight') {
+            if (pressed & Pad.west) act('reset')
+            else navigateGamepad($('dialog').querySelector('.sheet > div'), frame)
+          }
+          return
+        }
+        if (c.mode !== 'play') {
+          if (pressed & Pad.south) {
+            act('takeover')
+            pad.consumeButtons()
+          } else if (c.mode === 'lesson' && pressed & Pad.start) act('pause')
+          return
+        }
+        if (pressed & Pad.west || (game.controller.s.victory && pressed & Pad.south)) act('reset')
+        else if (pressed & Pad.start) modal('flight')
+      },
+    })
   choose()
   paint()
   if (c.mode === 'edit' || c.mode === 'lesson') transition(c.mode, c.tab)
@@ -926,6 +996,7 @@ function main() {
   })
   addEventListener('pagehide', e => {
     if (!e.persisted) {
+      pad?.dispose()
       input.dispose()
       game.dispose()
     }

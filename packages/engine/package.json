@@ -1,6 +1,6 @@
 {
   "name": "@veyra-lang/engine",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Veyra Engine for games, interactive worlds and native simulation.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -107,10 +107,15 @@
     "./character/view": {
       "types": "./character/view.d.mts",
       "import": "./character/view.mjs"
-    }
+    },
+    "./gamepad": {
+      "types": "./gamepad/index.d.mts",
+      "import": "./gamepad/index.mjs"
+    },
+    "./gamepad.vey": "./gamepad/gamepad.vey"
   },
   "dependencies": {
-    "@veyra-lang/veyra": "0.2.0",
+    "@veyra-lang/veyra": "0.2.1",
     "fflate": "0.8.4"
   },
   "files": [
@@ -146,6 +151,7 @@
     "tiles",
     "lighting",
     "character",
+    "gamepad",
     "island",
     "render",
     "mesh",

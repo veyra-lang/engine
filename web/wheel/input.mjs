@@ -1,4 +1,5 @@
 import { controls as K } from './runtime.mjs'
+import { Pad } from '../../packages/engine/gamepad/index.mjs'
 const map = new Map([
   ['KeyW', K.forward],
   ['ArrowUp', K.forward],
@@ -19,6 +20,22 @@ const map = new Map([
 ])
 const clip = x => Math.max(-1, Math.min(1, x))
 const horizontal = mask => Number(!!(mask & K.right)) - Number(!!(mask & K.left))
+export function driveWheel(engine, mask, angle = 0, pad = null) {
+  if ((!pad && angle === 0) || mask & K.retry) return engine.advance(mask)
+  const buttons = pad ? pad.down | pad.pressed : 0
+  const lean =
+    Number(!!(mask & K.leanRight)) -
+    Number(!!(mask & K.leanLeft)) +
+    Number(!!(buttons & Pad.rightShoulder)) -
+    Number(!!(buttons & Pad.leftShoulder))
+  engine.drive(
+    mask & K.forward ? 1 : (pad?.rightTrigger ?? 0),
+    clip(angle + horizontal(mask) + (pad?.leftX ?? 0)),
+    clip(lean + (pad?.rightX ?? 0)),
+    mask & K.brake || buttons & Pad.east ? 1 : (pad?.leftTrigger ?? 0),
+    !!(mask & K.jump || buttons & Pad.south),
+  )
+}
 export function bindInputs({
   stage,
   steer,
@@ -108,18 +125,11 @@ export function bindInputs({
     clear()
     cruise = auto
   }
-  function step(vm) {
+  function step(vm, pad) {
+    if (pad && pad.rightTrigger > 0.1) cruise = false
     const mask = keys() | pulse
     pulse = 0
-    if (angle === 0 || mask & K.retry) vm.e.advance(mask)
-    else
-      vm.e.drive(
-        mask & K.forward ? 1 : 0,
-        clip(angle + horizontal(mask)),
-        Number(!!(mask & K.leanRight)) - Number(!!(mask & K.leanLeft)),
-        mask & K.brake ? 1 : 0,
-        !!(mask & K.jump),
-      )
+    driveWheel(vm.e, mask, angle, pad)
   }
   function setPointer(event) {
     if (event.pointerType === 'touch' || event.pointerType === 'pen') {

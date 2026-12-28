@@ -5,6 +5,7 @@ import { bindInputs } from './input.mjs'
 import { interfaceFor, by } from './ui.mjs'
 import { foley } from './foley.mjs'
 import { wardrobe } from './wardrobe.mjs'
+import { watchGamepad, navigateGamepad, Pad } from '../../packages/engine/gamepad/index.mjs'
 
 const params = new URLSearchParams(location.search)
 const preview = params.get('cover') === '1'
@@ -49,6 +50,7 @@ const ui = interfaceFor(vm, book, {
   settings,
   touch: () => controls.touch,
   auto: () => controls.auto,
+  pad: () => pad,
 })
 const controls = bindInputs({
   stage: by('stage'),
@@ -63,6 +65,56 @@ const controls = bindInputs({
   restart,
   clearDialog: ui.dismiss,
 })
+const pad = preview
+  ? null
+  : watchGamepad({
+      onUse(active) {
+        document.body.classList.toggle('touch', !active && controls.touch)
+        ui.gamepad(active)
+      },
+      onLost(reason) {
+        if (screen === 'ride' && !held && !done)
+          ui.open('pause', true, reason === 'disconnected' || reason === 'unavailable')
+      },
+      onInput(input) {
+        const { pressed, move } = input
+        if (!pressed && !move) return
+        if (ui.modal()) {
+          if (pressed & (Pad.east | Pad.start)) ui.dismiss()
+          else if (by('dialog').dataset.card === 'pause' && pressed & Pad.west) {
+            ui.exit(false)
+            retry()
+          } else navigateGamepad(by('content'), input)
+          if (pressed & (Pad.south | Pad.east | Pad.start | Pad.west)) pad.consumeButtons()
+          return
+        }
+        if (screen === 'outfit') {
+          if (pressed & Pad.east) by('leaveKit').click()
+          return
+        }
+        if (screen === 'menu') {
+          if (pressed & (Pad.south | Pad.start)) {
+            run(true)
+            pad.consumeButtons()
+          } else if (pressed & Pad.rightTrigger) run(false)
+          else if (pressed & Pad.north) ui.open('guide')
+          else if (pressed & Pad.select) ui.open('prefs')
+          else if (move & Pad.left) by('prev').click()
+          else if (move & Pad.right) by('next').click()
+          return
+        }
+        if (screen === 'finish') {
+          if (pressed & (Pad.south | Pad.start)) by('continue').click()
+          else if (pressed & Pad.west) restart()
+          else if (pressed & Pad.east) by('back').click()
+          pad.consumeButtons()
+          return
+        }
+        if (screen !== 'ride' || done) return
+        if (pressed & Pad.start) ui.open('pause')
+        else if (pressed & Pad.west) retry()
+      },
+    })
 const wardrobeUI = wardrobe({
   book,
   canvas,
@@ -96,6 +148,7 @@ function resetClock() {
 function pauseClock() {
   held = true
   controls.clear(true)
+  pad?.consumeButtons()
   sound.roll(0)
   resetClock()
 }
@@ -187,7 +240,7 @@ function step(n) {
   } else {
     for (let i = 0; i < n; i++) {
       if (done) e.advance(0)
-      else controls.step(vm)
+      else controls.step(vm, pad?.using ? pad.read() : null)
       if (s.phase === 2 && !done) {
         done = true
         improved = book.win(vm)
@@ -272,6 +325,7 @@ function shutdown() {
   if (destroyed) return
   destroyed = true
   if (frame) cancelAnimationFrame(frame)
+  pad?.dispose()
   sound.roll(0)
   sound.destroy()
   view.dispose()

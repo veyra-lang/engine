@@ -35,6 +35,7 @@ if (suite !== 'browser') {
     'engine-kernels',
     'render-program',
     'render-shapes',
+    'gamepad-source',
     'character-source',
     'lighting-kernel',
     'island-source',
@@ -101,6 +102,7 @@ if (suite === 'release') {
   tool('character-browser')
   tool('island-browser')
   tool('wheel-browser', folder + '/wheel')
+  for(const mode of ['--chromium','--webkit'])tool('gamepad-browser','--out='+folder+'/pad',mode)
   for (const browser of ['chromium', 'webkit'])
     tool('lighting-browser', '--engine', browser, '--out', folder + '/lighting-' + browser)
 }

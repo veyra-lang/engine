@@ -1171,3 +1171,68 @@ summary {
     font-size: 13px;
   }
 }
+
+.pad-map {
+  margin: 8px 6px;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.pad-map dt {
+  font-weight: 800;
+}
+.pad-map dd {
+  margin: 0;
+}
+body.gamepad #dialog button:focus {
+  outline: 3px solid #007673;
+  outline-offset: -3px;
+}
+#dialog .sheet > div button.accent {
+  background: #144957;
+  color: #fffbee;
+}
+body.gamepad #dialog .sheet > div button.accent:focus {
+  outline: 2px solid #ffe4a3;
+  outline-offset: -5px;
+}
+body.gamepad #touch:not(:empty) {
+  display: none;
+}
+body.gamepad #keys {
+  display: block;
+}
+body.gamepad #won [data-do='reset'] span::before {
+  content: 'A · ';
+}
+@media (max-width: 730px), (pointer: coarse) {
+  body.gamepad #keys {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  body.gamepad #keys span {
+    display: none;
+  }
+  body.gamepad #keys kbd {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+}
+@media (max-height: 450px) and (min-width: 570px) {
+  .sheet:has(.pad-map) {
+    width: min(94vw, 600px);
+  }
+  .sheet:has(.pad-map) > div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pad-map,
+  #padIssue {
+    grid-column: 1 / -1;
+  }
+  .pad-map {
+    grid-template-columns: max-content 1fr max-content 1fr;
+    gap: 7px 10px;
+    font-size: 13px;
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "@veyra-lang/veyra",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Veyra, an AI-native programming language for WebAssembly, native code and WebGPU.",
   "type": "module",
   "private": true,

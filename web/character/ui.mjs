@@ -186,6 +186,15 @@ export function top(c) {
     '</div>'
   return logo + progress + end
 }
+export function keyHints(c) {
+  if (c.gamepad) {
+    if (c.mode === 'demo') return '<kbd>A</kbd> Take control'
+    if (c.route === 'camera') return '<kbd>L</kbd> Move <kbd>R</kbd> Look'
+    return '<kbd>L</kbd> Move <kbd>B</kbd> Crouch <kbd>A</kbd> Jump & glide <span><kbd>R</kbd> Look <kbd>Menu</kbd> Pause</span>'
+  }
+  if (c.route === 'camera') return '<kbd>WASD</kbd> Move <kbd>S</kbd> Back up'
+  return '<kbd>WASD</kbd> Move <kbd>C</kbd> Crouch <kbd>Space</kbd> Jump & glide <kbd>Q</kbd> Look ahead'
+}
 export function hud(c) {
   if (c.mode === 'lesson') {
     return (
@@ -204,10 +213,8 @@ export function hud(c) {
       'Chase camera' +
       '</small><b>' +
       'Walk backwards towards the wall' +
-      '</b></div><div id="keys"><kbd>WASD</kbd> ' +
-      'Move' +
-      ' <kbd>S</kbd> ' +
-      'Back up' +
+      '</b></div><div id="keys">' +
+      keyHints(c) +
       '</div>'
     )
   if (c.mode === 'edit') {
@@ -231,16 +238,8 @@ export function hud(c) {
   return (
     '<div class="mission"><small id="objective"></small><b id="purpose"></b></div>' +
     navigation +
-    '<div id="keys"><kbd>WASD</kbd> ' +
-    'Move' +
-    ' <kbd>C</kbd> ' +
-    'Crouch' +
-    ' <kbd>' +
-    'Space' +
-    '</kbd> ' +
-    'Jump & glide' +
-    ' <kbd>Q</kbd> ' +
-    'Look ahead' +
+    '<div id="keys">' +
+    keyHints(c) +
     '</div>' +
     '<div id="toast"></div><div id="won"></div>' +
     (c.mode === 'demo'
@@ -460,6 +459,20 @@ export function dialog(c, name) {
       '<p>' +
       'The arm shortens as soon as the wall enters the line of sight. Once free, the camera eases back to 5.2 m.' +
       '</p>'
+  } else if (name === 'flight') {
+    title = 'Flight paused'
+    content =
+      (c.interrupted
+        ? '<p id="padIssue" role="status">Controller disconnected. Reconnect or use the keyboard or touch.</p>'
+        : '') +
+      button('close', 'Continue', 'play', 'accent') +
+      button('reset', 'Restart flight', 'reset') +
+      '<dl class="pad-map"><dt>Left stick</dt><dd>Move</dd>' +
+      '<dt>Right stick</dt><dd>Look around</dd>' +
+      '<dt>A · bottom</dt><dd>Jump or hold to glide</dd>' +
+      '<dt>B / LT</dt><dd>Crouch</dd><dt>RT</dt><dd>Run</dd>' +
+      '<dt>Y · top</dt><dd>Face the bird</dd><dt>X · left</dt><dd>Restart flight</dd>' +
+      '<dt>Menu</dt><dd>Pause or resume</dd></dl>'
   } else if (name === 'menu') {
     title = 'Kite Post'
     content =

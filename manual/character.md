@@ -21,6 +21,12 @@ Open [the mountain post](https://veyra-lang.github.io/engine/character/) in a We
 
 On a touchscreen, use the left thumb to steer and drag on the right to look. The lower buttons run, crouch and open the wing. On a keyboard use **WASD** to move, **Shift** to run, **Space** to jump and hold for flight, **Q** to turn towards the next destination and **R** to restart. The Play icon replays a delivery. **Take control** lets you continue from the current state.
 
+## Fly with a gamepad
+
+Focus the page and press a controller button. Move with the left stick and look with the right. Hold **B** or **LT** under the crossbar. Keep moving forward and hold **A** to glide after the ramp launches the courier. **RT** runs and **Y** faces the next stop. Use **Menu** to pause or continue and **X** to retry.
+
+A saved flight contains movement and camera commands. You can replay it without the controller. The [gamepad guide](gamepad.md) includes a short example for a new character.
+
 ## Watch a camera avoid a wall
 
 Open [the camera lesson](https://veyra-lang.github.io/engine/character/?lesson=camera). The pilot steps backwards, stops at the wall and walks away. The orange segment shows the requested camera position. The green segment ends at the actual camera. Switch between **Side view** and **Behind pilot**. Pause at the wall, open **View code**, then replay or take control.

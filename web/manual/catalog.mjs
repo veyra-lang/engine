@@ -88,6 +88,11 @@ export const tracks = [
         'studio/play.html#prism',
       ],
       [
+        'gamepad',
+        'Add a gamepad',
+        'Keep quick taps, tune a drifting stick and pause when the controller disconnects.',
+      ],
+      [
         'game-runtime',
         'Write the game loop',
         'Connect Veyra rules to buttons, a fixed clock, events and a display.',
@@ -140,8 +145,8 @@ export const aliases = {
   agents: 'replay input timing protocol mcp agent assistant prompts score sweep',
   tiles: 'map editor route pathfinding tilemap floor level design undo collision pilot',
   island: 'undo redo terrain painting village bridge navigation sky modelling world builder',
-  character: 'animator physics collision gliding controller camera clipping pilot sky glider',
-  wheel: 'balance rolling physics collision jump controller touch skin costume outfit wheel cheese',
+  character: 'gamepad controller joystick animator physics collision gliding controller camera clipping pilot sky glider',
+  wheel: 'gamepad controller joystick balance rolling physics collision jump controller touch skin costume outfit wheel cheese',
   lighting:
     'occlusion ao ssao shadows ambient hdr hdri reflection light shadows metal material roughness maps shaders brass particles image',
   rendering:
@@ -151,6 +156,7 @@ export const aliases = {
     'motion movement animation animation curve easing physics interpolation timeline keyframe lift platform',
   prefabs: 'group inheritance template override undo level design',
   'game-drawing': 'image pixel drawing sprite text paint 2d layers visual ui undo',
+  gamepad: 'controller joystick trigger thumbstick drift analogue analog stick menu calibration deadzone unplug',
   'game-runtime': 'gamepad controller input keyboard events clock replay physics time step fixed',
   playtesting: 'replay agent testing controller timing keyboard input recording sweep undo',
   compare: 'replay regression scores recording timing first difference compare run rewind test',
@@ -173,6 +179,10 @@ export const chapters = tracks.flatMap(([section, items]) =>
   })),
 )
 export const companion = {
+  gamepad: [
+    'Keep menu presses out of play',
+    'Use the lower button to start the ride and jump. If I hold it to start, wait until I release and press it again before jumping.',
+  ],
   island: [
     'Dig a canal and leave a crossing',
     'Draw a canal across Cala Luma’s square. Add a crossing and check that Zest can still reach the lighthouse. Make the whole edit reversible.',

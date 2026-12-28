@@ -25,6 +25,14 @@ On a phone, use two thumbs to combine controls. Slide from Steer down to Brake t
 
 An orange pad launches the wheel. The turquoise flags mark a manual leap. Build speed before those flags and follow the jump cue. The wheel can take off for a short time after it leaves a lip. Pressing jump shortly before landing also works. Holding the button will not repeat a jump.
 
+## Ride with a gamepad
+
+Focus the page and press a controller button. Select a course with the D-pad. Press **A** to roll automatically or hold **RT** for manual speed. The left stick steers and the right stick leans. Squeeze **LT** to brake gradually or press **B** for full braking. Use **LB** and **RB** for short balance corrections. Tap **A** to jump and **X** to return to the last flag.
+
+Press **Menu** to pause or continue. Use the D-pad to select an action, **A** to confirm and **B** to go back. Choose **Settings** and raise **Stick dead zone** if the wheel turns while the stick is still. The setting lasts until you close the page. A disconnected controller pauses the ride.
+
+The [gamepad guide](gamepad.md) shows how to reuse the same controls in another project.
+
 ## Courses and stamps
 
 All four courses are available immediately. Use the arrows around a course name, or select its name to see the list and your best times.

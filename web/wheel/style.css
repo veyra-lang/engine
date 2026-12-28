@@ -571,6 +571,7 @@ kbd {
 }
 #hint[data-mood='go'],
 .lean.active,
+.lean.pad-held,
 .lean.alert,
 .brake.active,
 .jump {
@@ -1703,4 +1704,23 @@ body.touch .track {
   dialog[data-card='guide'] .keyboard summary {
     padding-block: 4px;
   }
+}
+
+body.gamepad #content :is(button, summary):focus {
+  outline: 3px solid #147a7e;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+body.gamepad #content :is(input, select):focus {
+  outline: none;
+  box-shadow: none;
+}
+body.gamepad #content label:focus-within {
+  outline: 3px solid #147a7e;
+  outline-offset: -3px;
+}
+body.gamepad #hint {
+  max-width: calc(100vw - var(--left) - var(--right));
+  white-space: normal;
+  text-align: center;
 }

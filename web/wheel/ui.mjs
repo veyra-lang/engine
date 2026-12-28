@@ -81,6 +81,7 @@ export function interfaceFor(vm, book, host) {
   const panel = by('dialog'),
     content = by('content'),
     steer = by('steer'),
+    keyboard = by('keys').innerHTML,
     gauge = by('hud').querySelector('.gauge'),
     leanPads = by('hud').querySelectorAll('button.lean')
   let card = '',
@@ -95,6 +96,27 @@ export function interfaceFor(vm, book, host) {
     by('arrival').hidden = state !== 'finish'
     by('stage').dataset.page = state
     by('splash').hidden = true
+  }
+  function gamepad(active) {
+    document.body.classList.toggle('gamepad', active)
+    if (active) by('padIssue')?.remove()
+    by('go').lastChild.nodeValue = active ? 'A · Roll out' : 'Roll out'
+    text('manual', active ? 'Y · How to play' : 'How to play')
+    text('again', active ? 'X · Retry' : 'One more run')
+    text('back', active ? 'B · Courses' : 'Courses')
+    by('keys').innerHTML = active
+      ? '<div><kbd>L</kbd> steer</div><div><kbd>LT</kbd> brake</div><div><kbd>A</kbd> jump</div>'
+      : keyboard
+    for (let i = 0; i < leanPads.length; i++) {
+      leanPads[i].classList.remove('pad-held')
+      leanPads[i].querySelector('span').textContent = active ? ['LB', 'RB'][i] : ['Q', 'E'][i]
+    }
+    if (host.mode() === 'finish') nextLabel()
+    if (active && (card === 'guide' || card === 'prefs')) open(card, false)
+  }
+  function nextLabel() {
+    by('continue').querySelector('b').textContent =
+      (host.pad()?.using ? 'A · ' : '') + (s.level === 4 ? 'All courses' : 'Next course')
   }
   function select() {
     text('number', 'Course ' + s.level + ' of 4')
@@ -166,20 +188,27 @@ export function interfaceFor(vm, book, host) {
     }
     leanPads[0].classList.toggle('alert', recover < 0)
     leanPads[1].classList.toggle('alert', recover > 0)
-    const touch = host.touch(),
+    const pad = host.pad()?.using,
+      touch = !pad && host.touch(),
+      jumpKey = pad ? 'A' : 'Space',
+      rollHint = pad ? 'Hold RT to roll' : 'Hold W to roll',
       jump = e.takeoff()
+    if (pad) {
+      leanPads[0].classList.toggle('pad-held', s.lastBalance < -0.15)
+      leanPads[1].classList.toggle('pad-held', s.lastBalance > 0.15)
+    }
     by('keys').style.visibility = s.clock < 975 ? 'visible' : 'hidden'
     if (s.phase === 1)
       prompt(s.fallReason === 2 ? 'Tipped over · +1 s' : 'Off the edge · +1 s', 'fall')
-    else if (jump === 2) prompt(touch ? 'Jump now' : 'Space · Jump now', 'go')
-    else if (jump === 1) prompt(touch ? 'Jump at the flags' : 'Space at the flags')
+    else if (jump === 2) prompt(touch ? 'Jump now' : jumpKey + ' · Jump now', 'go')
+    else if (jump === 1) prompt(touch ? 'Jump at the flags' : jumpKey + ' at the flags')
     else if (s.danger > 4 && recover) prompt(recover < 0 ? 'Lean left' : 'Lean right', 'go')
     else if (s.signal === 3 && s.noticeAge < 128) prompt('Checkpoint', 'go')
     else if (s.signal === 4 && s.noticeAge < 104) prompt('Ouch!', 'fall')
-    else if (s.signal === 6 && s.noticeAge < 136)
-      prompt(host.auto() ? 'Back on track' : 'Hold W to roll')
+    else if (s.signal === 6 && s.noticeAge < 136) prompt(host.auto() ? 'Back on track' : rollHint)
     else if (s.nextPad < 5 && s.nextPad > 0.5 && s.level === 1 && s.cs < 40) prompt('Spring ahead')
-    else if (s.vs < 0.1 && s.clock > 86 && !host.auto() && !s.brakeTime) prompt('Hold W to roll')
+    else if (s.vs < 0.1 && s.clock > 86 && !host.auto() && !s.brakeTime) prompt(rollHint)
+    else if (pad && s.clock < 348 && s.level === 1) prompt('Left stick steers · Right stick leans')
     else if (s.level === 1 && s.clock < 460 && touch && firstHelp)
       prompt('Slide the left pad to steer')
     else if (s.level === 2 && s.cs > 40 && s.cs < 44.3) prompt('Follow the turner')
@@ -236,13 +265,13 @@ export function interfaceFor(vm, book, host) {
         )
       })
       .join('')
-    by('continue').querySelector('b').textContent = s.level === 4 ? 'All courses' : 'Next course'
+    nextLabel()
     text(
       'status',
       'Finished in ' + format(s.result) + ' seconds with ' + s.crumbs + ' moon crumbs.',
     )
   }
-  function open(id, remember = true) {
+  function open(id, remember = true, interrupted = false) {
     if (remember) host.pauseClock()
     const menu = host.mode() === 'menu'
     card = id
@@ -252,7 +281,16 @@ export function interfaceFor(vm, book, host) {
     if (id === 'guide') {
       heading = 'How to play'
       body = '<p>' + helpIntro[s.level - 1] + '</p>'
-      if (host.touch()) {
+      if (host.pad()?.using) {
+        body +=
+          step('Steer', 'Left stick or D-pad') +
+          step('Lean', 'Right stick or LB / RB') +
+          step('Roll / Brake', 'RT / LT or B') +
+          step('Jump', 'A · bottom button') +
+          step('Retry flag', 'X · left button') +
+          step('Pause', 'Menu / Start') +
+          '<aside>Roll out starts automatic motion. Squeeze RT to set your own speed. Each retry adds one second.</aside>'
+      } else if (host.touch()) {
         body +=
           step('Steer', 'Slide the left pad') +
           step('Balance', 'Lean left or right') +
@@ -269,9 +307,12 @@ export function interfaceFor(vm, book, host) {
           step('Jump', 'Space or I') +
           step('Retry flag', 'R')
       }
-      if (!host.touch())
+      if (!host.touch() && !host.pad()?.using)
         body +=
           '<aside>If the pointer moves right, lean left. Roll out starts automatic motion. Each retry adds one second.</aside>'
+      if (host.pad()?.connected && !host.pad().using)
+        body +=
+          '<aside>Gamepad · Left stick steers, right stick leans. RT rolls, LT brakes. A jumps, X retries and Menu pauses.</aside>'
       body += action('done', menu ? 'Got it' : 'Back to pause', '', true)
     } else if (id === 'prefs') {
       heading = 'Settings'
@@ -299,6 +340,23 @@ export function interfaceFor(vm, book, host) {
         toggle('Sound effects', 'sound', settings.sound) +
         toggle('Snack chat', 'chat', settings.chat) +
         toggle('Camera flourishes', 'motion', settings.motion)
+      if (host.pad()?.connected) {
+        body +=
+          '<label>Stick dead zone<select data-pad-zone>' +
+          [0.1, 0.18, 0.28]
+            .map(
+              zone =>
+                '<option value="' +
+                zone +
+                '"' +
+                (host.pad().deadzone === zone ? ' selected' : '') +
+                '>' +
+                Math.round(zone * 100) +
+                '%</option>',
+            )
+            .join('') +
+          '</select></label><aside>Raise this if the stick drifts. Applies until you close the game.</aside>'
+      }
       body +=
         action('guide', 'How to play') + action('done', menu ? 'Done' : 'Back to pause', '', true)
     } else if (id === 'list') {
@@ -331,6 +389,9 @@ export function interfaceFor(vm, book, host) {
     } else {
       heading = 'Paused'
       body = '<p>' + coursesByName[s.level - 1] + ' · ' + format(s.clock + s.penalty) + ' s</p>'
+      if (interrupted)
+        body +=
+          '<aside id="padIssue" role="status">Controller disconnected. Reconnect or use the keyboard or touch.</aside>'
       body +=
         action('resume', 'Continue', '', true) +
         action('retry', 'Back to flag', '+1 s') +
@@ -361,6 +422,10 @@ export function interfaceFor(vm, book, host) {
     dismiss()
   })
   content.addEventListener('change', ev => {
+    if (ev.target.hasAttribute('data-pad-zone')) {
+      host.pad().deadzone = Number(ev.target.value)
+      return
+    }
     const f = ev.target.dataset.field
     if (!f || !(f in settings)) return
     settings[f] = f === 'quality' ? ev.target.value : ev.target.checked
@@ -420,5 +485,16 @@ export function interfaceFor(vm, book, host) {
     host.select(s.level)
     open('list')
   }
-  return { display, select, reset, update, arrive, open, exit, dismiss, modal: () => panel.open }
+  return {
+    display,
+    select,
+    reset,
+    update,
+    arrive,
+    gamepad,
+    open,
+    exit,
+    dismiss,
+    modal: () => panel.open,
+  }
 }

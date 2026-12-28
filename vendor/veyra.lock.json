@@ -1,5 +1,5 @@
 {
-  "revision": "a73450a17450f9e143b6db9f9a0417e432e7f178",
+  "revision": "a95a6a63c4b948f8551ff684a6666b68faf1f44c",
   "files": {
     "src/agent-cli.mjs": "11eec05b231ef534425a307c38925065956ab4a34f7f11c9ec632eeb2593dd12",
     "src/agent-context.d.mts": "5c90512b66d604df947063ff17b95411e24b0ada76ee5edbaf6022a0898f5a72",
@@ -23,14 +23,14 @@
     "src/flow-workers.mjs": "135ca25d91d53b486de510610e77be156e1162b6aa5c8f0fe2f2d7785fe1368f",
     "src/flow.mjs": "ab93b9c1b8d3b9820e97d4eafb79e2a22eaefceffa13158f7a6faa32ddc5e992",
     "src/format.mjs": "d0d0c2fd3eae32f384da93e5b8a01765574ead4d93be8cd2fe21cd393c3268c8",
-    "src/gen/compiler.mjs": "062c9b7b2b02da78238b5ca438fdda2fb086f392260677c02d7d47b342af79d1",
+    "src/gen/compiler.mjs": "ff8f4dca7c1432bc6168f974f8ef35509deabdc23b400200eba10a7d09c77c97",
     "src/gen/starts.mjs": "64a9d4ee8cfee7c3e5e3082bccd1847a5f190249e357e75c9aecf7f3cd706448",
     "src/gen/worker.mjs": "472f3926fac7f3e314c7903754744c5d8b3d0dac6a6ea5186b684975fc92388c",
     "src/growth.mjs": "7840294dc4db581eefa9934ab0aa5a69c04cba1652b5b3eb8ebc857823417d00",
     "src/guide.d.mts": "28dbcfe6fb5d5a11ba3bf4c642385c4dae2b5c42e120700f4604e898cd0fe9e7",
     "src/guide.mjs": "9540b4eb046ea50b4ff8ed16c4c28dba3652662023384f171873b05e6ed62963",
     "src/index.d.mts": "bd8860260b446c3bca65c13d865d6e4266632f93c62d59cd69c0f2935c9bb96c",
-    "src/index.mjs": "e53b80d46fb7dbff5b63f8587585e7101100ccd73d0ec3ced750230cb8e609a4",
+    "src/index.mjs": "58e21c8899bfd1633dd04e5ee3a10ab3130c079f9a916e0f41612700ccbdde67",
     "src/language-service.d.mts": "da753113053e0f8cabc9a4b57fe58a01534b4b15091223773e58784668ff13f8",
     "src/language-service.mjs": "66ec9e735c8d2a7f16dcdd8298a61973a1be63f6ddb8318d35f2dce5e0b95693",
     "src/live.mjs": "3d58e1541fc3a4531104a543699336a4b92db836cc345da96a8e01068678246d",
@@ -105,9 +105,9 @@
     "examples/seeds/wild-type.vey": "896e607f8e0f4dfb3903485ce9f2e0d4c6d5851e0f2d620bee820ddbfae461ce",
     "compiler/browser.mjs": "f71d08d0282ddd886fe356681e528499236c62c85a641e437591bf3aa4a2091d",
     "compiler/browser.d.mts": "ec645c164990d4fd1699d245cfc612452abc90964da2578f18840e4ee831e240",
-    "compiler/veyrac.wasm": "79d452f60aafe0aadaf5fe33e33e41f33eb0eeecf7308b2c806972d2e57e08b4",
+    "compiler/veyrac.wasm": "4d7d1a381d488b0ed7ad2fdd9e02bd1439357fb0665816ccf9169124b8840f21",
     "LICENSE": "8c8cb24eace357303c0a95086dcacc574c07ed73dc24cffdeb5a2e9f4dd8db0d",
     "compiler/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
-    "package.json": "d64901011b192f5462468827baedbdf79258f2c9a6850ae49f5cbc470dd35382"
+    "package.json": "ae4366d09c1c5c5ce72697f45930c31729b587e9379b70ca5a3f0362faea3e4f"
   }
 }

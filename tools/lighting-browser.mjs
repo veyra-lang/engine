@@ -1,7 +1,7 @@
 // Run against the actual, isolated, CSP-protected page. Screenshots are
 // observations. Assertions derive from pixels read from the WebGL framebuffer.
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync as read, writeFileSync as write } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
@@ -17,10 +17,13 @@ const { values } = parseArgs({
     screens: { type: 'boolean' },
   },
 })
-assert.ok(values.out, 'Use --out NEW_SCRATCH_DIRECTORY')
 assert.ok(['chromium', 'webkit', 'firefox'].includes(values.engine))
-const out = resolve(values.out)
-mkdirSync(out)
+if (!values.out) mkdirSync('.tmp', { recursive: true })
+const out = values.out
+  ? resolve(values.out)
+  : mkdtempSync(resolve('.tmp', 'light-' + values.engine + '-'))
+if (values.out) mkdirSync(out)
+console.log('Lighting report directory', out)
 const source = resolve('docs/lighting/index.html')
 const url = pathToFileURL(source).href
 const html = read(source, 'utf8')

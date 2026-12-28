@@ -84,7 +84,8 @@ pub fn material(kind: int, y: int, side: int) {
             green = value * (0.99 - 0.14 * patina)
             blue = value * (0.93 + 0.07 * patina)
             rough = 0.24 + 0.54 * patina + 0.24 * brush + 0.15 * scuff
-            z = 0.55 * n + 0.35 * a + 0.12 * brush - 0.17 * scuff + 0.057 * dust + 0.19 * tile(u,v,14,24)
+            z = 0.55 * n + 0.35 * a + 0.12 * brush - 0.17 * scuff +
+                0.057 * dust + 0.19 * tile(u, v, 14, 24)
         } else if kind == AMBER {
             let swirls = strata(u + 0.22 * a, v + 0.38 * n, 13, 9)
             let veins = pow(1.0 - abs(streak), 5.0)
@@ -98,7 +99,8 @@ pub fn material(kind: int, y: int, side: int) {
         } else if kind == STONE || kind == MARBLE {
             let veins = pow(1.0 - abs(streak), 12.0) * (0.24 + a)
             let water = tile(u, v, 22, 44)
-            red = (kind == MARBLE ? 0.51 : 0.32) + n * 0.53 + veins * 0.29 + a * 0.15 + dust * 0.065
+            red = (kind == MARBLE ? 0.51 : 0.32) + n * 0.53 +
+                veins * 0.29 + a * 0.15 + dust * 0.065
             green = red * 0.985
             blue = red * 0.95
             rough = 0.24 + 0.35 * a + 0.21 * veins + 0.14 * water
@@ -112,7 +114,8 @@ pub fn material(kind: int, y: int, side: int) {
             z = 0.32 * a + 0.31 * n + 0.18 * waves + 0.018 * dust
         } else if kind == LEAF {
             let spine = exp(-abs(u - 0.5) * 95.0)
-            let veins = pow(0.5 + 0.5 * cos(tau * (12.0 * v - 3.0 * abs(u - 0.5))), 10.0)
+            let veins = pow(0.5 +
+                    0.5 * cos(tau * (12.0 * v - 3.0 * abs(u - 0.5))), 10.0)
             blue = 0.3 + 0.3 * n + 0.16 * a + 0.12 * veins + 0.26 * spine + 0.06 * dust
             red = blue + 0.12 * spine
             green = blue * 1.2
@@ -157,7 +160,9 @@ pub fn gradient(side: int, gain: real) {
 pub fn half(x: real) -> int {
     let v = clamp(x, 0.0, 65504.0)
     let bits = floatBits(v)
-    if bits < 0x38800000 { return min(1024, int(v * 16777216.0 + 0.5)) }
+    if bits < 0x38800000 {
+        return min(1024, int(v * 16777216.0 + 0.5))
+    }
     return ((bits + 4095 + ((bits >>> 13) & 1)) >>> 13) - 114688
 }
 
@@ -169,7 +174,8 @@ pub fn horizon(start: int, width: int, n: int) {
         east[x] = cos(angle)
         north[x] = sin(angle)
         for i in 0..3 {
-            mountains[x * 3 + i] = -0.456 + real(i) * 0.089 + strata(u, 0.37 * real(i) + 0.1, 19 + i * 7, 8) * 0.359
+            mountains[x * 3 + i] = -0.456 + real(i) * 0.089 +
+                strata(u, 0.37 * real(i) + 0.1, 19 + i * 7, 8) * 0.359
         }
     }
 }
@@ -186,7 +192,8 @@ pub fn atmosphere(start: int, width: int, n: int, v: real, style: int) {
         let facing = px * sky[0] + h * sky[1] + pz * sky[2]
         let sun = exp((facing - 1.0) * 6300.0) * 29.0
         let center = style == -1 ? 0.085 : -0.447
-        let bounce = exp(-(sqr(px - center) + sqr(h - 0.045) * 0.67) * 15.0) * real(pz < -0.16)
+        let bounce = exp(-(sqr(px - center) +
+                    sqr(h - 0.045) * 0.67) * 15.0) * real(pz < -0.16)
         let glow = exp((facing - 1.0) * 56.0) * 1.3 + exp((facing - 1.0) * 6.0) * 0.44
         let t = smooth(0.65 + h * 1.53)
         let vapor = strata(u + 0.05 * h, v, 11, 26)
@@ -203,18 +210,19 @@ pub fn atmosphere(start: int, width: int, n: int, v: real, style: int) {
             let ridge = mountains[x * 3 + i]
             if h < ridge {
                 luminance = (0.047 + 0.056 * real(i)) * (0.65 + vapor * 0.87)
-                scatter = glow * 0.046 + (ridge - h) * 0.18 + opening * 0.9 + bounce * (0.013 + 0.046 * real(i))
+                scatter = glow * 0.046 + (ridge - h) * 0.18 +
+                    opening * 0.9 + bounce * (0.013 + 0.046 * real(i))
             }
         }
         if h < -0.46 {
             luminance = 0.058 + 0.026 * cloud
             scatter = 0.012 + opening * 0.54
         }
-        let red = half(mix(sky[3],sky[6],t) * luminance + sky[9] * scatter)
-        let green = half(mix(sky[4],sky[7],t) * luminance + sky[10] * scatter)
-        let blue = half(mix(sky[5],sky[8],t) * luminance + sky[11] * scatter)
-        panorama[x*2] = red | (green << 16)
-        panorama[x*2+1] = blue | (15360 << 16)
+        let red = half(mix(sky[3], sky[6], t) * luminance + sky[9] * scatter)
+        let green = half(mix(sky[4], sky[7], t) * luminance + sky[10] * scatter)
+        let blue = half(mix(sky[5], sky[8], t) * luminance + sky[11] * scatter)
+        panorama[x * 2] = red | (green << 16)
+        panorama[x * 2 + 1] = blue | (15360 << 16)
     }
 }
 

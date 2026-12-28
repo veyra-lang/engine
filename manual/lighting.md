@@ -167,16 +167,16 @@ This comparison checks the transfer of surface data and the direction of visible
 
 ## Reproduce the checks
 
-Use a fresh output directory for each command. Browser checks require local Playwright browser binaries. The Godot check uses a local graphical renderer and may briefly open a small window. Supply the executable with `--godot` if it is not on the search path.
+Browser checks create a new folder under `.tmp` and print its path. They require local Playwright browser binaries. If you supply `--out`, choose an unused directory. The Godot check uses a local graphical renderer and may briefly open a small window. Supply the executable with `--godot` if it is not on the search path.
 
 ```sh
 node tools/lighting-kernel.mjs --check
 node --test tests/lighting.test.mjs
 node tools/lighting-resources.mjs
 node web/lighting/build.mjs
-node tools/lighting-browser.mjs --out .tmp/light-chrome --screens --captures
-node tools/lighting-browser.mjs --engine webkit --out .tmp/light-webkit
-node tools/lighting-browser.mjs --engine firefox --out .tmp/light-firefox
+node tools/lighting-browser.mjs --screens --captures
+node tools/lighting-browser.mjs --engine webkit
+node tools/lighting-browser.mjs --engine firefox
 node tools/lighting-godot.mjs --out .tmp/light-control --godot godot
 node tools/lighting-frames.mjs --out .tmp/light-pairs --width 1200 --height 760 --format webp
 node tools/lighting-frames.mjs --out .tmp/light-hero --width 1600 --height 900 --format webp --hero

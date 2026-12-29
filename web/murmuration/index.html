@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131928">
+  <meta name="description" content="Gather a flock above the lake or split its flight with your hand.">
+  <title>Murmuration · Veyra</title>
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <main>
+    <div id="view" aria-label="Flight over a mountain lake" role="application" aria-describedby="gesture" tabindex="0"></div>
+    <div id="aim" hidden aria-hidden="true"></div>
+    <header>
+      <h1>Murmuration</h1>
+      <div class="top-tools">
+        <button id="still" aria-label="Save frame" title="Save frame" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <button id="pause" aria-label="Pause flight" title="Pause flight" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="pause-mark" d="M8 5v14m8-14v14"/></svg>
+        </button>
+        <button id="details" aria-label="Flight settings" title="Flight settings" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+        </button>
+      </div>
+    </header>
+    <footer>
+      <div class="how">
+        <div id="gesture">Drag across the sky to gather the birds.</div>
+        <output id="message" aria-live="polite">Preparing the lake…</output>
+      </div>
+      <div class="actions">
+        <div class="switch" aria-label="Gesture" role="group">
+          <button data-tool="1" aria-pressed="true">Gather</button>
+          <button data-tool="2" aria-pressed="false">Scatter</button>
+        </div>
+        <div id="looks" class="switch" aria-label="Light" role="group">
+          <button data-light="0" aria-label="Dawn" title="Dawn" aria-pressed="false"><i></i></button>
+          <button data-light="1" aria-label="Sunset" title="Sunset" aria-pressed="true"><i></i></button>
+          <button data-light="2" aria-label="Blue hour" title="Blue hour" aria-pressed="false"><i></i></button>
+        </div>
+      </div>
+    </footer>
+    <dialog id="settings" aria-labelledby="setting-title">
+      <form method="dialog">
+        <header><h2 id="setting-title">Flight settings</h2><button id="dismiss" aria-label="Close settings">×</button></header>
+        <label>Flock size <select id="birds">
+          <option value="512">512 birds</option>
+          <option value="2048">2,048 birds</option>
+          <option value="4096" selected>4,096 birds</option>
+          <option value="8192">8,192 birds</option>
+        </select></label>
+        <label>Resolution <select id="quality">
+          <option value="auto" selected>Automatic</option>
+          <option value="sharp">Sharp</option>
+          <option value="fast">Economy</option>
+        </select></label>
+        <label>Flight speed <select id="speed">
+          <option value="0.2">Slow motion</option>
+          <option value="0.5">Half speed</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.5">Fast</option>
+        </select></label>
+        <p>Press Space to pause. Focus the sky and use the arrow keys to guide the flock. Release to let the birds fly on their own.</p>
+        <dl>
+          <dt>Rendering</dt><dd id="backend">Starting</dd>
+          <dt>Drawing buffer</dt><dd id="resolution">—</dd>
+          <dt>Frames per second</dt><dd id="cadence">—</dd>
+          <dt>Simulation step</dt><dd id="tick">—</dd>
+        </dl>
+        <p id="fallback" hidden></p>
+        <button id="restart" type="button">Return to the first frame</button>
+      </form>
+    </dialog>
+  </main>
+  <script>/*PROGRAM*/</script>
+  <script id="credits" type="text/plain">/*CREDITS*/</script>
+</body></html>

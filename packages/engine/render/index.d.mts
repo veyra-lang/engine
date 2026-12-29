@@ -966,3 +966,5 @@ export class DisplayQuality {
   end(): number
   resize(cssWidth: number, cssHeight: number, devicePixelRatio?: number): boolean
 }
+
+export * from './surface.mjs'

@@ -1,6 +1,6 @@
 import { machine, hz } from './runtime.mjs'
 import { moonView } from './view.mjs'
-import { records } from './records.mjs'
+import { records, coursesByName } from './records.mjs'
 import { bindInputs } from './input.mjs'
 import { interfaceFor, by } from './ui.mjs'
 import { foley } from './foley.mjs'
@@ -10,15 +10,19 @@ import { watchGamepad, navigateGamepad, Pad } from '../../packages/engine/gamepa
 const params = new URLSearchParams(location.search)
 const preview = params.get('cover') === '1'
 const initial = Number(params.get('stage'))
-const menuId = [1, 2, 3, 4].includes(initial) ? initial : 1
+const validStage = Number.isInteger(initial) && initial > 0 && initial <= coursesByName.length
 const skipIntro = params.get('play') === '1' && !preview
 const slow = matchMedia('(prefers-reduced-motion: reduce)')
 const plans = __WHEEL_LINES__
 const canvas = by('game')
-const book = records(),
-  sound = foley()
 const vm = machine(Uint8Array.from(atob(__WHEEL_WASM__), s => s.charCodeAt(0)))
 const { e, a, s } = vm
+const book = records(undefined, { cost: tier => e.itemCost(tier) })
+const sound = foley()
+const menuId = validStage ? initial : preview ? 1 : book.last
+let rush = params.get('challenge') === 'clean'
+let splits = []
+let previousMark = 0
 vm.start(menuId)
 const view = moonView(canvas, vm, { mode: book.settings.quality })
 const { quality } = view
@@ -51,6 +55,16 @@ const ui = interfaceFor(vm, book, {
   touch: () => controls.touch,
   auto: () => controls.auto,
   pad: () => pad,
+  shop() {
+    if (screen === 'finish') select(s.level)
+    wardrobeUI.open()
+  },
+  rush: () => rush,
+  toggleRush() {
+    rush = !rush
+    ui.select()
+  },
+  split: () => splits.at(-1),
 })
 const controls = bindInputs({
   stage: by('stage'),
@@ -89,7 +103,13 @@ const pad = preview
           return
         }
         if (screen === 'outfit') {
-          if (pressed & Pad.east) by('leaveKit').click()
+          const receipt = by('checkout')
+          if (pressed & Pad.east) wardrobeUI.close(false)
+          else if (!receipt.open && pressed & Pad.west) by('heart').click()
+          else if (!receipt.open && pressed & Pad.leftShoulder) by('previousShelf').click()
+          else if (!receipt.open && pressed & Pad.rightShoulder) by('nextShelf').click()
+          else navigateGamepad(receipt.open ? receipt : by('closet'), input)
+          if (pressed & (Pad.east | Pad.south | Pad.west | Pad.start)) pad.consumeButtons()
           return
         }
         if (screen === 'menu') {
@@ -97,7 +117,12 @@ const pad = preview
             run(true)
             pad.consumeButtons()
           } else if (pressed & Pad.rightTrigger) run(false)
-          else if (pressed & Pad.north) ui.open('guide')
+          else if (pressed & Pad.west) wardrobeUI.open()
+          else if (pressed & Pad.leftShoulder) ui.open('list')
+          else if (pressed & Pad.rightShoulder) {
+            rush = !rush
+            ui.select()
+          } else if (pressed & Pad.north) ui.open('guide')
           else if (pressed & Pad.select) ui.open('prefs')
           else if (move & Pad.left) by('prev').click()
           else if (move & Pad.right) by('next').click()
@@ -127,6 +152,7 @@ const wardrobeUI = wardrobe({
   },
   leave() {
     switchTo('menu')
+    ui.select()
     resetClock()
     draw()
     schedule()
@@ -153,6 +179,9 @@ function pauseClock() {
   resetClock()
 }
 function resumeClock() {
+  // Closing a dialog restores the previously focused button. Direct the
+  // next Space to the ride, leaving Pause one Tab away.
+  if (held && screen === 'ride') canvas.focus({ preventScroll: true })
   held = false
   resetClock()
   schedule()
@@ -165,6 +194,9 @@ function settings() {
 function prepare(id) {
   const changed = id !== s.level
   vm.start(id)
+  splits = []
+  previousMark = 0
+  if (!preview) book.travel(id)
   if (changed) view.reset()
   done = false
   improved = false
@@ -202,6 +234,10 @@ function restart() {
 }
 function retry() {
   if (screen !== 'ride') return
+  if (rush) {
+    restart()
+    return
+  }
   e.retry()
   controls.begin(controls.auto)
   beginning = false
@@ -241,9 +277,18 @@ function step(n) {
     for (let i = 0; i < n; i++) {
       if (done) e.advance(0)
       else controls.step(vm, pad?.using ? pad.read() : null)
+      if (!done && s.checkpoint > previousMark) {
+        previousMark = s.checkpoint
+        splits[s.checkpoint - 1] = s.clock + s.penalty
+      }
+      if (!done && rush && !s.clean) {
+        ui.open('lost')
+        return
+      }
       if (s.phase === 2 && !done) {
         done = true
-        improved = book.win(vm)
+        improved = book.win(vm, { rush, splits })
+        wardrobeUI.showWallet()
         recorded = s.result
         sound.roll(0)
         controls.clear()
@@ -255,16 +300,40 @@ function step(n) {
       if (done && s.duration >= (still() ? 5 : 335)) {
         switchTo('finish')
         ui.arrive(improved)
+        measureFinish()
       }
     }
   }
 }
+// The celebratory view uses the free part of the window, including on
+// very short landscape displays. Off-axis projection keeps Mimo upright.
+const finishCrop = new Float32Array(9)
+const receiptPanel = document.querySelector('#arrival .award')
+let free = 0.72
+function measureFinish() {
+  if (screen !== 'finish') return
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight
+  const box = receiptPanel.getBoundingClientRect()
+  const portrait = w / h <= 0.9
+  const x = portrait ? w : box.left
+  const y = portrait ? box.top : h
+  finishCrop[7] = Math.max(0.05, (x * 0.5) / w)
+  finishCrop[8] = (y * 0.5) / h
+  free = Math.min((y / h) * 0.9, (x / h) * 1.23)
+}
+if (typeof ResizeObserver === 'function')
+  new ResizeObserver(() => {
+    if (screen === 'finish') {
+      measureFinish()
+      draw()
+    }
+  }).observe(receiptPanel)
 function draw() {
   const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
   let framing = null
   if (screen === 'outfit') {
-    e.wardrobeView(aspect, wardrobeUI.angle)
-    framing = a.framing.v
+    framing = wardrobeUI.frame(vm, aspect)
   } else if (screen === 'preview' || screen === 'menu') {
     const amount = screen === 'menu' || clipIntro < 397 ? 0 : Math.min(1, s.lap / 102)
     if (amount < 1) {
@@ -275,18 +344,13 @@ function draw() {
     e.openingView(aspect, s.lap / 96)
     framing = a.framing.v
   }
-  if (screen === 'finish' && aspect < 0.9) {
-    framing = [s.cx - 0.97, s.cy + 0.871, s.cs + 4.691, s.cx, s.cy - 1.026, s.cs, 58]
-  } else if (screen === 'finish' || (done && still())) {
-    framing = [
-      s.cx - 2.67,
-      s.cy + 1.481,
-      s.cs + 4.67,
-      s.cx - Math.min(aspect * 0.797, 1.71),
-      s.cy + 0.67,
-      s.cs,
-      38,
-    ]
+  if (screen === 'finish') {
+    e.fitWardrobe(0.531, free)
+    finishCrop.set(a.framing.v)
+    framing = finishCrop
+  } else if (done && still()) {
+    e.fitWardrobe(0.531, 0.77)
+    framing = a.framing.v
   }
   view.draw(s.time, framing)
 }
@@ -338,6 +402,7 @@ function changedVisibility() {
 }
 function resize() {
   if (destroyed) return
+  measureFinish()
   if (held || __WHEEL_INSPECT__) draw()
   else schedule()
 }
@@ -374,6 +439,9 @@ canvas.addEventListener('webglcontextrestored', () => {
 ui.select()
 e.idle(elapsed)
 switchTo(screen)
+if (!preview && !skipIntro && (wardrobeUI.preview || params.get('shop') === '1')) wardrobeUI.open()
+if (!preview && !skipIntro && !wardrobeUI.preview && screen === 'menu' && params.get('map') === '1')
+  ui.open('list')
 if (skipIntro) {
   beginning = false
   run(true)
@@ -399,6 +467,11 @@ if (__WHEEL_INSPECT__) {
     height: quality.height,
     policy: quality.mode,
     rows: book.rows,
+    wallet: { ...book.wallet },
+    lastReceipt: book.receipt,
+    owned: book.total,
+    rush,
+    splits: splits.slice(),
     draws: view.renderer.info.render.calls,
     triangles: view.renderer.info.render.triangles,
     error: view.renderer.getContext().getError(),

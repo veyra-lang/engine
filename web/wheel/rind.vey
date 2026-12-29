@@ -1,6 +1,7 @@
 // Each round is a single continuous surface. Across the curved shoulder
 // the sampling changes from a cylindrical chart to a pair of polar charts.
-// A point on either face is carved with individual fermentation eyes.
+// The original cuts have individual fermentation eyes. Later molds carve
+// their relief into the same cheeks without moving the rolling surface.
 const ARC = 192
 const CURED = .682
 const CUT = 50
@@ -9,8 +10,16 @@ const SIDEWALL = 10
 const CROSS = CUT + BEVEL + SIDEWALL
 const STRIP = (ARC + 1) * (CROSS * 2 + 1)
 
-field wax[STRIP] { x: real, y: real, z: real, red: real, green: real, blue: real }
+field wax[STRIP] {
+    x: real, y: real, z: real,
+    red: real, green: real, blue: real,
+    nx: real, ny: real, nz: real
+}
 field hole[7] { u: real, v: real, r: real, d: real, t: real, f: real }
+const RIND_REPEAT = 512
+const RIND_ACROSS = 72
+field selvedge[RIND_REPEAT * RIND_ACROSS] { rgba: int }
+pub fn rindTexels() -> int = RIND_REPEAT
 
 fn carve(j: int, u: real, v: real, r: real, d: real, t: real) {
     hole[j].u = u
@@ -24,7 +33,15 @@ fn carve(j: int, u: real, v: real, r: real, d: real, t: real) {
 pub fn rindWidth() -> int = ARC + 1
 
 pub fn rind(label: int = 0) -> int {
-    let style = clamp(label, 0, 3)
+    return rindPress(clamp(label, 0, 3), .0, .0, .0, .0, .0, .0)
+}
+
+// Mix the paste and the wax in linear light. Both skins and cutaways keep
+// the same contact profile regardless of the decorations.
+pub fn rindPress(label: int, waxR: real, waxG: real, waxB: real,
+        bodyR: real, bodyG: real, bodyB: real) -> int {
+    let style = label % 4
+    let special = label > 3
     let berry = style == 3
     let herb = style == 2
     let red = style == 1
@@ -36,12 +53,27 @@ pub fn rind(label: int = 0) -> int {
     carve(4, -.127, -.336, .099, .125, 1.018)
     carve(5, .058, .447, .041, .015, 1.024)
     carve(6, -.393, .287, .024, .016, 1.1)
-    let shellR = red ? .656 : herb ? .202 : berry ? .081 : .954
-    let shellG = red ? .047 : herb ? .181 : berry ? .051 : .376
-    let shellB = red ? .021 : herb ? .032 : berry ? .151 : .019
-    let cutR = berry ? .844 : .998
-    let cutG = berry ? .417 : herb ? .685 : .623
-    let cutB = berry ? .556 : herb ? .186 : .151
+    let shellR = special ? waxR : red ? .656 : herb ? .202 : berry ? .081 : .954
+    let shellG = special ? waxG : red ? .047 : herb ? .181 : berry ? .051 : .376
+    let shellB = special ? waxB : red ? .021 : herb ? .032 : berry ? .151 : .019
+    let cutR = special ? bodyR : berry ? .844 : .998
+    let cutG = special ? bodyG : berry ? .417 : herb ? .685 : .623
+    let cutB = special ? bodyB : berry ? .556 : herb ? .186 : .151
+    // Sample the continuous wrapping separately so a fine diagonal stripe
+    // stays smooth across both the close and reduced geometry.
+    for row in 0..RIND_ACROSS {
+        let w = ((real(row) + .5) * 2.0 / real(RIND_ACROSS) - 1.0) * .286 / .224
+        for i in 0..RIND_REPEAT {
+            let a = TAU * (real(i) + .5) / real(RIND_REPEAT)
+            wax[0].red = shellR
+            wax[0].green = shellG
+            wax[0].blue = shellB
+            rindTread(0, label, a, w)
+            selvedge[row * RIND_REPEAT + i].rgba = int(.5 + 255.0 * sat(wax[0].red)) |
+                (int(.5 + 255.0 * sat(wax[0].green)) << 8) |
+                (int(.5 + 255.0 * sat(wax[0].blue)) << 16) | (255 << 24)
+        }
+    }
     for j in 0..=CROSS * 2 {
         let side = j < CROSS ? -1.0 : 1.0
         let band = CROSS - abs(CROSS - j)
@@ -62,7 +94,7 @@ pub fn rind(label: int = 0) -> int {
             var rim = .0
             var pit = .0
             let first = 0
-            let last = face ? (berry ? 4 : 7) : 0
+            let last = face && !special ? (berry ? 4 : 7) : 0
             for n in first..last {
                 let dx = abs(a - hole[n].u)
                 let x = dx * hole[n].t
@@ -87,11 +119,14 @@ pub fn rind(label: int = 0) -> int {
                 .002 * low : .0014 * sin(phi * 24.0 + side * .36) + .0011 * freckle
             let lip = face ? ease(ring, .578, .602) - ease(ring, .613, .621) : .0
             let valley = face ? 1.0 - ease(ring, .571, .611) : .0
-            let offset = rock * .571 - pit + .003 * rim + patina * lip - .009 * valley
+            let flute = special && face ? lip * (.5 +
+                .5 * cos(phi * real(8 + label % 13) + real(label))) : .0
+            let offset = rock * .571 - pit + .003 * rim + patina * lip -
+                .009 * valley + .006 * flute
             let radius = ring + cos(smoothArc) * offset
             let interior = face ? 1.0 - ease(ring + .002 * wrinkle, .574, .6) : .0
             let scale = 1.0 + .036 * (wrinkle + .31 * low)
-            let ao = 1.0 - .346 * pocket + .074 * rim
+            let ao = 1.0 - .346 * pocket + .074 * rim + .22 * flute
             wax[k].x = side * (axial + sin(smoothArc) * offset) * RIM / .286
             wax[k].y = radius * csn * R / CURED
             wax[k].z = radius * sn * R / CURED
@@ -100,7 +135,632 @@ pub fn rind(label: int = 0) -> int {
                     .103 * pocket, .0, 1.0)
             wax[k].blue = clamp(mix(shellB, cutB, interior) * ao * scale -
                     .047 * pocket, .0, 1.0)
+            if !face { rindTread(k, label, phi, b / .224) }
+            if special && face && ring < .59 {
+                let part = 1.0 - ease(ring, .526, .587)
+                let rr = ring / .58
+                let spin = ring > .0 ? -side * phi : .0
+                let red0 = wax[k].red
+                let green0 = wax[k].green
+                let blue0 = wax[k].blue
+                let deepCut = rindFaceMold(k, label, -side * a / .58, b / .58, rr, spin)
+                wax[k].x += side * part * clamp(deepCut, -.059, .054) * RIM / .286
+                let tint = (.946 + .047 * wrinkle) * (.928 + 2.4 * deepCut)
+                wax[k].red = mix(red0, sat(wax[k].red * tint), part)
+                wax[k].green = mix(green0, sat(wax[k].green * tint), part)
+                wax[k].blue = mix(blue0, sat(wax[k].blue * tint), part)
+            }
         }
     }
+    rindNormals()
     return STRIP
+}
+
+// Differentiate the two continuous charts across each seam. The first and
+// last strips collapse to the two poles and have a fixed outward normal.
+fn rindNormals() {
+    let columns = ARC + 1
+    for j in 0..=CROSS * 2 {
+        for i in 0..=ARC {
+            let k = j * columns + i
+            if j == 0 || j == CROSS * 2 {
+                wax[k].nx = j == 0 ? -1.0 : 1.0
+                wax[k].ny = .0
+                wax[k].nz = .0
+                continue
+            }
+            let left = i == 0 ? k + ARC - 1 : k - 1
+            let right = i == ARC ? k + 1 - ARC : k + 1
+            let top = k + columns
+            let bottom = k - columns
+            let ax = wax[right].x - wax[left].x
+            let ay = wax[right].y - wax[left].y
+            let az = wax[right].z - wax[left].z
+            let bx = wax[top].x - wax[bottom].x
+            let by = wax[top].y - wax[bottom].y
+            let bz = wax[top].z - wax[bottom].z
+            let x = ay * bz - az * by
+            let y = az * bx - ax * bz
+            let z = ax * by - ay * bx
+            let n = 1.0 / max(.000000001, sqrt(x*x + y*y + z*z))
+            wax[k].nx = x * n
+            wax[k].ny = y * n
+            wax[k].nz = z * n
+        }
+    }
+}
+// Face molds use a unit circle. Each layer alters both the dye in the wax
+// and the depth of the cut. Only the flat cheeks are carved by these dies.
+fn rindInkAt(k: int, r: real, g: real, b: real, alpha: real = 1.0) {
+    let a = sat(alpha)
+    wax[k].red = mix(wax[k].red, r, a)
+    wax[k].green = mix(wax[k].green, g, a)
+    wax[k].blue = mix(wax[k].blue, b, a)
+}
+
+fn rindFondant(k: int, a: real) { rindInkAt(k, .998, .814, .497, a) }
+fn rindOchre(k: int, a: real) { rindInkAt(k, .968, .376, .023, a) }
+fn rindRuby(k: int, a: real) { rindInkAt(k, .763, .036, .029, a) }
+fn rindDeep(k: int, a: real) { rindInkAt(k, .018, .031, .092, a) }
+fn rindPool(k: int, a: real) { rindInkAt(k, .036, .492, .607, a) }
+fn rindSoftCut(d: real, radius: real) -> real = 1.0 - ease(d, radius - .027, radius + .027)
+fn rindStripe(z: real, w: real) -> real = rindSoftCut(abs(z), w)
+fn rindKnob(x: real, y: real, w: real) -> real = rindSoftCut(length2(x, y), w)
+fn rindHollow(k: int, x: real, y: real, size: real) -> real {
+    let d = length2(x, y) / size
+    let wall = ease(d, .48, 1.22)
+    let bowl = 1.0 - wall
+    rindFondant(k, .248 * rindStripe(d - 1.14, .14))
+    rindInkAt(k, .291, .087, .016, .264 * bowl)
+    return -.051 * bowl
+}
+fn rindPaired(z: real) -> real = abs(fract(z + .5) - .5)
+fn rindHoneyCell(a: real, b: real) -> real {
+    let x = rindPaired(a)
+    let y = rindPaired(b / 1.73205) * 1.73205
+    let a0 = max(x, .5 * x + .866025 * y)
+    let b0 = max(.5 - x, .5 * (.5 - x) + .866025 * (.866025 - y))
+    return min(a0, b0)
+}
+
+fn rindOrchardMold(k: int, id: int, x: real, y: real, r: real, t: real) -> real {
+    if id == 4 {
+        // Strawberry slice with a fan of leaves and golden seeds.
+        let p = length2(x * (1.36 - .487 * y), (y + .062) * 1.15)
+        let fruit = rindSoftCut(p, .93)
+        rindRuby(k, fruit)
+        rindInkAt(k, .991, .13, .122, fruit * (.36 + .57 * p))
+        let seed = rindKnob(rindPaired(3.12 * x - .5 * floor(3.32 * y)), rindPaired(3.32 * y) * .724, .187)
+        rindFondant(k, seed * rindSoftCut(p, .824))
+        let leaf = rindSoftCut(length2(x, y - .68), .406 + .145 * cos(5.0 * atan2(x, y - .68)))
+        rindInkAt(k, .154, .431, .049, leaf)
+        let eyes = rindHollow(k, x + .677, y + .384, .112) + rindHollow(k, x - .721, y + .119, .073)
+        return (.026 - .025 * p - .009 * seed) * fruit + .015 * leaf + eyes
+    } else if id == 5 {
+        let u = .819 * x - .573 * y
+        let v = .573 * x + .819 * y
+        let pod = length2(u * 1.7, v)
+        rindInkAt(k, .287, .556, .076, rindSoftCut(pod, .984))
+        rindInkAt(k, .039, .139, .009, rindSoftCut(pod, .829))
+        let d = length2(u, rindPaired(v * 1.83) / 1.83)
+        let pea = rindSoftCut(d, .24) * rindSoftCut(pod, .868)
+        rindInkAt(k, .497, .776, .099, pea)
+        rindFondant(k, .69 * pea * rindKnob(u + .061, rindPaired(v * 1.83 - .14) / 1.83, .052))
+        let eyes = rindHollow(k, x + .568, y - .421, .148) + rindHollow(k, x - .561, y + .519, .087)
+        return eyes + .027 * rindStripe(pod - .91, .073) + pea * .05 * sqrt(max(.0, 1.0 - square(d / .249))) -
+            .029 * rindSoftCut(pod, .807)
+    } else if id == 6 {
+        let petal = sin(t * 2.0 + r * 18.0 + .41 * sin(7.0 * t - 3.0 * r))
+        let lip = smooth(.5 + .5 * petal)
+        let core = rindSoftCut(r, .144)
+        rindInkAt(k, .638, .027, .087, .942 - .716 * lip)
+        rindFondant(k, .72 * rindStripe(petal - .92, .112))
+        rindOchre(k, core)
+        return .036 * lip * (1.0 - core) - .019 + .044 * core
+    } else if id == 7 {
+        let d = length2((x - .115) * (1.613 + y * .858), 1.16 * (y - .045))
+        let drop = rindSoftCut(d, .867)
+        let ripple = .5 + .5 * cos(27.0 * length2(x, .578 + y))
+        rindInkAt(k, .033, .381, .401, .761 + .214 * ripple)
+        rindPool(k, .632 * ripple)
+        rindDeep(k, .488 * drop)
+        rindInkAt(k, .172, .745, .735, drop * sat(1.0 - d))
+        rindFondant(k, .91 * rindStripe(d - .874, .043))
+        rindFondant(k, rindKnob(x + .104, y - .117, .123))
+        let beads = max(rindKnob(x + .626, y - .432, .159), rindKnob(x + .763, y - .099, .081))
+        rindInkAt(k, .289, .896, .828, beads)
+        return .028 * beads + .01 * ripple * (1.0 - drop) + .045 * (1.0 - d) * drop
+    } else if id == 8 {
+        let d = rindHoneyCell(x * 2.244, y * 2.244)
+        let border = ease(d, .31, .48)
+        rindInkAt(k, .719, .162 + .123 * x, .004)
+        rindOchre(k, 1.0 - border)
+        rindFondant(k, .935 * border)
+        rindRuby(k, .35 * rindStripe(d - .334, .035))
+        return .028 * border - .041 * (1.0 - ease(d, .264, .405))
+    }
+    let hat = rindSoftCut(length2(1.09 * x, (y - .136) * 1.312), .86) * ease(y, .02, .09)
+    let stem = rindSoftCut(length2((x - .103 * y) * (2.38 + .93 * y), (y + .335) * 1.68), .767)
+    let spot = max(rindKnob(abs(x) - .401, y - .372, .123), rindKnob(x + .056, y - .565, .178))
+    let sprig = rindSoftCut(length2((abs(x) - .433) * 1.19, (y + .581 - .748 * (abs(x) - .43)) * 2.94), .25)
+    rindInkAt(k, .197, .051, .012, .74)
+    rindFondant(k, stem)
+    rindRuby(k, hat)
+    rindFondant(k, spot)
+    rindInkAt(k, .281, .529, .041, sprig)
+    return .018 * stem + .024 * hat + .018 * spot + .021 * sprig
+}
+
+fn rindHarborMold(k: int, id: int, x: real, y: real, r: real, t: real) -> real {
+    if id == 10 {
+        let spoke = rindStripe(sin(4.0 * t) * r * .25, .038)
+        let wheel = max(spoke, rindStripe(r - .648, .085))
+        let hub = rindSoftCut(r, .253)
+        rindInkAt(k, .025, .134, .243)
+        rindOchre(k, wheel)
+        rindFondant(k, max(rindStripe(r - .645, .036), hub))
+        let center = rindSoftCut(r, .139)
+        rindDeep(k, center)
+        return mix(.035 * wheel - .024, .031 - .02 * center, hub)
+    } else if id == 11 {
+        let rope = rindStripe(r - .677, .286)
+        rindInkAt(k, .014, .183, .248)
+        rindFondant(k, rope)
+        rindRuby(k, rope * ease(cos(4.0 * t), .169, .285))
+        rindOchre(k, rindStripe(r - .925, .039))
+        return .045 * sqrt(max(.0, 1.0 - square((r - .673) / .297))) - .031 * (1.0 - rope)
+    } else if id == 12 {
+        let beam = rindSoftCut(abs(y - .38), .043 + .291 * abs(x))
+        let tower = rindSoftCut(abs(x), .199 - .077 * y) * rindSoftCut(y, .484)
+        let dome = rindSoftCut(abs(x), .82 - 1.195 * y) * ease(y, .462, .513)
+        rindDeep(k, .943)
+        rindOchre(k, .807 * beam)
+        rindFondant(k, tower)
+        rindRuby(k, tower * ease(sin(12.0 * y + x * 2.316), -.15, .12))
+        rindRuby(k, dome)
+        rindFondant(k, rindKnob(x, y - .381, .144))
+        return .01 * beam + .019 * tower + .03 * dome
+    } else if id == 13 {
+        let row = floor(y * 3.86)
+        let q = rindPaired(2.4 * x + .5 * row)
+        let p = fract(y * 3.86) - .77 * q * q
+        let scale = fract(p + 1.0)
+        rindInkAt(k, .769, .079, .008)
+        rindOchre(k, scale)
+        rindFondant(k, ease(scale, .636, .93))
+        rindDeep(k, .521 * rindSoftCut(scale, .175))
+        return (.5 - q - scale) * .023
+    } else if id == 14 {
+        let storm = .5 + .5 * sin(13.9 * y + 2.5 * sin(5.0 * x))
+        let flash = rindSoftCut(abs(x + .393 * y - (y < .0 ? .191 : -.174)), .242 - .146 * abs(y))
+        let flare = max(flash, rindStripe(y, .055) * rindStripe(x, .404))
+        let cloud = max(rindKnob(x + .21, y - .613, .248), rindKnob(x + .473, y - .492, .218))
+        rindDeep(k, .861 + .117 * storm)
+        rindPool(k, .374 * storm)
+        rindFondant(k, .799 * cloud)
+        rindOchre(k, flare)
+        rindFondant(k, .569 * flare)
+        return .007 * storm + .031 * flare + .011 * cloud
+    }
+    let globe = length2(x, y * 1.14)
+    let paper = rindSoftCut(globe, .876)
+    let pleat = .5 + .5 * cos(20.0 * x / (1.0 - .41 * y * y))
+    let seam = ease(pleat, .541, .97)
+    rindDeep(k, .892)
+    rindRuby(k, paper)
+    rindOchre(k, paper * (.117 + .561 * (1.0 - globe) + .336 * seam))
+    let clip = rindStripe(abs(y) - .734, .076) * rindStripe(x, .401)
+    rindFondant(k, clip)
+    return .038 * paper * (1.0 - globe) - .012 * seam * paper + .024 * clip
+}
+
+fn rindRailwayMold(k: int, id: int, x: real, y: real, r: real, t: real) -> real {
+    if id == 16 {
+        let cog = .769 + .082 * ease(cos(12.0 * t), -.22, .212)
+        let rim = rindSoftCut(r, cog) * ease(r, .482, .536)
+        let wheel = max(rim, max(rindSoftCut(r, .244), rindStripe(sin(3.0 * t) * r, .093)))
+        rindDeep(k, .973)
+        rindOchre(k, wheel)
+        rindFondant(k, max(rindStripe(r - .242, .028), rindStripe(r - .68, .029)))
+        rindDeep(k, rindSoftCut(r, .147))
+        return .049 * wheel - .02 - .019 * rindSoftCut(r, .147)
+    } else if id == 17 {
+        let q = t * 3.0 + r * 13.41
+        let gum = .5 + .5 * sin(q)
+        let cap = rindSoftCut(r, .112)
+        rindInkAt(k, .983, .112, .314, gum)
+        rindFondant(k, max(cap, .89 * ease(cos(q), .788, .979)))
+        return .039 * (gum - .57) * (1.0 - cap) + .024 * cap
+    } else if id == 18 {
+        let d = max(rindPaired(2.071 * x), rindPaired(2.071 * y))
+        let block = 1.0 - ease(d, .353, .483)
+        rindInkAt(k, .102, .024, .012)
+        rindInkAt(k, .341, .085, .039, block)
+        rindInkAt(k, .514, .193, .072, rindStripe(d - .304, .057))
+        return .043 * block - .025 - .013 * rindSoftCut(d, .287)
+    } else if id == 19 {
+        let curl = sin(6.0 * t + 5.533 * r)
+        let mint = rindStripe(curl, .31)
+        let center = rindSoftCut(r, .126)
+        rindRuby(k, 1.0)
+        rindInkAt(k, .926, .928, .659, ease(curl, -.07, .06))
+        rindInkAt(k, .014, .433, .367, mint)
+        rindFondant(k, center)
+        return (.025 * abs(curl) - .013) * (1.0 - center) + .022 * center
+    } else if id == 20 {
+        let waffle = max(rindPaired(2.139 * (x + y)), rindPaired(2.139 * (x - y)))
+        let check = ease(waffle, .307, .459)
+        let cream = ease(y + .315 + .152 * cos(11.25 * x), -.023, .017)
+        let cherry = rindKnob(x - .08, y - .619, .219)
+        rindInkAt(k, .547 + .352 * check, .219 + .226 * check, .036)
+        rindInkAt(k, .991, .381, .559, cream)
+        rindFondant(k, cream * ease(y + .099 * cos(9.0 * x), .171, .209))
+        rindRuby(k, cherry)
+        return .026 * check * (1.0 - cream) + .02 * cream + .028 * cherry
+    }
+    let hub = rindSoftCut(r, .228)
+    let rail = rindStripe(r - .811, .108)
+    let spokes = rindStripe(sin(t * 7.0) * r * .144, .029)
+    let bar = rindStripe(y - .357 * x + .165, .093) * rindStripe(x, .771)
+    rindDeep(k, .986)
+    rindRuby(k, max(spokes, rail))
+    rindFondant(k, max(bar, rindStripe(r - .865, .051)))
+    rindOchre(k, hub)
+    return mix(.031 * max(spokes, rail) + .023 * bar - .022, .034, hub)
+}
+
+fn rindReefMold(k: int, id: int, x: real, y: real, r: real, t: real) -> real {
+    if id == 22 {
+        let q = atan2(x, y + .617)
+        let d = length2(x, y + .617)
+        let shell = rindSoftCut(abs(q), .932) * rindSoftCut(d, 1.324 + .073 * cos(24.0 * q))
+        let ridge = .5 + .5 * cos(24.0 * q) * ease(d, .178, .481)
+        let pearl = rindKnob(x, y + .531, .219)
+        rindInkAt(k, .386, .053, .119)
+        rindInkAt(k, .969, .336 + .437 * ridge, .236 + .351 * ridge, shell)
+        rindInkAt(k, .994, .941, .738, pearl)
+        return mix((.026 * ridge + .006) * shell - .013,
+            .017 + .029 * (1.0 - ease(length2(x, y + .531), .0, .224)), pearl)
+    } else if id == 23 {
+        let u = x + .087
+        let v = y - .147
+        let d = length2(u, v)
+        let swell = .5 + .5 * cos(atan2(u, v) * 2.0 + d * 9.02)
+        let foam = ease(swell, .789, .957) * ease(d, .07, .197)
+        rindInkAt(k, .015, .062, .286)
+        rindPool(k, swell)
+        rindFondant(k, foam)
+        return .043 * (swell - .42) * ease(d, .02, .159)
+    } else if id == 24 {
+        let p = cos(5.0 * t)
+        let star = rindSoftCut(r, .579 + .289 * p + .067 * cos(10.0 * t))
+        let stud = ease(p, .932, .985) * rindStripe(rindPaired(5.89 * r), .203) * ease(r, .2, .36)
+        rindInkAt(k, .019, .371, .349)
+        rindRuby(k, star)
+        rindOchre(k, star * (.39 + .387 * p))
+        rindFondant(k, max(stud * star, rindSoftCut(r, .112)))
+        return .033 * star - .012 + .011 * stud
+    } else if id == 25 {
+        let bolt = rindKnob(r - .817, .72 * sin(t * 5.0), .094)
+        let lens = rindSoftCut(r, .616)
+        let band = .5 + .5 * cos(t * 2.0 - 1.053)
+        rindInkAt(k, .489, .146, .017)
+        rindOchre(k, .664 * band)
+        rindDeep(k, rindStripe(r - .664, .048))
+        rindInkAt(k, .024, .427 + .289 * y, .618 + .232 * y, lens)
+        rindDeep(k, .612 * lens * rindSoftCut(y + .085 * sin(7.6 * x), -.074))
+        rindFondant(k, max(bolt, .732 * lens * rindStripe(x - .5 * y + .291, .059)))
+        return .025 * bolt + .03 * rindStripe(r - .702, .043) + .038 * lens * (.56 - r)
+    } else if id == 26 {
+        let dist = length2(x, y - .043)
+        let bell = rindSoftCut(dist, .758) * ease(y + .098 * cos(13.0 * x), -.097, -.014)
+        let tendrils = rindStripe(rindPaired(2.768 * x + .241 * sin(6.6 * y)) * .365, .059) *
+            rindSoftCut(abs(x), .553) * rindSoftCut(y, .123)
+        rindInkAt(k, .144, .057, .314)
+        rindInkAt(k, .934, .273, .622, max(tendrils, bell))
+        rindFondant(k, .671 * bell * rindStripe(dist - .625, .055))
+        return .021 * tendrils * (1.0 - bell) + .047 * bell * (1.0 - dist)
+    }
+    let stem = rindStripe(x - .061 * sin(y * 6.61), .077) * rindSoftCut(y, .696)
+    let branch = max(rindStripe(y + .586 - .549 * abs(x), .065) * rindSoftCut(abs(x), .687),
+        rindStripe(y - .14 - .581 * abs(x), .072) * rindSoftCut(abs(x), .443))
+    let offshoot = max(rindStripe(abs(x) - .631, .072) * rindStripe(y + .086, .172),
+        rindStripe(abs(x) - .371, .058) * rindStripe(y - .533, .185))
+    let reef = max(stem, max(branch, offshoot))
+    let pearls = max(rindKnob(abs(x) - .371, y - .648, .127),
+        max(rindKnob(x, y - .702, .119), rindKnob(abs(x) - .635, y - .056, .116)))
+    rindInkAt(k, .014, .147 + .083 * y, .166)
+    rindRuby(k, reef)
+    rindOchre(k, reef * .436)
+    rindFondant(k, pearls)
+    return .024 * reef + .017 * pearls
+}
+
+fn rindPaperMold(k: int, id: int, x: real, y: real, r: real, t: real) -> real {
+    if id == 28 {
+        let a = fract((t + .511 * r) * .63662)
+        let blade = rindStripe(a - .491, .392)
+        let fold = ease(a, .438, .486)
+        rindInkAt(k, .367, .012, .059)
+        rindOchre(k, blade)
+        rindFondant(k, blade * fold)
+        rindDeep(k, rindSoftCut(r, .163))
+        return .037 * blade * a * ease(r, .131, .27) + .024 * rindSoftCut(r, .163)
+    } else if id == 29 {
+        let angle = atan2(x, y + .559)
+        let dist = length2(x, y + .559)
+        let fan = rindSoftCut(abs(angle), 1.024) * rindSoftCut(dist, 1.356)
+        let rays = .5 + .5 * sin(angle * 31.0) * ease(dist, .113, .556)
+        let pivot = rindKnob(x, y + .562, .114)
+        rindDeep(k, .961)
+        rindRuby(k, fan)
+        rindOchre(k, fan * max(.561 * rays, rindStripe(dist - 1.219, .103)))
+        rindFondant(k, max(pivot, fan * ease(rays, .811, .944)))
+        return .031 * rays * fan + .018 * pivot
+    } else if id == 30 {
+        let wing = rindSoftCut(abs(y - abs(x) * 1.097 + .249), .33 - abs(x) * .311)
+        let neck = rindStripe(x + y * .542, .093) * rindStripe(y - .16, .532)
+        let body = rindSoftCut(abs(y + .349) + .493 * abs(x - .095), .442)
+        let fold = max(max(wing, neck), body)
+        rindInkAt(k, .026, .174, .332)
+        rindFondant(k, fold)
+        rindPool(k, .687 * fold * ease(abs(x) - .426 + y * .425, -.045, .031))
+        rindOchre(k, rindStripe(x + .555, .214) * rindStripe(y - .692, .073))
+        return fold * (.018 + .015 * (1.0 - abs(x)))
+    } else if id == 31 {
+        let u = .94 * x + .342 * y
+        let v = -.342 * x + .94 * y
+        let kite = rindSoftCut(abs(u) + .826 * abs(v), .764)
+        let silk = max(rindStripe(u, .046), rindStripe(v, .038))
+        rindDeep(k, .963)
+        rindOchre(k, kite)
+        rindRuby(k, kite * ease(u * v, -.027, .027))
+        rindFondant(k, silk * kite)
+        return (.033 - .034 * abs(u)) * kite - .019 * (1.0 - kite)
+    } else if id == 32 {
+        let yoke = rindStripe(abs(y) - .592, .114)
+        let lace = rindStripe(abs(y) - 1.4 * rindPaired(1.514 * x), .069) * rindStripe(y, .535)
+        let pin = rindKnob(rindPaired(1.514 * x), abs(y) - .62, .081)
+        rindRuby(k, .937)
+        rindDeep(k, ease(abs(y), .629, .697))
+        rindOchre(k, yoke)
+        rindFondant(k, max(lace, pin))
+        return .019 * yoke + .023 * lace + .019 * pin
+    }
+    let part = rindStripe(sin(t * 2.5) * r, .059)
+    let corner = rindHoneyCell(x * 3.93 + .133 * cos(y * 4.712), y * 3.93)
+    let aril = rindSoftCut(corner, .406) * (1.0 - part)
+    rindFondant(k, .663)
+    rindInkAt(k, .594 + .305 * corner, .014, .077, aril)
+    rindRuby(k, aril * rindStripe(corner - .266, .061))
+    return (.036 * aril - .011) * (1.0 - corner)
+}
+
+fn rindSkyMold(k: int, id: int, x: real, y: real, r: real, t: real) -> real {
+    if id == 34 {
+        let aperture = fract(.95493 * t + .762 * r)
+        let lip = rindStripe(r - .803, .078)
+        rindDeep(k, .978)
+        rindPool(k, .791 * aperture * ease(r, .259, .288))
+        rindOchre(k, max(lip, rindStripe(r - .313, .041)))
+        rindFondant(k, rindKnob(x + .089, y - .094, .061))
+        return .023 * lip + .027 * aperture * ease(r, .29, .38) - .024 * rindSoftCut(r, .296)
+    } else if id == 35 {
+        let u = .954 * x + .3 * y
+        let v = -.3 * x + .954 * y
+        let disk = rindSoftCut(r, .625)
+        let orbit = rindStripe(length2(u, v * 3.571) - .837, .096) * max(rindSoftCut(v, .0), 1.0 - disk)
+        rindDeep(k, .969)
+        rindPool(k, disk)
+        rindInkAt(k, .442, .182, .615, disk * ease(cos(v * 16.611 + .296 * u * u), -.78, .9))
+        rindOchre(k, orbit)
+        rindFondant(k, rindKnob(x - .52, y - .631, .109))
+        return .043 * disk * sqrt(max(.0, 1.0 - square(r / .648))) + .036 * orbit
+    } else if id == 36 {
+        let u = .826 * x - .563 * y
+        let v = .563 * x + .826 * y
+        let ship = rindSoftCut(length2(u * 3.21, (v - .185) * 1.441), .917)
+        let fin = rindSoftCut(abs(u), .39 + .42 * abs(v)) * rindStripe(v + .297 + .497 * abs(u), .163)
+        let flame = rindStripe(u, .231 + .134 * v) * rindSoftCut(v, -.369)
+        let window = rindKnob(u, v - .233, .126)
+        rindDeep(k, .989)
+        rindRuby(k, fin)
+        rindFondant(k, ship)
+        rindRuby(k, ship * ease(v, .532, .566))
+        rindPool(k, window)
+        rindOchre(k, flame)
+        return .033 * ship + .022 * fin + .014 * flame - .016 * window
+    } else if id == 37 {
+        let u = x - .264
+        let v = y - .288
+        let d = length2(u, v)
+        let p = cos(5.0 * atan2(u, v))
+        let star = rindSoftCut(d, .362 + .152 * p + .056 * cos(10.0 * atan2(u, v)))
+        let trail = rindSoftCut(u, .0) * rindStripe(rindPaired((v - .831 * u + .135 * sin(u * 4.7)) * 4.434), .217) *
+            rindStripe(v - .831 * u + .135 * sin(u * 4.7), .339)
+        rindInkAt(k, .362, .012, .099)
+        rindRuby(k, trail)
+        rindOchre(k, star)
+        rindFondant(k, max(.546 * trail, star * rindSoftCut(d, .207)))
+        return .029 * star + .013 * trail
+    } else if id == 38 {
+        let d = length2(x - .307, y - .183)
+        let moon = rindSoftCut(r, .886) * ease(d, .682, .748)
+        let crater = max(rindKnob(x + .485, y - .297, .131), rindKnob(x + .244, y + .496, .163))
+        rindDeep(k, .981)
+        rindOchre(k, moon)
+        rindFondant(k, max(.722 * moon * (1.0 - crater), rindStripe(d - .731, .036) * rindSoftCut(r, .856)))
+        return .029 * moon - .028 * crater
+    }
+    let pith = max(rindSoftCut(r, .182), max(rindStripe(sin(5.0 * t) * r * .2, .029), ease(r, .794, .863)))
+    rindOchre(k, 1.0)
+    rindRuby(k, .401 * (.5 + .5 * cos(5.0 * t)))
+    rindFondant(k, pith)
+    return .031 * (1.0 - pith) - .009
+}
+
+fn rindFaceMold(k: int, id: int, x: real, y: real, r: real, t: real) -> real {
+    if id < 10 {
+        return rindOrchardMold(k, id, x, y, r, t)
+    }
+    if id < 16 {
+        return rindHarborMold(k, id, x, y, r, t)
+    }
+    if id < 22 {
+        return rindRailwayMold(k, id, x, y, r, t)
+    }
+    if id < 28 {
+        return rindReefMold(k, id, x, y, r, t)
+    }
+    if id < 34 {
+        return rindPaperMold(k, id, x, y, r, t)
+    }
+    return rindSkyMold(k, id, x, y, r, t)
+}
+
+// Inlay wraps through 360 degrees. Sample the full sidewall including the
+// hidden half, so every quarter turn is readable from the chase camera.
+fn rindTread(k: int, id: int, phi: real, w: real) {
+    let v = abs(w)
+    let d = sat((abs(cos(phi)) - .19) * 7.7)
+    let veil = (.24 + .74 * d) * (1.0 - ease(v, .98, 1.16))
+    let tooth = .5 + .5 * cos(12.0 * phi)
+    let weave = .5 + .5 * cos(phi * 6.0 + 5.2 * w)
+    let seam = rindStripe(v - .74, .087)
+    let panel = (1.0 - ease(v, .63, .735)) * veil
+    if id == 0 {
+        let grain = rindStripe(sin(7.0 * phi + 2.414 * v), .524)
+        rindOchre(k, .511 * grain * panel)
+        rindFondant(k, .726 * grain * panel)
+        rindRuby(k, .327 * rindStripe(sin(7.0 * phi + 2.414 * v - .816), .246) * panel)
+    } else if id == 1 {
+        rindFondant(k, .56 * panel * rindKnob(w, rindPaired(phi * 2.54648), .217))
+    } else if id == 2 {
+        rindInkAt(k, .572, .677, .149, .56 * seam * (1.0 - tooth))
+    } else if id == 3 {
+        rindFondant(k, .87 * rindStripe(v - .861, .116) * ease(tooth, .632, .875))
+    } else if id == 4 {
+        let seed = length2(rindPaired(phi * 1.91 + .5 * floor(w * 1.9)), rindPaired(w * 1.9))
+        rindFondant(k, .931 * panel * rindSoftCut(seed, .218))
+        rindInkAt(k, .353, .625, .13, veil * rindStripe(v - .886 + .128 * tooth, .081))
+    } else if id == 5 {
+        let p = length2(w - .23 * cos(6.0 * phi), rindPaired(phi * 2.54648) * 1.251)
+        rindInkAt(k, .593, .826, .088, .949 * panel * rindSoftCut(p, .339))
+    } else if id == 6 {
+        let petal = rindStripe(v - .36 - .24 * sin(11.0 * phi + w * .566), .178)
+        rindInkAt(k, .994, .532, .601, panel * petal)
+    } else if id == 7 {
+        let wave = rindStripe(w - .37 * cos(7.0 * phi), .177)
+        rindPool(k, veil * wave)
+        rindFondant(k, .863 * veil * rindStripe(w + .291 - .37 * cos(7.0 * phi), .088))
+    } else if id == 8 {
+        let p = rindHoneyCell(phi * 2.38732, w * 1.356)
+        rindOchre(k, .876 * veil * rindSoftCut(p, .393))
+        rindFondant(k, .763 * veil * rindStripe(p - .422, .076))
+    } else if id == 9 {
+        let ring = .5 + .5 * cos(phi * 6.0 + 18.0 * w + .84 * cos(11.0 * phi))
+        rindOchre(k, .424 * veil * ring)
+    } else if id == 10 {
+        rindFondant(k, veil * max(rindStripe(v - .444, .087), .456 * rindStripe(v - .966, .088)))
+        rindRuby(k, .821 * panel * ease(tooth, .77, .87))
+    } else if id == 11 {
+        rindRuby(k, veil * ease(tooth, .492, .597))
+        rindFondant(k, veil * rindStripe(tooth - .466, .132))
+    } else if id == 12 {
+        rindOchre(k, panel * ease(weave, .371, .669))
+        rindFondant(k, .826 * panel * ease(weave, .869, .971))
+    } else if id == 13 {
+        let fold = fract(phi * 2.54648 + .5 * floor(w * 2.6))
+        let scale = fract(w * 2.6 - .73 * square(fold - .5))
+        rindRuby(k, .871 * veil * scale)
+        rindFondant(k, veil * ease(scale, .71, .938))
+    } else if id == 14 {
+        let flash = rindStripe(w - (rindPaired(phi * 1.432395) - .25) * 2.044, .111)
+        rindOchre(k, flash * panel)
+        rindPool(k, .736 * rindStripe(v - .876, .087) * tooth)
+    } else if id == 15 {
+        rindRuby(k, veil * ease(tooth, .066, .291))
+        rindOchre(k, veil * max(rindStripe(v - .429, .132), .646 * tooth))
+    } else if id == 16 {
+        let nail = length2(rindPaired(phi * 1.90986), v - .428)
+        rindOchre(k, .929 * veil * max(rindSoftCut(nail, .235), rindStripe(v - .924, .069)))
+        rindDeep(k, panel * rindSoftCut(nail, .093))
+    } else if id == 17 {
+        rindFondant(k, .933 * veil * ease(weave, .311, .581))
+        rindRuby(k, .744 * veil * rindStripe(weave - .341, .137))
+    } else if id == 18 {
+        let squareEdge = max(rindPaired(phi * 2.54648), rindPaired(w * 1.766))
+        rindInkAt(k, .438, .146, .054, .851 * veil * rindSoftCut(squareEdge, .383))
+        rindDeep(k, .699 * veil * rindStripe(squareEdge - .453, .093))
+    } else if id == 19 {
+        let mint = sin(8.0 * phi + w * 4.12)
+        rindRuby(k, veil * ease(mint, .283, .419))
+        rindFondant(k, veil * rindStripe(mint, .358))
+    } else if id == 20 {
+        let cream = rindStripe(w + .392 * cos(9.0 * phi), .337)
+        rindInkAt(k, .989, .513, .594, panel * cream)
+        rindFondant(k, panel * rindStripe(w - .16 + .392 * cos(9.0 * phi), .123))
+    } else if id == 21 {
+        rindOchre(k, veil * max(.637 * ease(tooth, .696, .891), rindStripe(v - .432, .097)))
+    } else if id == 22 {
+        rindFondant(k, .511 * veil * (.5 + .5 * cos(14.0 * phi + 3.064 * v)))
+    } else if id == 23 {
+        let crest = w + .417 * sin(phi * 6.0)
+        rindPool(k, panel * ease(crest, -.044, .062))
+        rindFondant(k, veil * rindStripe(crest, .083))
+    } else if id == 24 {
+        let stars = rindKnob(w, rindPaired(phi * 1.59155) * 2.0, .299)
+        rindOchre(k, panel * stars)
+        rindRuby(k, veil * rindStripe(v - .53 + .095 * sin(10.0 * phi), .083))
+    } else if id == 25 {
+        let glass = rindSoftCut(length2(w, rindPaired(phi * 1.59155) * 1.737), .389)
+        rindPool(k, panel * glass)
+        rindOchre(k, veil * rindStripe(v - .567, .088))
+    } else if id == 26 {
+        rindInkAt(k, .875, .333, .777, panel * (.5 + .5 * sin(w * 9.619 + 2.69 * cos(phi * 9.0))))
+    } else if id == 27 {
+        rindRuby(k, .861 * veil * rindStripe(.47 * cos(phi * 9.0) - w, .133))
+        rindFondant(k, veil * rindKnob(v - .44, rindPaired(phi * 2.86479), .153))
+    } else if id == 28 {
+        let pin = fract(phi * 1.27324 + v * .649)
+        rindOchre(k, veil * ease(pin, .517, .638))
+        rindFondant(k, veil * rindStripe(pin - .334, .084))
+    } else if id == 29 {
+        rindRuby(k, panel * ease(tooth, .113, .369))
+        rindOchre(k, (.711 + .214 * w) * panel * tooth)
+    } else if id == 30 {
+        let folds = fract(1.90986 * phi - .483 * w)
+        rindFondant(k, veil * ease(folds, .58, .736))
+        rindPool(k, .731 * veil * rindStripe(folds - .389, .14))
+    } else if id == 31 {
+        let diamond = abs(w) + rindPaired(phi * 1.90986) * 1.361
+        rindOchre(k, panel * rindSoftCut(diamond, .62))
+        rindRuby(k, panel * rindSoftCut(diamond, .344))
+    } else if id == 32 {
+        let lace = v - 1.46 * rindPaired(phi * 1.90986)
+        rindFondant(k, .876 * veil * rindStripe(lace, .118))
+        rindOchre(k, veil * rindStripe(v - .634, .087))
+    } else if id == 33 {
+        let dot = rindHoneyCell(phi * 3.81972, w * 2.03)
+        rindRuby(k, veil * rindSoftCut(dot, .396))
+        rindFondant(k, .76 * veil * rindStripe(dot - .417, .061))
+    } else if id == 34 {
+        rindOchre(k, veil * rindStripe(sin(7.0 * phi + w * 2.13), .422))
+        rindPool(k, .88 * veil * rindStripe(v - .531, .068))
+    } else if id == 35 {
+        let orbit = .439 * sin(3.0 * phi)
+        rindOchre(k, veil * rindStripe(w - orbit, .093))
+        rindPool(k, veil * rindStripe(w + orbit, .104))
+    } else if id == 36 {
+        rindRuby(k, veil * rindStripe(sin(4.0 * phi - 1.873 * v), .731))
+        rindFondant(k, veil * rindStripe(sin(4.0 * phi - 1.873 * v), .261))
+    } else if id == 37 {
+        rindOchre(k, .866 * veil * (.5 + .5 * sin(4.0 * phi + 8.44 * w)))
+        rindFondant(k, .861 * veil * rindKnob(w, rindPaired(phi * 1.27324), .21))
+    } else if id == 38 {
+        rindOchre(k, veil * rindStripe(length2(rindPaired(phi * 1.27324) * 1.627, w) - .526, .123))
+    } else {
+        rindPool(k, veil * ease(tooth, .347, .618))
+        rindOchre(k, veil * rindStripe(tooth - .323, .163))
+    }
 }

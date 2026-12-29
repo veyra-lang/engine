@@ -1,0 +1,1068 @@
+// Track construction in metres. A run is a sequence of connected spans.
+// Placing a turn keeps the previous endpoint, including its height.
+// All hands, wheels and cameras use the same physical road data.
+const PLACES = 10
+const CHAPTERS = 4
+const COURSES = PLACES * CHAPTERS
+const PLAIN = 0
+const BRITTLE = 1
+const BALANCE = 2
+const SHORT = 3
+const CROSSBELT = 4
+
+state chapter = 0
+state pathS = .0
+state pathX = .0
+state pathY = .0
+state pathW = .0
+state usual = MAPLE
+state normalWidth = 5.2
+state precisionWidth = 3.21
+state splits = 0
+state nearSpan = .0
+
+// A raised rest is a safe reset point even when both neighbouring spans move.
+fn rest(span: real = 8.0) {
+    plank(usual, pathS, pathS + span, pathX, pathX, pathY, pathY, 5.6)
+    post(pathS + span * .52, pathX)
+    pathS += span
+    pathW = 5.6
+}
+
+fn trace(span: real, x: real, material: int, width: real,
+    y: real, curve: real = .0, dip: real = .0) -> int {
+    let i = plank(material, pathS, pathS + span, pathX, x, pathY, y, pathW, width)
+    pathX = x
+    pathY = y
+    pathS += span
+    pathW = width
+    return bend(i, curve, dip)
+}
+
+fn turn(x: real, span: real = 14.0, bendBy: real = .0) {
+    trace(span, x, usual, normalWidth, pathY, bendBy)
+}
+
+fn slope(x: real, y: real, span: real = 13.0) {
+    trace(span, x, usual, normalWidth, y, .0, .13)
+}
+
+fn across(kind: int, x: real, span: real = 12.0, swayBy: real = .0) {
+    trace(span, x, kind, normalWidth, pathY, swayBy)
+}
+
+fn narrow(x: real, span: real = 12.0, shape: int = ROPE) {
+    pathW = precisionWidth
+    trace(span, x, shape, precisionWidth, pathY)
+}
+
+fn prize(side: real = .0) {
+    // Place on the last span, avoiding a seam or moving edge.
+    let index = pieces - 1
+    let at = pathS - min(3.2, (deck[index].b - deck[index].a) * .34)
+    treat(at, lane(index, at) + side)
+}
+
+fn slalom(side: real, length: real = 14.0, sweeping: bool = false) {
+    let at = pathS
+    let width = max(normalWidth, 4.7)
+    trace(length, pathX, usual, width, pathY)
+    let swing = sweeping ? .36 : .0
+    gateAt(BERRY, at + length * .251, pathX - side * .989, .43, swing, 3.69)
+    gateAt(OLIVE, at + length * .762, pathX + side * .964, .418, swing, 3.2, 1.24)
+}
+
+fn sweep(side: real, kind: int = WHISK, span: real = 13.8) {
+    let first = pathS
+    trace(span, pathX, BRASS, 5.43, pathY)
+    let reach = kind == ROLLER ? .49 : .884
+    let radius = kind == ROLLER ? .301 : .456
+    gateAt(kind, first + span * .52, pathX + side * 1.274, radius, reach,
+        4.71 - .43 * real(chapter), .747 * real(level))
+}
+
+fn drift(x: real, side: real = 1.0, span: real = 11.8) {
+    // A sliding turner carries the wheel at the velocity of the landing.
+    pathW = normalWidth - .31
+    let i = trace(span, x, TURNER, pathW, pathY)
+    sway(i, side * (.72 + .15 * real(chapter)), .058, side * .053,
+        5.48 - real(chapter) * .48, .73 * real(level))
+}
+
+fn tip(x: real, span: real = 10.74) {
+    let i = trace(span, x, PLATE, normalWidth, pathY, .0, .13)
+    deck[i].effect = BALANCE
+    deck[i].rate = 1.0
+}
+
+fn biscuit(x: real, span: real = 10.2) {
+    // Once loaded the supports begin to crack. Jump or carry enough speed.
+    let i = trace(span, x, WAFER, normalWidth, pathY)
+    deck[i].effect = BRITTLE
+    deck[i].pull = span / baseSpeed * (1.42 - real(chapter) * .115)
+    deck[i].rate = 1.0
+}
+
+fn gusts(power: real, span: real = 29.0) {
+    gust(pathS, pathS + span, power, 5.84 - real(chapter) * .24)
+}
+
+fn gap(length: real, shift: real = .0, drop: real = .0, run: real = 7.5) {
+    pathW = max(precisionWidth + .8, min(normalWidth, pathW))
+    let i = trace(run, pathX, usual, pathW, pathY)
+    deck[i].launch = -length
+    pathS += length
+    pathX += shift
+    pathY -= drop
+    pathW = normalWidth + .48
+    trace(6.6, pathX, usual, normalWidth, pathY)
+}
+
+fn bounce(length: real, shift: real = .0) {
+    let span = max(4.21, normalWidth)
+    trace(5.5, pathX, usual, span, pathY)
+    let pad = trace(2.05, pathX, SPRING, span, pathY + .23)
+    catapult(pad, 6.87)
+    pathS += length
+    pathX += shift
+    pathY -= .23
+    pathW = span + .83
+    trace(7.87, pathX, BREAD, normalWidth, pathY)
+}
+
+fn flight(x: real, length: real = 10.5) {
+    // Three shorter shelves with separate rims and alternating finishes.
+    let distance = (x - pathX) / 3.0
+    let step = length / 3.0
+    for i in 0..3 {
+        pathY += .107
+        trace(step, pathX + distance, i == 1 ? TIN : BOOK, normalWidth, pathY)
+    }
+}
+
+fn rocks(side: real) {
+    let first = pathS
+    trace(16.0, pathX, TART, 5.34, pathY)
+    gateAt(ROLLER, first + 3.22, pathX - 1.284 * side, .306)
+    gateAt(BERRY, first + 11.77, pathX + 1.121 * side, .557, .321, 3.35)
+}
+
+fn fork(side: real) {
+    // A narrow belt on one side and a sheltered bend on the other.
+    // The safe lane remains contiguous. Both return to the same height.
+    let x = pathX
+    let y = pathY
+    let broad = x - side * 1.394
+    let rail = x + side * 1.994
+    trace(8.67, x, usual, 7.61, y)
+    let start = pathS
+    let main = plank(usual, start, start + 18.06, broad, broad, y, y, 4.3)
+    bend(main, -side * 1.75, .203)
+    let fast = plank(BELT, start, start + 7.51, rail, rail + side * .244, y, y, 2.084)
+    deck[fast].effect = SHORT
+    deck[fast].launch = -3.46
+    let finishLane = plank(BRASS, start + 10.97, start + 18.06, rail, rail, y, y, 2.14)
+    deck[finishLane].effect = SHORT
+    pathS += 18.06
+    pathW = 7.61
+    trace(9.87, x, usual, normalWidth, y)
+    splits += 1
+}
+
+fn bluster(side: real) {
+    let plankId = trace(10.49, pathX, RUNNER, normalWidth, pathY)
+    deck[plankId].effect = CROSSBELT
+    deck[plankId].pull = side * (1.32 + .124 * real(chapter))
+}
+
+fn beginTrip() {
+    floorLimit = -5.31
+    baseSpeed = 5.94 + .375 * real(chapter) + .061 * real(theme)
+    assist = .83 - .154 * real(chapter)
+    normalWidth = 5.49 - .601 * real(chapter)
+    precisionWidth = 3.41 - .423 * real(chapter)
+    usual = match theme {
+        0 => PAVERS,
+        1 => MAPLE,
+        2 => BRASS,
+        3 => MAPLE,
+        4 => PAVERS,
+        5 => MAPLE,
+        6 => BOOK,
+        7 => PLATE,
+        8 => RUNNER,
+        _ => HIGH
+    }
+    pathS = -7.0
+    pathW = 7.37
+    pathY = .0
+    pathX = .0
+    trace(13.71, .0, usual, normalWidth + .86, .0)
+    post(.0, .0)
+}
+
+fn deliver() {
+    let home = max(11.0, abs(pathX) * 3.48)
+    trace(home, .0, usual, 7.16, .0, .0, .088)
+    trace(19.2, .0, usual, 8.46, .0)
+    finish(pathS - 12.87, .0)
+    let allowance = 1.193 - .043 * real(chapter)
+    par = int(ceil(finishS * allowance / baseSpeed + 1.0)) * HZ
+}
+
+// 5 · Strawberry Glasshouse / Strawberry Steps
+fn strawberrySteps() {
+    turn(2.4)
+    prize(.37)
+    flight(.0)
+    slope(-2.2, .61)
+    drift(-2.6)
+    rest()
+    gap(2.92)
+    turn(1.7, 17.0, .315)
+    prize()
+    slalom(1.0)
+    across(HONEY, 2.2, 8.2)
+    rest()
+    slope(-1.6, .172, 16.3)
+    bounce(3.21)
+    turn(-.231)
+    prize(-.25)
+}
+
+// 6 · Lantern Harbor / Harbor Hops
+fn harborHops() {
+    turn(-2.6)
+    drift(-2.8, -1.0)
+    prize()
+    across(ROPE, -.4)
+    rest()
+    gap(3.07, .27)
+    slope(2.8, .45)
+    tip(2.11)
+    turn(.0, 10.77)
+    prize(.48)
+    rest()
+    gusts(1.48)
+    narrow(-1.0, 13.9)
+    turn(-2.89)
+    gap(2.92)
+    turn(-.76)
+    prize()
+}
+
+// 7 · Taffy Express / Taffy Station
+fn taffyStation() {
+    slalom(-1.0)
+    turn(3.3, 15.1)
+    prize(-.52)
+    gap(3.04)
+    slope(.0, 1.17, 15.77)
+    rest()
+    across(BELT,-1.7, 10.61)
+    bounce(3.68)
+    prize(.17)
+    narrow(-2.43, 9.5, BRASS)
+    flight(-.8)
+    rest()
+    turn(1.97)
+    rocks(1.0)
+    gap(3.22)
+    prize()
+}
+
+// 8 · Pearl Reef / Reef Rhythm
+fn reefRhythm() {
+    slope(1.5,.87)
+    tip(1.9)
+    prize()
+    turn(-1.72,15.2)
+    rest()
+    bluster(-1.0)
+    turn(-.3,10.15)
+    gap(3.47,.0,.27)
+    turn(3.41,16.3,.28)
+    across(JELLY,1.3,11.31)
+    prize(-.35)
+    rest()
+    sweep(1.0,ROLLER)
+    across(ICE,-1.0,10.0)
+    tip(-1.47)
+    prize()
+    gap(3.11)
+}
+
+// 9 · Paper Festival / Paper Bridges
+fn paperBridges() {
+    turn(-3.39,16.0,-.496)
+    prize()
+    biscuit(-2.93,9.4)
+    slope(-.3,.763)
+    rest()
+    gap(3.02)
+    narrow(1.7,12.41,RUNNER)
+    turn(3.1)
+    prize(-.42)
+    sweep(-1.0)
+    rest()
+    turn(.72,12.7)
+    gap(3.33,-.31)
+    biscuit(-1.7)
+    turn(-2.68)
+    prize(.4)
+}
+
+// 10 · Moon Observatory / Moon Gate
+fn moonGate() {
+    flight(1.9)
+    across(BRASS,2.4)
+    prize()
+    gap(3.41)
+    turn(.0)
+    rest()
+    fork(1.0)
+    turn(-2.84)
+    prize(-.4)
+    sweep(1.0)
+    rest()
+    gusts(1.43)
+    turn(.0)
+    drift(1.75)
+    bounce(3.88)
+    gap(3.29)
+    prize()
+}
+
+// 11 · Morning Market / Peach Switchback
+fn peachSwitchback() {
+    turn(-2.65,13.43,-.65)
+    slalom(-1.0,13.1,true)
+    turn(1.79,16.17,.54)
+    prize()
+    gap(3.48)
+    rest()
+    across(BREAD,3.8,10.1)
+    turn(.38,12.69,-.38)
+    rocks(1.0)
+    across(HONEY,-2.36,12.13)
+    prize(-.31)
+    rest()
+    slope(.8,.71)
+    biscuit(2.12,8.0)
+    gap(3.28)
+    turn(.36)
+    prize(.59)
+}
+
+// 12 · Copper Kitchen / Copper Cutlery
+fn copperCutlery() {
+    slope(2.1,.64)
+    sweep(1.0)
+    across(SPOON,-.4,13.7)
+    prize()
+    rest()
+    fork(-1.0)
+    flight(-.9)
+    drift(-2.6)
+    prize(-.31)
+    rest()
+    gap(3.42)
+    turn(.8,14.2,-.33)
+    sweep(-1.0,ROLLER)
+    slope(2.71,1.32)
+    gap(3.19,.18,.84)
+    across(TOAST,.28)
+    prize(.26)
+}
+
+// 13 · Clockwork Pantry / Seconds Please
+fn secondsPlease() {
+    turn(2.8)
+    sweep(1.0,ROLLER)
+    prize()
+    tip(1.1)
+    across(DRUM,-.7,11.3)
+    rest()
+    gap(3.37)
+    gap(3.59)
+    turn(-2.68,13.15,.37)
+    biscuit(-2.02)
+    prize()
+    rest()
+    turn(.93)
+    sweep(-1.0)
+    across(BELT,2.31)
+    narrow(1.32,10.31,BRASS)
+    gap(3.47)
+    prize(.17)
+}
+
+// 14 · Cloud Crossing / Cloud Ladder
+fn cloudLadder() {
+    slope(-2.7,.76)
+    gap(3.47)
+    flight(-.51,13.03)
+    prize()
+    turn(2.3)
+    rest()
+    gusts(1.63,26.42)
+    narrow(1.08)
+    flight(-1.25,14.1)
+    slope(-3.71,2.37,14.21)
+    prize(-.27)
+    rest()
+    gap(4.05,.0,.76)
+    across(ICE,-1.91)
+    turn(1.45)
+    bounce(3.9)
+    slope(2.04,.47)
+    prize()
+}
+
+// 15 · Strawberry Glasshouse / Hanging Gardens
+fn hangingGardens() {
+    across(JELLY,2.34)
+    prize(.52)
+    drift(.82)
+    drift(-1.32,-1.0)
+    turn(-3.77)
+    rest()
+    slope(-2.4,.84)
+    gap(3.41)
+    biscuit(-1.01,12.3)
+    across(BOOK,1.49)
+    sweep(-1.0)
+    prize()
+    rest()
+    turn(3.61)
+    tip(1.21,12.3)
+    gap(3.71)
+    slalom(1.0)
+    prize(-.21)
+}
+
+// 16 · Lantern Harbor / Tide Tables
+fn tideTables() {
+    drift(-2.2,1.0,15.1)
+    narrow(-1.83)
+    prize()
+    turn(1.64)
+    gap(3.53,.39)
+    rest()
+    across(TIN,3.14)
+    bluster(1.0)
+    turn(.0,13.42)
+    prize(.5)
+    fork(-1.0)
+    rest()
+    across(ROPE,-2.39)
+    tip(-3.51)
+    gap(3.51)
+    turn(-.11,14.5)
+    prize()
+}
+
+// 17 · Taffy Express / The Sugar Loop
+fn theSugarLoop() {
+    across(BELT,1.92)
+    turn(3.59,12.18,-.421)
+    prize()
+    bounce(4.11)
+    slope(.22,1.13)
+    rest()
+    sweep(-1.0,ROLLER)
+    sweep(1.0,ROLLER)
+    narrow(-1.91,13.2,BRASS)
+    prize()
+    gap(3.58)
+    rest()
+    turn(-3.66)
+    across(BELT,-.88,14.1)
+    gap(3.92)
+    turn(2.21)
+    slalom(-1.0,15.53,true)
+    prize(.23)
+}
+
+// 18 · Pearl Reef / Pearl Divers
+fn pearlDivers() {
+    slope(-1.8,1.49,15.81)
+    tip(-.17)
+    turn(2.11)
+    prize(-.49)
+    gap(3.88,.0,.65)
+    rest()
+    bluster(-1.0)
+    across(PLATE,.21)
+    tip(-2.13)
+    turn(-3.34)
+    prize()
+    rest()
+    gap(4.13,.0,.33)
+    slope(-.78,.11)
+    biscuit(1.3,12.5)
+    biscuit(2.61,8.5)
+    sweep(-1.0)
+    prize()
+}
+
+// 19 · Paper Festival / Fan Folds
+fn fanFolds() {
+    flight(-2.4,13.94)
+    turn(.3,11.9)
+    narrow(2.14,12.2,RUNNER)
+    prize(.31)
+    rest()
+    slope(3.91,1.1)
+    gap(3.62)
+    turn(.7,12.47,.234)
+    slalom(1.0,13.9,true)
+    prize(-.29)
+    turn(-2.62)
+    rest()
+    gusts(1.75,28.0)
+    across(TURNER,-1.5,13.1)
+    across(ICE,.48)
+    gap(3.71)
+    gap(3.32)
+    prize()
+}
+
+// 20 · Moon Observatory / Transit of Venus
+fn transitOfVenus() {
+    turn(2.47,12.78,.576)
+    sweep(-1.0,ROLLER)
+    sweep(1.0)
+    turn(-1.41,15.0)
+    prize(.27)
+    rest()
+    tip(-3.26)
+    bounce(4.13)
+    across(BRASS,-.15,14.31)
+    fork(1.0)
+    prize()
+    rest()
+    turn(2.57)
+    gap(3.74)
+    drift(1.66)
+    narrow(-.58,14.8)
+    prize(-.25)
+    gap(3.93)
+}
+
+// 21 · Morning Market / Pomegranate Run
+fn pomegranateRun() {
+    slalom(1.0,13.71,true)
+    turn(-3.2,13.6,-.36)
+    biscuit(-2.01)
+    gap(3.83)
+    prize(.59)
+    rest()
+    across(ICE,.55,13.9)
+    sweep(-1.0,ROLLER)
+    turn(3.44,12.61)
+    prize(-.73)
+    turn(.0,13.73)
+    fork(-1.0)
+    rest()
+    across(HONEY,-2.61)
+    biscuit(-3.63)
+    gap(4.09)
+    turn(.36,14.01)
+    rocks(-1.0)
+    prize()
+}
+
+// 22 · Copper Kitchen / High Tea
+fn highTea() {
+    turn(2.6)
+    narrow(1.89,10.7,SPOON)
+    gap(3.92)
+    tip(.31)
+    prize()
+    rest()
+    turn(-3.28)
+    sweep(1.0)
+    drift(-1.52,-1.0)
+    slope(.87,1.22)
+    bounce(4.37)
+    prize(-.41)
+    rest()
+    sweep(-1.0,ROLLER)
+    across(BELT,3.27)
+    narrow(3.12,12.32,BRASS)
+    gap(4.22,-.23,.71)
+    turn(-.47,13.9)
+    prize(.69)
+}
+
+// 23 · Clockwork Pantry / Counterweight
+fn counterweight() {
+    tip(-1.91)
+    sweep(1.0)
+    turn(.0)
+    gap(4.14)
+    prize()
+    rest()
+    fork(1.0)
+    tip(2.02)
+    narrow(2.95,12.4,BRASS)
+    slope(.0,1.33)
+    prize(.42)
+    rest()
+    drift(-2.31,-1.0,14.7)
+    sweep(-1.0,ROLLER)
+    across(TIN,-.8)
+    gap(4.23,.0,.58)
+    tip(1.42)
+    prize(-.62)
+}
+
+// 24 · Cloud Crossing / North Wind
+fn northWind() {
+    slope(2.66,1.13)
+    gusts(1.87,34.38)
+    narrow(1.63)
+    turn(-1.52,13.16)
+    gap(4.04)
+    prize()
+    rest()
+    flight(-3.28,12.93)
+    bluster(1.0)
+    narrow(-1.3,14.71)
+    across(JELLY,1.63,13.71)
+    prize(.41)
+    rest()
+    bounce(4.23)
+    turn(3.78)
+    gap(4.43,-.23,.467)
+    drift(1.14,-1.0,14.39)
+    biscuit(.68)
+    prize()
+}
+
+// 25 · Strawberry Glasshouse / Glass Slippers
+fn glassSlippers() {
+    across(ICE,-2.74,16.75)
+    turn(.12,12.29)
+    sweep(-1.0)
+    prize(.58)
+    gap(4.06)
+    rest()
+    turn(3.03)
+    across(ICE,.27,14.74,.34)
+    across(ICE,-2.51,13.19,-.29)
+    gap(4.08,.17)
+    prize()
+    rest()
+    turn(.52,13.0)
+    rocks(1.0)
+    turn(3.41,12.27)
+    drift(1.6)
+    gap(4.12)
+    narrow(-.478,13.53)
+    prize()
+}
+
+// 26 · Lantern Harbor / Smuggler Pier
+fn smugglerPier() {
+    turn(.0,8.5,.9)
+    fork(-1.0)
+    slope(2.62,.764)
+    prize(-.33)
+    rest()
+    bluster(-1.0)
+    gap(3.96)
+    drift(.38)
+    turn(-3.21)
+    prize(.61)
+    turn(-.2)
+    rest()
+    fork(1.0)
+    slalom(-1.0,14.58,true)
+    across(ROPE,-1.37)
+    gap(4.3)
+    prize(.33)
+}
+
+// 27 · Taffy Express / No Brakes
+fn noBrakes() {
+    turn(-2.4)
+    across(BELT,-.58,10.7)
+    gap(4.3)
+    biscuit(1.61,12.39)
+    prize()
+    rest()
+    slope(3.25,.84)
+    across(BELT,.67,11.67)
+    bounce(4.67)
+    turn(-2.66)
+    prize(-.65)
+    sweep(1.0)
+    rest()
+    narrow(-2.92,12.45,BOOK)
+    biscuit(-1.05,13.6)
+    gap(4.03)
+    biscuit(.88,11.77)
+    across(BELT,2.38)
+    prize(-.33)
+    gap(4.37)
+}
+
+// 28 · Pearl Reef / Riptide
+fn riptide() {
+    turn(2.88)
+    bluster(-1.0)
+    tip(.65)
+    sweep(1.0,ROLLER)
+    prize(-.43)
+    rest()
+    turn(-2.87)
+    bluster(1.0)
+    gap(3.91)
+    narrow(-.71,12.55,PLATE)
+    slope(2.46,1.33)
+    prize()
+    rest()
+    bluster(-1.0)
+    turn(-.67)
+    drift(-2.36)
+    gap(4.43,.0,.48)
+    gap(4.27,.0,.44)
+    across(JELLY,.21,13.4)
+    prize()
+}
+
+// 29 · Paper Festival / Kite String
+fn kiteString() {
+    flight(2.04)
+    narrow(.0,12.3,RUNNER)
+    turn(-3.14)
+    biscuit(-1.86)
+    prize()
+    rest()
+    gusts(1.69,31.76)
+    narrow(.21,14.01)
+    gap(3.62)
+    turn(2.84)
+    sweep(-1.0)
+    prize(.42)
+    rest()
+    tip(3.34)
+    turn(-.42,14.8)
+    gap(4.17)
+    gap(4.37)
+    narrow(-2.14,11.9)
+    prize(-.39)
+    slope(.17,.95)
+}
+
+// 30 · Moon Observatory / Eclipse Relay
+fn eclipseRelay() {
+    sweep(1.0)
+    turn(3.35)
+    sweep(-1.0)
+    turn(-.22)
+    prize(.54)
+    rest()
+    fork(1.0)
+    drift(-1.44)
+    tip(-3.56)
+    gap(4.17)
+    prize(-.21)
+    rest()
+    turn(-.144)
+    slalom(1.0,14.22,true)
+    across(TIN,2.69)
+    sweep(-1.0,ROLLER)
+    narrow(1.77)
+    gap(4.75,.0,.0,8.6)
+    prize()
+}
+
+// 31 · Morning Market / Market After Hours
+fn marketAfterHours() {
+    turn(3.26,13.65,.43)
+    slalom(1.0,12.6,true)
+    biscuit(1.8)
+    gap(4.16)
+    prize(-.66)
+    rest()
+    sweep(1.0,ROLLER)
+    turn(-1.73,14.15)
+    rocks(-1.0)
+    turn(-3.48)
+    gap(4.32,.0,.0,9.0)
+    narrow(-1.8,13.68)
+    prize(.42)
+    rest()
+    slope(.92,.91)
+    biscuit(2.9)
+    across(BELT,.78,11.2)
+    gap(4.63,.0,.63)
+    slalom(-1.0,12.4,true)
+    turn(-2.41,13.18)
+    prize(.4)
+}
+
+// 32 · Copper Kitchen / The Soufflé
+fn theSoufflé() {
+    across(TIN,-2.3)
+    sweep(1.0)
+    narrow(-1.11,14.71,SPOON)
+    drift(.66,-1.0)
+    prize()
+    rest()
+    turn(3.1)
+    biscuit(1.48)
+    gap(4.51)
+    sweep(-1.0)
+    sweep(1.0)
+    prize(-.42)
+    rest()
+    slope(-2.01,1.31)
+    across(ICE,-3.12)
+    tip(-1.63)
+    gap(4.87,.0,.373)
+    narrow(.1,13.0,SPOON)
+    prize(.32)
+    gap(4.47)
+}
+
+// 33 · Clockwork Pantry / Midnight Chime
+fn midnightChime() {
+    drift(1.69)
+    drift(.06,-1.0)
+    sweep(1.0,ROLLER)
+    tip(-1.43)
+    prize(.41)
+    gap(4.21)
+    rest()
+    turn(.04)
+    fork(-1.0)
+    sweep(1.0,ROLLER)
+    across(BELT,2.49)
+    gap(4.71)
+    prize(-.14)
+    rest()
+    turn(-.47)
+    narrow(-2.55,15.23,BRASS)
+    biscuit(-2.77)
+    drift(-1.54)
+    gap(4.62)
+    prize()
+    sweep(-1.0)
+}
+
+// 34 · Cloud Crossing / The Needle
+fn theNeedle() {
+    slope(-3.38,1.53,15.33)
+    narrow(-1.88)
+    gusts(1.97,32.78)
+    tip(.0,12.3)
+    gap(4.37,.0,.21)
+    prize(-.25)
+    rest()
+    turn(2.82)
+    narrow(1.27,13.36)
+    bounce(4.65,.71)
+    narrow(.1,13.2)
+    prize()
+    gap(4.63)
+    rest()
+    bluster(1.0)
+    turn(-2.78)
+    drift(-1.87)
+    narrow(.11,13.61)
+    gap(5.02,.0,.33,9.18)
+    turn(2.34)
+    prize(-.45)
+}
+
+// 35 · Strawberry Glasshouse / Thorn Maze
+fn thornMaze() {
+    turn(3.78,15.69,.55)
+    rocks(-1.0)
+    across(ICE,1.2,15.0)
+    gap(4.16)
+    drift(-.88,-1.0)
+    prize()
+    rest()
+    turn(.0)
+    fork(1.0)
+    turn(-3.61,14.97,-.45)
+    slalom(1.0,12.58,true)
+    prize(-.35)
+    rest()
+    biscuit(-1.87)
+    slope(.93,1.11)
+    gap(4.78)
+    across(ICE,2.67,12.08)
+    sweep(-1.0)
+    tip(1.26)
+    prize(.57)
+    gap(4.52)
+}
+
+// 36 · Lantern Harbor / Blackwater Run
+fn blackwaterRun() {
+    drift(-1.3,-1.0)
+    across(TIN,-3.22)
+    gap(4.5)
+    drift(-1.42)
+    prize(.32)
+    rest()
+    gusts(1.85,34.91)
+    turn(.96)
+    narrow(2.29,12.31)
+    gap(4.16)
+    turn(.04)
+    prize()
+    fork(-1.0)
+    rest()
+    tip(-1.71)
+    biscuit(-2.94)
+    turn(.0)
+    bluster(-1.0)
+    gap(4.99)
+    prize(.57)
+}
+
+// 37 · Taffy Express / Last Train
+fn lastTrain() {
+    across(BELT,1.87)
+    bounce(4.83)
+    turn(.0)
+    fork(1.0)
+    prize(.528)
+    rest()
+    turn(-2.41)
+    gap(3.84,.14,.0,7.36)
+    gap(4.73)
+    gap(4.84)
+    prize()
+    rest()
+    across(TIN,-.47)
+    drift(1.11)
+    sweep(-1.0,ROLLER)
+    narrow(2.87,12.3,BRASS)
+    biscuit(1.28)
+    prize(-.36)
+    gap(4.72)
+}
+
+// 38 · Pearl Reef / Abyssal Vault
+fn abyssalVault() {
+    sweep(-1.0,ROLLER)
+    bluster(-1.0)
+    turn(3.31)
+    tip(1.78)
+    prize(.34)
+    gap(4.7)
+    rest()
+    bluster(1.0)
+    drift(-.12,-1.0)
+    fork(-1.0)
+    turn(-3.38)
+    prize()
+    rest()
+    tip(-2.87)
+    across(ICE,-.62)
+    biscuit(1.27)
+    gap(4.76)
+    narrow(2.71,12.13,PLATE)
+    gap(4.83)
+    prize(-.28)
+}
+
+// 39 · Paper Festival / Firefly Flight
+fn fireflyFlight() {
+    flight(-2.17)
+    narrow(-3.73,12.48,RUNNER)
+    gap(4.22)
+    turn(-.54)
+    prize(.55)
+    rest()
+    bluster(1.0)
+    biscuit(1.48)
+    tip(3.4)
+    sweep(-1.0)
+    gap(4.68)
+    turn(.22)
+    prize()
+    rest()
+    gusts(2.04,31.8)
+    narrow(-1.14,11.9)
+    flight(-2.31)
+    gap(4.73,.19,.3)
+    across(BELT,.25)
+    bounce(4.89)
+    prize(.46)
+}
+
+// 40 · Moon Observatory / Last Light
+fn lastLight() {
+    turn(3.31)
+    slalom(1.0,13.3,true)
+    biscuit(1.33)
+    gap(4.74)
+    drift(.0,-1.0)
+    prize()
+    rest()
+    fork(1.0)
+    tip(-1.88)
+    narrow(-2.84)
+    sweep(1.0)
+    prize(-.3)
+    rest()
+    gusts(1.77,29.3)
+    slope(.2,1.35)
+    across(ICE,2.61,13.85)
+    gap(4.42)
+    across(BELT,.32)
+    narrow(-1.44,13.9,BRASS)
+    prize(.27)
+    gap(4.97)
+    gap(5.26,.0,.517,8.9)
+}
+
+fn journey() {
+    beginTrip()
+    if level == 5 { strawberrySteps() }
+    if level == 6 { harborHops() }
+    if level == 7 { taffyStation() }
+    if level == 8 { reefRhythm() }
+    if level == 9 { paperBridges() }
+    if level == 10 { moonGate() }
+    if level == 11 { peachSwitchback() }
+    if level == 12 { copperCutlery() }
+    if level == 13 { secondsPlease() }
+    if level == 14 { cloudLadder() }
+    if level == 15 { hangingGardens() }
+    if level == 16 { tideTables() }
+    if level == 17 { theSugarLoop() }
+    if level == 18 { pearlDivers() }
+    if level == 19 { fanFolds() }
+    if level == 20 { transitOfVenus() }
+    if level == 21 { pomegranateRun() }
+    if level == 22 { highTea() }
+    if level == 23 { counterweight() }
+    if level == 24 { northWind() }
+    if level == 25 { glassSlippers() }
+    if level == 26 { smugglerPier() }
+    if level == 27 { noBrakes() }
+    if level == 28 { riptide() }
+    if level == 29 { kiteString() }
+    if level == 30 { eclipseRelay() }
+    if level == 31 { marketAfterHours() }
+    if level == 32 { theSoufflé() }
+    if level == 33 { midnightChime() }
+    if level == 34 { theNeedle() }
+    if level == 35 { thornMaze() }
+    if level == 36 { blackwaterRun() }
+    if level == 37 { lastTrain() }
+    if level == 38 { abyssalVault() }
+    if level == 39 { fireflyFlight() }
+    if level == 40 { lastLight() }
+    deliver()
+}

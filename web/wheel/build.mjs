@@ -4,7 +4,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { compileWheel } from './compile.mjs'
 import { machine } from './runtime.mjs'
-import { tape } from '../../tools/wheel-routes.mjs'
+import { delivery } from '../../tools/wheel-routes.mjs'
+import { routeAtlas } from './atlas.mjs'
 
 const folder = dirname(fileURLToPath(import.meta.url))
 const text = path => read(path, 'utf8')
@@ -13,8 +14,8 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
   const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
   const bytes = compileWheel()
   const vm = machine(bytes)
-  const plans = [1, 2, 3, 4].map(id => {
-    const route = tape(vm, id)
+  const plans = Array.from({ length: 40 }, (_, k) => k + 1).map(id => {
+    const route = delivery(vm, id)
     if (!route.won || vm.e.awards() !== 7) throw Error('Replay failed on course ' + id)
     return route.actions
   })
@@ -33,6 +34,7 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
       __WHEEL_INSPECT__: String(inspect),
       __WHEEL_WASM__: JSON.stringify(Buffer.from(bytes).toString('base64')),
       __WHEEL_LINES__: JSON.stringify(plans),
+      __COURSE_MAPS__: JSON.stringify(routeAtlas(vm)),
     },
   })
   const faces = [600, 800].map(weight => {

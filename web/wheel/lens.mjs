@@ -8,11 +8,14 @@ varying vec2 coord;
 uniform sampler2D image,range;
 uniform vec2 ray,pixel;
 uniform float focus,nearPlane,farPlane,aperture,grade;
-uniform float steps;
+uniform float steps,hazeReach;
+uniform vec3 hazeLight;
+uniform mat4 cameraToWorld;
 #ifdef BEAMS
 uniform highp sampler2DShadow direct;
 uniform mat4 rayToShadow;
 uniform float density;
+uniform vec3 beamColor;
 float sunlight(vec3 p,float seed){
  vec3 origin=rayToShadow[3].xyz;
  vec3 stepRay=mat3(rayToShadow)*(p*min(1.,13.7/max(.07,-p.z)));
@@ -84,8 +87,21 @@ void main(){
  colour+=(.137/steps)*glow;
 #ifdef BEAMS
  float lightCone=sunlight(p,seed);
- colour+=vec3(.767,.531,.27)*lightCone;
+ colour+=beamColor*lightCone;
 #endif
+ // The far end of a long room receives a broad pool of light. Carry it
+ // over the haze and sky together so the floor has no visible cut line.
+ if(hazeReach>0. && z>.42*hazeReach){
+   vec3 path=normalize(mat3(cameraToWorld)*p);
+   float lift=path.y-.041;
+   float airBand=1./(1.+85.*lift*lift);
+   float front=max(0.,-path.z);
+   float skylight=.28+.72*pow(front,9.);
+   float reach=smoothstep(.42,.956,z/hazeReach);
+   vec3 air=colour*(.72+.28*smoothstep(-.19,.079,path.y));
+   air+=hazeLight*airBand*skylight;
+   colour=mix(colour,air,reach);
+ }
  colour*=1.067-.445*edge;
  float g=dot(colour,vec3(.24,.69,.07));
  colour=mix(vec3(g),colour,1.078);
@@ -113,10 +129,14 @@ export function filmLens(renderer) {
     farPlane: { value: 182 },
     aperture: { value: 5 },
     grade: { value: 0 },
+    hazeReach: { value: 0 },
+    hazeLight: { value: new R.RGB() },
+    cameraToWorld: { value: new R.Mat4() },
     steps: { value: 14 },
     rayToShadow: { value: new R.Mat4() },
     direct: { value: null },
     density: { value: 0.143 },
+    beamColor: { value: new R.Vec3(0.767, 0.531, 0.27) },
   }
   const surface = new R.Program({
     uniforms,
@@ -140,7 +160,7 @@ export function filmLens(renderer) {
   renderer.info.autoReset = false
   let buffer,
     failed = false
-  function shoot(scene, eye, quality, distance, staged, theme, shadow) {
+  function shoot(scene, eye, quality, distance, staged, theme, shadow, level = 1) {
     renderer.info.reset()
     const { width: w, height: h, pressure } = quality
     if (pressure >= 4 || failed || w * h > 1024 * 1024 * 10) {
@@ -181,14 +201,30 @@ export function filmLens(renderer) {
     uniforms.nearPlane.value = eye.near
     uniforms.farPlane.value = eye.far
     uniforms.focus.value = distance
-    uniforms.grade.value = theme === 2 ? 1 : 0
+    uniforms.hazeReach.value = level > 4 ? scene.fog.far : 0
+    if (level > 4) {
+      uniforms.hazeLight.value.set(
+        [
+          0x816046, 0x6a462c, 0x432744, 0x777e84, 0x766443, 0x805939, 0x786357, 0x195761, 0x682f36,
+          0x35234d,
+        ][theme],
+      )
+      uniforms.cameraToWorld.value.copy(eye.matrixWorld)
+    }
+    uniforms.grade.value = theme === 2 || theme >= 8 ? 1 : 0
     uniforms.aperture.value = Math.min(14, Math.max(3, Math.min(w, h) * (staged ? 0.014 : 0.0048)))
     uniforms.steps.value = pressure === 0 ? 14 : pressure === 1 ? 10 : 6
     const shafts = shadow?.map?.depthTexture && pressure <= 1
     if (shafts) {
       uniforms.direct.value = shadow.map.depthTexture
       uniforms.rayToShadow.value.multiplyMatrices(shadow.matrix, eye.matrixWorld)
-      uniforms.density.value = [0.081, 0.178, 0.044, 0.061][theme]
+      uniforms.density.value =
+        level <= 4
+          ? [0.081, 0.178, 0.044, 0.061][theme]
+          : [0.031, 0.041, 0.022, 0.043, 0.047, 0.036, 0.029, 0.081, 0.031, 0.021][theme]
+      if (theme === 7) uniforms.beamColor.value.set(0.123, 0.569, 0.694)
+      else if (theme === 9) uniforms.beamColor.value.set(0.475, 0.397, 0.851)
+      else uniforms.beamColor.value.set(0.767, 0.531, 0.27)
     }
     quad.material = shafts ? beams : surface
     renderer.render(world, camera)

@@ -1,0 +1,1959 @@
+// Mimo's six further worlds. Static miniatures are issued once in 21 m bays.
+// The pocket-sized stream is reused for every bay and every animation frame.
+// All lengths are metres. Positive world Z points back towards the starting line.
+const SC_ROWS = 1280
+const SC_H = 1.570796327
+const SC_PI = 3.141592654
+const SC_BLOCK = 0
+const SC_PILLOW = 1
+const SC_PUFF = 2
+const SC_BEAD = 3
+const SC_DROP = 4
+const SC_BAR = 5
+const SC_PIPE = 6
+const SC_TAPER = 7
+const SC_CONE = 8
+const SC_DOME = 9
+const SC_RING = 10
+const SC_RIM = 11
+const SC_LOOP = 12
+const SC_ARCH = 13
+const SC_ROCK = 14
+const SC_CHIP = 15
+const SC_MOON = 16
+const SC_GEAR = 17
+const SC_FLAG = 18
+const SC_FELT = 19
+const SC_LEAF = 20
+const SC_OUTCROP = 21
+const SC_DISH = 22
+const SC_BOX = 23
+const SC_BLOOMBERRY = 24
+const SC_SAIL = 25
+const SC_HULL = 26
+const SC_FOLD = 27
+const SC_FIN = 28
+const SC_SCALLOP = 29
+const SC_SPIRE = 30
+const SC_STAR = 31
+const SC_REED = 32
+const SC_SCROOF = 33
+const SC_RIBBON = 34
+const SC_FROST = 35
+const SC_BEAM = 36
+const SC_MANTA = 37
+const SC_WING = 38
+const SC_PUFFPETAL = 39
+
+const SM_MATTE = 0
+const SM_LIGHT = 1
+const SM_BRASS = 2
+const SM_BOTANICAL = 3
+const SM_POT = 4
+const SM_STONE = 5
+const SM_TILE = 6
+const SM_SWEET = 7
+const SM_BARK = 8
+const SM_SHADE = 9
+const SM_CLOTH = 10
+const SM_CLOUD = 11
+const SM_PEARL = 12
+const SM_BERRYPIPS = 13
+const SM_STAINED = 14
+const SM_HARBOR = 15
+const SM_SIGNAL = 16
+const SM_CANDY = 17
+const SM_REEF = 18
+const SM_AURORA = 19
+const SM_FESTIVAL = 20
+const SM_SUGARWHEEL = 21
+const SM_SKYLIGHT = 22
+const SM_FOAM = 23
+const SM_LANTERN = 24
+const SM_CLOCKWORK = 25
+const SM_SCICE = 26
+const SM_VAPOR = 27
+const SM_MARKETFLOOR = 28
+const SM_COPPERFLOOR = 29
+const SM_PLANETFLOOR = 30
+const SM_PAPERFLOOR = 31
+const SM_BLOWN = 32
+const SM_FERN = 33
+const SM_CANDYFLOSS = 34
+const SM_NIGHTMETAL = 35
+const SM_BEAM = 36
+const SM_PARCHMENT = 37
+const SM_RAYSKIN = 38
+const SM_STARCHART = 39
+
+const SC_CREAM = 0xffefce
+const SC_RED = 0xd83938
+const SC_GOLD = 0xffba39
+const SC_LIGHT = 0xffda7b
+const SC_NAVY = 0x213859
+const SC_DARK = 0x39263c
+const SC_SNOW = 0xfffcf3
+
+field scenic[SC_ROWS] {
+    kind: int, tone: int, finish: int,
+    x: real, y: real, z: real, w: real, h: real, d: real,
+    rx: real, ry: real, rz: real,
+}
+
+state scenicCount = 0
+state scenicPeak = 0
+state scenicFault = false
+state scenicWorld = 0
+state scenicChapter = 0
+state scenicEnd = .0
+state scenicLow = false
+
+pub fn prepareScenery(visual: int, route: int, endS: real, low: bool) {
+    scenicCount = 0
+    scenicPeak = 0
+    scenicFault = false
+    scenicWorld = visual
+    scenicChapter = (route - 1) / 10
+    scenicEnd = endS
+    scenicLow = low
+}
+
+fn sc(kind: int, tone: int, x: real, y: real, z: real, w: real, h: real, d: real,
+    mat: int = 0, rx: real = .0, ry: real = .0, rz: real = .0) {
+    if scenicCount >= SC_ROWS {
+        scenicFault = true
+        return
+    }
+    let i = scenicCount
+    scenic[i].kind = kind
+    scenic[i].tone = tone
+    scenic[i].finish = mat
+    scenic[i].x = x
+    scenic[i].y = y
+    scenic[i].z = z
+    scenic[i].w = w
+    scenic[i].h = h
+    scenic[i].d = d
+    scenic[i].rx = rx
+    scenic[i].ry = ry
+    scenic[i].rz = rz
+    scenicCount += 1
+    scenicPeak = max(scenicCount, scenicPeak)
+}
+
+fn scAt(x: real, y: real, z: real, yaw: real = .0, k: real = 1.0,
+    roll: real = .0, pitch: real = .0) {
+    sc(-1, 0, x, y, z, k, .0, .0, 0, pitch, yaw, roll)
+}
+
+fn scDone() {
+    sc(-2, 0, .0, .0, .0, .0, .0, .0)
+}
+
+fn scBar(tone: int, ax: real, ay: real, az: real, bx: real, by: real, bz: real,
+    width: real, mat: int = 0) {
+    sc(-3, tone, ax, ay, az, bx, by, bz, mat, width)
+}
+
+// Hash only the address of a detail, never a gameplay random sequence.
+fn scPick(seed: int) -> real {
+    let a = (seed * 1664525 + 1013904223) * 15731
+    return real(((a >> 13) ^ a) & 65535) / 65536.0
+}
+
+fn scSide(j: int) -> real = j % 2 == 0 ? -1.0 : 1.0
+
+fn scHalo(x: real, y: real, z: real, w: real, tone: int) {
+    if !scenicLow {
+        sc(SC_FELT, tone, x, y, z, w, w, .1, SM_FOAM)
+    }
+}
+
+fn scFoot(x: real, y: real, z: real, w: real, d: real) {
+    sc(SC_FELT, 0x251d31, x, y, z, w, d, .1, SM_SHADE, -SC_H)
+}
+
+// Support columns are distinct from the scenery outside the road. They are
+// attached to the underside of an existing deck. No bridge crosses a gap.
+// A sliding turner rides on a brass carriage. Its fixed axle spans the full
+// drift while the upper socket follows the same live pose as the wheel.
+fn scFloor() -> real {
+    return match scenicWorld {
+        2 => -7.068,
+        3 => -9.681,
+        4 => -4.47,
+        5 => -2.816,
+        6 => -5.09,
+        7 => -5.48,
+        8 => -4.72,
+        9 => -5.498,
+        _ => -4.393
+    }
+}
+
+fn scColumn(x: real, top: real, z: real, w: real, d: real, tint: int, simple: bool) {
+    let bottom = scFloor()
+    let h = top - bottom
+    if h <= .0 {
+        return
+    }
+    let base = (top + bottom) * .5
+    sc(SC_BLOCK, tint, x, base - .04, z, w, h + .08, d)
+    sc(SC_BLOCK, SC_GOLD, x, top - .115, z, w + .09, .121, d + .09, SM_BRASS)
+    if !simple && h > .81 {
+        sc(SC_BLOCK, SC_CREAM, x, top - .328, z, w + .06, .08, d + .06)
+        sc(SC_BLOCK, tint, x, bottom + .106, z, w + .31, .289, d + .293)
+        if scenicWorld != 3 {
+            scFoot(x, bottom + .007, z, w * 2.71, d * 2.83)
+        }
+    }
+}
+
+fn scRail(i: int, s: real, x: real, y: real, w: real, d: real, moving: bool, simple: bool, tint: int) {
+    let z = -s
+    let center = x - deck[i].x
+    let below = y - deck[i].depth
+    let axis = below - deck[i].y - abs(deck[i].lift) - 1.347
+    let reach = abs(deck[i].drift) + .706
+    if !moving {
+        scColumn(center, axis - .279, z, w, d, tint, simple)
+        sc(SC_BLOCK, SC_NAVY, center, axis - .309, z, reach * 2.0 + .496, .236, .852)
+        sc(SC_PIPE, SC_GOLD, center, axis, z, .271, reach * 2.0 + .343, .271,
+            SM_BRASS, .0, .0, SC_H)
+        for j in 0..2 {
+            let at = center + scSide(j) * reach
+            sc(SC_BLOCK, tint, at, axis - .03, z, .192, .621, .842)
+            sc(SC_BEAD, SC_LIGHT, at, axis, z + .413, .147, .147, .152, SM_SIGNAL)
+        }
+        return
+    }
+    let joint = below - .194
+    sc(SC_PIPE, 0x6da2ad, x, (joint + axis) * .5, z, .349, joint - axis, .349, SM_BRASS)
+    sc(SC_PIPE, tint, x, axis + .37, z, .489, .741, .489, SM_POT)
+    sc(SC_PIPE, SC_GOLD, x, axis + .711, z, .556, .114, .556, SM_BRASS)
+    sc(SC_BLOCK, 0xaf562c, x, axis, z, .74, .459, .748, SM_BRASS)
+    sc(SC_DROP, SC_NAVY, x, joint, z, .471, .397, .471)
+    sc(SC_BLOCK, 0x6da2ad, x, joint, z, w + .414, .207, .812,
+        SM_BRASS, atan2(grade(i, s), 1.0), .0, atan2(deck[i].tilt, 1.0))
+    if !simple {
+        sc(SC_GEAR, SC_GOLD, x, axis, z + .398, .693, .693, .14,
+            SM_BRASS, .0, .0, -deck[i].x * 3.2)
+        sc(SC_BEAD, 0x633336, x, axis, z + .473, .203, .203, .111)
+    }
+}
+
+pub fn scenicSupports(moving: bool, focusS: real, pressure: int) -> int {
+    scenicCount = 0
+    let tint = match scenicWorld {
+        4 => 0x157565,
+        5 => 0x904932,
+        6 => 0x267889,
+        7 => 0x36878f,
+        8 => 0xb33522,
+        9 => 0x3e417f,
+        _ => 0x85482d
+    }
+    let simple = scenicLow || pressure >= 2
+    for i in 0..pieces {
+        let s = .5 * (deck[i].a + deck[i].b)
+        let slide = deck[i].kind == TURNER
+        if moving && (!slide || s < focusS - 27.0 || s > focusS + 61.0) {
+            continue
+        }
+        if !slide && (deck[i].rate != .0 || deck[i].kind == SPRING) {
+            continue
+        }
+        let x = lane(i, s)
+        let y = heightAt(i, x, s)
+        let w = min(1.7, widthAt(i, s) * .487)
+        let d = min(1.31, (deck[i].b - deck[i].a) * .42)
+        if slide {
+            scRail(i, s, x, y, w, d, moving, simple, tint)
+        } else {
+            let top = y - deck[i].depth - .53 * (abs(grade(i, s)) * d + abs(deck[i].tilt) * w)
+            scColumn(x, top, -s, w, d, tint, simple)
+            sc(SC_DROP, tint, x, top, -s, w * .71, max(.161, 2.0 * (y - deck[i].depth - top)), d * .63)
+        }
+    }
+    return scenicCount
+}
+
+// Strawberry Glasshouse. Brass arches, strawberry topiary and winged visitors.
+fn scLeaves(tint: int, n: int, length: real, spread: real, angle: real) {
+    for j in 0..n {
+        let v = real(j)
+        let a = TAU * v / real(n)
+        let leaf = j % 3 == 2 ? 0x7db338 : j % 3 == 1 ? 0x289453 : tint
+        sc(SC_LEAF, leaf, .0, .0, .0, spread, length * .53, length, SM_FERN,
+            angle + .16 * sin(1.71 * v), a)
+    }
+}
+
+fn scStrawberry(x: real, y: real, z: real, k: real, lean: real, tint: int) {
+    scAt(x, y, z, .24, k, lean, .09)
+    sc(SC_BLOOMBERRY, tint, .0, .0, .0, 1.68, 2.03, 1.68, SM_BERRYPIPS)
+    scAt(.0, .91, .0)
+    scLeaves(0x356e36, scenicLow ? 5 : 8, .931, .49, -.201)
+    scBar(0x427932, .0, -.06, .0, -.15, .41, .0, .13)
+    scDone()
+    scDone()
+}
+
+fn scFlower(x: real, y: real, z: real, yaw: real, k: real, tint: int) {
+    scAt(x, y, z, yaw, k, .13, 1.14)
+    for j in 0..5 {
+        let a = 1.256637 * real(j)
+        sc(SC_DROP, tint, .38 * sin(a), .0, .38 * cos(a), .56, .19, .85, SM_PEARL, -.19, a)
+        if !scenicLow {
+            sc(SC_PUFFPETAL, tint, .0, -.048, .0, .537, .68, .824, SM_CANDYFLOSS, .103, a + .494)
+        }
+    }
+    sc(SC_DROP, SC_GOLD, .0, .12, .0, .55, .4, .55, SM_SWEET)
+    if !scenicLow {
+        for j in 0..7 {
+            let a = .897598 * real(j)
+            sc(SC_BEAD, SC_LIGHT, .19 * sin(a), .248, .19 * cos(a), .103, .091, .105)
+        }
+    }
+    scDone()
+}
+
+fn scTrellis(z: real, id: int) {
+    let metal = 0x216d65
+    let glass = id % 3 == 1 ? 0x83dfbf : id % 3 == 2 ? 0x71bde6 : 0xe7d36b
+    for j in 0..2 {
+        let s = scSide(j)
+        let x = s * 12.48
+        sc(SC_PIPE, metal, x, 3.17, z, .49, 13.46, .49)
+        sc(SC_PIPE, SC_GOLD, x, 8.67, z, .83, .381, .83, SM_BRASS)
+        sc(SC_PIPE, SC_GOLD, x, 9.24, z, .64, .117, .64, SM_BRASS)
+        sc(SC_PIPE, SC_GOLD, x, 1.19, z, .66, .179, .66, SM_BRASS)
+        scBar(metal, x, 9.44, z, .0, 15.18, z, .371)
+        sc(SC_BOX, glass, x * .5, 12.31, z - 5.25, 13.68, .071, 10.37, SM_STAINED, .0, .0, s * -.431)
+        sc(SC_BOX, metal, x, 9.44, z - 5.25, .48, .54, 10.5)
+        sc(SC_BOX, metal, x, 2.54, z - 5.25, .24, .227, 10.5)
+        sc(SC_BOX, glass, x + .087 * s, 5.86, z - 5.25, .061, 6.53, 10.18, SM_STAINED)
+        scBar(metal, x, 6.31, z, 9.26 * s, 10.84, z, .22)
+        sc(SC_RING, SC_GOLD, x - 1.04 * s, 9.13, z, 1.92, 1.92, 2.11, SM_BRASS)
+        sc(SC_RING, SC_GOLD, x, 5.82, z - 5.25, 4.81, 4.81, 5.31, SM_BRASS, .0, SC_H)
+        sc(SC_RIM, metal, x, 5.82, z - 5.25, 5.18, 5.18, 5.64, SM_MATTE, .0, SC_H)
+        if !scenicLow {
+            for n in 1..4 {
+                sc(SC_BOX, metal, x, 5.9, z - real(n) * 2.625, .097, 6.78, .102)
+            }
+        }
+        let h = 2.19 + 1.68 * scPick(id * 19 + j)
+        let t = s * 10.31
+        if (j + id) % 2 == 0 {
+            scBar(0x4e3b2b, t, 10.41, z, t, 10.41 - h, z, .059)
+            for i in 0..2 {
+                scBar(0x4e3b2b, t, 10.41 - h, z, t + .78 * scSide(i), 9.07 - h, z, .047)
+            }
+            sc(SC_TAPER, 0xcb6840, t, 8.65 - h, z, 1.71, .98, 1.71, SM_POT, SC_PI)
+            sc(SC_PIPE, SC_LIGHT, t, 9.04 - h, z, 1.84, .18, 1.84, SM_BRASS)
+            scAt(t, 9.12 - h, z)
+            scLeaves(0x22654e, 8, 1.48, .712, -.21)
+            scDone()
+            scFlower(t - s * .75, 9.22 - h, z + .59, -s * .58, .77, SC_SNOW)
+        }
+    }
+    sc(SC_BOX, metal, .0, 15.139, z - 5.25, .43, .49, 10.5)
+}
+
+fn scOrchardBay(z: real, id: int) {
+    sc(SC_BOX, 0x66af99, .0, -4.72, z, 52.0, .5, 20.999, SM_TILE)
+    scTrellis(z + 10.5, 2 * id)
+    scTrellis(z, 2 * id + 1)
+    for i in 0..2 {
+        let s = scSide(i)
+        let seed = 41 * id + i * 19
+        let tint = (scenicChapter + i + id) % 3 == 2 ? 0xff616c : 0xe32135
+        sc(SC_BLOCK, 0x246e69, 13.26 * s, -2.467, z, 8.392, 4.27, 21.0, SM_TILE)
+        sc(SC_BLOCK, 0xc47646, 9.47 * s, -.32, z, .91, .71, 20.99, SM_POT)
+        sc(SC_BLOCK, SC_CREAM, 9.47 * s, -.059, z, .957, .089, 20.99)
+        for j in 0..3 {
+            let a = seed + j
+            let t = z + 6.708 - real(j) * 7.0 + .81 * scPick(a)
+            let k = 1.65 + scPick(a + 33) * .81
+            let x = s * (11.24 + .22 * scPick(a + 22))
+            let h = (j + id + i) % 3 == 2 ? .89 : .11
+            scAt(x, h + .94, t)
+            scLeaves(0x205d44, scenicLow ? 5 : 8, 2.39, 1.63, -.11)
+            scDone()
+            sc(SC_TAPER, j == 2 ? 0x227e80 : 0xc8542e, x, h * .5 + .21, t, 3.49, 1.47 + h, 3.49, SM_POT, SC_PI)
+            sc(SC_PIPE, SC_LIGHT, x, h + .87, t, 3.689, .18, 3.689, SM_BRASS)
+            scFoot(x, -.29, t, 4.6, 5.83)
+            if (j + i + id) % 3 == 1 {
+                for n in 0..3 {
+                    let u = (real(n) - 1.0) * 1.41
+                    let y = h + (n == 1 ? 4.71 : 3.03 + scPick(a))
+                    scBar(0x548531, x, .731, t, x - .67 * s, y, t + u, .155)
+                    scFlower(x - .67 * s, y, t + u, -s * 1.071 + .24 * u,
+                        n == 1 ? 1.96 : 1.29, n == 0 ? 0xff93ad : SC_SNOW)
+                }
+            } else {
+                scStrawberry(x, h + .871 + k * .96, t, k, s * (.08 + .22 * scPick(a)), tint)
+                scFlower(x - s * 1.47, h + .98, t + 1.47, -s * .816, 1.08, SC_SNOW)
+            }
+            scAt(19.2 * s, -1.5, t, real(a) * .1)
+            scLeaves(0x348355, 5, 9.73, 4.39, 1.09)
+            scDone()
+            sc(SC_DROP, 0x77b953, 23.8 * s, -2.0, t, 12.31, 16.8, 16.28)
+        }
+    }
+}
+
+fn scButterflies(t: real, z: real, id: int) {
+    for j in 0..3 {
+        let n = real(id * 7 + j)
+        let u = n + t * (1.09 + .157 * real(j))
+        let s = scSide(id + j)
+        scAt(s * (10.05 + .486 * cos(u)), 3.29 + .94 * sin(u), z + 5.7 * cos(n + t * .46),
+            -s * 1.36 + .46 * sin(u), .93, .41 * sin(u * .75), .19)
+        let tint = j == 0 ? 0xffbe24 : j == 1 ? 0x4ae8e6 : 0xe549b8
+        sc(SC_BEAD, 0x2d233a, .0, .0, .0, .096, .1, .52)
+        for q in 0..2 {
+            let side = scSide(q)
+            scAt(.0, .0, .0, .0, 1.0, side * (.55 + .67 * sin(14.2 * t + n)))
+            sc(SC_DROP, 0x382542, side * .331, .0, -.08, .73, .058, .49, SM_CLOTH, .0, side * .564)
+            sc(SC_DROP, tint, side * .312, .0, -.08, .62, .087, .382, SM_CLOTH, .0, side * .564)
+            sc(SC_DROP, tint, side * .222, .0, .184, .48, .094, .39, SM_CLOTH)
+            scDone()
+        }
+        scDone()
+    }
+}
+
+// Lantern Harbor. A striped beacon, warm windows, mooring posts and sails.
+// The little ships share the same waterline as the moving foam shader.
+fn scLantern(x: real, y: real, z: real, k: real, color: int) {
+    scAt(x, y, z, .0, k)
+    sc(SC_BAR, SC_DARK, .0, .0, .0, .64, .982, .64)
+    sc(SC_DROP, color, .0, .0, .0, .974, .932, .974, SM_LANTERN)
+    sc(SC_BAR, SC_LIGHT, .0, -.481, .0, .437, .063, .437, SM_BRASS)
+    scHalo(.0, .0, .38, y > 9.0 ? 1.316 : 2.71, color)
+    scDone()
+}
+
+fn scPennants(z: real, k: int, cord: int, flags: int) {
+    for j in 0..14 {
+        let i = real(j) - 7.0
+        let x = i * 1.64
+        let h = 10.501 + .046 * i * i
+        let h2 = 10.501 + .046 * square(i + 1.0)
+        scBar(cord, x, h, z, x + 1.64, h2, z, .058)
+        let tint = j % 3 == 1 ? SC_CREAM : j % 3 == 2 ? flags : SC_RED
+        if (j + k) % 4 == 1 {
+            scLantern(x + .82, (h + h2) * .5 - .63, z, 1.17, 0xffb534)
+        } else {
+            sc(SC_FLAG, tint, x + .82, (h + h2) * .5 - .61, z, 1.23, 1.332,
+                .531, SM_CLOTH, .31, .0, atan2(h2 - h, 1.64))
+        }
+    }
+}
+
+fn scBeacon(x: real, z: real, k: real, s: real) {
+    scAt(x, -2.14, z, -s * .58, k)
+    sc(SC_OUTCROP, 0x4b5164, .0, 1.61, .0, 8.29, 4.3, 8.97, SM_STONE)
+    sc(SC_PIPE, SC_NAVY, .0, 1.632, .0, 5.19, .611, 5.19)
+    for i in 0..5 {
+        let v = real(i)
+        let w = 4.08 - v * .282
+        let y = 2.716 + v * 1.63
+        sc(SC_TAPER, i % 2 == 0 ? SC_CREAM : SC_RED, .0, y, .0, w, 1.67, w, SM_POT)
+        sc(SC_PIPE, i % 2 == 0 ? SC_CREAM : SC_RED, .0, y, .0, w - .297, 1.67, w - .297, SM_POT)
+        if i % 2 == 0 {
+            for j in 0..5 {
+                scAt(.0, y, .0, 1.256637 * real(j))
+                let a = w * .5 - .158
+                sc(SC_DROP, SC_NAVY, .0, .0, a, .661, .77, .237)
+                sc(SC_DROP, SC_LIGHT, .0, .0, a + .1, .48, .57, .146, SM_LIGHT)
+                scDone()
+            }
+        }
+    }
+    sc(SC_PIPE, SC_NAVY, .0, 10.128, .0, 4.031, .42, 4.031)
+    sc(SC_RIM, SC_GOLD, .0, 11.19, .0, 4.11, 4.11, 3.91, SM_BRASS, SC_H)
+    sc(SC_PIPE, 0xffc257, .0, 11.36, .0, 2.28, 2.24, 2.28, SM_SIGNAL)
+    for i in 0..10 {
+        let a = real(i) * .628319
+        sc(SC_BAR, SC_NAVY, 1.924 * sin(a), 10.68, 1.924 * cos(a), .116, 1.036, .116)
+        sc(SC_BAR, SC_NAVY, 1.145 * sin(a), 11.436, 1.145 * cos(a), .149, 2.29, .149)
+    }
+    sc(SC_CONE, SC_RED, .0, 13.221, .0, 3.79, 1.65, 3.79, SM_POT)
+    sc(SC_PIPE, SC_NAVY, .0, 12.52, .0, 3.55, .28, 3.55)
+    sc(SC_DROP, SC_GOLD, .0, 14.132, .0, .672, .692, .672, SM_BRASS)
+    scBar(SC_NAVY, .0, 14.09, .0, .0, 15.58, .0, .076)
+    sc(SC_FLAG, SC_RED, .843, 15.13, .0, 1.09, 1.712, .82, SM_CLOTH, .1, .0, SC_H)
+    scHalo(.0, 11.31, 1.341, 7.133, 0xffbc53)
+    scDone()
+}
+
+fn scCabin(x: real, y: real, z: real, k: real, yaw: real, tint: int) {
+    scAt(x, y, z, yaw, k)
+    sc(SC_BLOCK, tint, .0, 1.66, .0, 4.64, 3.7, 4.31)
+    sc(SC_BLOCK, SC_CREAM, .0, .239, .0, 4.682, .421, 4.357)
+    for j in 0..2 {
+        let q = scSide(j)
+        sc(SC_BLOCK, SC_NAVY, 1.268 * q, 4.05, .0, 3.19, .312, 4.958, SM_MATTE, .0, .0, -.486 * q)
+        sc(SC_BLOCK, SC_LIGHT, 1.237 * q, 1.9, 2.137, 1.097, 1.197, .13, SM_SIGNAL)
+        sc(SC_BOX, SC_CREAM, 1.237 * q, 1.9, 2.22, .09, 1.31, .095)
+        sc(SC_BOX, SC_CREAM, 1.237 * q, 1.87, 2.22, 1.146, .091, .056)
+    }
+    sc(SC_BLOCK, SC_CREAM, 1.514, 4.51, -1.11, .631, 1.56, .71)
+    scDone()
+}
+
+fn scHarborBay(z: real, id: int) {
+    sc(SC_BOX, 0x0b8894, .0, -3.13, z, 85.0, .627, 21.0, SM_HARBOR)
+    for j in 0..2 {
+        let s = scSide(j)
+        let x = s * 11.48
+        if id % 2 == 0 {
+            sc(SC_PIPE, 0x8c4a31, x, 4.77, z, .451, 16.56, .451, SM_BARK)
+            sc(SC_PIPE, SC_GOLD, x, 12.71, z, .537, .479, .537, SM_BRASS)
+            sc(SC_DROP, SC_GOLD, x, 13.24, z, .747, .749, .747, SM_BRASS)
+            scLantern(x - .95 * s, 5.27, z, 1.35, 0xffaf39)
+            scBar(0x754028, x, 5.951, z, x - 1.26 * s, 5.951, z, .24)
+        }
+        let v = j + id * 2
+        let far = 29.0 + 5.39 * scPick(v)
+        sc(SC_ROCK, 0x6d6289, s * far, -4.381, z, 18.7, 11.24 + 19.12 * scPick(v + 39), 19.5)
+        if (j + id) % 4 == 0 {
+            scBeacon(s * 16.23, z - 2.36, 1.07, s)
+        } else {
+            sc(SC_OUTCROP, 0x4c5c6e, 21.1 * s, .05, z, 11.89, 6.135, 23.91, SM_STONE)
+            for i in 0..3 {
+                let t = z + (1.0 - real(i)) * 6.189
+                let color = (i + id) % 3 == 1 ? 0x219287 : (i + id) % 3 == 2 ? 0xffb166 : 0xe94e39
+                scCabin(s * 19.99, .0, t, .956 + .486 * scPick(v * 11 + i), -s * 1.203, color)
+            }
+        }
+        if j == id % 2 {
+            sc(SC_BLOCK, 0x874c30, s * 11.08, -1.65, z + 4.2, 3.57, .517, 10.86, SM_BARK)
+            for n in 0..4 {
+                let t = z + 9.241 - real(n) * 3.3
+                sc(SC_BAR, 0x512d31, s * 9.391, -1.53, t, .501, 3.667, .501, SM_BARK)
+                sc(SC_BAR, SC_CREAM, s * 9.391, .19, t, .53, .267, .53)
+                if n != 3 {
+                    scBar(SC_LIGHT, s * 9.391, -.13, t, s * 9.391, -.55, t - 1.65, .098)
+                    scBar(SC_LIGHT, s * 9.391, -.55, t - 1.65, s * 9.391, -.13, t - 3.3, .098)
+                }
+                if n % 2 == 1 {
+                    sc(SC_RING, SC_RED, s * 9.11, -.587, t, 1.382, 1.382, 2.33, SM_SWEET, .0, SC_H)
+                }
+            }
+        }
+        if !scenicLow {
+            for j1 in 0..16 {
+                let seed = v * 67 + j1
+                sc(SC_BEAD, 0x7aeaec, s * (6.2 + 11.44 * scPick(seed)),
+                    -2.799, z - 9.4 + 19.7 * scPick(seed + 12), .637 + scPick(seed + 9),
+                    .049, .117, SM_LIGHT)
+            }
+        }
+    }
+    if id % 2 == 0 {
+        scPennants(z, id, SC_NAVY, 0x29bdb2)
+    }
+}
+
+fn scSkiff(t: real, z: real, id: int) {
+    let a = t * 1.109 + real(id)
+    let s = scSide(id + 1)
+    let tint = (id + scenicChapter) % 3 == 0 ? 0xe82f38 : (id + scenicChapter) % 3 == 1 ?
+        0x2389a8 : 0xee7740
+    scAt(s * 12.61 + .114 * cos(a), -2.614 + .09 * sin(a), z + 5.36 + .69 * cos(a * .4),
+        -s * .31 + .09 * sin(a * .5), 1.04, .053 * sin(a), .061 * cos(a * .868))
+    sc(SC_HULL, tint, .0, .41, .0, 6.102, 2.131, 2.87, SM_POT)
+    sc(SC_HULL, SC_CREAM, .0, .724, .0, 6.29, 1.721, 2.954, SM_POT)
+    sc(SC_DROP, 0x9e593b, .0, 1.237, .0, 5.41, .319, 2.72, SM_BARK)
+    sc(SC_BAR, 0x8f4c27, -.61, 4.44, .0, .191, 6.94, .191, SM_BARK)
+    sc(SC_SAIL, tint, .71, 4.84, .0, 3.26, 5.381, .55, SM_CANDY)
+    scBar(0x4b3131, -.61, 7.429, .0, 2.679, 1.119, .0, .041)
+    scBar(0x4b3131, -.61, 6.753, .0, -2.721, 1.11, .0, .041)
+    scBar(0x8c4d29, -.727, 2.124, .0, 2.694, 2.129, .0, .096)
+    sc(SC_RIM, 0x8fe6db, .0, -.171, .0, 5.831, 2.938, 1.047, SM_LIGHT, SC_H)
+    sc(SC_SAIL, SC_CREAM, -1.68, 3.87, .0, 1.849, 3.79, .434, SM_CLOTH, .0, SC_PI)
+    sc(SC_FLAG, SC_RED, .146, 7.721, .0, .82, 1.441, .48, SM_CLOTH, .0, .0, SC_H)
+    for i in 0..4 {
+        sc(SC_DROP, SC_NAVY, -1.57 + real(i) * 1.05, .929, 1.411, .434, .42, .24)
+    }
+    scDone()
+    if !scenicLow {
+        for j in 0..3 {
+            let b = real(j) * 1.134 + a
+            scAt(-s * (12.07 + 2.1 * sin(b)), 6.02 + real(j) * 1.318 + .413 * cos(b),
+                z - 4.0 + 2.57 * cos(b * .619), .28 * sin(b), 1.12)
+            for n in 0..2 {
+                let q = scSide(n)
+                sc(SC_DROP, SC_SNOW, q * .539, .0, .0, 1.23, .137, .307, SM_CLOTH,
+                    .0, .0, q * (.12 + .31 * sin(b * 4.19)))
+            }
+            scDone()
+        }
+    }
+}
+
+// Taffy Express. The viaduct is continuous across bays. The engine passes
+// on a timetable, independent of how fast the rider is moving.
+fn scFir(x: real, y: real, z: real, k: real) {
+    scAt(x, y, z, .0, k)
+    sc(SC_BAR, 0x794634, .0, .66, .0, .63, 2.01, .63, SM_BARK)
+    for i in 0..3 {
+        let v = real(i)
+        let h = 2.21 + v * 1.318
+        let w = 3.409 - .648 * v
+        sc(SC_FROST, i == 1 ? 0x2d877e : 0x196858, .0, h, .0, w, 2.73, w)
+        sc(SC_FROST, 0xfafffb, .0, h + .457, .0, w * .883, 2.27, w * .883, SM_SCICE)
+    }
+    scDone()
+}
+
+fn scSweetWheel(x: real, y: real, z: real, yaw: real, k: real, hue: int) {
+    scAt(x, y, z, yaw, k)
+    sc(SC_PIPE, SC_CREAM, .0, -2.046, .0, .193, 4.81, .193, SM_POT)
+    sc(SC_DROP, hue, .0, .0, .0, 3.281, 3.281, .73, SM_SUGARWHEEL)
+    sc(SC_RIM, SC_SNOW, .0, .0, .0, 3.271, 3.271, 6.34, SM_POT)
+    sc(SC_RIM, SC_LIGHT, .0, .0, -.021, 3.418, 3.418, 1.33, SM_BRASS)
+    scDone()
+}
+
+fn scPass(z: real, id: int) {
+    let sign = scenicChapter % 2 == 0 ? -1.0 : 1.0
+    let x = sign * 11.25
+    sc(SC_BOX, 0xb5e1f4, .0, -5.41, z, 63.0, .64, 21.0, SM_SCICE)
+    sc(SC_BLOCK, 0xd84049, x, .524, z, 3.322, 1.27, 21.0, SM_CANDY)
+    sc(SC_BLOCK, SC_SNOW, x, 1.181, z, 3.57, .181, 21.0, SM_SCICE)
+    for j in 0..2 {
+        let s = scSide(j)
+        sc(SC_BOX, SC_NAVY, x + .91 * s, 1.421, z, .162, .224, 21.0)
+        let seed = 41 * id + j * 7
+        for n in 0..3 {
+            let v = real(n)
+            let a = z + 6.94 - 6.889 * v
+            let k = 13.35 + 17.45 * scPick(seed + n)
+            let r = s * (22.52 + 6.16 * scPick(seed + 272 + n))
+            sc(SC_FROST, 0x6593a9, r, k * .5 - 8.19, a, 17.8, k, 19.8)
+            sc(SC_FROST, 0xe7f7ff, r, k * .738 - 8.09, a, 9.91, .533 * k, 10.77, SM_SCICE)
+            sc(SC_DROP, 0xecfdff, s * 16.9, -3.713, a, 15.983, 6.791, 14.438, SM_SCICE)
+            scFir(s * (s == sign ? 15.56 : 13.1), -1.328, a,
+                .918 + 1.59 * scPick(seed * 71 + n))
+            if !scenicLow {
+                scFir(s * 18.37, -2.071, a + 3.64, 1.36 + .92 * scPick(seed - n))
+            }
+        }
+        let a = 11.32 * s
+        if id % 2 == 1 {
+            sc(SC_PIPE, SC_RED, a + 2.162 * s, 5.341, z, .587, 13.62, .587, SM_CANDY)
+            sc(SC_DROP, SC_GOLD, a + 2.162 * s, 12.31, z, .992, 1.052, .992, SM_BRASS)
+            scBar(0xa63748, a + 2.162 * s, 11.947, z, .0, 10.567, z, .115)
+            for i in 0..3 {
+                let v = real(i) + 1.0
+                sc(SC_STAR, i == 1 ? 0xff5657 : SC_LIGHT, v * s * 2.899, 9.798 + v * .36,
+                    z, 2.023, 2.023, .36, SM_SIGNAL, .0, .0, s * .13)
+            }
+        }
+    }
+    for j in 0..14 {
+        sc(SC_BOX, 0x483e53, x, 1.309, z - 9.75 + 1.5 * real(j), 2.421, .131, .34)
+    }
+    for n in 0..3 {
+        let a = z + 7.0 - 7.0 * real(n)
+        sc(SC_BLOCK, 0x2a7482, x, -2.56, a + 3.5, 2.54, 6.351, 1.27)
+        sc(SC_ARCH, SC_RED, x, -3.24, a, 7.793, 7.3, 25.3, SM_CANDY, .0, SC_H)
+        sc(SC_ARCH, 0xe6faf6, x - 1.145 * sign, -3.24, a, 7.56, 7.066, 1.71, SM_SCICE, .0, SC_H)
+    }
+    let right = -sign * 11.461
+    scSweetWheel(right, 3.421, z - 5.79, sign * .876, 1.118, SC_RED)
+    scSweetWheel(right + sign * .621, 1.868, z - 3.214, sign * .611, .75, 0x1da2a8)
+    scCabin(-sign * 13.21, -.322, z + 4.7, 1.238, sign * 1.34, id % 2 == 1 ? 0xd5684b : 0x267d79)
+    if id % 2 == 1 {
+        sc(SC_BAR, SC_NAVY, x - 1.689 * sign, .12, z + 5.5, .234, 10.683, .234)
+        sc(SC_PILLOW, SC_NAVY, x - 1.689 * sign, 5.283, z + 5.5, 1.194, 2.22, .541)
+    }
+}
+
+fn scTrain(t: real, anchor: real) {
+    let sign = scenicChapter % 2 == 0 ? -1.0 : 1.0
+    let tint = scenicChapter % 2 == 0 ? 0xce3346 : 0x187a72
+    for j in 0..4 {
+        let a = anchor - real(j) * 4.531
+        scAt(11.25 * sign, 1.546, a)
+        sc(SC_BLOCK, SC_NAVY, .0, .663, .0, 2.181, .561, 4.251)
+        let k = j == 0 ? 3 : 2
+        for n in 0..k {
+            let z = 1.288 - real(n) * (k == 3 ? 1.31 : 2.615)
+            let phase = -t * 6.46
+            sc(SC_PIPE, SC_RED, .0, .59, z, 1.194, 2.141, 1.194, SM_POT, .0, .0, SC_H)
+            sc(SC_PIPE, SC_GOLD, .0, .59, z, .61, 2.218, .61, SM_BRASS, .0, .0, SC_H)
+            sc(SC_BAR, SC_NAVY, .0, .59 + .218 * sin(phase), z + .218 * cos(phase),
+                .141, 2.362, .141, SM_MATTE, .0, .0, SC_H)
+        }
+        sc(SC_BLOCK, SC_CREAM, -sign * 1.19, .59 + .218 * sin(-t * 6.46),
+            .218 * cos(t * 6.46), .097, .15, 2.71)
+        if j == 0 {
+            sc(SC_PIPE, tint, .0, 1.8, .391, 1.83, 3.306, 1.83, SM_POT, SC_H)
+            sc(SC_PIPE, SC_GOLD, .0, 1.8, 2.06, 1.75, .191, 1.75, SM_BRASS, SC_H)
+            sc(SC_PIPE, SC_NAVY, .0, 1.8, 2.192, 1.486, .16, 1.486, SM_MATTE, SC_H)
+            sc(SC_DROP, SC_LIGHT, .0, 1.8, 2.318, .73, .73, .41, SM_SIGNAL)
+            scHalo(.0, 1.8, 2.567, 2.92, 0xffad39)
+            sc(SC_TAPER, SC_NAVY, .0, 3.218, 1.41, .819, 1.38, .819, SM_MATTE, SC_PI)
+            sc(SC_PIPE, SC_GOLD, .0, 3.884, 1.41, .928, .217, .928, SM_BRASS)
+            sc(SC_BLOCK, 0x218d8b, .0, 2.24, -1.319, 2.184, 2.698, 1.612, SM_POT)
+            sc(SC_BLOCK, SC_LIGHT, .0, 2.919, -1.31, 2.206, .876, 1.068, SM_SIGNAL)
+            sc(SC_PILLOW, SC_NAVY, .0, 3.647, -1.311, 2.769, .433, 2.11)
+            for i in 0..8 {
+                let p = fract(t * .681 + .125 * real(i))
+                let scale = (.497 + 1.987 * p) * (1.0 - smooth(sat(p * 4.0 - 3.0)))
+                sc(SC_DROP, SC_CREAM, .211 * sin(p * 7.0), 3.941 + 4.236 * p,
+                    1.41 - p * 5.684, scale, scale, scale, SM_CLOUD)
+            }
+        } else {
+            let color = j == 2 ? 0x178782 : j == 1 ? tint : 0xffb042
+            sc(SC_BLOCK, color, .0, 1.986, .0, 2.239, 2.121, 3.987, SM_POT)
+            sc(SC_PILLOW, 0x344961, .0, 3.179, .0, 2.568, .54, 4.195)
+            sc(SC_PILLOW, SC_SNOW, .0, 3.39, .0, 2.395, .283, 3.912, SM_SCICE)
+            for h in 0..3 {
+                sc(SC_PILLOW, SC_LIGHT, .0, 2.246, 1.243 - real(h) * 1.249, 2.282, .98, .887, SM_SIGNAL)
+            }
+        }
+        scDone()
+    }
+}
+
+// Pearl Reef. Each shell grows out of a coral shelf. The pearls, sand and
+// fans catch the same moving caustic pattern. Fish turn on a slow arc.
+fn scShell(x: real, y: real, z: real, k: real, yaw: real, hue: int) {
+    scAt(x, y, z, yaw, k)
+    sc(SC_SCALLOP, 0xff888e, .0, .058, -.84, 5.82, 4.63, 1.32, SM_REEF, -.24)
+    sc(SC_SCALLOP, 0xffd0b8, .0, .09, -.61, 5.399, 4.301, 1.24, SM_REEF, -.24)
+    sc(SC_SCALLOP, 0xff827f, .0, .008, -.627, 5.972, 4.436, 1.199, SM_REEF, 1.62)
+    sc(SC_SCALLOP, 0xffcbb6, .0, .084, -.637, 5.592, 4.313, 1.194, SM_REEF, 1.57)
+    sc(SC_PUFF, hue, .0, 1.412, 1.261, 2.393, 2.393, 2.393, SM_AURORA)
+    sc(SC_DROP, SC_SNOW, -.414, 2.043, 2.171, .394, .281, .123, SM_LIGHT, -.63, -.421)
+    sc(SC_BEAD, SC_SNOW, -.051, 1.865, 2.379, .112, .112, .088, SM_LIGHT)
+    scHalo(.0, 1.317, 2.528, 4.654, 0x9fe5fa)
+    scDone()
+}
+
+fn scCoral(x: real, y: real, z: real, k: real, yaw: real, color: int) {
+    scAt(x, y, z, yaw, k)
+    scBar(color, .0, -.33, .0, .0, 3.19, .0, .59, SM_REEF)
+    sc(SC_BEAD, color, .0, 3.189, .0, .599, .61, .589, SM_REEF)
+    for j in 0..4 {
+        let v = real(j)
+        let s = scSide(j)
+        let a = .491 + .527 * v
+        let r = s * (1.859 - .336 * v)
+        let h = a + 1.429 + .127 * sin(v * 7.1)
+        let b = .422 - .048 * v
+        scBar(color, .0, a, .0, r, a + .455, .0, b, SM_REEF)
+        scBar(color, r, a + .455, .0, r + s * .142, h, .09, b, SM_REEF)
+        sc(SC_BEAD, color, r, a + .455, .0, b, b, b, SM_REEF)
+        sc(SC_BEAD, 0xffc596, r + s * .142, h, .09, b, b, b, SM_REEF)
+        if !scenicLow && j < 2 {
+            scBar(color, r, a + .661, .0, r + s * .739, h - .284, .387, b * .582, SM_REEF)
+            sc(SC_BEAD, color, r + s * .739, h - .284, .387, b * .58, b * .58, b * .58, SM_REEF)
+        }
+    }
+    scDone()
+}
+
+fn scPearlHall(x: real, z: real, k: real, yaw: real) {
+    scAt(x, -1.957, z, yaw, k)
+    for i in 0..3 {
+        let s = real(i) - 1.0
+        let y = i == 1 ? 8.19 : 5.723
+        let a = s * 3.441
+        sc(SC_TAPER, 0x368591, a, y * .5, -2.539, 3.752, y, 3.752, SM_REEF)
+        sc(SC_PIPE, SC_GOLD, a, y, -2.539, 3.573, .378, 3.573, SM_BRASS)
+        sc(SC_DOME, 0xf1a09f, a, y, -2.539, 3.023, 1.84, 3.023, SM_REEF)
+        sc(SC_DROP, 0xe9f9e9, a, y + 2.236, -2.539, 1.132, 1.132, 1.132, SM_AURORA)
+        for j in 0..3 {
+            let b = real(j) * 1.217
+            scAt(a, y - 1.565, -2.539, b - 1.217)
+            sc(SC_PILLOW, 0x71ecd7, .0, .0, 1.335, .686, 2.015, .225, SM_SIGNAL)
+            scDone()
+        }
+    }
+    scDone()
+}
+
+fn scReefBay(z: real, id: int) {
+    sc(SC_BOX, 0xa2d7ac, .0, -5.81, z, 63.0, .659, 21.0, SM_REEF)
+    for j in 0..2 {
+        let s = scSide(j)
+        let v = id * 31 + 17 * j
+        let r = 16.1 * s
+        sc(SC_OUTCROP, 0x256b86, r, -.895, z, 12.866, 7.718, 26.7, SM_REEF)
+        sc(SC_DROP, 0x45b2a1, r, -1.037, z, 12.763, 1.456, 21.8, SM_REEF)
+        if (j + id) % 3 == 0 {
+            scPearlHall(s * 18.845, z - 1.73, 1.383, -s * 1.036)
+        }
+        let hue = (id + j) % 2 == 0 ? 0xf9dcfa : 0xb7fffd
+        scShell(s * 14.084, -.187, z - 1.398, 1.108, -s * .943, hue)
+        for i in 0..3 {
+            let a = v + i * 7
+            let t = z - 8.093 + real(i) * 8.371
+            let x = s * (11.94 + 1.14 * scPick(a))
+            if i != 1 {
+                scCoral(x, -.75, t, 1.136 + .439 * scPick(a - 32), -s * 1.084,
+                    i == 0 ? 0xff6553 : 0xff887e)
+            }
+            for n in 0..4 {
+                let f = real(n)
+                let h = 4.361 + 5.47 * scPick(a * 31 + n)
+                let color = n % 2 == 0 ? 0x49b47b : 0x509faf
+                sc(SC_REED, color, s * (16.9 + .786 * f), -.68, t + 1.327 * f, 1.311, h, 1.29,
+                    SM_REEF, -.031 * f, -s * .93 + .231 * f, (1.45 - f) * .17)
+            }
+            if !scenicLow {
+                for n in 0..6 {
+                    let b = a * 97 + n
+                    let k = .733 + scPick(b)
+                    let c = n % 2 == 1 ? 0x976acc : 0xf18995
+                    let y = k * .5 - 1.762
+                    let q = t + 1.311 * real(n)
+                    scAt(s * 10.861, y, q, .0, k, .391 * s)
+                    sc(SC_DISH, c, .0, .0, .0, 1.0, 1.861, 1.0, SM_REEF)
+                    sc(SC_RIM, 0xffbb95, .0, .909, .0, 1.069, 1.069, 1.947, SM_REEF, SC_H)
+                    sc(SC_PIPE, 0x442654, .0, .769, .0, .881, .031, .881)
+                    scDone()
+                }
+            }
+        }
+        sc(SC_ROCK, 0x19588b, 24.197 * s, -1.361, z, 12.667, 22.395, 24.454)
+    }
+}
+
+fn scFish(x: real, y: real, z: real, k: real, a: real, hue: int, t: real) {
+    scAt(x, y, z, a, k, .135 * sin(t * .93))
+    let f = .41 * sin(t * 5.71)
+    sc(SC_DROP, hue, .0, .0, .0, 1.851, 1.064, .75, SM_SWEET)
+    sc(SC_DROP, SC_CREAM, .109, .0, .0, .389, 1.115, .763, SM_SWEET)
+    scAt(-.779, .0, .0, f)
+    sc(SC_FIN, hue, -.282, .0, .0, .748, 1.131, .134, SM_CLOTH)
+    scDone()
+    sc(SC_FIN, hue, -.076, .497, .0, .521, .752, .133, SM_CLOTH, .0, .0, -SC_H)
+    for i in 0..2 {
+        let s = scSide(i)
+        sc(SC_BEAD, SC_SNOW, .547, .11, .291 * s, .291, .291, .167, SM_PEARL)
+        sc(SC_BEAD, SC_NAVY, .588, .121, .363 * s, .157, .171, .091)
+        sc(SC_DROP, hue, -.179, -.072, s * .421, .687, .341, .173, SM_SWEET, .0, s * (.241 + f * .37))
+    }
+    scDone()
+}
+
+fn scShoal(t: real, z: real, id: int) {
+    let sign = scSide(id)
+    let n = scenicLow ? 3 : 6
+    for j in 0..n {
+        let v = real(j)
+        let a = t * .64 + 2.0 * real(id) + v * .689
+        let k = j == 0 ? 1.248 : .596 + .381 * scPick(id * 19 + j)
+        let hue = j == 0 ? 0xff9a26 : j % 3 == 1 ? 0xffd849 : 0x62dcec
+        scFish(sign * (11.623 + 1.021 * cos(a)), 4.747 + .753 * cos(a * 1.218) - .317 * v,
+            z + 6.37 * sin(a * .817) - .515 * v, k, sign * (2.326 + 1.316 * cos(a * .817)), hue, a)
+    }
+    let b = real(id) + t * .509
+    let x = -sign * 11.74
+    let h = 5.29 + 1.295 * sin(b)
+    let q = z + 3.873 * sin(b * .548)
+    scAt(x, h, q, b * .431, 1.073)
+    let w = 3.21 + .31 * sin(b * 4.31)
+    sc(SC_DOME, 0xffa3ca, .0, .0, .0, w, 1.98 - .26 * sin(b * 4.31), w, SM_AURORA)
+    sc(SC_RING, 0xffdfd4, .0, .0, .0, w, w, w, SM_SIGNAL, SC_H)
+    for i in 0..7 {
+        let a = .897598 * real(i)
+        let r = w * .397
+        sc(SC_REED, i % 2 == 0 ? 0xffbbd0 : 0xffd8b8, r * sin(a), .0, r * cos(a),
+            .341, 2.65 + .563 * cos(a * 3.84), .42, SM_AURORA, SC_PI + .171 * sin(a + b), b * 3.207, .093 * cos(a))
+    }
+    scDone()
+}
+
+// Paper Festival. Lacquered bridges, stepped roofs and pleated fans.
+// No lettering or textures are needed. Both sides of a fold share a hinge.
+fn scPagoda(x: real, z: real, k: real, yaw: real, count: int) {
+    scAt(x, -1.392, z, yaw, k)
+    sc(SC_BLOCK, 0x645067, .0, .639, .0, 7.151, 2.316, 7.152, SM_STONE)
+    for i in 0..count {
+        let v = real(i)
+        let a = 1.659 + v * 2.241
+        let w = 5.943 - .681 * v
+        let tint = i % 2 == 0 ? 0x26365c : 0x274168
+        sc(SC_BLOCK, 0xa82d2e, .0, a + 1.177, .0, w * .782, 2.42, w * .782)
+        sc(SC_BLOCK, 0xff9f49, .0, a + 1.172, .0, w * .799, 1.41, w * .799, SM_FESTIVAL)
+        for j in 0..4 {
+            scAt(.0, a, .0, real(j) * SC_H)
+            let r = .399 * w
+            sc(SC_BAR, 0xdf4425, r, 1.003, r, .289, 2.339, .289)
+            if !scenicLow {
+                for q in 0..3 {
+                    sc(SC_BOX, 0x73223c, r * (real(q) - 1.0) * .669, 1.117, r, .133, 1.831, .133)
+                }
+                sc(SC_BAR, SC_LIGHT, r, 1.78, r, .342, .229, .342, SM_BRASS)
+            }
+            scDone()
+        }
+        let h = a + 1.796
+        sc(SC_SCROOF, SC_GOLD, .0, h, .0, w * 1.44, 1.527, w * 1.44, SM_BRASS)
+        sc(SC_SCROOF, tint, .0, h + .13, .0, w * 1.431, 1.566, w * 1.431, SM_POT)
+        sc(SC_BLOCK, 0x67253d, .0, h, .0, w * 1.107, .184, w * 1.107)
+    }
+    let top = 2.96 + 2.241 * real(count)
+    sc(SC_SPIRE, SC_GOLD, .0, top, .0, 1.149, 2.639, 1.149, SM_BRASS)
+    sc(SC_DROP, SC_LIGHT, .0, top + 2.739, .0, .647, .647, .647, SM_SIGNAL)
+    scDone()
+}
+
+fn scFan(x: real, y: real, z: real, k: real, yaw: real, color: int) {
+    scAt(x, y, z, yaw, k)
+    for i in 0..14 {
+        let a = -1.218 + real(i) * .1872
+        let fold = scSide(i)
+        scAt(.0, .0, .0, .0, 1.0, a)
+        sc(SC_BAR, 0x4d2738, .0, 1.67, .0, .087, 3.72, .087)
+        sc(SC_FOLD, color, .0, 2.084, .0, .851, 4.211, .312, SM_PARCHMENT, .0, fold * .293)
+        scDone()
+    }
+    sc(SC_DROP, SC_GOLD, .0, .259, .0, .48, .48, .48, SM_BRASS)
+    scDone()
+}
+
+fn scTree(x: real, y: real, z: real, k: real, seed: int) {
+    scAt(x, y, z, .381 * real(seed), k)
+    scBar(0x5e3341, .0, -.54, .0, .48, 3.17, .0, .652, SM_BARK)
+    scBar(0x5e3341, .48, 3.17, .0, .0, 4.89, -.681, .411, SM_BARK)
+    for j in 0..6 {
+        let a = real(j) * 2.39996
+        let h = 3.217 + .533 * real(j)
+        let r = 2.249 - .198 * real(j)
+        let u = r * sin(a)
+        let v = r * cos(a)
+        scBar(0x673642, .31, h * .7, -.21, u, h, v, .286, SM_BARK)
+        let color = j % 3 == 0 ? 0xffb6bd : j % 3 == 1 ? 0xfd7eac : 0xffdae0
+        sc(SC_DROP, color, u, h, v, 3.063, 1.978, 3.091, SM_BOTANICAL)
+        if !scenicLow {
+            for n in 0..4 {
+                let b = real(n) * 1.571 + a
+                sc(SC_BEAD, color, u + 1.073 * sin(b), h + .45 * cos(4.471 * b),
+                    v + 1.09 * cos(b), 1.957, 1.457, 1.751, SM_BOTANICAL)
+            }
+        }
+    }
+    scDone()
+}
+
+fn scFestivalBay(z: real, id: int) {
+    sc(SC_BOX, 0x473c6d, .0, -4.916, z, 74.0, .391, 21.0, SM_PAPERFLOOR)
+    let tint = (scenicChapter + id) % 3 == 0 ? 0x26708c : 0xce3449
+    let arch = id % 2 == 1
+    for j in 0..2 {
+        let s = scSide(j)
+        let x = s * 10.461
+        let g = id * 139 + j
+        sc(SC_BLOCK, 0x453e5a, s * 16.91, -3.361, z, 15.494, 4.282, 20.999, SM_BARK)
+        sc(SC_BLOCK, 0xbf3226, s * 9.593, -.272, z, .282, .26, 21.0)
+        sc(SC_BLOCK, 0x512639, s * 9.593, -.94, z, .194, .113, 21.0)
+        for i in 0..7 {
+            let b = z - 9.0 + 3.0 * real(i)
+            sc(SC_BAR, 0xe44425, s * 9.593, -.657, b, .221, 1.311, .221)
+            sc(SC_BEAD, SC_GOLD, s * 9.593, .01, b, .291, .334, .291, SM_BRASS)
+        }
+        if arch {
+            sc(SC_PIPE, 0xc53526, x, 4.828, z - 4.733, 1.016, 12.46, 1.016, SM_POT)
+            sc(SC_PIPE, 0x252045, x, -.318, z - 4.733, 1.337, 1.963, 1.337)
+            sc(SC_PIPE, SC_GOLD, x, .731, z - 4.733, 1.367, .176, 1.367, SM_BRASS)
+            sc(SC_PIPE, SC_GOLD, x, 9.36, z - 4.733, 1.33, .418, 1.33, SM_BRASS)
+            scBar(0xa53126, x, 7.975, z - 4.733, s * 8.856, 10.35, z - 4.733, .37)
+        }
+        for u in 0..3 {
+            let t = z + 6.464 - 6.797 * real(u)
+            let v = (u + j + id) % 3
+            if v == 0 {
+                scPagoda(s * 17.22, t, 1.01 + .25 * scPick(g + u), .461, 3 + (id + u) % 2)
+            } else if v == 1 {
+                scTree(s * 14.721, -1.271, t, 1.046 + .187 * scPick(g - u), g)
+            } else {
+                scFan(s * 12.138, -.962, t, 1.034, -s * 1.152, tint)
+            }
+            sc(SC_BAR, 0x713439, x, .441, t + 1.717, .174, 3.757, .174)
+            scLantern(x, 2.812, t + 1.717, 1.336, u == 1 ? 0xffbf4b : 0xff5523)
+        }
+        sc(SC_ROCK, 0x393e68, 28.1 * s, -3.411, z, 17.141, 22.471 + 17.8 * scPick(g), 26.218)
+    }
+    let cord = 0x302440
+    let t = z - 4.733
+    if arch {
+        sc(SC_BLOCK, 0xd33928, .0, 10.04, t, 24.717, .579, .487)
+        sc(SC_BLOCK, 0xd33928, .0, 11.069, t, 26.004, .791, 1.559)
+        sc(SC_RIBBON, 0x1d254b, .0, 11.658, t, 28.627, 1.237, 2.074, SM_POT)
+        sc(SC_BLOCK, 0x391e35, .0, 10.781, t + .533, 2.485, 2.578, .436)
+        sc(SC_MOON, SC_GOLD, .0, 10.782, t + .904, 1.917, 1.921, .235, SM_LIGHT)
+    } else {
+        for j in 0..12 {
+            let i = real(j) - 6.0
+            let x = i * 1.967
+            let h = 10.728 + .036 * i * i
+            let y = 10.728 + .036 * square(i + 1.0)
+            scBar(cord, x, h, t, x + 1.967, y, t, .062)
+            scLantern(x + .981, .5 * (h + y) - .687, t, 1.324, j % 3 == 0 ? 0xffce70 : 0xff5824)
+        }
+    }
+}
+
+fn scCranes(t: real, z: real, id: int) {
+    let n = scenicLow ? 2 : 4
+    for i in 0..n {
+        let s = scSide(i + id)
+        let a = t * .57 + real(id * 41 + i)
+        let h = 5.521 + 1.517 * sin(a * .813)
+        let u = s * (12.768 + 1.163 * sin(a))
+        let x = i < 2 ? u : s * 13.41
+        let y = i < 2 ? h : 7.712 + 1.611 * cos(a)
+        let color = i % 3 == 0 ? 0xffb9cc : SC_SNOW
+        scAt(x, y, z + 7.11 * cos(a), s * (1.916 - .46 * cos(a)), 1.151, .076 * cos(a))
+        sc(SC_CHIP, color, .0, .0, .0, 1.832, .591, .66, SM_CLOTH)
+        sc(SC_FOLD, color, -.873, .157, .0, .561, 1.337, .631, SM_CLOTH, .0, .0, -2.056)
+        sc(SC_FOLD, color, .694, .499, .0, .421, 1.109, .39, SM_CLOTH, .0, .0, 2.738)
+        sc(SC_FOLD, SC_RED, 1.037, .921, .0, .233, .561, .271, SM_CLOTH, .0, .0, 1.286)
+        for j in 0..2 {
+            let q = scSide(j)
+            scAt(.0, .0, .0, .0, 1.0, -.118, q * (1.263 + .371 * sin(a * 3.179)))
+            sc(SC_FOLD, color, -.14, .784, .0, 1.457, 1.742, .811, SM_CLOTH, .0, .0, -2.958)
+            scDone()
+        }
+        scDone()
+        if !scenicLow {
+            scLantern(s * 13.413, 6.518 + 2.523 * sin(a + 1.318), z - 4.107 * cos(a), 1.036, 0xff973f)
+        }
+    }
+}
+
+// Moon Observatory. The instruments are clockwork miniatures. The tube
+// pivots between two bronze trunnions and the ringed planet turns on its axle.
+fn scPlanetarium(x: real, z: real, k: real, yaw: real) {
+    scAt(x, -1.919, z, yaw, k)
+    sc(SC_PIPE, 0x574985, .0, 3.682, .0, 6.69, 7.578, 6.69, SM_POT)
+    sc(SC_PIPE, 0x242e60, .0, 1.261, .0, 7.619, 2.743, 7.619)
+    for i in 0..3 {
+        let v = real(i)
+        sc(SC_PIPE, 0xffb757, .0, 2.613 + v * 2.146, .0, 7.594 - .147 * v, .261, 7.594 - .147 * v, SM_BRASS)
+    }
+    let count = scenicLow ? 6 : 12
+    for i in 0..count {
+        let a = TAU * real(i) / real(count)
+        scAt(.0, 4.843, .0, a)
+        sc(SC_PILLOW, 0x192344, .0, .0, 3.271, 1.151, 2.371, .356)
+        sc(SC_PILLOW, SC_GOLD, .0, .0, 3.376, .831, 2.043, .261, SM_FESTIVAL)
+        if !scenicLow {
+            sc(SC_BAR, 0xd19252, .786, .0, 3.309, .216, 4.117, .216, SM_BRASS)
+            sc(SC_STAR, SC_LIGHT, .0, 1.669, 3.39, .659, .659, .17, SM_SIGNAL)
+        }
+        scDone()
+    }
+    sc(SC_PIPE, 0x203965, .0, 7.198, .0, 7.931, .496, 7.931)
+    sc(SC_DOME, 0x3866a4, .0, 7.421, .0, 7.992, 4.37, 7.992, SM_STARCHART)
+    for i in 0..5 {
+        sc(SC_ARCH, SC_GOLD, .0, 7.438, .0, 8.281, 9.061, 2.846, SM_BRASS,
+            .0, .628319 * real(i))
+    }
+    sc(SC_SPIRE, 0xd79554, .0, 11.402, .0, 1.51, 2.881, 1.51, SM_BRASS)
+    sc(SC_MOON, SC_LIGHT, .0, 14.51, .0, 2.631, 2.631, .541, SM_SIGNAL, .0, .0, .71)
+    scDone()
+}
+
+fn scScope(x: real, y: real, z: real, k: real, yaw: real, tilt: real) {
+    scAt(x, y, z, yaw, k)
+    sc(SC_PIPE, 0x24315c, .0, .312, .0, 3.362, .712, 3.362)
+    for i in 0..3 {
+        let a = 2.0943951 * real(i)
+        scBar(0xa56534, .0, 3.772, .0, 1.479 * sin(a), .609, 1.479 * cos(a), .371, SM_BRASS)
+    }
+    sc(SC_PIPE, SC_GOLD, .0, 3.693, .0, 2.627, .621, 2.627, SM_BRASS)
+    for j in 0..2 {
+        let s = scSide(j)
+        sc(SC_BLOCK, 0x253568, 1.033 * s, 4.796, .0, .316, 2.776, 1.184, SM_CLOCKWORK)
+        sc(SC_GEAR, SC_GOLD, 1.244 * s, 5.753, .0, 1.413, 1.413, .27, SM_BRASS, .0, SC_H)
+    }
+    scAt(.0, 5.747, .0, .0, 1.0, .0, -tilt)
+    sc(SC_PIPE, 0x166092, .0, .0, .0, 1.833, 5.126, 1.833, SM_CLOCKWORK, SC_H)
+    sc(SC_PIPE, SC_GOLD, .0, .0, -2.691, 1.373, 1.461, 1.373, SM_BRASS, SC_H)
+    sc(SC_PIPE, 0x263953, .0, .0, -3.601, .711, .563, .711, SM_POT, SC_H)
+    sc(SC_PIPE, SC_GOLD, .0, .0, 2.499, 2.474, 1.207, 2.474, SM_BRASS, SC_H)
+    sc(SC_DROP, 0x5599fe, .0, .0, 3.058, 2.151, 2.151, .674, SM_AURORA)
+    for i in 0..3 {
+        sc(SC_PIPE, SC_GOLD, .0, .0, -2.331 + 1.646 * real(i), 2.019, .242, 2.019, SM_BRASS, SC_H)
+    }
+    sc(SC_BEAD, SC_SNOW, -.463, .586, 3.308, .461, .233, .181, SM_LIGHT)
+    scDone()
+    scDone()
+}
+
+fn scObservatoryBay(z: real, id: int) {
+    sc(SC_BOX, 0x27285d, .0, -5.814, z, 88.0, .632, 21.0, SM_PLANETFLOOR)
+    for j in 0..2 {
+        let s = scSide(j)
+        let seed = 59 * id + j * 23
+        let blue = (j + id) % 2 == 0 ? 0x365794 : 0x3f4184
+        sc(SC_OUTCROP, blue, s * 15.58, -1.875, z, 12.491, 8.587, 26.4, SM_STONE)
+        sc(SC_PIPE, SC_NAVY, s * 15.173, -1.108, z, 11.728, 1.221, 21.0, SM_CLOCKWORK)
+        sc(SC_PIPE, SC_GOLD, s * 15.173, -1.393, z, 11.855, .197, 21.1, SM_BRASS)
+        if (j + id) % 2 == 0 {
+            scPlanetarium(s * 16.843, z - 2.79, 1.352, -s * .541)
+        } else {
+            scScope(s * 13.607, -.503, z + 1.107, 1.014,
+                -s * (.485 + .711 * scPick(seed)), .199 + .211 * scPick(seed - 4))
+        }
+        for u in 0..3 {
+            let b = z - 8.01 + 8.246 * real(u)
+            let h = 9.443 + 10.819 * scPick(seed + u)
+            sc(SC_SPIRE, 0x3a4478, 24.681 * s, -3.284, b, 7.391, h, 7.39)
+            sc(SC_DROP, SC_LIGHT, 24.681 * s, h - 3.263, b, 1.17, 1.17, 1.17, SM_SIGNAL)
+            sc(SC_BAR, SC_GOLD, s * 10.347, -2.413, b, .214, 7.735, .214, SM_BRASS)
+            sc(SC_DROP, 0xffbe5b, s * 10.347, 1.692, b, .886, .889, .883, SM_SIGNAL)
+            scHalo(s * 10.347, 1.692, b + .352, 2.604, 0xffab5b)
+            if !scenicLow {
+                for q in 0..7 {
+                    let a = seed * 107 + 31 * u + q
+                    let k = .191 + .457 * scPick(a - 32)
+                    sc(SC_STAR, q % 2 == 0 ? SC_LIGHT : 0xcdfbff, s * (13.7 + 7.131 * scPick(a)),
+                        8.49 + 8.616 * scPick(a + 21), b + 3.454 * scPick(a - 11),
+                        k, k, .1, SM_LIGHT, .0, -.361 * s, real(a))
+                }
+            }
+        }
+        if id % 2 == 0 {
+            sc(SC_PIPE, 0x263363, s * 11.264, 4.592, z - 7.321, .552, 11.976, .552)
+            sc(SC_PIPE, SC_GOLD, s * 11.264, 10.533, z - 7.321, .962, .353, .962, SM_BRASS)
+        }
+    }
+    if id % 2 == 0 {
+        sc(SC_ARCH, SC_GOLD, .0, 10.283, z - 7.321, 24.711, 11.87, 4.28, SM_BRASS)
+        sc(SC_ARCH, 0x3c60a4, .0, 10.436, z - 7.321, 23.45, 10.411, 4.261, SM_CLOCKWORK)
+        for i in 0..9 {
+            let x = 2.039 * (real(i) - 4.0)
+            let h = 10.767 + 2.039 * scPick(223 * id + i)
+            let y = 10.583 + 5.112 * sqrt(max(.0, 1.0 - square(x / 10.63)))
+            scBar(0xb06645, x, h, z - 7.321, x, y, z - 7.321, .051)
+            let k = i == 4 ? 2.786 : 1.369
+            sc(i == 4 ? SC_MOON : SC_STAR, SC_LIGHT, x, h, z - 7.321, k, k, .381,
+                SM_SIGNAL, .0, .0, .321 * x)
+        }
+    }
+}
+
+fn scOrrery(t: real, z: real, id: int) {
+    let a = t * .431 + real(id)
+    let s = scSide(id)
+    let h = 4.673 + .531 * sin(a * .831)
+    scAt(s * 13.241, h, z + 6.305, -s * .477)
+    sc(SC_PIPE, 0x9b684c, .0, -4.881, .0, .261, 6.431, .261, SM_BRASS)
+    sc(SC_RIM, SC_GOLD, .0, .0, .0, 7.25, 7.25, 7.25, SM_BRASS, .0, .27 * sin(a))
+    sc(SC_RIM, 0xe89939, .0, .0, .0, 6.61, 6.61, 6.61, SM_BRASS, .66, a * .329)
+    sc(SC_RIM, SC_LIGHT, .0, .0, .0, 5.397, 5.397, 5.397, SM_SIGNAL, SC_H, .0, .0)
+    sc(SC_PUFF, 0xd38f55, .0, .0, .0, 3.276, 3.276, 3.276, SM_SKYLIGHT, .0, a, .31)
+    sc(SC_RIM, 0xffc376, .0, .0, .0, 4.595, 4.595, 4.595, SM_BRASS, 1.18, -.82)
+    let count = scenicLow ? 2 : 5
+    for j in 0..count {
+        let p = a + 1.256637 * real(j)
+        let k = .547 + .584 * scPick(j * 39 + id)
+        let tint = j == 0 ? 0xff8e64 : j % 2 == 1 ? 0x8cdfeb : 0xbb93f7
+        sc(SC_DROP, tint, 2.605 * sin(p), .0, 2.605 * cos(p), k, k, k, SM_AURORA)
+    }
+    scDone()
+    scAt(-s * 14.69, 6.824 + .713 * sin(a), z - 6.611, s * .666, 1.23, .548)
+    sc(SC_MOON, SC_GOLD, .0, .0, .0, 5.231, 5.231, .668, SM_SIGNAL)
+    sc(SC_STAR, SC_LIGHT, .87, .091, .0, 1.741, 1.741, .49, SM_SIGNAL, .0, .216 * cos(a))
+    scDone()
+}
+
+// The last sightline terminates in one miniature beyond the finish.
+// It also appears in reverse, behind the rider in the opening close-up.
+fn scLandmark(z: real, yaw: real) {
+    scAt(.0, .0, z, yaw)
+    if scenicWorld == 4 {
+        sc(SC_DISH, 0x228d87, .0, -1.757, .0, 10.77, 6.454, 10.77, SM_POT)
+        scStrawberry(.0, 5.429, .0, 4.561, -.134, 0xe82048)
+        scFlower(-3.811, 2.179, .181, -.17, 3.717, SC_CREAM)
+        scFlower(4.677, 1.679, .121, .241, 2.37, SC_SNOW)
+    } else if scenicWorld == 5 {
+        scBeacon(-1.716, .0, 1.389, 1.0)
+    } else if scenicWorld == 6 {
+        sc(SC_DROP, SC_SNOW, .0, -3.612, .0, 24.691, 8.407, 21.423, SM_SCICE)
+        scCabin(.0, .1, .0, 2.214, .18, 0xe04933)
+        scSweetWheel(-7.529, 4.656, 2.45, .123, 1.682, 0x1e8e91)
+        scFir(7.169, -.24, .0, 2.101)
+    } else if scenicWorld == 7 {
+        sc(SC_OUTCROP, 0x23648e, .0, -.74, .0, 18.047, 8.986, 16.995, SM_REEF)
+        scPearlHall(.0, -2.472, 1.697, .0)
+        scShell(.0, -.511, 2.696, 1.91, .0, 0xfff0cc)
+    } else if scenicWorld == 8 {
+        sc(SC_OUTCROP, 0x695b62, .0, -1.496, .0, 14.347, 8.621, 12.978, SM_STONE)
+        scPagoda(.0, .0, 1.527, .243, 4)
+    } else {
+        sc(SC_OUTCROP, 0x36478c, .0, -1.796, .0, 17.337, 8.781, 13.119, SM_STONE)
+        scPlanetarium(.0, .0, 1.267, .0)
+    }
+    scDone()
+}
+
+pub fn scenerySector(bay: int) -> int {
+    scenicCount = 0
+    let origin = 21.0 * real(bay)
+    let z = -origin - 10.5
+    let id = bay + 3 + 5 * scenicChapter
+    if scenicWorld < 4 {
+        scReturnBay(z, id)
+    } else if scenicWorld == 4 {
+        scOrchardBay(z, id)
+    } else if scenicWorld == 5 {
+        scHarborBay(z, id)
+    } else if scenicWorld == 6 {
+        scPass(z, id)
+    } else if scenicWorld == 7 {
+        scReefBay(z, id)
+    } else if scenicWorld == 8 {
+        scFestivalBay(z, id)
+    } else if scenicWorld == 9 {
+        scObservatoryBay(z, id)
+    }
+    scBayDetail(z, id)
+    if scenicWorld >= 4 && bay == -1 {
+        scLandmark(19.2, SC_PI)
+    }
+    if scenicWorld >= 4 && scenicEnd >= origin && scenicEnd < origin + 21.0 {
+        scLandmark(-scenicEnd - 19.2, .0)
+    }
+    return scenicCount
+}
+
+pub fn animateScenery(t: real, focusS: real, pressure: int) -> int {
+    scenicCount = 0
+    let oldLow = scenicLow
+    scenicLow = oldLow || pressure >= 2
+    if scenicWorld == 6 {
+        let q = fract((3.91 * t + focusS + 70.0) / 82.0) * 82.0
+        scTrain(t, q - 82.0 - focusS)
+        if q < 31.0 {
+            scTrain(t, q - focusS)
+        }
+    }
+    let first = int(floor(focusS / 21.0)) - 1
+    for bay in first..first + 4 {
+        let z = -21.0 * real(bay) - 10.5
+        let id = bay + 3 + 5 * scenicChapter
+        if (scenicLow && abs(z + focusS - 4.0) > 31.0) ||
+            z > 39.0 || -z > scenicEnd + 41.0 {
+            continue
+        }
+        if scenicWorld < 4 {
+            scReturnMotion(t, z, id)
+        } else if scenicWorld == 4 {
+            scButterflies(t, z, id)
+        } else if scenicWorld == 5 {
+            scSkiff(t, z, id)
+        } else if scenicWorld == 7 {
+            scShoal(t, z, id)
+        } else if scenicWorld == 8 {
+            scCranes(t, z, id)
+        } else if scenicWorld == 9 {
+            scOrrery(t, z, id)
+        }
+        scBayMotion(z, id, t)
+    }
+    scenicLow = oldLow
+    return scenicCount
+}
+
+// Later visits to the original rooms have longer, wider and lower paths.
+// The tabletop pieces remain available, but all fixed props have their own
+// island. Full-size installations are reused through a compact kit reference.
+const SK_SQUARE = 0
+const SK_CABINETS = 1
+const SK_STEW = 2
+const SK_COPPER = 3
+const SK_SINK = 4
+const SK_KETTLE = 5
+const SK_PRESERVE = 6
+const SK_CUPBOARD = 7
+const SK_CLOCK = 8
+const SK_HANDS = 9
+const SK_SKY = 10
+const SK_BALLOON = 11
+const SK_MILL = 12
+const SK_SAILS = 13
+const SK_GROVE = 14
+const SK_PLATES = 15
+
+fn scKit(form: int, id: int, x: real, y: real, z: real, yaw: real = .0,
+    k: real = 1.0, t: real = .0, roll: real = .0) {
+    sc(-4, form, x, y, z, k, t, .0, id, .0, yaw, roll)
+}
+
+fn scCooker(id: int, z: real, moving: bool, t: real) {
+    let sign = scSide(id)
+    let x = sign * 12.109
+    let k = .807 + .059 * scPick(id * 19)
+    if !moving {
+        scKit(SK_STEW, id, x, -.153, z, .217 * sign, k)
+        sc(SC_PIPE, SC_NAVY, x, -.502, z, 5.471, .398, 5.471, SM_POT)
+        sc(SC_RING, SC_LIGHT, x, -.281, z, 5.417, 5.417, 1.015, SM_SIGNAL, SC_H)
+        return
+    }
+    let count = scenicLow ? 6 : 13
+    for i in 0..count {
+        let v = real(i)
+        let age = fract(t * .557 + v * .489)
+        let a = 2.39 * v + .327 * sin(age * 3.1)
+        let r = (real(i % 3) * .491 + .563) * k
+        let u = x + sin(a) * r
+        let y = -.02 + .269 * sin(age * SC_PI)
+        let w = .189 * (1.0 - age) + .021
+        let h = .159 + .567 * age
+        sc(SC_BEAD, SC_LIGHT, u, y, z + cos(a) * r, w, w, w, SM_SWEET)
+        sc(SC_FELT, SC_CREAM, u + age * .283, .433 + age * 2.534, z + cos(a) * r,
+            h, h * 1.62, .061, SM_VAPOR, .0, .132, age * .296)
+    }
+}
+
+fn scTimepiece(id: int, z: real, moving: bool, t: real) {
+    let sign = scSide(id)
+    scKit(moving ? SK_HANDS : SK_CLOCK, id, sign * 12.741, 4.971, z,
+        -sign * 1.271, 1.147, t + real(id) * 5.711)
+}
+
+fn scCloudMill(id: int, z: real, moving: bool, t: real) {
+    let sign = scSide(id)
+    scKit(moving ? SK_SAILS : SK_MILL, id, sign * 15.36, -.869, z,
+        -sign * .596, 1.483, t + real(id) * 1.217)
+}
+
+fn scReturnBay(z: real, id: int) {
+    let sign = scSide(id)
+    for j in 0..2 {
+        let s = scSide(j)
+        let n = 2 * id + j
+        let q = z - s * 5.25
+        if scenicWorld == 0 {
+            scKit(SK_SQUARE, n, .0, .0, q)
+        } else if scenicWorld == 1 {
+            scKit(SK_CABINETS, n, .0, .0, q)
+        } else if scenicWorld == 2 {
+            scKit(SK_CUPBOARD, n, .0, .0, q)
+        } else {
+            scKit(SK_SKY, n, .0, .0, q)
+        }
+    }
+    if scenicWorld <= 1 {
+        let market = scenicWorld == 0
+        sc(SC_BOX, market ? 0x9a5729 : 0x507b80, .0, -4.671, z, 42.0, .556, 21.0,
+            market ? SM_MARKETFLOOR : SM_COPPERFLOOR)
+        for i in 0..2 {
+            let s = scSide(i)
+            sc(SC_BLOCK, market ? 0xac5e37 : 0x387a7c, s * 14.105, -2.539, z,
+                10.196, 4.01, 21.0, market ? SM_BARK : SM_TILE)
+            sc(SC_BOX, SC_CREAM, s * 9.131, -.629, z, .388, .207, 21.0)
+            sc(SC_BOX, market ? SC_RED : SC_GOLD, s * 9.148, -.917, z, .371, .13, 21.0)
+        }
+        if market {
+            if id % 2 == 0 {
+                for j in 0..2 {
+                    sc(SC_BAR, 0x865036, scSide(j) * 11.48, 5.93, z, .33, 13.221, .33)
+                }
+                scPennants(z, id, SC_NAVY, 0x39bbaa)
+            }
+        } else {
+            scChandelier(z - 5.391, id)
+            scCooker(id, z + 4.267, false, .0)
+            scKit(SK_COPPER, id, -sign * 4.767, .0, z)
+            if id % 3 == 1 {
+                scKit(SK_SINK, id, sign * 13.148, -.132, z - 5.626, -sign * SC_H, .674)
+            } else {
+                scKit(SK_KETTLE, id, sign * 12.167, -.531, z - 3.351, sign * .271, 1.219)
+                scKit(SK_PLATES, id, sign * 11.327, -.524, z - 8.149, .281, .918)
+            }
+            scKit(SK_PRESERVE, id, -sign * 10.888, -.529, z + 2.607, .338, 1.263)
+        }
+    } else if scenicWorld == 2 {
+        scTimepiece(id, z + 1.631, false, .0)
+        scClockArch(z - 5.391, id, false, .0)
+        scUnderclock(id, z, false, .0)
+    } else {
+        scCloudMill(id, z, false, .0)
+        scKit(SK_GROVE, id, -sign * 16.319, -.67, z, sign * .231, 1.514)
+    }
+}
+
+fn scReturnMotion(t: real, z: real, id: int) {
+    if scenicWorld == 1 {
+        scCooker(id, z + 4.267, true, t)
+    } else if scenicWorld == 2 {
+        scTimepiece(id, z + 1.631, true, t)
+        scClockArch(z - 5.391, id, true, t)
+        scUnderclock(id, z, true, t)
+    } else if scenicWorld == 3 {
+        scCloudMill(id, z, true, t)
+        let a = t * .561 + real(id) * 1.761
+        let x = -scSide(id) * 12.67 + .477 * sin(a)
+        scKit(SK_BALLOON, id, x, 1.218 + .531 * cos(a), z + 3.059 + .163 * cos(a),
+            .0, 1.341, .0, .051 * sin(a + .816))
+    }
+}
+
+// Practical lights belong to the same 21 m bays as the lamps. The two
+// neighbouring pools reach zero before either slot is reassigned.
+field scenicLamp[2] {
+    x: real, y: real, z: real, tint: int, power: real, reach: real,
+}
+
+pub fn scenicLights(seconds: real, focusS: real, pressure: int) -> int {
+    if scenicLow || pressure > 1 {
+        return 0
+    }
+    let kitchen = scenicWorld == 1
+    let pantry = scenicWorld == 2
+    let reef = scenicWorld == 7
+    let festival = scenicWorld == 8
+    let night = scenicWorld == 9
+    if !kitchen && !pantry && !reef && !festival && !night {
+        return 0
+    }
+    let offset = kitchen ? 15.891 : pantry ? 15.713 : festival ? 8.608 : reef ? 11.898 : 10.263
+    let first = int(floor((focusS - offset) / 21.0))
+    let color = kitchen ? 0xffb069 : pantry ? 0xff9342 : reef ? 0x5cf3f8 :
+    festival ? 0xff6342 : 0x98bfff
+    let width = kitchen ? .0 : pantry ? 9.69 : reef ? 11.695 : festival ? 9.946 : 9.81
+    let y = kitchen ? 9.317 : pantry ? 2.67 : reef ? 1.77 : festival ? 2.824 : 1.731
+    let power = kitchen ? 46.0 : pantry ? 32.0 : reef ? 26.0 : festival ? 25.0 : 16.0
+    for j in 0..2 {
+        let q = first + j
+        let tick = seconds * (reef ? 1.37 : 5.19) + real(q)
+        scenicLamp[j].x = scSide(q + scenicChapter) * width
+        scenicLamp[j].y = y
+        scenicLamp[j].z = -(real(q) * 21.0 + offset)
+        scenicLamp[j].tint = color
+        scenicLamp[j].reach = kitchen ? 16.527 : 13.384
+        scenicLamp[j].power = power * (1.0 + (reef ? .17 : .029) * sin(tick))
+    }
+    return 2
+}
+
+// An inlaid copper chandelier and a high clock face sit over the centre
+// line. Even the tip of the lowest bell remains above nine metres.
+fn scChandelier(z: real, id: int) {
+    sc(SC_BLOCK, 0x753733, .0, 11.437, z, 32.44, .651, .519, SM_BARK)
+    sc(SC_BAR, 0x843d29, .0, 10.859, z, .163, 1.941, .163, SM_BRASS)
+    sc(SC_TAPER, 0xd46739, .0, 10.119, z, 2.737, .859, 2.737, SM_BRASS)
+    sc(SC_RIM, SC_GOLD, .0, 9.698, z, 2.874, 2.874, 3.311, SM_BRASS, SC_H)
+    sc(SC_DROP, SC_LIGHT, .0, 9.611, z, 1.636, .856, 1.636, SM_SIGNAL)
+    scHalo(.0, 9.876, z + .719, 1.663, 0xffad59)
+    for j in 0..2 {
+        let s = scSide(j)
+        let x = 5.421 * s
+        sc(SC_BAR, SC_NAVY, x, 10.859, z, .082, 2.093, .082)
+        sc(SC_TAPER, (id + j) % 2 == 0 ? 0xcc5534 : 0x278c85, x, 9.879, z,
+            1.978, .771, 1.978, SM_POT)
+        sc(SC_DROP, SC_LIGHT, x, 9.439, z, 1.114, .568, 1.114, SM_SIGNAL)
+        scBar(SC_GOLD, .0, 10.086, z, x, 11.378, z, .113, SM_BRASS)
+    }
+}
+
+fn scClockArch(z: real, id: int, moving: bool, t: real) {
+    let high = 11.893
+    if id % 2 == 1 {
+        scKit(moving ? SK_HANDS : SK_CLOCK, id, .0, high, z, .0, .703, t + real(id) * 4.93)
+    }
+    if moving {
+        return
+    }
+    sc(SC_BLOCK, 0x774329, .0, high, z - .482, 26.06, .774, .668, SM_BARK)
+    sc(SC_BLOCK, SC_GOLD, .0, high - .294, z - .113, 25.989, .113, .16, SM_BRASS)
+    sc(SC_ARCH, SC_GOLD, .0, 9.319, z, 24.769, 6.29, 6.421, SM_BRASS)
+    for j in 0..2 {
+        let x = 11.288 * scSide(j)
+        sc(SC_PIPE, 0x7d4234, x, 4.968, z, .572, 14.39, .572, SM_BARK)
+        sc(SC_PIPE, SC_GOLD, x, 9.21, z, .832, .592, .832, SM_BRASS)
+        sc(SC_PIPE, SC_GOLD, x, high, z, 1.266, .327, 1.266, SM_BRASS)
+        scLantern(x, 2.776, z + .178, 1.967, 0xffc550)
+        let h = 9.898
+        let a = 5.659 * scSide(j)
+        sc(SC_BAR, SC_GOLD, a, 11.072, z, .131, 2.636, .131, SM_BRASS)
+        sc(SC_GEAR, SC_GOLD, a, 10.066, z, 1.757, 1.757, .246, SM_BRASS)
+        sc(SC_STAR, SC_LIGHT, a, h + .14, z + .176, .999, .999, .181, SM_SIGNAL)
+    }
+    if id % 2 == 0 {
+        for j in 0..5 {
+            let a = (real(j) - 2.0) * 1.411
+            let y = 9.938 + .076 * a * a
+            sc(SC_BAR, SC_GOLD, a, (y + high) * .5, z, .053, high - y, .053, SM_BRASS)
+            sc(SC_DROP, SC_LIGHT, a, y, z, .693, .733, .693, SM_SIGNAL)
+        }
+    }
+}
+
+fn scUnderclock(id: int, z: real, moving: bool, t: real) {
+    for j in 0..2 {
+        let s = scSide(j)
+        let x = 6.387 * s
+        if !moving {
+            sc(SC_BAR, 0x743c23, x, -5.651, z, .667, 4.147, .667, SM_BARK)
+            sc(SC_BAR, 0x834c32, x, -3.627, z, .368, 21.0, .368, SM_BRASS, SC_H)
+            sc(SC_BAR, SC_GOLD, x, -3.619, z, .64, .817, .641, SM_BRASS, SC_H)
+        }
+        let count = scenicLow ? 2 : 3
+        for n in 0..count {
+            let a = 4.018 * real(n)
+            let phase = scSide(n) * t * .344 + .13 * real(id)
+            let b = z - a + 3.623
+            if moving {
+                sc(SC_GEAR, n == 1 ? 0xc0632d : SC_GOLD, x, -3.532, b, 4.456, 4.456,
+                    .357, SM_BRASS, SC_H, phase)
+            } else {
+                sc(SC_PIPE, 0x86503d, x, -5.437, b, .536, 4.339, .536, SM_BRASS)
+                sc(SC_PIPE, SC_LIGHT, x, -3.334, b, .739, .198, .739, SM_BRASS)
+                sc(SC_RIM, SC_GOLD, x, -3.316, b, 3.335, 3.335, 2.115, SM_BRASS, SC_H)
+            }
+        }
+    }
+}
+
+// An enamel watering can pours through a brass rose. The drops use the
+// nozzle's frame, not the rider position, so they remain in their trough.
+fn scWateringCan(z: real, id: int, moving: bool, t: real) {
+    let sign = scSide(id)
+    let tint = id % 3 == 0 ? 0x199990 : 0x4ab1bd
+    scAt(sign * 10.826, 5.812, z + 2.676, -sign * SC_H, .897, -.29)
+    if !moving {
+        sc(SC_PIPE, tint, .0, .0, .0, 2.129, 2.168, 1.857, SM_POT)
+        sc(SC_TAPER, tint, .0, 1.292, .0, 2.129, .487, 1.857, SM_POT)
+        sc(SC_PIPE, SC_GOLD, .0, -.964, .0, 2.251, .191, 1.914, SM_BRASS)
+        sc(SC_PIPE, SC_GOLD, .0, .963, .0, 2.241, .123, 1.923, SM_BRASS)
+        sc(SC_ARCH, SC_GOLD, .0, 1.03, .0, 2.054, 2.532, 2.151, SM_BRASS)
+        sc(SC_LOOP, tint, -1.153, .178, .0, 1.589, 2.017, 1.476, SM_POT)
+        scBar(tint, .717, -.667, .0, 3.361, .491, .0, .407, SM_POT)
+        sc(SC_TAPER, SC_GOLD, 3.349, .391, .0, .92, .611, .849, SM_BRASS, .0, .0, .531)
+        sc(SC_DROP, 0x773f32, 3.513, .133, .0, .833, .127, .791, SM_POT, .0, .0, .531)
+        scBar(0x513932, -.199, 1.923, .0, -1.643, 5.986, .0, .106)
+        scBar(0x513932, .371, 1.916, .0, -1.643, 5.986, .0, .106)
+        for i in 0..2 {
+            let s = scSide(i)
+            sc(SC_DROP, SC_CREAM, .0, .0, .923 * s, .997, 1.017, .117, SM_PEARL)
+            sc(SC_STAR, SC_GOLD, .0, .0, .997 * s, .791, .791, .091, SM_BRASS)
+        }
+    } else {
+        let n = scenicLow ? 5 : 13
+        for i in 0..n {
+            let a = real(i) * 2.39996
+            let age = fract(t * .874 + real(i) * .311)
+            let h = age * age
+            let v = .081 + .065 * sin(a + 1.45)
+            let c = .191 * (1.0 + age)
+            sc(SC_BEAD, 0x89edf8, 3.519 + .827 * h + .501 * age + c * sin(a),
+                .089 - .66 * age - 2.616 * h, c * cos(a), v, v * 1.73, v, SM_AURORA, .0, .0, .586)
+        }
+    }
+    scDone()
+}
+
+fn scPollinator(z: real, id: int, t: real) {
+    let a = .993 * t + real(id) * 2.151
+    let s = scSide(id + 1)
+    scAt(s * (10.13 + .32 * sin(a)), 4.113 + .411 * sin(a * 2.38),
+        z - 3.896 + 2.036 * cos(a), -s * .913 + .416 * sin(a), .771, .195 * sin(a), .087)
+    sc(SC_DROP, SC_GOLD, .0, .0, .0, 1.176, 1.089, 1.923, SM_SWEET)
+    sc(SC_DROP, SC_DARK, .0, .0, .478, 1.056, .978, .471)
+    sc(SC_DROP, SC_DARK, .0, .0, -.211, 1.22, 1.115, .471)
+    sc(SC_DROP, SC_DARK, .0, .0, -.692, .907, .787, .311)
+    sc(SC_DROP, SC_GOLD, .0, .059, .862, 1.307, 1.151, 1.073, SM_SWEET)
+    for i in 0..2 {
+        let side = scSide(i)
+        sc(SC_BEAD, SC_DARK, .318 * side, .129, 1.311, .149, .231, .103)
+        sc(SC_BEAD, SC_SNOW, .297 * side, .193, 1.372, .056, .077, .05, SM_LIGHT)
+        scBar(SC_DARK, .261 * side, .411, .933, .439 * side, .982, 1.041, .061)
+        sc(SC_BEAD, SC_DARK, .439 * side, .982, 1.041, .166, .174, .171)
+        scAt(.0, .371, .0, .0, 1.0, side * (.713 + .493 * sin(28.344 * t)))
+        sc(SC_DROP, 0xc2f8ff, side * .732, .0, -.163, 1.542, .13, .751, SM_BLOWN)
+        sc(SC_RIM, 0xb9f9ff, side * .732, .0, -.163, 1.512, .733, .74, SM_PEARL, SC_H)
+        scDone()
+    }
+    scDone()
+}
+
+fn scGlassDetails(z: real, id: int, moving: bool, t: real) {
+    if id % 3 == 0 {
+        scWateringCan(z, id, moving, t)
+    }
+    if moving {
+        if id % 2 == 0 {
+            scPollinator(z, id, t)
+        }
+        return
+    }
+    let s = scSide(id)
+    let x = -s * 2.981
+    let h = 10.443 + .527 * scPick(id * 71)
+    let q = z + 2.381
+    scBar(0x2a5948, x, h, q, x, 13.79, q, .139)
+    sc(SC_RIM, SC_GOLD, x, h, q, 2.42, 2.42, 2.343, SM_BRASS)
+    scFlower(x, h, q, .0, 1.217, id % 2 == 0 ? 0xffece9 : 0xffacbf)
+    if !scenicLow {
+        for j in 0..2 {
+            let v = scSide(j)
+            let r = 7.486 * v
+            sc(SC_BLOCK, 0x176457, r, -4.024, z, 2.851, .86, 20.999, SM_TILE)
+            sc(SC_BOX, 0x0c7876, r, -3.568, z, 2.649, .075, 21.0, SM_HARBOR)
+            for i in 0..7 {
+                let b = id * 31 + 7 * j + i
+                let a = .213 + .35 * scPick(b)
+                let u = q - 8.884 + real(i) * 2.444
+                sc(SC_DROP, 0x5ca23c, r + v * a, -3.497, u, 1.28, .087, 1.117, SM_BOTANICAL)
+                sc(SC_DROP, 0x8ab53f, r - v * a, -3.453, u + .327, .958, .067, 1.127, SM_BOTANICAL)
+                if i % 2 == 0 {
+                    scFlower(r + v * a, -3.357, u, -.229, .489, 0xffb3c9)
+                }
+            }
+        }
+    }
+}
+
+// Tide, pilot lights and a brass paddle steamer. The wheel's paddles,
+// spokes and hub all rotate as one local frame.
+fn scSteamer(z: real, id: int, t: real) {
+    let sign = scSide(id)
+    let a = real(id) + t * .783
+    scAt(sign * 13.119, -2.709 + .09 * cos(a), z - 5.984 + .47 * sin(a),
+        -sign * 1.294, .847, .026 * cos(a * 1.314), .021 * sin(a))
+    sc(SC_HULL, 0x204670, .0, .51, .0, 10.461, 2.92, 3.328, SM_POT)
+    sc(SC_HULL, SC_CREAM, .0, 1.014, .0, 10.529, 2.274, 3.362, SM_POT)
+    sc(SC_PILLOW, 0xb54b31, .0, 1.609, .0, 8.609, .211, 3.447)
+    sc(SC_BLOCK, SC_CREAM, .0, 2.553, .0, 6.43, 1.84, 2.789)
+    sc(SC_BLOCK, 0xbf2e2f, .0, 3.577, .0, 7.211, .294, 3.161, SM_POT)
+    sc(SC_BLOCK, 0x165577, 1.482, 4.262, .0, 2.489, 1.336, 2.361)
+    sc(SC_BLOCK, SC_LIGHT, 1.482, 4.397, .0, 2.579, .592, 2.384, SM_SIGNAL)
+    sc(SC_PILLOW, SC_RED, 1.482, 4.998, .0, 2.797, .241, 2.743, SM_POT)
+    for i in 0..5 {
+        let v = real(i)
+        sc(SC_PILLOW, SC_NAVY, -2.573 + v * 1.273, 2.681, .0, .847, 1.112, 2.847)
+        sc(SC_PILLOW, SC_LIGHT, -2.573 + v * 1.273, 2.681, .0, .598, .854, 2.919, SM_SIGNAL)
+    }
+    for j in 0..2 {
+        let x = -2.384 + real(j) * 1.472
+        sc(SC_PIPE, SC_NAVY, x, 4.712, .0, .91, 2.297, .963)
+        sc(SC_PIPE, 0xff5d34, x, 5.211, .0, .949, .617, .972)
+        sc(SC_PIPE, SC_GOLD, x, 5.854, .0, 1.028, .129, 1.073, SM_BRASS)
+        if !scenicLow {
+            for n in 0..4 {
+                let v = fract(.481 * t + real(n) * .25 + .41 * real(j))
+                let k = (.573 + v * .784) * (1.0 - smooth(sat(v * 3.1 - 2.1)))
+                sc(SC_DROP, SC_CREAM, x - 1.873 * v, 5.941 + v * 2.946, .0, k, k, k, SM_CLOUD)
+            }
+        }
+        let s = scSide(j)
+        scAt(-.293, 1.91, s * 1.869, .0, 1.0, -t * 1.51)
+        sc(SC_RING, SC_RED, .0, .0, .0, 3.219, 3.219, 4.914, SM_POT)
+        sc(SC_RING, SC_CREAM, .0, .0, .0, 2.419, 2.419, 3.967, SM_POT)
+        sc(SC_BAR, SC_GOLD, .0, .0, .0, .774, .642, .774, SM_BRASS, SC_H)
+        for i in 0..6 {
+            sc(SC_BLOCK, SC_RED, .0, .0, .0, .144, 3.177, .212, SM_POT, .0, .0, .523599 * real(i))
+        }
+        scDone()
+    }
+    sc(SC_RIM, 0x8fe6db, .0, .028, .0, 10.949, 4.893, 1.947, SM_LIGHT, SC_H)
+    scDone()
+}
+
+fn scHarborLights(t: real, z: real, id: int) {
+    if !scenicLow && (id % 4 == 0 || id % 4 == 3) {
+        let s = scSide(id)
+        let a = .981 + .66 * sin(t * .916 + real(id))
+        sc(SC_BEAM, 0xffdd8f, s * 16.23, 10.015, z - 2.36, 4.942, 1.643, 21.731, SM_BEAM, .0, -s * a)
+    }
+    if id % 4 == 2 {
+        scSteamer(z, id, t)
+    }
+    if id % 2 == 1 {
+        for j in 0..3 {
+            let v = real(j)
+            let a = .37 * t + v * .31 + real(id * 19)
+            scAt(8.413 * sin(a), 11.307 + .729 * sin(a + 1.92),
+                z + 4.713 * cos(a) + 1.947 * v, .186 * cos(a), 1.318)
+            sc(SC_DROP, SC_CREAM, .0, .0, .0, .381, .391, 1.343, SM_CLOTH)
+            sc(SC_DROP, SC_GOLD, .0, -.048, .672, .176, .126, .417, SM_SWEET)
+            for i in 0..2 {
+                let s = scSide(i)
+                scAt(.0, .0, .0, .0, 1.0, s * (.026 + .372 * sin(a * 9.109)))
+                sc(SC_WING, SC_SNOW, s * .729, .0, .0, 1.517, .641, .713, SM_CLOTH,
+                    -SC_H, s < .0 ? SC_PI : .0)
+                sc(SC_DROP, SC_NAVY, s * 1.394, -.049, -.038, .659, .111, .363, SM_CLOTH, .0, .0, -s * .262)
+                scDone()
+            }
+            scDone()
+        }
+    }
+}
+
+fn scBuoys(z: real, id: int) {
+    let count = scenicLow ? 1 : 3
+    for j in 0..count {
+        let seed = id * 47 + j
+        let s = scSide(seed)
+        let x = s * (7.64 + .861 * scPick(seed))
+        let q = z - 7.157 + real(j) * 5.993
+        let color = j % 2 == 0 ? 0xf6a551 : 0x39cacc
+        sc(SC_DROP, color, x, -2.697, q, 1.269, .911, 1.269, SM_POT)
+        sc(SC_PIPE, SC_CREAM, x, -2.445, q, 1.083, .143, 1.083)
+        sc(SC_BEAD, SC_NAVY, x, -2.21, q, .274, .379, .274)
+        sc(SC_RIM, 0x8cd6d2, x, -2.791, q, 2.533, 1.79, 1.113, SM_LIGHT, SC_H)
+    }
+}
+
+// A passing train closes the red semaphore only while the cars are beside
+// it. This signal is on the railway side of the snowbank, never on a deck.
+fn scSemaphore(t: real, z: real, id: int) {
+    if id % 2 == 0 {
+        return
+    }
+    let sign = scenicChapter % 2 == 0 ? -1.0 : 1.0
+    let x = sign * 9.561
+    let q = z + 5.5
+    let position = (t * 3.91 - 12.0 - q) / 82.0
+    let passing = abs((fract(position + .405) - .5) * 82.0) < 11.84
+    let red = passing ? 0xff532a : 0x681b29
+    let mint = passing ? 0x145553 : 0x51e597
+    sc(SC_DROP, red, x, 5.793, q + .339, .818, .818, .33, passing ? SM_SIGNAL : SM_POT)
+    sc(SC_DROP, mint, x, 4.784, q + .339, .818, .818, .33, passing ? SM_POT : SM_SIGNAL)
+    if id % 4 == 3 {
+        scKit(SK_HANDS, id, .0, 11.56, z - 7.456, .0, .571, t + real(id) * 7.12)
+    }
+}
+
+fn scCandyBay(z: real, id: int) {
+    let sign = scenicChapter % 2 == 0 ? -1.0 : 1.0
+    let q = z - 7.456
+    if id % 4 == 3 {
+        sc(SC_BLOCK, 0x9b273a, .0, 11.831, q - .46, 26.691, 1.433, .947)
+        sc(SC_PILLOW, SC_SNOW, .0, 12.495, q - .483, 27.437, .578, 1.586, SM_SCICE)
+        sc(SC_PIPE, SC_RED, .0, 11.56, q - .357, 4.757, .432, 4.757, SM_CANDY, SC_H)
+        scKit(SK_CLOCK, id, .0, 11.56, q, .0, .571)
+        for j in 0..2 {
+            let s = scSide(j)
+            let x = s * 13.062
+            sc(SC_BAR, 0xff503b, x, 4.479, q, .739, 15.069, .739, SM_CANDY)
+            sc(SC_DROP, SC_LIGHT, x, 13.051, q, .919, 1.374, .919, SM_SIGNAL)
+            sc(SC_RIM, SC_GOLD, s * 5.019, 10.46, q, 2.329, 2.329, 4.13, SM_BRASS)
+            sc(SC_STAR, SC_LIGHT, s * 5.019, 10.46, q, 1.73, 1.73, .379, SM_SIGNAL)
+        }
+    }
+    for j in 0..3 {
+        let v = real(j)
+        let h = z + v * 6.931 - 6.959
+        let r = 1.813 + scPick(id * 19 + 37 * j)
+        let x = sign * (7.653 + .389 * sin(v + real(id)))
+        sc(SC_DROP, SC_SNOW, x, -4.283, h, 5.631, r, 9.367, SM_SCICE)
+        if !scenicLow {
+            sc(SC_DROP, 0xadc9dc, -x, -4.227, h, 4.971, 2.822, 8.641, SM_SCICE)
+            sc(SC_BEAD, SC_SNOW, x + sign * .867, -3.649, h - 2.181, 2.923, 2.727, 3.71, SM_SCICE)
+        }
+    }
+    let x = -sign * 10.67
+    if id % 2 == 0 {
+        scAt(x, 1.236, z + 2.847, sign * .947, .741)
+        sc(SC_PUFF, SC_SNOW, .0, -.972, .0, 2.71, 2.696, 2.71, SM_SCICE)
+        sc(SC_PUFF, SC_SNOW, .0, .956, .0, 2.19, 2.169, 2.19, SM_SCICE)
+        sc(SC_PIPE, 0x193452, .0, 2.367, .0, 1.693, 1.033, 1.693, SM_POT)
+        sc(SC_PIPE, SC_RED, .0, 2.093, .0, 1.747, .219, 1.747, SM_POT)
+        sc(SC_PIPE, 0x193452, .0, 1.973, .0, 2.229, .159, 2.229, SM_POT)
+        sc(SC_RING, SC_RED, .0, .126, .0, 2.264, 2.264, 6.523, SM_CANDY, SC_H)
+        sc(SC_CONE, 0xff741c, .0, .926, 1.368, .362, .934, .362, SM_POT, SC_H)
+        for j in 0..2 {
+            sc(SC_BEAD, SC_NAVY, .391 * scSide(j), 1.269, .937, .203, .319, .211)
+        }
+        scDone()
+    }
+}
+
+// The ray crosses above the full jumping envelope. The folded wings and tail
+// move in local space, with the head at the forward edge of the body.
+fn scRay(t: real, z: real, id: int) {
+    let a = real(id) * 1.316 + t * .46
+    let phase = sin(a * 2.891)
+    let w = 7.683 + .819 * phase
+    let color = id % 2 == 1 ? 0x236392 : 0x267d97
+    let y = 11.794 + .544 * sin(a * .817)
+    scAt(6.718 * sin(a), y, z + 4.247 * cos(a), .721 * cos(a), 1.0, .076 * phase, .036 * sin(a))
+    sc(SC_MANTA, color, .0, .0, .0, w, 2.136 + 1.799 * phase, 4.433, SM_RAYSKIN)
+    sc(SC_DROP, color, .0, -.221, .0, 2.11, 1.242, 4.377, SM_RAYSKIN)
+    sc(SC_DROP, 0xabeedc, .0, -.526, .0, 1.812, .891, 3.941, SM_RAYSKIN)
+    scBar(color, .0, -.238, -1.761, .174 * phase, -.211, -3.776, .167, SM_REEF)
+    scBar(color, .174 * phase, -.211, -3.776, .491 * sin(a * 2.891 - .73), .137, -5.231, .119, SM_REEF)
+    for j in 0..2 {
+        let s = scSide(j)
+        sc(SC_DROP, 0x83efda, .751 * s, -.317, 1.861, .494, .484, 1.627, SM_REEF, .109, .26 * s)
+        sc(SC_BEAD, SC_DARK, .779 * s, -.417, 1.441, .337, .348, .351)
+        sc(SC_BEAD, SC_SNOW, .822 * s, -.517, 1.549, .109, .103, .113, SM_LIGHT)
+    }
+    scDone()
+}
+
+fn scSand(z: real, id: int) {
+    let count = scenicLow ? 2 : 5
+    for j in 0..count {
+        let a = j * 31 + id * 47
+        let s = scSide(j + id)
+        let x = s * (6.14 + 2.34 * scPick(a))
+        let q = z - 8.13 + 4.012 * real(j)
+        sc(SC_DROP, 0x3e91a2, x, -4.926, q, 4.674, 2.117, 5.831, SM_REEF)
+        sc(SC_STAR, 0xff6d55, x - s * .321, -3.876, q, 1.872, 1.892, .371, SM_REEF,
+            -SC_H, real(a) * .19, .0)
+        if !scenicLow {
+            for n in 0..6 {
+                let b = real(n) * 2.39996
+                let h = .517 + .613 * scPick(a - 5 * n)
+                sc(SC_REED, n % 2 == 0 ? 0x56b780 : 0x30a0a9,
+                    x + 1.131 * sin(b), -4.398, q + 1.44 * cos(b), .348, h, .46,
+                    SM_REEF, .153 * sin(b), b)
+            }
+        }
+    }
+}
+
+// Floating votives and a wind-borne procession. The red tassels and stems
+// stay far below the decks or high above the maximum crest of a jump.
+fn scVotives(z: real, id: int, t: real) {
+    let count = scenicLow ? 2 : 5
+    for j in 0..count {
+        let a = real(id * 19 + j * 7) + t * .46
+        let s = scSide(j + id)
+        let x = s * (6.636 + .475 * cos(a))
+        let q = z - 7.359 + 3.781 * real(j) + .923 * sin(a)
+        let y = -4.489 + .069 * sin(a * 2.43)
+        let tint = j % 3 == 2 ? 0xffc247 : 0xf55c29
+        scAt(x, y, q, .517 * sin(a), .932, .071 * cos(a))
+        sc(SC_PILLOW, 0x88333e, .0, .0, .0, 1.491, .446, 1.347, SM_POT)
+        sc(SC_PILLOW, tint, .0, .676, .0, .973, 1.023, .941, SM_LANTERN)
+        sc(SC_BLOCK, 0x523147, .0, 1.179, .0, 1.104, .107, 1.104)
+        scHalo(.0, .631, .568, 2.213, tint)
+        scDone()
+    }
+    if id % 2 == 1 {
+        return
+    }
+    let top = scenicLow ? 3 : 7
+    for j in 0..top {
+        let seed = 41 * id + j * 13
+        let rise = fract(.079 * t + scPick(seed))
+        let scale = .312 + .793 * sin(rise * SC_PI)
+        let u = scPick(seed + 11)
+        let x = -6.741 + 14.137 * u + .534 * sin(.641 * t + 21.673 * u)
+        let y = 10.221 + 6.771 * rise
+        let q = z - 7.866 + 6.819 * scPick(seed + 3)
+        scLantern(x, y, q, scale, j % 3 == 1 ? 0xffbc46 : 0xf65830)
+        scBar(0xa63727, x, y - .429 * scale, q, x + .113, y - .83 * scale, q, .081)
+    }
+}
+
+fn scBridgeBay(z: real, id: int) {
+    for j in 0..2 {
+        let s = scSide(j)
+        let x = 9.517 * s
+        sc(SC_BOX, 0x651e30, x, -1.546, z, .633, .471, 21.0, SM_BARK)
+        for k in 0..3 {
+            let q = z + 6.74 - 6.86 * real(k)
+            sc(SC_PIPE, 0xd33928, x, -2.812, q, .742, 4.214, .742, SM_POT)
+            sc(SC_PIPE, SC_GOLD, x, -1.919, q, .812, .267, .812, SM_BRASS)
+            if !scenicLow {
+                sc(SC_RING, 0x894633, x, -3.147, q, 1.476, 1.476, 1.786, SM_BRASS, .0, SC_H)
+            }
+        }
+        if id % 2 == 0 {
+            sc(SC_BAR, 0x6e2338, 11.802 * s, 5.617, z - 4.733, .37, 13.123, .37)
+            sc(SC_DROP, SC_GOLD, 11.802 * s, 12.273, z - 4.733, .672, .671, .672, SM_BRASS)
+        }
+    }
+}
+
+fn scChartBay(z: real, id: int) {
+    for j in 0..2 {
+        let s = scSide(j)
+        let x = s * 6.385
+        let tint = j == 0 ? 0x9d6943 : 0xd59962
+        let q = z + 2.236 * s
+        sc(SC_RIM, tint, x, -3.267, q, 7.973, 14.643, 2.726, SM_BRASS, SC_H)
+        sc(SC_RIM, SC_LIGHT, x, -3.128, q, 7.117, 12.789, 1.472, SM_SIGNAL, SC_H)
+        sc(SC_DROP, 0x6655af, x, -3.617, q, 3.571, 2.829, 3.571, SM_SKYLIGHT)
+        if !scenicLow {
+            for n in 0..8 {
+                let v = real(n) * .785398
+                sc(SC_STAR, n % 2 == 0 ? SC_LIGHT : 0xabc8e8,
+                    x + 3.816 * cos(v), -3.127, q + 7.05 * sin(v), .726, .761, .179, SM_SIGNAL, -SC_H, v)
+            }
+        }
+    }
+    if id % 3 == 0 {
+        sc(SC_RIM, SC_GOLD, .0, 12.614, z + .113, 5.809, 5.809, 4.911, SM_BRASS)
+        sc(SC_RIM, 0xb5e7ff, .0, 12.614, z, 5.327, 5.327, 2.284, SM_SIGNAL)
+        sc(SC_MOON, 0xffd578, .0, 12.614, z, 4.419, 4.419, .441, SM_SIGNAL, .0, .0, .452)
+        for j in 0..2 {
+            let s = scSide(j)
+            scBar(0xd29951, s * 2.617, 12.627, z, s * 12.186, 10.426, z, .183, SM_BRASS)
+            sc(SC_PIPE, 0x536499, s * 12.186, 5.091, z, .494, 11.42, .494, SM_NIGHTMETAL)
+        }
+    }
+}
+
+fn scComet(z: real, id: int, t: real) {
+    if id % 2 == 0 {
+        return
+    }
+    let phase = fract(.158 * t + scPick(131 * id))
+    let scale = smooth(sat(phase * 7.0)) * (1.0 - smooth(sat((phase - .791) * 5.0)))
+    let h = 12.924 - 2.39 * phase
+    let x = scSide(id + scenicChapter) * (21.434 * phase - 10.727)
+    let sign = scSide(id + scenicChapter)
+    let u = scale * .941
+    sc(SC_STAR, SC_SNOW, x, h, z + 1.541, u, u, .163, SM_SIGNAL, .0, .0, t * 1.96)
+    scHalo(x, h, z + 1.651, scale * 2.141, 0xffbc56)
+    for j in 0..9 {
+        let v = real(j) / 9.0
+        let r = u * .48 * (1.0 - v)
+        sc(SC_BEAD, j < 5 ? SC_LIGHT : 0x9bc7fb,
+            x - sign * (.432 + 3.164 * v), h + .29 * v, z + 1.541, r, r, r, SM_LIGHT)
+    }
+}
+
+fn scBayDetail(z: real, id: int) {
+    if scenicWorld == 4 {
+        scGlassDetails(z, id, false, .0)
+    } else if scenicWorld == 5 {
+        scBuoys(z, id)
+    } else if scenicWorld == 6 {
+        scCandyBay(z, id)
+    } else if scenicWorld == 7 {
+        scSand(z, id)
+    } else if scenicWorld == 8 {
+        scBridgeBay(z, id)
+    } else if scenicWorld == 9 {
+        scChartBay(z, id)
+    }
+}
+
+fn scBayMotion(z: real, id: int, t: real) {
+    if scenicWorld == 4 {
+        scGlassDetails(z, id, true, t)
+    } else if scenicWorld == 5 {
+        scHarborLights(t, z, id)
+    } else if scenicWorld == 6 {
+        scSemaphore(t, z, id)
+    } else if scenicWorld == 7 {
+        if id % 3 == 0 {
+            scRay(t, z + 2.936, id)
+        }
+    } else if scenicWorld == 8 {
+        scVotives(z, id, t)
+    } else if scenicWorld == 9 {
+        scComet(z, id, t)
+    }
+}

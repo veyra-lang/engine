@@ -1,24 +1,42 @@
 import * as R from '@veyra-lang/engine/render'
 import { TAU } from './kit.mjs'
+import { rounds } from './skins.mjs'
+import { stamp } from './stamps.mjs'
 
 // A raised carving is constructed in shaft and arc coordinates. Mapping every
 // vertex onto the cylinder keeps the petals, herbs and stars on the rind.
-export function carveRind(vm, recipe) {
-  if (!recipe) return null
+export function carveRind(vm, recipe, coarse = false) {
+  if (!Number.isInteger(recipe) || !rounds[recipe]) throw RangeError('Unknown cheese')
   const positions = [],
     indices = [],
     colors = []
-  const radius = vm.s.wheelRadius
+  const radius = vm.s.wheelRadius,
+    width = vm.s.halfWidth
+  // The original garnish recipes were measured on a mould with these dimensions.
+  const shaft = 0.153,
+    arc = 0.378
   const tint = new R.RGB()
-  let base = 0
+  let base = 0,
+    lastTone
   function vertex(x, y, h, tone, shade = 1) {
-    const phi = base - y / radius,
-      r = radius + h
-    positions.push(x, r * Math.cos(phi), r * Math.sin(phi))
-    tint.set(tone)
+    const phi = base - y / arc
+    // Ease down the highest legacy petals under Mimo’s paws. A hard clamp
+    // would leave a flat area on the old crescent and flowers.
+    const rise = h <= 0.003 ? h : 0.003 + 0.00115 * (1 - Math.exp(-((h - 0.003) / 0.004)))
+    const r = radius * (1 + rise / arc)
+    positions.push((x * width) / shaft, r * Math.cos(phi), r * Math.sin(phi))
+    if (tone !== lastTone) {
+      tint.set(tone)
+      lastTone = tone
+    }
     colors.push(tint.r * shade, tint.g * shade, tint.b * shade)
   }
   function patch(columns, rows, sample) {
+    if (coarse) {
+      columns = Math.max(2, Math.ceil(columns * 0.5))
+      // Short polygon edges (for example a honey cell) retain every corner.
+      if (rows > 6) rows = Math.max(5, Math.ceil(rows * 0.6))
+    }
     const start = positions.length / 3,
       step = columns + 1
     for (let i = 0; i <= rows; i++)
@@ -62,7 +80,7 @@ export function carveRind(vm, recipe) {
   function star(x, y, r, turn) {
     patch(32, 5, (u, v) => {
       const a = u * TAU + turn
-      const d = r * v * (0.379 + 0.621 * Math.pow(Math.abs(Math.cos(a * 2)), 4.57))
+      const d = r * Math.max(0.001, v) * (0.379 + 0.621 * Math.pow(Math.abs(Math.cos(a * 2)), 4.57))
       vertex(
         x + d * Math.sin(a),
         y + d * Math.cos(a),
@@ -74,7 +92,11 @@ export function carveRind(vm, recipe) {
   }
   for (let j = 0; j < 2; j++) {
     base = (j + 0.5) * Math.PI
-    if (recipe === 1) {
+    if (!recipe || recipe > 3) {
+      stamp(recipe, patch, (x, y, h, tone, shade) =>
+        vertex(0.096 * x, 0.115 * y, 0.00137 + 0.0021 * h, tone, shade),
+      )
+    } else if (recipe === 1) {
       for (let n = 0; n < 8; n++) {
         const a = (TAU * n) / 8 + 0.17
         lobe(-0.04 * Math.sin(a), 0.04 * Math.cos(a), 0.017, 0.062, a, '#fff0c1', 0.012)
@@ -104,7 +126,7 @@ export function carveRind(vm, recipe) {
     } else {
       patch(11, 30, (u, v) => {
         const a = (v - 0.5) * Math.PI * 1.521
-        const t = Math.sin(v * Math.PI),
+        const t = Math.max(0.001, Math.sin(v * Math.PI)),
           r = 0.064 + 0.034 * t * (1 - 2 * u)
         vertex(
           0.029 - r * Math.cos(a),
@@ -119,14 +141,40 @@ export function carveRind(vm, recipe) {
       star(0.042, -0.247, 0.054, 0.243)
     }
   }
-  if (recipe === 1)
+  // A pair of guide lines and trailing dashes make roll visible from the
+  // chase camera, even in a small viewport or on an unmarked stretch of wax.
+  const [, , accent] = rounds[recipe].colors
+  if (recipe !== 2)
     for (const side of [-1, 1]) {
       base = 0
-      patch(6, 157, (u, v) => {
+      patch(4, 115, (u, v) => {
         const f = 2 * u - 1
-        vertex(side * 0.111 + f * 0.0047, v * TAU * radius, 0.001 + 0.0025 * (1 - f * f), '#ffe1a3')
+        const waviness = recipe > 3 ? 0.002 * Math.sin(v * TAU * ((recipe % 6) + 4)) : 0
+        vertex(
+          side * (0.111 + waviness) + f * 0.0047,
+          v * TAU * arc,
+          0.0011 + 0.0012 * (1 - f * f),
+          !recipe ? '#af481d' : '#ffe4ad',
+        )
       })
     }
+  for (const turn of [0, Math.PI]) {
+    base = turn
+    for (const side of [-1, 1]) {
+      lobe(0.039 * side, 0, 0.013, 0.106, side * 0.989, accent, 0.0056, true)
+      lobe(0.032 * side, -0.055, 0.011, 0.082, side * 0.989, '#fff0b8', 0.0052, true)
+    }
+    for (let j = 0; j < 3; j++)
+      lobe(
+        0,
+        0.157 + j * 0.083,
+        0.024 - j * 0.005,
+        0.05 - j * 0.009,
+        0,
+        j === 1 ? '#fff1be' : accent,
+        0.0056,
+      )
+  }
   const mesh = new R.Geometry({ positions, indices, colors })
   mesh.computeVertexNormals()
   return mesh

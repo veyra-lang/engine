@@ -1,0 +1,132 @@
+// A trail of coins is part of the course. Each pickup survives a flag retry.
+// Only a completed delivery is deposited in the player's purse.
+const TOKEN_LIMIT = 96
+field penny[TOKEN_LIMIT] {
+    block: int, s: real, x: real, y: real, taken: bool,
+}
+state moneyCount = 0
+state pocket = 0
+state lastPickup = -1
+state prizeAge = 0
+state airPickups = 0
+state chain = 0
+state combo = 0
+state elapsedPick = 0
+state cleanLandings = 0
+
+pub fn moneyX(i: int) -> real = penny[i].x + deck[penny[i].block].x
+
+pub fn moneyY(i: int) -> real =
+    heightAt(penny[i].block, moneyX(i), penny[i].s) + penny[i].y
+
+fn coinAt(i: int, distance: real, x: real, height: real) {
+    if moneyCount >= TOKEN_LIMIT {
+        configError = 5
+        return
+    }
+    let j = moneyCount
+    penny[j].s = distance
+    penny[j].x = x
+    penny[j].y = height
+    penny[j].block = i
+    penny[j].taken = false
+    moneyCount += 1
+}
+
+fn layCoins() {
+    moneyCount = 0
+    pocket = 0
+    lastPickup = -1
+    prizeAge = 120
+    airPickups = 0
+    cleanLandings = 0
+    chain = 0
+    combo = 0
+    elapsedPick = 0
+    for i in 0..pieces {
+        let start = deck[i].a
+        let end = deck[i].b
+        let length = end - start
+        let fast = deck[i].effect == SHORT
+        let spacing = fast ? 2.08 : 4.12
+        let count = max(1, int(length / spacing))
+        for j in 0..count {
+            let at = start + length * (real(j) + .5) / real(count)
+            if at < 4.2 || at > finishS - 4.8 {
+                continue
+            }
+            var safe = true
+            for k in 0..gates {
+                if abs(gate[k].s - at) < 1.422 {
+                    safe = false
+                    break
+                }
+            }
+            if safe {
+                let centre = lane(i, at) - deck[i].x
+                let side = real((i + chapter) % 3 - 1)
+                let offset = widthAt(i, at) > 3.84 ? side * .403 : .0
+                coinAt(i, at, centre + offset, .98)
+            }
+        }
+        // Three coins draw the flight path. A turn at the far end of
+        // a gap changes the alignment of the whole arc.
+        if deck[i].launch != .0 && i + 1 < pieces {
+            let span = deck[i + 1].a - end
+            if span > 1.7 {
+                let peak = deck[i].launch < .0 ? 1.95 : 2.08
+                for j in 1..4 {
+                    let t = real(j) * .25
+                    let x = mix(deck[i].x1, deck[i + 1].x0, t)
+                    coinAt(i, end + span * t, x, .94 + (peak - .94) * 4.0 * t * (1.0 - t))
+                }
+            }
+        }
+    }
+}
+
+fn collectCoins() {
+    if prizeAge < 120 { prizeAge += 1 }
+    if elapsedPick > 0 {
+        elapsedPick -= 1
+    } else {
+        chain = 0
+    }
+    if phase != RUNNING { return }
+    for i in 0..moneyCount {
+        let dz = penny[i].s - cs
+        if penny[i].taken || abs(dz) > .84 { continue }
+        let dx = moneyX(i) - cx
+        let dh = moneyY(i) - cy
+        if sqr(dx) + sqr(dz) < .582 && dh >= -.82 && dh <= 1.45 {
+            penny[i].taken = true
+            pocket += 1
+            if !grounded { airPickups += 1 }
+            lastPickup = i
+            chain += 1
+            combo = max(combo, chain)
+            elapsedPick = 156
+            prizeAge = 0
+        }
+    }
+}
+
+pub fn itemCost(tier: int) -> int = match tier {
+    1 => 28,
+    2 => 46,
+    3 => 72,
+    4 => 98,
+    _ => -1
+}
+
+pub fn calculatePay(firstVisit: bool, earned: int, rush: bool, daily: bool) -> int {
+    if phase != FINISHED || result <= 0 || earned < 0 || earned > 7 {
+        return 0
+    }
+    let stamps = awards() & (7 - earned)
+    let fresh = (stamps & 1) + ((stamps >> 1) & 1) + ((stamps >> 2) & 1)
+    let delivery = 8 + chapter * 4
+    let dexterity = min(9, combo / 3) + min(6, cleanLandings)
+    return pocket + crumbs * 4 + delivery + dexterity + fresh * 8 +
+        (firstVisit ? 20 : 0) + (rush && clean ? 16 : 0) + (daily ? 24 : 0)
+}

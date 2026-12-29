@@ -1,12 +1,18 @@
 // These executable checks are compiled only by the test target. They use
 // the same public commands as the keyboard and traverse the actual courses.
 pub fn tableProof() -> int {
-    for stage in 1..5 {
+    for stage in 1..=COURSES {
         if !start(stage) {
             return 1
         }
         if configError != 0 || markers < 3 || coins != 3 || pieces < 12 {
             return 2
+        }
+        if moneyCount < 13 || moneyCount > TOKEN_LIMIT { return 9 }
+        for item in 0..moneyCount {
+            if penny[item].taken || penny[item].block < 0 || penny[item].block >= pieces {
+                return 10
+            }
         }
         if !grounded || support < 0 || abs(cy - R) > .0001 {
             return 3
@@ -50,7 +56,7 @@ pub fn bakeryProof() -> int {
         let before = cs
         let last = cy
         let onDeck = grounded
-        advance(FORWARD)
+        advance(takeoff() == 2 ? FORWARD | JUMP : FORWARD)
         if cs < before || abs(vs) > 12.0 {
             return 2
         }

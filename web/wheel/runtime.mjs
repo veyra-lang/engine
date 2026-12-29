@@ -37,9 +37,20 @@ export function machine(input) {
         enumerable: true,
         get: () => (state.ty === 'bool' ? !!e[state.name].value : e[state.name].value),
       })
+  let runId = 0
   function start(id) {
-    if (!Number.isInteger(id) || id < 1 || id > 4) throw RangeError('Choose course 1 to 4')
+    if (!Number.isInteger(id) || id < 1 || id > 40) throw RangeError('Choose course 1 to 40')
     if (!e.start(id)) throw Error('Course ' + id + ' is incomplete: ' + s.configError)
+    runId++
   }
-  return { e, a, s, start, bytes: e.memory.buffer.byteLength }
+  return {
+    e,
+    a,
+    s,
+    start,
+    get runId() {
+      return runId
+    },
+    bytes: e.memory.buffer.byteLength,
+  }
 }

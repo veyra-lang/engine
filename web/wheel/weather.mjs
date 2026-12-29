@@ -14,6 +14,7 @@ export function weather(world, kit, vm) {
     hue: ['#fff1c4', '#d86a42', '#f3c53c', '#39bbc0', '#fbf3de'][i % 5],
   }))
   const { s } = vm
+  const atmosphere = [0xffef97, 0xffc098, 0xffffff, 0x98f7ff, 0xffbbca, 0xffdb9e]
   function draw(t, quality) {
     g.begin()
     const { part } = g
@@ -47,15 +48,22 @@ export function weather(world, kit, vm) {
         const r = (0.013 + 0.011 * Math.sin(2.64 * a)) * (0.36 + c)
         const near = airborne && i % 2 === 0
         const x = p.x + (near ? s.wind * 0.783 : 0.351) * Math.sin(a)
+        const snow = s.theme === 6 || s.theme === 8
+        const rise = s.theme === 7
+        const y =
+          snow || rise
+            ? ((p.y + 7 + (((rise ? 1 : -1) * p.v * t * 1.33) % 7)) % 7) - 0.7
+            : p.y + 0.21
+        const size = near ? r : r * (snow ? 2.26 : rise ? 3.1 : 1)
         part(
-          'chip',
-          s.theme === 2 ? '#ffcd79' : '#fff6dc',
+          rise && !near ? 'ring' : 'chip',
+          (near ? null : atmosphere[s.theme - 4]) ?? (s.theme === 2 ? '#ffcd79' : '#fff6dc'),
           x,
-          p.y + 0.277 * Math.cos(a) + 0.21,
+          y + 0.277 * Math.cos(a),
           -s.cs - z,
-          r * (near ? 9 : 0.86),
-          r * 1.1,
-          r * 0.761,
+          size * (near ? 9 : 0.86),
+          size * 1.1,
+          size * 0.761,
           'light',
           0.716,
           a,

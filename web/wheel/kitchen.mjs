@@ -158,16 +158,16 @@ function wall(g, index, rand) {
     )
   }
 }
-export function cabinets(g, s, index, rand) {
+export function cabinets(g, s, index, rand, margin = 0) {
   const { push, pop, part, line } = g
   g.shadow(false)
   for (const sign of [-1, 1]) {
-    push(sign * 14.77, -0.889, -s, 0, -sign * H)
+    push(sign * (14.77 + margin), -0.889, -s, 0, -sign * H)
     wall(g, index + (sign < 0 ? 1 : 0), rand)
     pop()
   }
-  part('box', '#543539', 0, 12.232, -s, 30.185, 0.638, 10.51, 'bark')
-  part('block', '#80412d', 0, 11.347, -s + 2.883, 30.184, 1.277, 1.338, 'bark')
+  part('box', '#543539', 0, 12.232, -s, 30.185 + 2 * margin, 0.638, 10.51, 'bark')
+  part('block', '#80412d', 0, 11.347, -s + 2.883, 30.184 + 2 * margin, 1.277, 1.338, 'bark')
   g.shadow(true)
 }
 export function backwall(g, s, sign, rand) {

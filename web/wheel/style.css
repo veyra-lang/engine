@@ -1256,137 +1256,310 @@ body.touch .track {
     animation: none !important;
   }
 }
-
 #outfit {
   position: absolute;
   right: calc(var(--right) + 60px);
   top: var(--top);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--foam);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  border-radius: 24px;
+  min-height: 46px;
+  padding: 4px 14px;
+}
+#outfit > svg {
+  width: 24px;
+  height: 24px;
+}
+.money {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1.04em;
+  vertical-align: -0.16em;
+  background: linear-gradient(130deg, #fff69a 0 23%, #ffd248 24% 61%, #f39427 62% 81%, #ffda56 82%);
+  border: 1.3px solid #914213;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1.6px #ffdf51,
+    0 1px #974425;
+  position: relative;
+}
+.money:before {
+  content: '';
+  position: absolute;
+  inset: 23% 34%;
+  border-radius: 4px;
+  background: #d06b12;
+  box-shadow: 1px 0.5px #ffe88c;
+}
+.purse {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  white-space: nowrap;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#outfit .purse {
+  margin-left: 3px;
+  padding-left: 9px;
+  border-left: 1.5px solid #c9b99e;
 }
 #closet {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
-  padding: var(--top) var(--right) var(--bottom) max(5vw, var(--left));
+  padding: var(--top) var(--right) var(--bottom) max(4.4vw, var(--left));
   pointer-events: none;
   background: linear-gradient(90deg, #2c191734, transparent 58%);
 }
+#closet button,
+#closet input,
+#checkout {
+  pointer-events: auto;
+}
 .tailor {
-  width: min(394px, 42vw);
-  padding: 24px;
-  border-radius: 28px;
+  width: min(518px, 45vw);
+  max-height: calc(100% - 6px);
+  position: relative;
   background: var(--foam);
+  border: 3px solid var(--ink);
+  border-radius: 27px;
+  padding: clamp(15px, 2.4vmin, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.56vmin, 17px);
+  pointer-events: auto;
+  overflow: auto;
+  touch-action: pan-y;
   box-shadow:
     0 6px var(--ink),
     var(--shade);
-  border: 3px solid var(--ink);
-  max-height: calc(100% - 6px);
-  overflow: auto;
-  pointer-events: auto;
 }
 .tailor header,
 .tabrow,
 .wear,
-.fabric h3 {
+.pages,
+#shelves,
+.receiptActions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.tailor header .disc {
-  background: #eee3cd;
-  border: 0;
-  box-shadow: none;
-  width: 38px;
-  height: 38px;
+  gap: 9px;
 }
 .tailor h2 {
-  font-size: 30px;
+  flex: 1;
+  font-size: clamp(23px, 2.85vw, 33px);
+  letter-spacing: -0.05em;
+  line-height: 1.02;
+}
+.tailor header .purse {
+  background: #ffedab;
+  border-radius: 28px;
+  padding: 7px 12px;
+  font-size: 17px;
+}
+.tailor header .disc,
+#heart {
+  background: #f0e5cf;
+  border: 0;
+  box-shadow: none;
+  width: 44px;
+  height: 44px;
 }
 .tabrow {
-  margin: 17px 0 12px;
   padding: 4px;
   background: #efe5cc;
-  border-radius: 14px;
-  gap: 4px;
+  border-radius: 16px;
+  gap: 3px;
 }
 .tabrow button {
-  flex: 1;
-  padding: 9px 5px;
-  border-radius: 10px;
+  flex: 1 1 32%;
+  border-radius: 12px;
+  min-height: 40px;
+  padding: 0 4px;
   font-size: 14px;
+  letter-spacing: -0.024em;
+  white-space: nowrap;
 }
 .tabrow [aria-pressed='true'] {
-  background: var(--ink);
   color: var(--foam);
+  background: var(--ink);
 }
-.fabric h3 {
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 15px 0 8px;
-}
-.fabric h3 span {
-  color: var(--sea);
+.shop-content {
+  flex: none;
 }
 .swatches {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
 }
-.fabric button {
-  border-radius: 16px;
-  background: #eddec1;
+.swatches button {
   position: relative;
-  height: 66px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background-color: #f0e4ca;
+  background-color: color-mix(in srgb, var(--fabric) 17%, #fff5df);
+  height: min(13.6vh, 8.48vw, 98px);
+  min-height: 62px;
+  padding: 2px 0 13px;
   display: grid;
   place-items: center;
-  border: 3px solid transparent;
+  overflow: hidden;
 }
-.fabric button[aria-pressed='true'],
+.swatches button[aria-pressed='true'],
 #savedLooks button[aria-pressed='true'] {
-  background: #ffe5a7;
   border-color: var(--sea);
+  box-shadow: inset 0 0 0 2px var(--sea);
+  background: #ffdf75;
 }
 .swatches img,
+#shoppingBag img,
 .miniPair img {
   display: block;
-  width: auto;
+  width: 100%;
   height: 100%;
-  max-height: 59px;
   max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 1px 2px #4c280e26);
+  filter: drop-shadow(0 1px 3px #4c280e26);
   pointer-events: none;
 }
-.miniPair img {
-  width: 35px;
-  height: 35px;
+.swatches img {
+  position: absolute;
+  inset: 3% 3% auto;
+  width: 94%;
+  height: 81%;
 }
-.wear {
-  margin-top: 22px;
-  gap: 14px;
+.swatches small {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  padding: 1px 6px;
+  font-size: 12px;
+  color: #422711;
+  background: #fff2c4;
+  border-radius: 14px;
 }
-#defaultKit {
+.swatches small.owned {
+  width: 19px;
+  height: 19px;
+  padding: 2px;
+  right: 3px;
+  bottom: 3px;
+  left: auto;
+  transform: none;
+  color: var(--ink);
+  background: var(--foam);
+}
+.swatches [aria-pressed='true'] small.owned {
+  color: white;
+  background: var(--sea);
+}
+.owned svg {
+  height: 13px;
+  width: 13px;
+  stroke-width: 3;
+}
+.pages {
+  justify-content: center;
+  gap: 2px;
+  margin: 6px auto 0;
+}
+.pages button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border-radius: 13px;
+}
+.pages > button {
+  background: #eee3c9;
+}
+.pages button svg {
+  height: 18px;
+  width: 18px;
+}
+#shelves {
+  justify-content: center;
+  gap: 0;
+  min-width: 144px;
+}
+#shelves button i {
+  background: #c9bda4;
+  width: 10px;
+  height: 10px;
+  display: block;
+  border-radius: 30px;
+}
+#shelves button[aria-pressed='true'] i {
+  background: var(--sea);
+  width: 23px;
+}
+.ticket {
+  border-top: 1.5px dashed #c1b590;
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  line-height: 1.26;
+}
+.ticket span {
+  font-size: clamp(16px, 1.65vw, 22px);
+  letter-spacing: -0.03em;
+}
+.ticket i {
+  color: var(--sea);
+  font-style: normal;
+  padding: 0 2px;
+}
+#shopLine {
   font-size: 14px;
-  padding: 13px 3px;
+  color: #4f625c;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 600;
+  line-height: 1.28;
+}
+#defaultKit,
+#share {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 5px 3px;
 }
 #heart {
-  box-shadow: none;
-  width: 46px;
-  height: 46px;
-  background: #f4e9cf;
-  border: none;
-  color: #b74537;
+  color: #ae3c31;
 }
 #heart[aria-pressed='true'] svg {
   fill: currentColor;
 }
 #wear {
   flex: 1;
-  font-size: 19px;
-  min-height: 47px;
+  min-width: 98px !important;
+  font-size: 18px;
+  min-height: 46px;
+  gap: 7px;
   border-radius: 16px;
+  white-space: nowrap;
+  padding: 7px;
+}
+#wear[disabled] {
+  opacity: 1;
+  background: #e2d7bd;
+  color: #665a45;
+  box-shadow: inset 0 -3px #cbb99c;
+  border-color: #877959;
 }
 #rotate {
   position: absolute;
@@ -1399,215 +1572,375 @@ body.touch .track {
   width: 18px;
   height: 18px;
 }
-#savedLooks {
-  min-height: 191px;
-  max-height: 26vh;
-  overflow: auto;
-  display: grid;
-  gap: 7px;
-  align-content: start;
-}
-#savedLooks p {
-  font-size: 14px;
-  padding: 24px 12px;
-  line-height: 1.55;
-}
-#savedLooks button {
-  background: #eee3cd;
-  border: 2px solid transparent;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  border-radius: 16px;
-  padding: 10px 12px;
-  text-align: left;
-  font-size: 14px;
-}
-.miniPair {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  transform: scale(0.76);
-}
-@media (max-aspect-ratio: 9/10) {
-  #outfit {
-    right: auto;
-    left: var(--left);
-    top: var(--top);
-    width: 39px;
-    height: 39px;
-  }
-  #closet {
-    align-items: flex-end;
-    justify-content: center;
-    padding: var(--top) var(--right) var(--bottom) var(--left);
-  }
-  .tailor {
-    width: min(100%, 377px);
-    padding: 14px 18px;
-    max-height: 48vh;
-    border-radius: 24px;
-  }
-  .tailor h2 {
-    font-size: 22px;
-  }
-  .tailor header .disc {
-    width: 32px;
-    height: 32px;
-  }
-  .tabrow {
-    margin: 8px 0 7px;
-  }
-  .tabrow button {
-    padding: 6px 4px;
-  }
-  .fabric h3 {
-    margin: 7px 0 4px;
-    font-size: 13px;
-  }
-  .fabric button {
-    height: 51px;
-  }
-  .swatches img {
-    max-height: 44px;
-  }
-  .wear {
-    margin-top: 11px;
-  }
-  .wear .disc {
-    width: 40px;
-    height: 40px;
-  }
-  #wear {
-    min-height: 41px;
-    font-size: 16px;
-  }
-  #savedLooks {
-    min-height: 140px;
-    max-height: 19vh;
-  }
-  #rotate {
-    padding: 8px 12px;
-    font-size: 12px;
-  }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  .tailor {
-    padding: 13px 18px;
-  }
-  .tailor h2 {
-    font-size: 21px;
-  }
-  .tailor header .disc {
-    width: 32px;
-    height: 32px;
-  }
-  .tabrow {
-    margin: 7px 0;
-  }
-  .tabrow button {
-    padding: 6px;
-  }
-  .fabric h3 {
-    font-size: 12px;
-    margin: 6px 0 4px;
-  }
-  .fabric button {
-    height: 47px;
-  }
-  .swatches img {
-    max-height: 41px;
-  }
-  .wear {
-    margin-top: 11px;
-  }
-  .wear .disc {
-    width: 41px;
-    height: 41px;
-  }
-  #wear {
-    min-height: 39px;
-    font-size: 16px;
-  }
-}
-@media (max-aspect-ratio: 9/10) and (max-height: 690px) {
-  .tailor {
-    padding: 9px 13px;
-  }
-  .tailor h2 {
-    font-size: 19px;
-  }
-  .tailor header .disc {
-    width: 27px;
-    height: 27px;
-  }
-  .tabrow {
-    margin: 5px 0;
-  }
-  .tabrow button {
-    font-size: 12px;
-    padding: 4px;
-  }
-  .fabric h3 {
-    margin: 3px 0;
-    font-size: 12px;
-  }
-  .fabric button {
-    height: 39px;
-  }
-  .swatches img {
-    max-height: 33px;
-  }
-  .wear {
-    margin-top: 6px;
-  }
-  #wear {
-    min-height: 36px;
-    font-size: 15px;
-  }
-  #heart {
-    width: 36px;
-    height: 36px;
-  }
-}
-
-.wear {
-  gap: 10px;
-}
-#share {
-  font-size: 14px;
-  min-height: 44px;
-}
-#wear {
-  padding-inline: 9px;
-  white-space: nowrap;
-}
 #lookURL {
   display: block;
   width: 100%;
-  margin-top: 12px;
-  padding: 8px;
+  padding: 7px;
   font-size: 15px;
   user-select: text;
   -webkit-user-select: text;
 }
-#lookURL[hidden] {
-  display: none;
+#savedLooks {
+  height: calc(2 * min(13.6vh, 8.48vw, 98px) + 7px);
+  min-height: 131px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: auto;
+  touch-action: pan-y;
 }
-@media (max-width: 760px) {
+#savedLooks p {
+  align-self: center;
+  max-width: 24ch;
+  text-align: center;
+  margin: auto;
+  font-size: 15px;
+  line-height: 1.42;
+}
+#savedLooks button {
+  background: #f5e9d1;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 7px;
+  padding: 0 10px 0 7px;
+  min-height: 41px;
+  font-size: 14px;
+}
+#savedLooks small {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+  font-size: 14px;
+}
+.miniPair {
+  display: flex;
+}
+.miniPair img {
+  height: 36px;
+  width: 36px;
+}
+.miniPair img + img {
+  margin-left: -7px;
+}
+#checkout {
+  width: min(calc(100vw - var(--left) - var(--right)), 390px);
+}
+#checkout h2 {
+  font-size: 26px;
+}
+#shoppingBag {
+  padding: 0;
+  margin: 13px 0;
+}
+#shoppingBag li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px;
+  background: #eee3ce;
+  border-radius: 14px;
+  margin: 5px 0;
+}
+#shoppingBag img {
+  width: 48px;
+  height: 48px;
+}
+#shoppingBag span {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: auto;
+  align-items: center;
+  padding-right: 10px;
+}
+#remainder {
+  font-weight: 600;
+  line-height: 1.45;
+}
+#keepBrowsing {
+  min-width: 66px;
+  min-height: 44px;
+}
+#confirmBuy {
+  flex: 1;
+  min-height: 44px;
+  font-size: 17px;
+}
+.receiptActions {
+  margin-top: 14px;
+}
+@media (max-width: 940px), (max-height: 625px) {
+  .tailor {
+    gap: 9px;
+    padding: 15px;
+    width: min(420px, 46vw);
+  }
+  .swatches {
+    gap: 5px;
+  }
+  .swatches button {
+    border-radius: 12px;
+  }
   .wear {
     gap: 7px;
+  }
+  .ticket {
+    padding-top: 7px;
+    gap: 2px;
+  }
+  .ticket span {
+    font-size: 16px;
+  }
+  #shopLine {
+    font-size: 13px;
+  }
+  #wear {
+    font-size: 16px;
+    min-height: 42px;
+  }
+  .pages button {
+    width: 37px;
+    height: 35px;
+  }
+  .tabrow button {
+    font-size: 13px;
+    min-height: 34px;
+  }
+  .tailor header .disc,
+  #heart {
+    height: 36px;
+    width: 36px;
+  }
+  #defaultKit,
+  #share {
+    font-size: 13px;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  #outfit {
+    left: var(--left);
+    right: auto;
+    padding: 3px 7px;
+    min-height: 39px;
+    gap: 4px;
+  }
+  #outfit > svg {
+    height: 20px;
+    width: 20px;
+  }
+  #outfit .shopName {
+    display: none;
+  }
+  #outfit .purse {
+    padding-left: 0;
+    margin-left: 0;
+    border-left: 0;
+    font-size: 13px;
+  }
+  #outfit .purse .money {
+    font-size: 11px;
+  }
+  #closet {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 var(--right) var(--bottom) var(--left);
+    background: linear-gradient(0deg, #2c191734, transparent 60%);
+  }
+  .tailor {
+    width: min(528px, 100%);
+    padding: 13px 15px;
+    max-height: 56dvh;
+    gap: 7px;
+    border-radius: 22px;
+  }
+  .tabrow button {
+    font-size: 13px;
+  }
+  .swatches button {
+    height: clamp(55px, 8.5dvh, 91px);
+    min-height: 48px;
+  }
+  .swatches small {
+    font-size: 11px;
+    height: 16px;
+  }
+  .swatches small.owned {
+    height: 15px;
+    width: 15px;
+  }
+  .swatches img {
+    height: 77%;
+  }
+  #savedLooks {
+    min-height: 0;
+    height: calc(2 * clamp(55px, 8.5dvh, 91px) + 5px);
+  }
+  #savedLooks button {
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .miniPair img {
+    width: 33px;
+    height: 33px;
+  }
+  #wear {
+    padding-inline: 6px;
+    min-height: 41px;
+  }
+  .ticket {
+    gap: 2px;
+    padding-top: 6px;
+  }
+  #shelves {
+    min-width: 112px;
+  }
+  .pages {
+    margin-top: 4px;
+  }
+  .pages button {
+    height: 32px;
+    width: 34px;
+  }
+  .tailor header .purse {
+    font-size: 14px;
+  }
+  .receiptActions {
+    margin-top: 10px;
+  }
+  #shopLine {
+    font-size: 12px;
+  }
+  #defaultKit,
+  #share {
+    font-size: 12px;
+    min-height: 38px;
+  }
+  #rotate {
+    font-size: 13px;
+  }
+}
+@media (max-aspect-ratio: 9/10) and (max-height: 715px) {
+  .tailor {
+    max-height: 58dvh;
+    gap: 4px;
+    padding: 8px 10px 9px;
+    border-radius: 19px;
+  }
+  .tailor h2 {
+    font-size: 20px;
+  }
+  .tailor header .purse {
+    padding: 4px 10px;
+  }
+  .tailor header .disc,
+  #heart {
+    width: 32px;
+    height: 32px;
+  }
+  .tabrow {
+    padding: 2px;
+  }
+  .tabrow button {
+    min-height: 30px;
+    font-size: 12px;
+  }
+  .swatches button {
+    height: 8.95dvh;
+  }
+  .ticket {
+    border: none;
+    padding-top: 0;
+  }
+  .ticket span {
+    font-size: 14px;
+  }
+  #savedLooks {
+    height: calc(17.9dvh + 5px);
+  }
+  #wear {
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .wear {
+    gap: 5px;
+  }
+  #shopLine {
+    font-size: 11px;
+  }
+  .pages button {
+    height: 29px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .tailor {
+    gap: 5px;
+    padding: 9px 13px;
+    width: min(50vw, 395px);
+  }
+  .tailor h2 {
+    font-size: 19px;
+  }
+  .tabrow button {
+    min-height: 29px;
+    font-size: 12px;
+  }
+  .swatches button {
+    height: clamp(46px, 15vh, 70px);
+    min-height: 46px;
+  }
+  .swatches small {
+    font-size: 10px;
+    height: 14px;
+  }
+  #savedLooks {
+    min-height: 0;
+    height: calc(30vh + 5px);
+  }
+  #savedLooks button {
+    font-size: 12px;
+    min-height: 34px;
+  }
+  #shelves {
+    min-width: 104px;
+  }
+  .pages button {
+    height: 28px;
+    width: 31px;
+  }
+  .ticket span {
+    font-size: 14px;
+  }
+  #shopLine {
+    font-size: 11px;
+  }
+  .pages {
+    margin-top: 3px;
+  }
+  .ticket {
+    border: 0;
+    padding: 0;
+  }
+  .tailor header .disc,
+  #heart {
+    height: 32px;
+    width: 32px;
   }
   #share,
   #defaultKit {
     font-size: 12px;
-  }
-  .tailor #heart {
-    width: 37px;
-    height: 37px;
+    min-height: 32px;
   }
   #wear {
-    font-size: 15px;
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .tailor header .purse {
+    padding: 4px 8px;
+    font-size: 13px;
   }
 }
 
@@ -1723,4 +2056,693 @@ body.gamepad #hint {
   max-width: calc(100vw - var(--left) - var(--right));
   white-space: normal;
   text-align: center;
+}
+
+.tour-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.tour-tools .under {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  min-height: 39px;
+}
+#rush svg {
+  width: 17px;
+  height: 17px;
+}
+#rush[aria-pressed='true'] {
+  background: #b63627;
+  color: white;
+}
+#rush[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+#courses small {
+  white-space: nowrap;
+  line-height: 1.04;
+}
+#course {
+  font-size: clamp(15px, 1.34vw, 21px);
+}
+#title {
+  max-width: 22vw;
+  text-align: center;
+  line-height: 1.03;
+}
+.haul {
+  pointer-events: none;
+  position: absolute;
+  display: flex;
+  gap: 7px;
+  left: var(--left);
+  top: calc(var(--top) + 60px);
+  flex-direction: column;
+  align-items: flex-start;
+  color: var(--ink);
+  font-size: 15px;
+  z-index: 1;
+}
+.haul > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1;
+  padding: 8px 13px;
+  border-radius: 22px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px #4223001f;
+  background: #fff3d4;
+}
+#oneLife {
+  background: #a8261a;
+  color: white;
+  font-size: 13px;
+}
+#combo {
+  color: #fff3d4;
+  background: #12343c;
+  font-size: 13px;
+}
+#chat,
+#hint {
+  max-width: min(66%, 540px);
+}
+#winnings {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 16px;
+  background: #ffe69a;
+  color: var(--ink);
+  padding: 10px 12px;
+  border-radius: 15px;
+}
+#winnings > span {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-content: start;
+  column-gap: 7px;
+  row-gap: 2px;
+  text-align: left;
+}
+#winnings b {
+  font-size: 20px;
+  line-height: 1;
+}
+#winnings small {
+  grid-column: 1/-1;
+  font-size: 12px;
+  line-height: 1.21;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #554220;
+}
+#winnings svg {
+  width: 16px;
+  height: 16px;
+}
+.award {
+  overflow-y: auto;
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 6px);
+  pointer-events: auto;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+#dialog[data-card='list'] {
+  max-width: none;
+  width: min(966px, calc(100vw - var(--left) - var(--right)));
+  padding: clamp(14px, 2.1vw, 27px);
+  overflow: hidden;
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 6px);
+}
+#dialog[data-card='list'][open] {
+  display: flex;
+  flex-direction: column;
+}
+#dialog[data-card='list'] header {
+  margin-bottom: 10px;
+}
+#dialog[data-card='list'] header h2 {
+  font-size: clamp(22px, 3vw, 34px);
+  line-height: 1;
+}
+#dialog[data-card='list'] #content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.passport,
+.chapters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+.passport {
+  color: #476760;
+  line-height: 1.1;
+  font-size: 14px;
+  font-weight: 800;
+}
+#content .passport button {
+  color: #893914;
+  background: #ffedb9;
+  padding: 6px 11px;
+  min-height: 36px;
+  font-size: 14px;
+  justify-content: center;
+}
+.chapters {
+  background: #eadfc4;
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+}
+#content .chapters button {
+  background: transparent;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+  font-size: 15px;
+  min-height: 40px;
+  padding: 7px 5px;
+  border-radius: 11px;
+  line-height: 1.06;
+  white-space: nowrap;
+}
+#content .chapters [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--foam);
+}
+.routeBox {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  overflow: auto;
+  scrollbar-width: thin;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 6px;
+  margin: -4px;
+  grid-auto-rows: max-content;
+  min-height: 0;
+}
+#content .stageTile {
+  display: grid;
+  grid-template-columns: min(8vw, 95px) minmax(0, 1fr) auto;
+  gap: 11px;
+  background: #f4ead3;
+  border: 2px solid transparent;
+  color: var(--ink);
+  min-height: 67px;
+  padding: 5px 13px 5px 5px;
+}
+#content .stageTile.chosen {
+  border-color: var(--ink);
+  background: #ffe287;
+}
+#content .stageTile:hover {
+  border-color: var(--sea);
+}
+#content .stageTile:focus-visible {
+  outline-offset: 0;
+  outline-color: var(--ink);
+  box-shadow: none;
+}
+.stageTile .ribbon-map {
+  display: grid;
+  align-content: center;
+  position: relative;
+  border-radius: 10px;
+  background: var(--dye);
+  color: var(--thread);
+  overflow: hidden;
+  padding-top: 11px;
+  min-height: 51px;
+  height: 100%;
+}
+.stageTile .ribbon-map b {
+  font-size: 12px;
+  font-weight: 800;
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  line-height: 1;
+  color: #142e31;
+}
+.stageTile .ribbon-map svg {
+  width: 100%;
+  height: auto;
+  max-height: 37px;
+  display: block;
+}
+.stageTile .trackInfo {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.stageTile .trackInfo b {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+#content .stageTile .trackInfo small {
+  font-size: 12px;
+  line-height: 1.26;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #375458;
+}
+.stageTile .badges {
+  display: flex;
+  gap: 3px;
+}
+.stageTile .badges svg {
+  width: 17px;
+  height: 17px;
+}
+.routeBox .badges svg:not(.got) {
+  opacity: 0.29;
+}
+.passportHint {
+  font-size: 13px;
+  color: #425650;
+  line-height: 1.34;
+  display: block;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 600;
+}
+.quick-note {
+  font-size: 14px;
+}
+.quick-note summary {
+  padding: 9px 3px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#content .quick-note p {
+  font-size: 14px;
+}
+@media (max-width: 850px) {
+  #content .stageTile {
+    gap: 7px;
+    padding: 5px 9px 5px 5px;
+    grid-template-columns: 65px minmax(0, 1fr) auto;
+  }
+  .stageTile .trackInfo b {
+    font-size: 15px;
+  }
+  .stageTile .badges,
+  .stageTile .badges svg {
+    gap: 1px;
+  }
+  .stageTile .badges svg {
+    width: 14px;
+    height: 14px;
+  }
+  .passportHint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .routeBox {
+    grid-template-columns: 1fr;
+  }
+  .passport span {
+    font-size: 12px;
+  }
+  #content .passport button {
+    font-size: 13px;
+    max-width: 62%;
+  }
+  #content .chapters button {
+    font-size: clamp(10.5px, 3vw, 14px);
+    padding: 4px 2px;
+    white-space: normal;
+    min-height: 35px;
+  }
+  #content .stageTile .trackInfo small {
+    font-size: 11px;
+  }
+  #content .stageTile {
+    min-height: 60px;
+  }
+  .chapters {
+    gap: 2px;
+  }
+  #title {
+    max-width: 25vw;
+  }
+  .haul {
+    font-size: 13px;
+    gap: 4px;
+    top: calc(var(--top) + 82px);
+  }
+  .haul > span {
+    min-height: 27px;
+    padding: 6px 8px;
+  }
+  #combo,
+  #oneLife {
+    font-size: 11px;
+  }
+  #hint,
+  #chat {
+    max-width: 57%;
+    font-size: 12px;
+    text-align: center;
+  }
+}
+@media (max-width: 490px) {
+  #course {
+    font-size: 16px;
+  }
+  .tour-tools {
+    gap: 6px;
+  }
+  .tour-tools .under {
+    padding: 6px 13px;
+    min-height: 34px;
+    font-size: 13px;
+  }
+  #title {
+    max-width: 21vw;
+    font-size: 10px;
+  }
+  .watch {
+    white-space: nowrap;
+  }
+  .deck {
+    gap: 5px;
+  }
+  .run {
+    padding-inline: 7px;
+  }
+  .haul {
+    top: calc(var(--top) + 77px);
+  }
+  #oneLife {
+    max-width: 69px;
+    text-align: center;
+  }
+  #combo {
+    max-width: 72px;
+    text-align: center;
+  }
+  #chat,
+  #hint {
+    max-width: calc(100% - 155px);
+  }
+  #winnings {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 374px) {
+  .passport span {
+    font-size: 11px;
+  }
+  #content .passport button {
+    font-size: 11px;
+  }
+  #content .stageTile {
+    grid-template-columns: 43px minmax(0, 1fr) auto;
+    gap: 6px;
+    min-height: 55px;
+  }
+  .stageTile .ribbon-map {
+    min-height: 42px;
+  }
+  .stageTile .trackInfo b {
+    font-size: 14px;
+  }
+  #title {
+    max-width: 65px;
+  }
+  .tour-tools .under {
+    padding-inline: 11px;
+    font-size: 12px;
+  }
+  #combo {
+    max-width: 60px;
+  }
+  #hint,
+  #chat {
+    max-width: calc(100% - 125px);
+  }
+  #number {
+    font-size: 10px;
+  }
+  #course {
+    font-size: 14px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .tour-tools .under {
+    min-height: 30px;
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+  .tour-tools .under svg {
+    height: 13px;
+    width: 13px;
+  }
+  #dialog[data-card='list'] #content {
+    gap: 6px;
+  }
+  #dialog[data-card='list'] header {
+    margin-bottom: 5px;
+  }
+  .passportHint {
+    display: none;
+  }
+  .haul {
+    top: calc(var(--top) + 49px);
+  }
+  .haul > span {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  #winnings {
+    margin: 0 0 8px;
+    padding: 6px 10px;
+  }
+  #winnings b {
+    font-size: 16px;
+  }
+  #winnings small {
+    font-size: 11px;
+  }
+  .award {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  #outfit {
+    top: 9px;
+    min-height: 39px;
+    padding: 0 10px;
+  }
+  #outfit .shopName {
+    display: none;
+  }
+  #course {
+    font-size: 14px;
+  }
+  .linkrow button {
+    min-height: 30px;
+    padding: 3px 4px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 365px) {
+  #closet {
+    padding: 4px 6px 9px max(2vw, var(--left));
+  }
+  .tailor {
+    padding: 7px 10px 9px;
+    gap: 3px;
+    border-radius: 20px;
+    max-height: 100%;
+  }
+  .tailor h2 {
+    font-size: 18px;
+  }
+  .tailor header .disc,
+  #heart {
+    height: 30px;
+    width: 30px;
+  }
+  .tailor header .purse {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  .tabrow {
+    padding: 2px;
+  }
+  .tabrow button {
+    min-height: 28px;
+    font-size: 11px;
+  }
+  .swatches {
+    gap: 4px;
+  }
+  .swatches button {
+    height: 14.5vh;
+  }
+  .swatches small.owned {
+    width: 13px;
+    height: 13px;
+    right: 2px;
+    bottom: 2px;
+  }
+  #savedLooks {
+    height: calc(29vh + 4px);
+  }
+  .pages button {
+    height: 26px;
+  }
+  .pages > button {
+    width: 42px;
+  }
+  .ticket {
+    line-height: 1.15;
+    gap: 0;
+  }
+  .ticket span {
+    font-size: 14px;
+  }
+  #shopLine {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  #wear {
+    min-height: 33px;
+    font-size: 13px;
+  }
+  #share,
+  #defaultKit {
+    font-size: 11px;
+  }
+  #arrival {
+    padding: 5px max(2.5vw, var(--right)) 12px var(--left);
+  }
+  .award {
+    padding: 8px 12px;
+    width: min(49vw, 336px);
+    max-height: 100%;
+    border-radius: 20px;
+  }
+  .award h2 {
+    font-size: 20px;
+    margin-top: 3px;
+  }
+  #caption {
+    font-size: 10px;
+    display: block;
+    letter-spacing: 0.04em;
+  }
+  .timeTaken {
+    margin: 4px 0;
+  }
+  .timeTaken strong {
+    font-size: 21px;
+  }
+  .timeTaken span {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  #ribbons {
+    gap: 3px;
+    margin: 0 0 6px;
+  }
+  .ribbon {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .ribbon svg {
+    width: 15px;
+    height: 15px;
+  }
+  #winnings {
+    margin-bottom: 6px;
+    padding: 5px 8px;
+    min-height: 35px;
+    font-size: 13px;
+  }
+  #winnings #payslip {
+    display: block;
+    font-size: 10px;
+  }
+  #winnings b {
+    font-size: 15px;
+  }
+  .award .mainAction {
+    min-height: 35px;
+    font-size: 16px;
+    padding: 5px 10px;
+  }
+  .linkrow {
+    margin-top: 5px;
+    gap: 5px;
+  }
+  .linkrow button {
+    font-size: 13px;
+    min-height: 29px;
+    padding-block: 0;
+  }
+}
+@media (max-aspect-ratio: 9/10) and (max-height: 695px) {
+  #arrival {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .award {
+    padding: 11px 14px;
+    max-height: 60dvh;
+  }
+  .award h2 {
+    font-size: 21px;
+  }
+  .ribbon {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .timeTaken strong {
+    font-size: 19px;
+  }
+  .timeTaken span {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  #ribbons,
+  #winnings {
+    margin: 0 0 6px;
+  }
+  #winnings {
+    padding: 5px 10px;
+  }
+  #winnings small {
+    font-size: 11px;
+  }
+  .award .mainAction {
+    font-size: 17px;
+    min-height: 39px;
+  }
+  .linkrow {
+    margin-top: 7px;
+  }
+  .linkrow button {
+    min-height: 29px;
+  }
 }

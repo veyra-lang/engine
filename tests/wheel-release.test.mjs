@@ -11,9 +11,9 @@ import { portraits } from '../web/wheel/swatches.mjs'
 import { motor, perform, tape, shortcut } from '../tools/wheel-routes.mjs'
 
 test('all pairs have exact portable codes and each kit part has a different in-engine view', () => {
-  assert.equal(rounds.length, 4)
-  assert.equal(bakers.length, 4)
-  assert.equal(new Set(portraits).size, 8)
+  assert.equal(rounds.length, 40)
+  assert.equal(bakers.length, 40)
+  assert.equal(new Set(portraits).size, 80)
   for (const portrait of portraits)
     assert.match(portrait, /^data:image\/(?:webp|png);base64,[\w+/=]+$/)
   for (let baker = 0; baker < 4; baker++)
@@ -34,7 +34,7 @@ test('all pairs have exact portable codes and each kit part has a different in-e
   ]) {
     assert.equal(readLook(fragment), null)
   }
-  for (const bad of [4, NaN, null, '0', -1, 0.125]) {
+  for (const bad of [40, NaN, null, '0', -1, 0.125]) {
     assert.throws(() => lookCode(bad, 0), RangeError)
     assert.throws(() => lookCode(0, bad), RangeError)
   }
@@ -46,7 +46,7 @@ test('switches and favorite pairs leave the fastest successful ride intact', () 
       return db
     },
     setItem(key, value) {
-      assert.equal(key, 'moonwheel.v1')
+      assert.equal(key, 'moonwheel.v2')
       db = value
     },
   })
@@ -70,8 +70,12 @@ test('switches and favorite pairs leave the fastest successful ride intact', () 
   perform(vm, main)
   assert.equal(book.win(vm), false)
   const again = records(store)
-  assert.deepEqual(again.rows[1], { best: knife.ticks, stamps: 7, shortcut: true, rides: 3 })
-  assert.equal(format(again.rows[1].best), '22.05')
+  const { best, stamps, shortcut: short, rides } = again.rows[1]
+  assert.deepEqual(
+    { best, stamps, short, rides },
+    { best: knife.ticks, stamps: 7, short: true, rides: 3 },
+  )
+  assert.equal(format(best), (Math.floor((knife.ticks * 100) / 120) / 100).toFixed(2))
   vm.start(1)
   assert.equal(book.win(vm), false)
   assert.equal(book.rows[0].rides, 0)

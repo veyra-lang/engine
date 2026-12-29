@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import { buildWheel } from '../web/wheel/build.mjs'
-import { rehearsals } from './wheel-routes.mjs'
+import { tour } from './wheel-routes.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -13,10 +13,14 @@ const normal = await buildWheel(join(directory, 'shipping'), { root })
 const test = await buildWheel(join(directory, 'local'), { root, inspect: true })
 assert.ok(!normal.html.includes('__moonwheelInspect'))
 assert.ok(test.html.includes('__moonwheelInspect'))
-const browser = await chromium.launch({ channel: 'chromium', headless: true })
+const browser = await chromium.launch({
+  channel: 'chromium',
+  headless: true,
+  ...(process.platform === 'darwin' ? { args: ['--use-angle=metal'] } : {}),
+})
 const problems = [],
   report = { bytes: normal.bytes, wasm: normal.wasm, routes: [], views: [], looks: [] }
-const routePlans = rehearsals()
+const routePlans = tour()
 const codes = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'Space']
 function file(plain = false) {
   return pathToFileURL(join(directory, plain ? 'shipping' : 'local', 'wheel/index.html')).href
@@ -108,6 +112,8 @@ async function play(page, route) {
   const final = await snap(page, 'delivered-' + route.id + (route.short ? '-shortcut' : ''), 351)
   assert.equal(final.screen, 'finish')
   assert.equal(final.rows[route.id - 1].stamps, 7)
+  assert.ok(final.lastReceipt.pay >= final.pocket && final.pocket > 0)
+  assert.equal(final.scenicFault, false)
   report.routes.push([route.id, route.short, finish.result, finish.crumbs, finish.awards])
 }
 try {
@@ -127,18 +133,41 @@ try {
   await snap(page, 'pause')
   await page.keyboard.up('w')
   await page.keyboard.press('Escape')
+  // DOM dialogs restore focus to the button that opened them. Riding
+  // must still jump on Space after closing Pause by mouse or keyboard.
+  await page.click('#pause')
+  await page.click('#close')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'game')
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'pause')
+  await page.keyboard.press('Space')
+  assert.ok((await tick(page, 5)).held)
+  await page.click('[data-act=resume]')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'game')
   await page.keyboard.down('w')
-  const clear = await tick(page, 3300, true)
+  let run = await tick(page, 1500)
+  while (run.cs < 100.15 && run.clock < 2610) run = await tick(page, 3)
+  assert.ok(run.cs >= 100.15 && run.cs < 100.5 && run.grounded)
+  await page.keyboard.down('Space')
+  const tuck = await tick(page, 7)
+  assert.ok(tuck.grounded && tuck.crouch > 0.46)
+  const airborne = await snap(page, 'manual-leap', 41)
+  assert.ok(airborne.cy > run.cy + 0.85 && !airborne.grounded && airborne.rolling > run.rolling)
+  await page.keyboard.up('Space')
+  const clear = await tick(page, 810, true)
   assert.equal(clear.phase, 2)
+  assert.equal(clear.falls, 0)
   await page.keyboard.up('w')
   await snap(page, 'first-delivery')
   for (const route of routePlans) await play(page, route)
-  console.log('Six complete route replays and a single-key delivery passed')
+  console.log('All 56 complete route replays and a manual market jump passed')
   await load(page, '?stage=1')
   await page.click('#outfit')
   await snap(page, 'wardrobe')
   for (let baker = 0; baker < 4; baker++) {
+    await page.click('#allLooks')
     await page.click('#bakers [data-variant="' + baker + '"]')
+    await page.click('#allRounds')
     for (let cheese = 0; cheese < 4; cheese++) {
       await page.click('#rounds [data-variant="' + cheese + '"]')
       const result = await tick(page, 34, true)
@@ -154,7 +183,7 @@ try {
   await page.click('#starred')
   assert.equal(await page.locator('#savedLooks button').count(), 4)
   await snap(page, 'favorites')
-  await page.click('#savedLooks [data-pair="5"]')
+  await page.click('#savedLooks [data-pair="41"]')
   await page.click('#wear')
   await page.reload()
   assert.deepEqual((await tick(page)).look, { baker: 1, cheese: 1 })
@@ -243,13 +272,16 @@ try {
   await load(blocked, '?stage=1#look=zz')
   assert.deepEqual((await tick(blocked)).look, { baker: 0, cheese: 0 })
   await blocked.click('#go')
-  assert.equal((await tick(blocked, 3223)).phase, 2)
+  const takeoff = await tick(blocked, 2089)
+  assert.ok(takeoff.nearJump < 1.5 && takeoff.nearJump > 1)
+  await blocked.keyboard.press('Space')
+  assert.equal((await tick(blocked, 1134)).phase, 2)
   const production = await makePage(context)
   await load(production, '?stage=1', true)
   await production.click('#go')
   await production.waitForFunction(() => document.querySelector('#time').innerText !== '0.00')
   await production.keyboard.press('Escape')
-  assert.ok(await production.locator('dialog').isVisible())
+  assert.ok(await production.locator('#dialog[data-card=pause]').isVisible())
   assert.equal(await production.evaluate(() => typeof window.__moonwheelInspect), 'undefined')
   assert.deepEqual(problems, [])
   await writeFile(join(directory, 'results.json'), JSON.stringify(report, null, 2))

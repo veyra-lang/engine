@@ -350,6 +350,7 @@ export function library({ low = false } = {}) {
   }
   materials.steam.patch = materials.shade.patch
   return {
+    low,
     models,
     materials,
     dispose() {

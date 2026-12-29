@@ -1,6 +1,4 @@
-// The road is sampled along the wheel's rolling direction. On a slope m,
-// the tangent is m R / sqrt(1 + m²) ahead of the axle. Clamping that
-// tangent to each deck's real edges gives continuous contact across seams.
+// Rolling contact on a bounded deck with changing grade and crossfall.
 const FORWARD = 1
 const BRAKE = 2
 const LEFT = 4
@@ -46,8 +44,18 @@ state candidate = -1
 state contactY = -100.0
 state contactX = .0
 state contactS = .0
+// Visual centre of pressure for the contact shadow. Keep the geometric point exact.
+state pressureX = .0
+state pressureS = .0
 state edgeGap = .0
 state airTime = 0
+state takeHeight = .0
+state popSpeed = .0
+state flightBank = .0
+state touchdown = 0
+state impact = .0
+const CROUCH = 9
+const BUFFER = 16
 state jumpTimer = 0
 state airGrace = 0
 state held = false
@@ -81,11 +89,75 @@ fn announce(kind: int, who: int = -1) {
     marker = who
     noticeAge = 0
 }
-// A rounded shoulder spreads contact as the rind tips. The support axis
-// crosses the centre of the hub while the point under load shifts sideways.
+// Match the flat tread and the elliptic fillet in rind.vey. The distance
+// from the hub to a supporting plane is the support of the core rectangle
+// plus the support of the ellipse swept around it.
+const FLAT = RIM * .224 / .286
+const FACE = R * .620 / .682
+
+fn bevel(sn: real, csn: real) -> real =
+    length2((R - FACE) * csn, (RIM - FLAT) * sn)
+
 pub fn reach(angle: real) -> real {
-    let a = sin(angle)
-    return R * cos(angle) + .096 * (sqrt(a * a + .016) - .1264911)
+    let sn = sin(angle)
+    let csn = cos(angle)
+    return FACE * csn + FLAT * abs(sn) + bevel(sn, csn)
+}
+
+// Project the full deck normal into wheel coordinates. The down direction
+// of a plane with slopes p (right) and q (forward) has components -a,-b,c.
+// Its support value is FLAT*abs(a) + FACE*g + e, g = length2(b,c), where
+// e is the elliptic bevel. The derivative in q gives the longitudinal
+// offset of the supporting point. Rolling about the axle does not affect it.
+fn footprint(p: real, q: real, leanSin: real, leanCos: real,
+    headingSin: real, headingCos: real) -> real {
+    let cross = p * headingCos - q * headingSin
+    let a = leanSin + leanCos * cross
+    let b = leanCos - leanSin * cross
+    let c = p * headingSin + q * headingCos
+    let g = max(.000001, length2(b, c))
+    let e = bevel(a, g)
+    let radial = FACE / g + sqr(R - FACE) / e
+    let side = a > .0 ? FLAT : a < .0 ? -FLAT : .0
+    return (b * leanSin * headingSin + c * headingCos) * radial -
+        (side + sqr(RIM - FLAT) * a / e) * leanCos * headingSin
+}
+
+// A finite end cuts the supporting plane. Rotate its normal about the
+// actual edge until the contact lands on that edge. The axial tread can
+// give an interval of solutions, including the hinge at a == 0.
+fn lipNormal(p: real, q: real, target: real, front: bool, leanSin: real, leanCos: real,
+    headingSin: real, headingCos: real) -> real {
+    var low = front ? q : min(q - .125, -1.0)
+    var high = front ? max(q + .125, 1.0) : q
+    repeat 4 {
+        let v = front ? high : low
+        let hit = footprint(p, v, leanSin, leanCos, headingSin, headingCos)
+        if front ? hit >= target : hit <= target {
+            break
+        }
+        if front {
+            high *= 2.0
+        } else {
+            low *= 2.0
+        }
+    }
+    repeat 9 {
+        let mid = (low + high) * .5
+        if footprint(p, mid, leanSin, leanCos, headingSin, headingCos) < target {
+            low = mid
+        } else {
+            high = mid
+        }
+    }
+    let turn = headingSin * leanCos
+    if abs(turn) > .000001 {
+        let hinge = (leanSin + leanCos * p * headingCos) / turn
+        if hinge >= low && hinge <= high {
+            return hinge
+        }
+    }
+    return (low + high) * .5
 }
 
 pub fn contact(x: real, s: real, angle: real, heading: real, height: real) -> int {
@@ -93,53 +165,96 @@ pub fn contact(x: real, s: real, angle: real, heading: real, height: real) -> in
     contactY = -100.0
     contactX = x
     contactS = s
+    pressureX = x
+    pressureS = s
     let sn = sin(heading)
     let csn = cos(heading)
-    let leanFace = sin(angle)
-    let lateral = -.351 * leanFace + .081 * leanFace / sqrt(leanFace * leanFace + .033)
-    let hubX = x + lateral * csn
-    let hubS = s - lateral * sn
-    let lift = reach(angle)
-    let ring = R * max(.31, cos(angle))
+    let roll = sin(angle)
+    let up = cos(angle)
+    let axial = abs(sn * up)
+    let circle = sqrt(max(.0, 1.0 - sqr(axial)))
+    let span = FLAT * axial + FACE * circle + bevel(axial, circle)
+    let lift = FACE * up + FLAT * abs(roll) + bevel(roll, up)
     for k in 0..pieces {
         let first = deck[k].a
         let last = deck[k].b
-        if hubS < first - R || hubS > last + R {
+        if s < first - span || s > last + span {
             continue
         }
-        let slope = grade(k, hubS) * csn + deck[k].tilt * sn
-        let ideal = R * slope / sqrt(1.0 + slope * slope)
-        let q = clamp(hubS + ideal * csn, first, last)
-        let d = (q - hubS) / csn
-        if abs(d) > R - .0002 {
+        let p = deck[k].tilt
+        let flat = p == .0 && deck[k].dip == .0 && deck[k].y0 == deck[k].y1
+        if flat && candidate >= 0 && deck[k].y0 + deck[k].y + lift < contactY - .000001 {
             continue
         }
-        let qx = hubX + d * sn
-        if marginAt(k, qx, q) < -.064 {
-            continue
+        var q = flat ? .0 : grade(k, clamp(s, first, last))
+        var d = flat && sn == .0 ? .0 : footprint(p, q, roll, up, sn, csn)
+        if deck[k].dip != .0 || (deck[k].curve != .0 && p != .0) {
+            q = grade(k, clamp(s + d, first, last))
+            d = footprint(p, q, roll, up, sn, csn)
         }
-        let floor = heightAt(k, qx, q)
-        // A wheel below the landing lip cannot hook onto its underside.
-        // Accept a glancing strike only above the outer quarter of the tyre.
-        if !grounded && height < floor + lift - .108 {
-            continue
+        let edge = s + d < first || s + d > last
+        var at = s + d
+        if edge {
+            at = clamp(at, first, last)
+            d = at - s
+            q = lipNormal(p, q, d, at == first, roll, up, sn, csn)
         }
-        let h = floor + lift + ring * (sqrt(max(.0, 1.0 - sqr(d / R))) - 1.0)
+        let cross = p * csn - q * sn
+        let a = roll + up * cross
+        let b = up - roll * cross
+        let c = p * sn + q * csn
+        let g = max(.000001, length2(b, c))
+        let e = bevel(a, g)
+        let h = heightAt(k, x, at) + FLAT * abs(a) + FACE * g + e - q * d
         if h > height + .27 || h <= contactY {
             continue
         }
-        if pace > 2.31 && hubS > last + .148 && k == support {
+        let radial = FACE / g + sqr(R - FACE) / e
+        let rounded = sqr(RIM - FLAT) * a / e
+        var flank = a > .0 ? FLAT : a < .0 ? -FLAT : .0
+        if edge && abs(a) < .00001 && abs(up * sn) > .00001 {
+            let center = radial * (b * roll * sn + c * csn) - rounded * up * sn
+            flank = clamp((center - d) / (up * sn), -FLAT, FLAT)
+        }
+        let sx = radial * (c * sn - b * roll * csn) + (flank + rounded) * up * csn
+        let qx = x + sx
+        if marginAt(k, qx, at) < -.064 {
+            continue
+        }
+        // Reject glancing strikes from below a raised landing.
+        if !grounded && height < heightAt(k, qx, at) + lift - .108 {
             continue
         }
         contactY = h
         contactX = qx
-        contactS = q
+        contactS = at
+        pressureX = qx
+        pressureS = at
+        // The support height remains exact. Spread the visible pressure
+        // across the flat tread near upright, where either edge can carry
+        // the load. The offset costs at most FLAT * .024 / 4 on a plane.
+        if !edge && abs(a) < .024 {
+            let shiftX = up * (FLAT * clamp(a / .024, -1.0, 1.0) - flank)
+            let px = qx + shiftX * csn
+            let ps = at - shiftX * sn
+            if ps >= first && ps <= last && marginAt(k, px, ps) >= .0 {
+                pressureX = px
+                pressureS = ps
+            }
+        }
         candidate = k
     }
     return candidate
 }
 
 fn resetWheel() {
+    for k in 0..pieces {
+        if deck[k].effect == BRITTLE {
+            deck[k].elapsed = 0
+            deck[k].y = .0
+            deck[k].tilt = .0
+        }
+    }
     let i = mark[checkpoint].id
     cx = mark[checkpoint].x + deck[i].x
     cs = mark[checkpoint].s
@@ -171,6 +286,11 @@ fn resetWheel() {
     duration = 0;
     airGrace = 13
     spring = -1;
+    takeHeight = cy
+    popSpeed = .0
+    flightBank = .0
+    touchdown = 0
+    impact = .0
     jumpTimer = 0
     brakeTime = 0;
     stomping = .0;
@@ -181,6 +301,9 @@ fn resetWheel() {
     stopPoint = cs
     exitTick = 0
     checkpointTime = clock
+    chain = 0
+    elapsedPick = 0
+    prizeAge = 120
     for j in 0..gates {
         gate[j].hit = 0
     }
@@ -215,6 +338,14 @@ pub fn retry() {
 }
 
 fn launch(speed: real, deckId: int) {
+    takeHeight = cy
+    popSpeed = speed
+    // A push against the tread turns even a stationary wheel. In flight
+    // the opposite paw braces the shoulder as the body rolls back upright.
+    let push = sin(travel * 6.37) < .0 ? -1.0 : 1.0
+    let steering = clamp(lastMove * .76 + lastBalance + lean, -1.0, 1.0)
+    flightBank = abs(steering) < .15 ? push * .245 : clamp(steering * .54, -.48, .48)
+    spin = max(spin, .0) + mix(2.28, .36, sat(pace * .24))
     vy = speed
     grounded = false
     support = -1
@@ -283,6 +414,8 @@ fn interact() {
             clean = false
             stun = 24
             flash = 26
+            chain = 0
+            elapsedPick = 0
             slip += sign * (1.05 + pace * .24)
             leanV += sign * 2.85
             pace *= .48
@@ -302,6 +435,7 @@ fn nextFeature() {
     markSide = .0
     nextPad = 999.0
     nearJump = 999.0
+    nearSpan = .0
     for i in 0..gates {
         let d = gate[i].s - cs
         if d < -.46 || d > markDistance {
@@ -326,6 +460,7 @@ fn nextFeature() {
         if deck[i].launch < .0 && d > -.39 &&
             d < nearJump && marginAt(i, cx, cs) > -.29 {
             nearJump = d
+            nearSpan = -deck[i].launch
         }
     }
 }
@@ -335,7 +470,9 @@ fn balance(step: real, counter: real, brake: real, bank: real, grip: real) {
     let stress = pace * turn
     let control = counter * (.86 + 1.1 * (1.0 - assist))
     rider = follow(rider, control, 12.0)
-    let target = clamp(rider - .058 * stress - .94 * bank +
+    let roll = !grounded && popSpeed > .0 ?
+        flightBank * smooth(sat((vy + 3.2) / 5.2)) : .0
+    let target = clamp(rider + roll - .058 * stress - .94 * bank +
             (.13 + (1.0 - assist) * .55) * wind - .074 * slip, -1.33, 1.33)
     let weakness = smooth(sat((abs(lean) - .46) / .6))
     let servo = (32.0 + 15.0 * assist) * (1.0 - .52 * weakness)
@@ -364,8 +501,13 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     if noticeAge < 8000 {
         noticeAge += 1
     }
+    if touchdown > 0 {
+        touchdown -= 1
+    }
     if jump && !held {
-        jumpTimer = 16
+        // Press early while landing, or use the short grace at a ledge.
+        // Never burn the grace interval on winding up an airborne jump.
+        jumpTimer = BUFFER + (grounded ? CROUCH : 0)
     }
     held = jump
     if jumpTimer > 0 {
@@ -385,6 +527,7 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     var slope = .0
     var bank = .0
     var conveyor = .0
+    var transverse = .0
     if grounded && current >= 0 {
         let offset = deck[current].x - deck[current].lastX
         cx += offset
@@ -395,6 +538,16 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
         slope = grade(current, cs)
         bank = deck[current].tilt
         conveyor = deck[current].carry
+        if deck[current].effect == BRITTLE && deck[current].y < -.32 {
+            failRun(4)
+            return
+        }
+        if deck[current].effect == CROSSBELT {
+            transverse = deck[current].pull
+        }
+        if deck[current].effect == SHORT {
+            skipPath = true
+        }
         if (level == 2 || level == 3) &&
             deck[current].kind == BRASS && deck[current].w0 < 2.1 {
             skipPath = true
@@ -423,7 +576,7 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     }
     pace = clamp(pace, .0, 10.81)
     let sideWind = wind * (grounded ? .61 : 1.22)
-    let offAxis = lean * .96 + rider * .61 + sideWind - bank * 4.3
+    let offAxis = lean * .96 + rider * .61 + sideWind - bank * 4.3 + transverse
     slip = follow(slip, offAxis, grounded ? 4.8 * grip : 2.06)
     let speed = pace + conveyor
     if brake > .5 && pace < .02 && grounded {
@@ -441,13 +594,13 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
         deck[current].b - cs < .24 && pace > .85 {
         pace = max(pace + conveyor * .47, baseSpeed * .98)
         launch(deck[current].launch, current)
-    } else if jumpTimer > 0 && (grounded || airGrace > 0) {
+    } else if jumpTimer > 0 && jumpTimer <= BUFFER && (grounded || airGrace > 0) {
         let pad = grounded && current >= 0 && deck[current].kind == SPRING
         if pad {
             pace = max(pace, baseSpeed)
             launch(deck[current].launch, current)
         } else {
-            launch(5.58, -1)
+            launch(6.02, -1)
         }
     }
     let prevX = cx
@@ -456,7 +609,10 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     cs += vs * DT
     let before = grounded
     if !grounded {
-        vy = max(-24.0, vy - 17.15 * DT)
+        // A held jump unfolds the legs for a longer takeoff. Launchers
+        // supply their own impulse and cannot stack with this control.
+        let extend = jump && spring < 0 && popSpeed > .0 && airTime < 17 && vy > .0
+        vy = max(-24.0, vy - (extend ? 11.4 : 17.15) * DT)
     }
     let desiredY = cy + vy * DT
     let next = contact(cx, cs, lean, yaw, cy)
@@ -464,12 +620,20 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     if next >= 0 && (before || vy <= .0) && contactY >= desiredY - stick {
         if !before {
             rebounds += 1
-            stomping = sat(abs(vy) * .103)
+            impact = sat(abs(vy) * .147)
+            stomping = impact
+            touchdown = 32
             if airTime > 21 {
+                if popSpeed > .0 && abs(lean) < .24 &&
+                    abs(cx - lane(next, cs)) < .61 {
+                    cleanLandings += 1
+                }
                 announce(8)
             }
         }
         cy = contactY
+        takeHeight = cy
+        popSpeed = .0
         vy = grade(next, cs) * vs + deck[next].tilt * vx
         grounded = true
         support = next
@@ -502,6 +666,7 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     crossed = max(crossed, cs)
     stomping = follow(stomping, .0, 11.0)
     interact()
+    collectCoins()
     nextFeature()
     if cs > finishS + 6.6 && phase == RUNNING {
         failRun(3)
@@ -513,6 +678,7 @@ pub fn start(number: int) -> bool {
     clock = 0;
     time = .0
     loadCourse(number)
+    layCoins()
     falls = 0;
     bumps = 0;
     clean = true;
@@ -577,6 +743,8 @@ pub fn drive(throttle: real, steer: real, counter: real, brake: real, jump: bool
             cy = heightAt(support, cx, cs) + reach(lean);
             contactX = cx;
             contactS = cs
+            pressureX = cx
+            pressureS = cs
         }
         if duration > 3000 {
             duration = 3000
@@ -622,7 +790,7 @@ pub fn takeoff() -> int {
     if !grounded || nearJump > 8.5 {
         return 0
     }
-    let clear = level == 4 ? 4.052 : 2.82
-    let range = vs * (level == 4 ? .755 : .641) - clear
-    return nearJump <= clamp(range, .563, 1.52) ? 2 : 1
+    let clear = nearSpan > 1.0 ? nearSpan : level == 4 ? 4.052 : level == 1 ? 3.0 : 2.82
+    let range = vs * (.696 + real(CROUCH) * DT) - clear
+    return nearJump <= clamp(range, .624, 1.89) ? 2 : 1
 }

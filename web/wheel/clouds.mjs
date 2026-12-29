@@ -15,7 +15,7 @@ const spruce = '#336957',
   canvas = '#ffe7a7'
 const silk = ['#d54e43', '#d78929', '#188d90', '#8d5179']
 
-function balloon(g, index) {
+export function balloon(g, index) {
   const { part, line, push, pop } = g
   const c = silk[index % 4]
   part('balloon', c, 0, 1.617, 0, 3.713, 3.814, 3.724, 'silk')
@@ -166,7 +166,7 @@ function mill(g) {
   place(g, 1.433, 0.062, 1.37, 0.337, 0.479, pine)
   place(g, -1.718, 0.077, -0.384, 1.548, 0.696, pine)
 }
-function sails(g, t) {
+export function sails(g, t) {
   const { push, pop, part } = g
   push(0, 4.216, 2.604, 0, 0, t * 0.43)
   part('pipe', red, 0, 0, 0.042, 0.856, 0.411, 0.856, 'pot', H)
@@ -217,11 +217,11 @@ export function windmills(g, vm, t) {
     }
   }
 }
-export function skyMass(g, s, index, rand) {
+export function skyMass(g, s, index, rand, margin = 0) {
   const { part } = g
   g.shadow(false)
   for (const sign of [-1, 1]) {
-    const x = sign * (19 + rand() * 12),
+    const x = sign * (19 + margin + rand() * 12),
       height = 8 + rand() * 16
     part('peak', index % 2 ? '#6992ad' : '#82a7ba', x, -16, -s, 25, height, 22, 'matte')
     part('peak', ivory, x + 1.185, -16 + height * 0.658, -s, 8.982, height * 0.344, 8.617, 'matte')
@@ -229,7 +229,7 @@ export function skyMass(g, s, index, rand) {
       const d = -s + rand() * 14 - 7
       const m = 7 + rand() * 9
       const cx = sign * (1.171 + rand() * 22),
-        cy = -11.178 + 5.965 * rand()
+        cy = -11.178 - margin + 5.965 * rand()
       part(
         'cloud',
         j % 3 ? ivory : '#d5deed',

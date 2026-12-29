@@ -192,15 +192,16 @@ function spool(g) {
   for (const y of [0.123, 1.829]) part('pipe', moulding, 0, y, 0, 2.221, 0.218, 2.219, 'bark')
   part('pipe', gold, 0, 1.994, 0, 0.631, 0.151, 0.621, 'brass')
 }
-export function cupboard(g, s, index, rand) {
+export function cupboard(g, s, index, rand, margin = 0) {
   const { push, pop, part, line } = g
   g.shadow(false)
-  part('box', night, 0, -7.327, -s, 31.411, 0.518, 10.526, 'bark')
-  part('box', violet, 0, 11.311, -s, 31.413, 0.612, 10.532, 'bark')
-  part('block', aged, 0, 10.693, -s + 1.232, 31.411, 0.825, 1.451, 'bark')
+  part('box', night, 0, -7.327, -s, 31.411 + 2 * margin, 0.518, 10.526, 'bark')
+  part('box', violet, 0, 11.311 + margin, -s, 31.413 + 2 * margin, 0.612, 10.532, 'bark')
+  part('block', aged, 0, 10.693 + margin, -s + 1.232, 31.411 + 2 * margin, 0.825, 1.451, 'bark')
   for (const sign of [-1, 1]) {
+    if (margin) push(sign * margin)
     push(14.371 * sign, 0, -s, 0, -H * sign)
-    part('box', night, 0, 2.331, 0, 10.553, 18.652, 0.636, 'bark')
+    part('box', night, 0, 2.331 + margin * 0.5, 0, 10.553, 18.652 + margin, 0.636, 'bark')
     for (const x of [-5.236, 5.235]) {
       part('block', aged, x, 2.071, 0.687, 0.834, 18.519, 1.941, 'bark')
       part('block', bronze, x, 2.072, 1.656, 0.076, 18.437, 0.172, 'brass')
@@ -238,6 +239,7 @@ export function cupboard(g, s, index, rand) {
       )
       part('pipe', gold, x, 8.084 + j * 0.357, -s, 0.612, 0.357, 0.615, 'brass', H)
     }
+    if (margin) pop()
   }
   g.shadow(true)
 }
@@ -333,7 +335,7 @@ function roman(g, j) {
   }
   pop()
 }
-function midnight(g) {
+export function midnight(g) {
   const { part, push, pop, line } = g
   part('pipe', bronze, 0, 0, 0, 7.429, 0.68, 7.446, 'brass', H)
   part('pipe', '#ffe8a6', 0, 0, 0.333, 6.754, 0.115, 6.761, 'light', H)
@@ -373,7 +375,7 @@ function midnight(g) {
     line(wood, x * 2.722, y * 2.122, -0.267, x * 7.317, y * 3.121, -0.267, 0.257, 'bark', 'block')
   }
 }
-function midnightMotion(g, t) {
+export function midnightMotion(g, t) {
   const { push, pop, part } = g
   for (const [a, d] of [
     [t * 0.019 + 1.231, 1.785],

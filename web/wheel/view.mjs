@@ -5,6 +5,7 @@ import { roadway } from './road.mjs'
 import { habitat } from './habitat.mjs'
 import { filmLens } from './lens.mjs'
 import { weather } from './weather.mjs'
+import { scenicLight, scenicSky } from './scenic-light.mjs'
 
 const moods = [
   {
@@ -72,6 +73,9 @@ function sunlit(world) {
     horizon: { value: new R.RGB() },
     clock: { value: 0 },
     outdoors: { value: 1 },
+    worldID: { value: -1 },
+    distanceTint: { value: mist.color },
+    visit: { value: 0 },
   }
   const sky = new R.Mesh(
     R.sphere(143, 38, 26),
@@ -89,11 +93,13 @@ function sunlit(world) {
     varying vec3 direction;
     float hash(vec2 p){vec3 n=fract(vec3(p.xyx)*.1031);n+=dot(n,n.yzx+33.33);return fract((n.x+n.y)*n.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+    ${scenicSky}
     void main(){
        vec3 d=normalize(direction);
        vec3 c=mix(horizon,light,smoothstep(-.093,.218,d.y));
        vec2 p=d.xz/max(.015,d.y)*1.37+clock*.013;
-       if(outdoors>.5){
+       if(worldID>-.5)c=specialSky(d,c);
+       else if(outdoors>.5){
          float clouds=.69*noise(p)+.31*noise(p*2.7);
          c=mix(c,vec3(1.,.959,.848),smoothstep(.565,.744,clouds)*.77*smoothstep(.02,.24,d.y));
          float sun=clamp(dot(normalize(vec3(-.33,.215,-1.)),d),0.,1.);
@@ -108,9 +114,13 @@ function sunlit(world) {
   sky.frustumCulled = false
   sky.renderOrder = -111
   world.add(sky, hemi, sun, sun.target, fill, bounce)
-  function mood(level) {
-    const c = moods[level - 1]
-    const indoor = level === 2 || level === 3
+  let reach = 0
+  function mood(theme, level) {
+    const c = level <= 4 ? moods[theme] : scenicLight(theme, level)
+    reach = c.far ?? 0
+    const indoor = theme === 1 || theme === 2
+    u.worldID.value = reach ? theme : -1
+    u.visit.value = c.phase ?? 0
     u.outdoors.value = indoor ? 0 : 1
     u.light.value.set(indoor ? c.mist : c.sky)
     u.horizon.value.set(indoor ? c.mist : c.horizon)
@@ -119,13 +129,20 @@ function sunlit(world) {
     hemi.groundColor.set(c.shade)
     hemi.intensity = c.h
     mist.color.set(c.mist)
-    mist.near = level === 4 ? 17 : 13
-    mist.far = level === 4 ? 59 : indoor ? 42 : 49
-    fill.color.set(level === 3 ? 0x7d94ff : 0x9dd1fb)
+    mist.near = theme === 3 ? 17 : 13
+    mist.far = theme === 3 ? 59 : indoor ? 42 : 49
+    fill.color.set(c.fill ?? (theme === 2 ? 0x7d94ff : 0x9dd1fb))
   }
   function update(camera, s, t, q) {
     sky.position.copy(camera.position)
     u.clock.value = t
+    if (reach) {
+      // A narrow lens first picks up the banks further down the route.
+      // Keep that middle distance in focus before the silhouettes fade.
+      const narrow = clamp((1.1 - camera.aspect) * 1.53, 0, 1)
+      mist.near = (s.theme === 7 ? 12 : 17) + 10 * narrow
+      mist.far = reach + 9 * narrow
+    }
     sun.shadow.mapSize.setScalar(q.shadows === 'full' ? 2048 : 1024)
     sun.target.position.set(s.cx, s.cy, -s.cs - 3.74)
     sun.position
@@ -178,10 +195,18 @@ function silhouette(world) {
     if (!pad.visible) return
     const h = e.heightAt(i, s.cx, s.cs),
       drop = Math.max(0, s.cy - h - s.wheelRadius)
-    pad.scale.set(0.691 + drop * 0.27, 0.579 + drop * 0.31, 1)
-    pad.rotation.set(-Math.PI * 0.5 + Math.atan(e.grade(i, s.cs)), 0, 0)
-    pad.position.set(s.cx, h + 0.017, -s.cs)
-    pad.material.opacity = clamp(1 - drop * 0.44, 0.17, 1)
+    const x = s.grounded ? s.pressureX : s.cx
+    const distance = s.grounded ? s.pressureS : s.cs
+    const half = Math.max(0.06, e.marginAt(i, x, distance))
+    pad.scale.set(Math.min(half * 2, 1.185 + drop * 0.39), 0.938 + drop * 0.52, 1)
+    pad.rotation.set(
+      -Math.PI * 0.5 + Math.atan(e.grade(i, distance)),
+      0,
+      Math.atan(a.deck.tilt[i]),
+      'ZXY',
+    )
+    pad.position.set(x, e.heightAt(i, x, distance) + 0.018, -distance)
+    pad.material.opacity = clamp(1 - drop * 0.5, 0.16, 1)
   }
   return {
     update,
@@ -213,7 +238,7 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
   function reset() {
     road?.dispose()
     room?.dispose()
-    sun.mood(vm.s.level)
+    sun.mood(vm.s.theme, vm.s.level)
     road = roadway(world, kit, vm)
     room = habitat(world, kit, vm)
   }
@@ -230,10 +255,15 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
       if (custom[6]) camera.fov = custom[6]
     } else {
       camera.position.set(s.cameraX, s.cameraY + (aspect < 0.75 ? 0.57 : 0), -s.cameraS)
-      camera.lookAt(s.cameraAimX, s.cameraAimY + (aspect < 0.75 ? 0.16 : 0), -s.cameraAimS)
+      camera.lookAt(s.cameraAimX, s.cameraAimY - (aspect < 0.75 ? 0.21 : 0), -s.cameraAimS)
       camera.rotateZ(s.cameraRoll)
     }
-    camera.updateProjectionMatrix()
+    if (custom?.length === 9) {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight
+      camera.setViewOffset(w, h, (0.5 - custom[7]) * w, (0.5 - custom[8]) * h, w, h)
+    } else if (camera.view) camera.clearViewOffset()
+    else camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     sun.update(camera, s, time, quality)
     renderer.shadowMap.enabled = quality.shadows !== 'off'
@@ -247,7 +277,16 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     )
     mimo.draw(time, quality.pressure, custom ? Math.min(distance, 4.41) : distance)
     road.draw(time)
-    lens.shoot(world, camera, quality, distance, custom || s.phase === 2, s.theme, sun.shadow)
+    lens.shoot(
+      world,
+      camera,
+      quality,
+      distance,
+      custom || s.phase === 2,
+      s.theme,
+      sun.shadow,
+      s.level,
+    )
   }
   function dispose() {
     quality.dispose()

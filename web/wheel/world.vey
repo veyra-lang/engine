@@ -3,8 +3,8 @@
 const HZ = 120
 const DT = 1.0 / 120.0
 const TAU = 6.28318530718
-const R = .378
-const RIM = .153
+const R = .756
+const RIM = .303
 const MIMO = 1.558
 const CROWN = R / MIMO
 
@@ -54,6 +54,7 @@ field deck[PIECES] {
     drift: real, lift: real, rate: real, phase: real, rock: real,
     x: real, y: real, tilt: real, lastX: real, lastY: real, lastTilt: real,
     grip: real, drag: real, carry: real, launch: real, pull: real,
+    effect: int, elapsed: int,
 }
 field gate[GATES] {
     kind: int, block: int, x: real, s: real, size: real,
@@ -211,6 +212,8 @@ fn plank(kind: int, a: real, b: real, x: real, z: real, y: real,
     deck[i].carry = kind == BELT ? 2.45 : .0
     deck[i].launch = kind == SPRING ? 6.0 : .0
     deck[i].pull = .0
+    deck[i].effect = PLAIN
+    deck[i].elapsed = 0
     return i
 }
 
@@ -319,6 +322,26 @@ fn updateMotion(first: bool) {
         deck[i].x = sin(t) * deck[i].drift
         deck[i].y = sin(t + .4) * deck[i].lift
         deck[i].tilt = deck[i].roll + sin(t - .27) * deck[i].rock
+        let live = support == i && grounded && !first && phase == RUNNING
+        if deck[i].effect == BALANCE {
+            let weight = live ? clamp(cx - lane(i, cs), -1.31, 1.31) : .0
+            let speed = live ? 4.86 : 3.19
+            deck[i].tilt = first ? .0 : follow(deck[i].lastTilt, -weight * .144, speed)
+            if live {
+                deck[i].y = follow(deck[i].lastY, -.061, speed)
+            } else if !first {
+                deck[i].y = follow(deck[i].lastY, .0, speed)
+            }
+        }
+        if deck[i].effect == BRITTLE && !first {
+            if live || deck[i].elapsed > 0 {
+                deck[i].elapsed = min(900, deck[i].elapsed + 1)
+            }
+            let after = real(deck[i].elapsed) * DT - deck[i].pull
+            let sag = .5 * 21.3 * sqr(max(.0, after))
+            deck[i].y = -min(9.7, sag)
+            deck[i].tilt = clamp(after * .61, .0, .76)
+        }
     }
     for i in 0..gates {
         let t = time * gate[i].rate + gate[i].phase

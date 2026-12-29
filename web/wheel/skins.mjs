@@ -1,0 +1,393 @@
+// The order is part of the save format. A baker and a wheel can be mixed freely.
+// A baker palette runs from fabric to trim to pin. A wheel uses paste, wax and stamp.
+export const bakers = []
+export const rounds = []
+const collections = [
+  'Original',
+  'Strawberry Glasshouse',
+  'Lantern Harbor',
+  'Taffy Express',
+  'Pearl Reef',
+  'Paper Festival',
+  'Moon Observatory',
+]
+function add(tier, name, description, colors, cheese, note, rind) {
+  const id = bakers.length
+  const collection = collections[id < 4 ? 0 : 1 + Math.floor((id - 4) / 6)]
+  const swatch = codes => codes.split(' ').map(color => '#' + color)
+  bakers.push({ name, description, collection, colors: swatch(colors), tier })
+  rounds.push({ name: cheese, description: note, collection, colors: swatch(rind), tier })
+}
+
+add(
+  1,
+  'Ginger',
+  'The original chef in a crescent toque.',
+  'd77d38 245962 fcb851',
+  'Alpine Gold',
+  'A toasted rind with a little rolling sun.',
+  'ffd067 c57c27 8b3822',
+)
+add(
+  1,
+  'Biscuit',
+  'A flat cap and flour-dusted denim.',
+  'f2d9af 284856 ffeac0',
+  'Daisy Wax',
+  'Red wax pressed with ivory petals.',
+  'ffd481 e8573b fff0c1',
+)
+add(
+  1,
+  'Truffle',
+  'A dotted scarf and rolled linen sleeves.',
+  '9e5836 952f32 ffe0ac',
+  'Rosemary',
+  'Fresh green sprigs on a savory wheel.',
+  'ffdb83 60712c abc83b',
+)
+add(
+  1,
+  'Honey',
+  'A striped knot over a honey-colored coat.',
+  'efbd7b ffab36 fff3ce',
+  'Moonberry',
+  'Berry flecks under a golden crescent.',
+  'f5aaca 4a3761 ffb535',
+)
+
+// Strawberry Glasshouse
+add(
+  1,
+  'Pip',
+  'A strawberry cap with tiny yellow seeds.',
+  'e94347 397c47 ffe37e',
+  'Wildberry',
+  'Leafy berries set into strawberry wax.',
+  'ffcf95 d22148 ffe487',
+)
+add(
+  1,
+  'Sprout',
+  'Two new leaves in a little clay pot.',
+  'bd5733 568343 9be567',
+  'Garden Pea',
+  'Split pea pods with sweet round peas.',
+  'ffed9c 57762b bcef69',
+)
+add(
+  2,
+  'Petal',
+  'An open flower with a pollen pompom.',
+  'f97192 8c2857 ffd260',
+  'Rosemilk',
+  'A spiral rose on rosewater cream.',
+  'ffcfbc b73966 ffabb3',
+)
+add(
+  2,
+  'Drizzle',
+  'A soft rain hood and a tiny watering spout.',
+  '1e938b 103a54 ffc23b',
+  'Raindrop',
+  'Turquoise glaze with rings of rain.',
+  'ffdb8d 117872 9bf9f5',
+)
+add(
+  3,
+  'Bumble',
+  'A striped bonnet and springy antennae.',
+  'ffb52e 54283a ffefd2',
+  'Honeycomb',
+  'Bright honey cells in dark chestnut wax.',
+  'ffdd7d 753923 ffbd2a',
+)
+add(
+  4,
+  'Morel',
+  'A red toadstool dotted with cream.',
+  'dc3e2a 712533 fff2ca',
+  'Woodland',
+  'A pair of little spotted mushrooms.',
+  'ffe4ad 63452c ff7351',
+)
+
+// Lantern Harbor
+add(
+  1,
+  'Skipper',
+  'A sailor cap with a braided gold cord.',
+  '163c6a fff3cf e8492b',
+  'Sea Salt',
+  'White anchors on a deep blue rind.',
+  'ffdd97 17496b fff4ca',
+)
+add(
+  1,
+  'Buoy',
+  'A beanie with a life ring on the brim.',
+  'f8752d 125e76 fff2c9',
+  'Lifeline',
+  'Coral rescue rings on the open sea.',
+  'ffe3b8 0d697d ff844f',
+)
+add(
+  2,
+  'Beacon',
+  'A lighthouse with a tiny glowing lens.',
+  'de3e38 244058 fff0bd',
+  'North Light',
+  'A beacon sends two beams across the wax.',
+  'ffdc82 313357 ffd353',
+)
+add(
+  2,
+  'Koi',
+  'A fish cap with a fluttering tail.',
+  'ef7040 b12e32 fff8d8',
+  'Koi Pond',
+  'Golden fish swim around a jade wheel.',
+  'ffdda2 156355 ff9144',
+)
+add(
+  3,
+  'Monsoon',
+  'A scalloped parasol for sudden showers.',
+  '2683a4 142754 fbca55',
+  'Cloudbreak',
+  'Silver clouds with a flash of lightning.',
+  'f5dfa4 28396c ffcc2d',
+)
+add(
+  4,
+  'Glow',
+  'A pleated lantern with a swaying tassel.',
+  'e73a2a 771533 ffcd54',
+  'Harbor Fire',
+  'Paper lanterns glow against the dusk.',
+  'ffd5a1 60234a ff8e27',
+)
+
+// Taffy Express
+add(
+  1,
+  'Ticket',
+  'A conductor cap with a brass badge.',
+  '227261 182f42 f9b942',
+  'Brass Rail',
+  'Riveted spokes with a polished hub.',
+  'ffca7c 21474f ecb057',
+)
+add(
+  1,
+  'Bonbon',
+  'A candy wrapper with twisted ends.',
+  'ea538d 8a2662 fff2bd',
+  'Taffy Twist',
+  'Twisted sweets wrapped in pink wax.',
+  'ffdba9 b92764 fff5c6',
+)
+add(
+  2,
+  'Ganache',
+  'A chocolate top hat with melting icing.',
+  '6f3430 361d32 ff986c',
+  'Cocoa Nib',
+  'Scored squares of milk chocolate.',
+  'f5c784 50272b d9804b',
+)
+add(
+  2,
+  'Peppermint',
+  'A striped candy cane on a winter cap.',
+  '3da898 225b69 fffbcd',
+  'Mint Stripe',
+  'Curved peppermint pinwheels.',
+  'ffe7a7 107463 fffbdd',
+)
+add(
+  3,
+  'Scoops',
+  'Two scoops and a crisp waffle cone.',
+  'e689b0 4b3157 ffd370',
+  'Sundae',
+  'A cherry-topped cone in plum wax.',
+  'ffceb1 742d64 fff6af',
+)
+add(
+  4,
+  'Piston',
+  'A little steam engine with a puff of sugar.',
+  '24576c 983234 ffc443',
+  'Night Train',
+  'A steam engine in gold and scarlet.',
+  'ffca89 172f4a ffcc46',
+)
+
+// Pearl Reef
+add(
+  1,
+  'Pearl',
+  'A fluted shell with a luminous pearl.',
+  'ff9892 b5446a fffada',
+  'Nacre',
+  'Open fan shells with pearly centers.',
+  'ffceaa c95160 fff2c3',
+)
+add(
+  1,
+  'Fin',
+  'A dorsal fin over a blue wave cap.',
+  '318ac1 1c406b fcdf70',
+  'Blue Current',
+  'A curling wave with drops of foam.',
+  'ffe5a0 1460a7 99f5ed',
+)
+add(
+  2,
+  'Starfish',
+  'Five plump arms and rows of gold dots.',
+  'f27043 963240 ffec8f',
+  'Lagoon',
+  'Stippled sea stars over a turquoise rind.',
+  'ffdf94 0b7071 ff9255',
+)
+add(
+  2,
+  'Bubble',
+  'A diving bell with brass portholes.',
+  'ca7433 034e5d 8adfea',
+  'Porthole',
+  'Rivets and glass on a copper ring.',
+  'ffd880 7c4227 7fede7',
+)
+add(
+  3,
+  'Anemone',
+  'A jellyfish hood with drifting ribbons.',
+  'ad63cd 583576 ffb1dc',
+  'Sea Glass',
+  'Tiny jellyfish on a violet current.',
+  'ffcbce 4c3373 f995da',
+)
+add(
+  4,
+  'Atoll',
+  'A crown of branching coral and pearls.',
+  'fb644b 236a74 ffe9b0',
+  'Coral Lace',
+  'Reef branches tipped with ivory buds.',
+  'ffda92 155364 ff785a',
+)
+
+// Paper Festival
+add(
+  1,
+  'Pinwheel',
+  'Four folded blades spin above a cap.',
+  'e44353 185e78 fedd61',
+  'Paper Wind',
+  'Two-color blades folded around a pin.',
+  'ffe79a 963244 ffc644',
+)
+add(
+  1,
+  'Lan',
+  'A pleated fan with a golden pivot.',
+  'e04331 6a2330 fbe584',
+  'Silk Fan',
+  'Scalloped fans on ink-blue wax.',
+  'ffdf9a 2d355d ff7e47',
+)
+add(
+  2,
+  'Origami',
+  'A paper crane with swept wings.',
+  '387fa4 173865 fff2c9',
+  'Flight',
+  'An ivory crane in mid-flight.',
+  'ffdb82 1c6480 fff6d8',
+)
+add(
+  2,
+  'Wish',
+  'A pocket kite with two tiny bows.',
+  'ffc336 c9394a 097d7a',
+  'Tailwind',
+  'Diamond kites and knotted tails.',
+  'ffde90 27515c ffd83e',
+)
+add(
+  3,
+  'Drummer',
+  'A laced drum with crossed sticks.',
+  'b72e37 241f43 ffb540',
+  'Downbeat',
+  'Laced red drums with golden rims.',
+  'ffd788 44233d fe6550',
+)
+add(
+  4,
+  'Parade',
+  'A curling festival dragon with horns.',
+  '068674 8e2834 ffcd3c',
+  'Dragonfruit',
+  'Ruby fruit with a golden dragon seal.',
+  'ff9ca2 12705b ffc941',
+)
+
+// Moon Observatory
+add(
+  1,
+  'Lens',
+  'A brass telescope on a velvet beret.',
+  '514c98 29234a f1ad45',
+  'Stargazer',
+  'A brass telescope under the stars.',
+  'ffde87 392d67 ffbf49',
+)
+add(
+  1,
+  'Orbit',
+  'A ringed planet with a tiny moon.',
+  '4980b3 312958 ffc551',
+  'Halo',
+  'Saturn rings across a plum sky.',
+  'ffd985 372852 88d8fa',
+)
+add(
+  2,
+  'Launch',
+  'A small rocket trailing golden flames.',
+  'e84b3a 213562 fff0bc',
+  'Liftoff',
+  'Rocket fins and a trail of sparks.',
+  'ffce8b 242961 ff7540',
+)
+add(
+  2,
+  'Nova',
+  'A shooting star with a ribbon tail.',
+  'f7a932 b13963 ffe978',
+  'Comet',
+  'A bright star with twin streaming tails.',
+  'ffd473 842460 ffe151',
+)
+add(
+  3,
+  'Eclipse',
+  'A midnight disk edged in light.',
+  '272349 6b52ac ffc55b',
+  'Umbra',
+  'A halo around a dark center.',
+  'f7b487 241b46 ffcc56',
+)
+add(
+  4,
+  'Solstice',
+  'A gilded sunburst with a blue jewel.',
+  'f6ad38 15385d 74e2de',
+  'Daybreak',
+  'A citrus sun with gold and blue rays.',
+  'ffce64 174460 ffd645',
+)

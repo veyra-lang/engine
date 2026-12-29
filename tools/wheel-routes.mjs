@@ -102,6 +102,79 @@ export function lineAt(plan, s) {
   }
   return plan.at(-1)[1]
 }
+// Walk the course definition once and plot a line in metres. Only the test
+// driver sees these waypoints. The player runs solely on input masks.
+export function survey(
+  vm,
+  id,
+  {
+    fast = false,
+    lead = 0.425,
+    period = 15,
+    predict = 0.224,
+    tilt = 0.43,
+    threshold = 0.115,
+    early = 0.0,
+    cents = 0.8,
+    dodge = 0,
+  } = {},
+) {
+  vm.start(id)
+  const {
+    a: { deck: d, gate: g },
+    e,
+    s,
+  } = vm
+  const plan = [],
+    jump = []
+  const point = (at, x) => {
+    const last = plan.at(-1)
+    if (last && last[0] === at) last[1] = x
+    else plan.push([at, x])
+  }
+  for (let i = 0; i < s.pieces; i++) {
+    const left = d.a[i],
+      right = d.b[i]
+    const alt = d.effect[i] === 3
+    const split = d.effect[i + 1] === 3 && d.a[i + 1] === left
+    if ((fast && split) || (!fast && alt)) continue
+    const entering = (fast && alt && i > 0 && d.effect[i - 1] !== 3) || (!fast && split)
+    const leaving = i > 0 && d.effect[i - 1] === 3 && d.effect[i] !== 3
+    if (entering) {
+      // Move into the chosen lane before the split. Hold that line through
+      // the merge instead of steering at a section of track that is still air.
+      const edge = e.lane(i, left) - d.x[i]
+      for (let q = plan.length - 1; q >= 0 && plan[q][0] > left - 6.73; q--) {
+        const u = (plan[q][0] - left + 6.73) / 6.73
+        plan[q][1] += u * (edge - plan[q][1])
+      }
+    }
+    const size = Math.max(2, Math.round((right - left) / 1.77))
+    const exit = plan.at(-1)?.[1]
+    for (let j = 0; j <= size; j++) {
+      const at = left + ((right - left) * j) / size
+      let pos = e.lane(i, at) - d.x[i]
+      if (leaving) pos += (exit - pos) * Math.max(0, 1 - (at - left) / 7.67)
+      for (let k = 0; k < s.gates; k++) {
+        if (g.block[k] !== i) continue
+        const w = Math.max(0, 1 - Math.abs(at - g.s[k]) / 5.6)
+        if (g.kind[k] === 6) pos += (g.x[k] - e.lane(i, g.s[k]) + d.x[i]) * w * cents
+        else if (g.kind[k] === 1 || g.kind[k] === 4) pos += Math.sign(pos - g.x[k]) * w * dodge
+        else if (g.kind[k] === 3 || g.kind[k] === 2)
+          pos += Math.sign(pos - g.x[k]) * w * (g.kind[k] === 3 ? 0.85 : 0.78)
+      }
+      if (d.effect[i] === 4) pos -= Math.sin((j / size) * Math.PI) * d.pull[i] * 0.37
+      point(at, pos)
+    }
+    if (d.launch[i] < 0) {
+      const velocity = s.baseSpeed + d.carry[i]
+      const run = Math.min(2.23, Math.max(1.37, velocity * 0.79 + d.launch[i] + 0.93))
+      jump.push(right - run - early)
+    }
+  }
+  return { plan, jump, lead, period, predict, tilt, threshold }
+}
+
 export function tape(
   vm,
   id,
@@ -113,7 +186,7 @@ export function tape(
     threshold = 0.115,
     bias = 0,
     tilt = 0.43,
-    jump = id === 4 ? [33.78] : [],
+    jump = id === 1 ? [100.06] : id === 2 ? [112.46] : id === 4 ? [33.78] : [],
     stop = [],
     trace = false,
   } = {},
@@ -202,6 +275,26 @@ export function tape(
 }
 export const motor = () => machine(compileWheel())
 
+// Input cadence and chosen lines for the two sides of each fork.
+const runSettings = {
+  7: { period: 12, early: 0.13 },
+  19: { period: 16 },
+  26: { period: 18, early: 0.13, lead: 0.405 },
+  31: { lead: 0.34, dodge: 0.46 },
+  35: { lead: 0.34, dodge: 0.46 },
+  36: { period: 13, early: -0.25 },
+  38: { period: 16 },
+  40: { period: 14 },
+}
+const quickSettings = { 26: { period: 14 }, 35: { period: 14, lead: 0.4 } }
+
+export function delivery(vm, id, fast = false) {
+  if (id <= 4) return fast ? shortcut(vm, id) : tape(vm, id)
+  const plan = survey(vm, id, { ...((fast && quickSettings[id]) || runSettings[id]), fast })
+  if (fast && !vm.s.splits) throw RangeError('This route has no split.')
+  return tape(vm, id, plan)
+}
+
 export function shortcut(vm, id) {
   let plan = runs[id - 1].slice()
   if (id === 2) {
@@ -209,14 +302,23 @@ export function shortcut(vm, id) {
     plan.push([75, 1.42], [78, 2.33], [96, 2.56], [102, 0.22])
   } else if (id === 3) {
     plan = plan.filter(([s]) => s < 88 || s > 109)
-    plan.push([89, -0.29], [91, -0.73], [105, -1.59], [109, -0.13])
+    plan.push([89, -0.29], [91, -0.73], [105, -1.25], [109, -1.4])
   } else throw RangeError('The kitchen and pantry have shortcuts')
   plan.sort((a, b) => a[0] - b[0])
-  return tape(vm, id, { plan, jump: id === 3 ? [95.52] : [] })
+  return tape(vm, id, { plan, jump: id === 3 ? [95.52] : [112.46] })
 }
 export function rehearsals(vm = motor()) {
   return [1, 2, 3, 4].map(level => tape(vm, level)).concat([2, 3].map(level => shortcut(vm, level)))
 }
+export function tour(vm = motor()) {
+  const rides = rehearsals(vm)
+  for (let i = 5; i <= 40; i++) {
+    rides.push(delivery(vm, i))
+    if (vm.s.splits) rides.push(delivery(vm, i, true))
+  }
+  return rides
+}
+
 export function perform(vm, route, onStep = null) {
   vm.start(route.id)
   const { s, e } = vm
@@ -252,7 +354,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const vm = motor()
-  const routes = rehearsals(vm)
+  const routes = tour(vm)
   const details = routes.map(route => {
     const report = perform(vm, route)
     if (

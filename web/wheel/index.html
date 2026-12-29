@@ -26,7 +26,7 @@
  <symbol id="okIcon" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
 </defs></svg>
 <main id="stage">
- <canvas aria-label="Mimo balancing on an upright cheese wheel" id="game"></canvas>
+ <canvas tabindex="-1" aria-label="Mimo balancing on an upright cheese wheel" id="game"></canvas>
  <div id="splash"><svg class="moon"><use href="#moonIcon"/></svg><span>Heating the oven…</span></div>
  <div id="welcome" hidden>
     <div class="branding">
@@ -39,29 +39,57 @@
           <button id="next" class="arrow" aria-label="Next course"><svg><use href="#rightIcon"/></svg></button>
        </div>
        <button class="mainAction" id="go"><svg><use href="#playIcon"/></svg>Roll out</button>
-       <button id="manual" class="under">How to play</button>
+       <div class="tour-tools">
+           <button id="rush" class="under" aria-pressed="false" title="One life ends the run on the first bump or fall"><svg><use href="#heartIcon"/></svg><span>One life</span></button>
+           <button id="manual" class="under">How to play</button>
+       </div>
     </div>
     <button class="disc" id="prefs" aria-label="Settings"><svg><use href="#gearIcon"/></svg></button>
-    <button class="disc" id="outfit" aria-label="Wardrobe" title="Wardrobe"><svg><use href="#kitIcon"/></svg></button>
+    <button id="outfit" aria-label="Wheel shop"><svg><use href="#kitIcon"/></svg><span class="shopName">Shop</span><span class="purse"><i class="money"></i><b id="shopMoney">0</b></span></button>
  </div>
- <section id="closet" aria-label="Wardrobe" hidden>
+ <section id="closet" aria-label="Wheel shop" hidden>
    <div class="tailor">
-      <header><h2>Wardrobe</h2><button class="disc" id="leaveKit" aria-label="Cancel changes"><svg><use href="#closeIcon"/></svg></button></header>
-      <div class="tabrow"><button id="allLooks" aria-pressed="true">All looks</button><button id="starred" aria-pressed="false">Favorites</button></div>
-      <div id="mix">
-         <div class="fabric"><h3>Baker <span id="bakerName"></span></h3><div id="bakers" class="swatches" role="group" aria-label="Choose a baker"></div></div>
-         <div class="fabric"><h3>Cheese <span id="wheelName"></span></h3><div id="rounds" class="swatches" role="group" aria-label="Choose a cheese"></div></div>
-      </div>
-      <div id="savedLooks" hidden></div>
-      <div class="wear">
-        <button id="defaultKit">Reset</button>
-        <button id="share">Copy link</button>
-        <button class="disc" id="heart" aria-label="Save as favorite" aria-pressed="false"><svg><use href="#heartIcon"/></svg></button>
-        <button class="mainAction" id="wear">Wear it</button>
-      </div>
-      <input id="lookURL" aria-label="Look link" readonly hidden>
+     <header>
+       <h2>Wheel shop</h2>
+       <span class="purse" title="Coins"><i class="money" aria-hidden="true"></i><b id="balanceCoins">0</b></span>
+       <button class="disc" id="leaveKit" aria-label="Back to the game"><svg><use href="#closeIcon"/></svg></button>
+     </header>
+     <div class="tabrow" role="group" aria-label="Browse looks">
+       <button id="allLooks" data-group="baker" aria-pressed="true">Mimo</button>
+       <button id="allRounds" data-group="cheese" aria-pressed="false">Cheese</button>
+       <button id="starred" data-group="favorites" aria-pressed="false">Favorites</button>
+     </div>
+     <div class="shop-content">
+       <div id="mix">
+         <div id="bakers" class="swatches" role="group" aria-label="Choose a baker"></div>
+         <div id="rounds" class="swatches" role="group" aria-label="Choose a cheese" hidden></div>
+       </div>
+       <div id="savedLooks" hidden></div>
+       <div class="pages" aria-label="Display shelf">
+         <button id="previousShelf" aria-label="Previous shelf"><svg class="left"><use href="#rightIcon"/></svg></button>
+         <div id="shelves"></div>
+         <button id="nextShelf" aria-label="Next shelf"><svg><use href="#rightIcon"/></svg></button>
+       </div>
+     </div>
+     <div class="ticket">
+       <span><b id="bakerName"></b> <i>+</i> <b id="wheelName"></b></span>
+       <small id="shopLine" aria-live="polite"></small>
+     </div>
+     <div class="wear">
+       <button id="defaultKit" title="Reset to Ginger and Alpine Gold">Reset</button>
+       <button id="share" aria-label="Copy look link">Copy link</button>
+       <button class="disc" id="heart" aria-label="Save as favorite" aria-pressed="false"><svg><use href="#heartIcon"/></svg></button>
+       <button class="mainAction" id="wear">Wear it</button>
+     </div>
+     <input id="lookURL" aria-label="Look link" readonly hidden>
    </div>
    <button id="rotate" class="under" aria-pressed="true"><svg><use href="#againIcon"/></svg><span>Pause turn</span></button>
+   <dialog id="checkout" aria-labelledby="purchaseTitle">
+      <h2 id="purchaseTitle">Keep this look?</h2>
+      <ul id="shoppingBag"></ul>
+      <p id="remainder"></p>
+      <div class="receiptActions"><button id="keepBrowsing">Back</button><button class="mainAction" id="confirmBuy">Buy &amp; wear</button></div>
+   </dialog>
  </section>
  <section id="hud" hidden aria-label="Race dashboard">
     <div class="deck">
@@ -70,6 +98,10 @@
        <div class="completion" aria-hidden="true"><div id="rail"><i></i></div><svg><use href="#flagIcon"/></svg></div>
        <div class="speed"><b id="speed">0.0</b> m/s</div>
        <div class="watch"><svg><use href="#timeIcon"/></svg><b id="time">0.00</b></div>
+    </div>
+    <div class="haul">
+        <span class="purse"><i class="money" aria-hidden="true"></i><b id="pocket" aria-label="Coins picked up">0</b></span>
+        <span id="oneLife" hidden>One life</span><span id="combo" hidden></span>
     </div>
     <div id="hint" hidden role="status"></div>
     <div id="chat" hidden><b id="name"></b> <span id="quip"></span></div>
@@ -95,6 +127,7 @@
        <h2 id="story"></h2>
        <div class="timeTaken"><strong id="elapsed"></strong> <span id="record"></span></div>
        <ul id="ribbons"></ul>
+       <button id="winnings" aria-label="Open wheel shop"><span><i class="money"></i><b id="pay"></b><small id="payslip"></small></span>Shop <svg><use href="#rightIcon"/></svg></button>
        <button class="mainAction" id="continue"><svg><use href="#playIcon"/></svg><b>Next course</b></button>
        <div class="linkrow"><button id="again">One more run</button><button id="back">Courses</button></div>
     </div>

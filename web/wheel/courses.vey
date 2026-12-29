@@ -59,7 +59,10 @@ fn breakfast() {
     plank(MAPLE, 86.0, 94.0, 1.3, 2.0, .15, .38, 6.33, 5.7)
     treat(89.45, 1.71)
     plank(BELT, 94.0, 100.0, 2.0, 1.74, .38, .3, 5.73)
-    catapult(plank(SPRING, 100.0, 102.0, 1.74, 1.55, .3, .53, 5.73), 6.2)
+    // The first pad teaches the arc. On the second gap the player chooses
+    // when to leave the ramp. The broad landing tolerates an early press.
+    let ledge = plank(MAPLE, 100.0, 102.0, 1.74, 1.55, .3, .53, 5.73)
+    deck[ledge].launch = -1.0
     plank(BREAD, 105.0, 114.0, 1.26, .0, .08, .0, 7.2, 8.48)
     plank(PAVERS, 114.0, 132.0, .0, .0, .0, .0, 9.3)
     finish(119.0, .0)
@@ -108,8 +111,8 @@ fn copper() {
     plank(SPOON, 10.0, 15.2, .0, -.62, .08, .216, 4.322, 2.737)
     plank(SPOON, 15.2, 20.0, -.62, -1.54, .216, .2, 2.737, 4.836)
     treat(18.6, -1.41)
-    bend(plank(SPOON, 20.0, 28.82, -1.54, -2.02, .2, .96, 4.84, 4.24), -.15, -.43)
-    plank(SPOON, 28.82, 32.12, -2.02, -2.02, .96, 1.47, 4.24)
+    bend(plank(SPOON, 20.0, 28.82, -1.54, -2.02, .2, .96, 4.84, 3.26), -.15, -.43)
+    plank(SPOON, 28.82, 32.12, -2.02, -2.02, .96, 1.47, 3.26)
     catapult(plank(SPRING, 32.12, 33.51, -2.02, -2.02, 1.47, 1.73, 4.24), 6.36)
     plank(MAPLE, 36.64, 47.0, -1.64, .0, .79, .79, 7.13, 7.31)
     post(40.0, -1.19)
@@ -131,7 +134,8 @@ fn copper() {
     plank(PLATE, 97.0, 105.0, .0, .0, .89, .41, 10.45, 7.1)
     plank(BELT, 105.0, 112.0, .0, -.95, .41, .64, 6.2)
     treat(108.6, -.62)
-    catapult(plank(SPRING, 112.0, 114.1, -.95, -.71, .64, .78, 5.53), 6.58)
+    let lip = plank(SPOON, 112.0, 114.1, -.95, -.71, .64, .78, 5.53)
+    deck[lip].launch = -4.09
     plank(BOOK, 118.19, 128.5, -.51, 1.19, .14, .14, 6.23, 7.02)
     plank(MAPLE, 128.5, 145.0, 1.19, 1.19, .14, .14, 8.5)
     finish(132.41, 1.19)
@@ -254,7 +258,11 @@ fn skybridge() {
 }
 
 fn loadCourse(number: int) {
-    level = clamp(number, 1, 4)
+    level = clamp(number, 1, COURSES)
+    theme = (level - 1) % PLACES
+    chapter = (level - 1) / PLACES
+    splits = 0
+    finishS = .0
     pieces = 0;
     gates = 0;
     markers = 0;
@@ -278,6 +286,9 @@ fn loadCourse(number: int) {
     }
     if level == 4 {
         skybridge()
+    }
+    if level > 4 {
+        journey()
     }
     updateMotion(true)
 }

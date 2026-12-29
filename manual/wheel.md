@@ -6,7 +6,7 @@ Roll a wheel of cheese from one bakery counter to the next. Mimo balances on the
 
 ## First ride
 
-Select **Roll out** for automatic forward motion. A keyboard player can also start by holding **W**. In the market, a straight ride leads to the finish. Turn toward the floating crescents when you want to collect the other two crumbs.
+Select **Roll out** for automatic forward motion. A keyboard player can also start by holding **W**. In Morning Market the first orange pad lifts you over a gap. At the second gap, jump from the green flags. Turn toward the floating crescents to collect all three crumbs.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ The pointer on the gauge shows how far the cheese has tilted. If it moves right,
 
 On a phone, use two thumbs to combine controls. Slide from Steer down to Brake to keep steering as you slow. Hold either lean button and slide down to Jump without lifting that thumb. Return to the top row to release the added action, or lift your thumb to release both. A connected keyboard also works. Tab to a visible button and hold Space or Enter to activate it.
 
-An orange pad launches the wheel. The turquoise flags mark a manual leap. Build speed before those flags and follow the jump cue. The wheel can take off for a short time after it leaves a lip. Pressing jump shortly before landing also works. Holding the button will not repeat a jump.
+An orange pad launches the wheel. The turquoise flags mark a manual leap. Build speed before the flags. Tap Jump for a short arc or hold it for a longer crossing. Watch the pattern move around the rind as Mimo crouches, braces the wheel with both paws and lands. The wheel can take off for a short time after it leaves a lip. Pressing jump shortly before landing also works. Holding the button will not repeat a jump.
 
 ## Ride with a gamepad
 
@@ -33,33 +33,65 @@ Press **Menu** to pause or continue. Use the D-pad to select an action, **A** to
 
 The [gamepad guide](gamepad.md) shows how to reuse the same controls in another project.
 
-## Courses and stamps
+## Course map
 
-All four courses are available immediately. Use the arrows around a course name, or select its name to see the list and your best times.
+Pick the course name under the title to open the [course map](https://veyra-lang.github.io/engine/wheel/?map=1). Choose any of the 40 tracks. The ribbons show the actual bends, gaps and split routes. Your best time appears after you finish. The next checkpoint shows the time gained or lost against your previous best ride.
 
-| Course | Target | What to watch |
+| Tour | Courses | What changes |
 | --- | --- | --- |
-| [Morning Market](https://veyra-lang.github.io/engine/wheel/?stage=1) | 24 s | Pass the fruit, cross the jam and let both orange pads do the work. |
-| [Copper Kitchen](https://veyra-lang.github.io/engine/wheel/?stage=2) | 26 s | Follow the moving turner across the sink. After the second flag, a slim knife on the right bypasses a whisk. |
-| [Clockwork Pantry](https://veyra-lang.github.io/engine/wheel/?stage=3) | 26 s | Dodge a rolling pin and lean into the breeze. After the second flag, the fast left belt has a gap. The outside bend is wider. |
-| [Cloud Crossing](https://veyra-lang.github.io/engine/wheel/?stage=4) | 27 s | Jump at the turquoise flags. Use short adjustments in the wind and let the next two springs carry you. |
+| [First lap](https://veyra-lang.github.io/engine/wheel/?stage=1) | 1–10 | Learn when to steer, lean and hold Jump. Each stop introduces a new surface or obstacle. |
+| [Crossings](https://veyra-lang.github.io/engine/wheel/?stage=11) | 11–20 | Try a narrow shortcut. Moving decks and a crosswind can change your landing. |
+| [High wire](https://veyra-lang.github.io/engine/wheel/?stage=21) | 21–30 | Time two landings in a row. A wafer starts to drop when you put weight on it. |
+| [Masters](https://veyra-lang.github.io/engine/wheel/?stage=31) | 31–40 | Faster approaches, narrower supports and less balance assistance. [Last Light](https://veyra-lang.github.io/engine/wheel/?stage=40) ends with two long jumps. |
 
-Each course awards three separate stamps. Gather all three crumbs, meet the time target and make a clean delivery. A clean delivery has no falls, bumps or retries. Stamps accumulate across successful rides. A flag retry keeps collected crumbs and adds one second to the clock. Fresh start clears the current run.
+Visit the ten locations in order or start at a favourite stop.
 
-## Wardrobe
+| Stop | Try this |
+| --- | --- |
+| [Morning Market](https://veyra-lang.github.io/engine/wheel/?stage=1) | Cross the jam. Keep your speed on the last belt and jump at the flags. |
+| [Copper Kitchen](https://veyra-lang.github.io/engine/wheel/?stage=2) | Follow the spoon to the left. After the second flag, a slim knife on the right bypasses a whisk. |
+| [Clockwork Pantry](https://veyra-lang.github.io/engine/wheel/?stage=3) | Keep right at the fork for a wider turn. Jump the gap on the left belt for a faster finish. |
+| [Cloud Crossing](https://veyra-lang.github.io/engine/wheel/?stage=4) | Jump at the turquoise flags. Use short corrections in the wind. |
+| [Strawberry Glasshouse](https://veyra-lang.github.io/engine/wheel/?stage=5) | Roll from one pane to the next before leaping to the flower bed. |
+| [Lantern Harbor](https://veyra-lang.github.io/engine/wheel/?stage=6) | A floating pier carries the wheel sideways. Move with it. |
+| [Taffy Express](https://veyra-lang.github.io/engine/wheel/?stage=7) | Let the belt build up your speed before the spring. |
+| [Pearl Reef](https://veyra-lang.github.io/engine/wheel/?stage=8) | Put weight near the centre of a shell to stop it tilting. |
+| [Paper Festival](https://veyra-lang.github.io/engine/wheel/?stage=9) | Keep moving when the wafer begins to crack. |
+| [Moon Observatory](https://veyra-lang.github.io/engine/wheel/?stage=10) | Take the wide curve or jump from the narrow belt. |
 
-Open the shirt button next to Settings. Pick any baker and any cheese. Drag the model to turn it or use A and D. The arrow keys change the choice in the focused row. The heart saves a pair under Favorites. **Wear it** applies the pair. **Reset** selects the original baker and cheese. Closing the wardrobe cancels an unconfirmed change.
+Each course has three stamps. Collect the three crescent crumbs, beat the clock and avoid falls, bumps and retries. You can earn stamps on different visits. A perfect run earns all three in one ride. Returning to a flag adds one second to your time. Fresh start discards this attempt.
 
-**Copy link** shares a pair. The fragment holds exactly two digits, each from 0 to 3. The first selects a baker, the second a cheese. [Try Biscuit with Rosemary](https://veyra-lang.github.io/engine/wheel/#look=12). When the page opens from a local file the button copies just the fragment, keeping the local file path private.
+[One life](https://veyra-lang.github.io/engine/wheel/?challenge=clean) ends the attempt on the first bump or fall. Select **Use checkpoints** to try again in the regular mode.
 
-| ID | Baker | Cheese |
-| --- | --- | --- |
-| 0 | Ginger | Alpine Gold |
-| 1 | Biscuit | Daisy Wax |
-| 2 | Truffle | Rosemary |
-| 3 | Honey | Moonberry |
+## Wheel shop
 
-Every combination rolls on the same contact profile. A shared pair is temporary until the player selects **Wear it**. Best times, stamps, settings and favorites are stored in the browser under `moonwheel.v1`. If storage is unavailable, the current page can still keep the results until closed.
+Open the [shop](https://veyra-lang.github.io/engine/wheel/?shop=1) with the shirt button. Choose **Mimo** for an outfit or **Cheese** for a wheel. Scroll through the shelves with the arrows. Drag the model to turn it or press A and D. With an item focused, use the arrow keys to preview other looks. A heart saves the current pair under Favorites. You can preview and save a pair before you own it.
+
+All 40 outfits fit all 40 wheels. The first four of each are free. The wheel radius, grip and handling stay the same. Prices are 28, 46, 72 or 98 coins per item. Buying a pair only charges for the pieces you still need. **Back** cancels the sale. **Buy & wear** pays and equips the look.
+
+**Copy link** shares a pairing. [Ginger on Alpine Gold](https://veyra-lang.github.io/engine/wheel/#look=00) uses the original two-digit code. [Pip on Wildberry](https://veyra-lang.github.io/engine/wheel/#look=4-4) separates the outfit and wheel with a dash. A link can preview a locked item. It never grants ownership or spends coins. In an offline file the button copies only the code.
+
+## Earn coins
+
+Finish the route to keep what you collected. Going back to a checkpoint keeps the coins from this attempt and leaves their spots empty. The small round coins along the route are separate from the three crescent crumbs.
+
+| Event | Award |
+| --- | ---: |
+| Delivery, from First lap to Masters | 8, 12, 16 or 20 |
+| Pick up a coin | 1 |
+| Pick up a crescent | 4 |
+| Best unbroken coin chain | 1 per three coins, up to 9 |
+| Land a jump near the centre without tipping | 1, up to 6 |
+| First delivery on a course | 20 |
+| Earn a new stamp | 8 |
+| Finish in One life | 16 |
+| First delivery on today's course, once per UTC day | 24 |
+
+All currency is earned in play. The browser keeps progress in `moonwheel.v2`. It reads old times, stamps, looks, favorites and settings from `moonwheel.v1` on first use and leaves that record intact. The website and a local file can have different saves. With storage blocked, progress lasts until the page closes. Clearing site data removes the save.
+
+## Change a route with an agent
+
+> Move the green flag jump in Strawberry Steps one metre farther from the moving pane. Keep both landing surfaces level. Rebuild the course map, replay the delivery and check the three stamps.
 
 ## Picture, motion and sound
 
@@ -75,12 +107,15 @@ node web/wheel/build.mjs
 
 Open `docs/wheel/index.html`. The same page works beneath a project subdirectory. Add `?stage=3` for the pantry or `?stage=3&cover=1` for a silent, hands-free replay without controls. The latter uses a compact recording of ordinary commands generated during the build. It pauses in a background tab.
 
-The seven source units assemble in the order exported by [compile.mjs](../web/wheel/compile.mjs). The compiler runs during the build. The shipped page instantiates the result directly.
+The ten source units assemble in the order exported by [compile.mjs](../web/wheel/compile.mjs). The compiler runs during the build. The shipped page instantiates the result directly.
 
 | Unit | Responsibility |
 | --- | --- |
 | [world.vey](../web/wheel/world.vey) | Surfaces, slopes, moving frames, checkpoint and pickup coordinates |
-| [courses.vey](../web/wheel/courses.vey) | Four authored routes, hazards and prop positions |
+| [courses.vey](../web/wheel/courses.vey) | Opening routes, hazards and prop positions |
+| [journeys.vey](../web/wheel/journeys.vey) | Thirty-six additional routes, bridges, forks and takeoffs |
+| [coins.vey](../web/wheel/coins.vey) | Coin trails, prices and end-of-run awards |
+| [scenery.vey](../web/wheel/scenery.vey) | Bounded scene layout, motion and lights |
 | [motor.vey](../web/wheel/motor.vey) | Contact solver, balance, impulses, jumps, timing and stamps |
 | [pose.vey](../web/wheel/pose.vey) | Gait, paw placement, head, lifted ears, tail and cameras |
 | [sculpt.vey](../web/wheel/sculpt.vey) | Smooth paw volumes, continuous limb sections and rolled sleeves |
@@ -92,21 +127,27 @@ The seven source units assemble in the order exported by [compile.mjs](../web/wh
 The simulation runs at 120 ticks per second. A command pairs a tick count with a bit mask. Forward, brake, left, right, lean left, lean right, jump and retry use the consecutive bits 1, 2, 4, 8, 16, 32, 64 and 128.
 
 ```js
-import { motor, tape, perform } from './tools/wheel-routes.mjs'
+import { motor, delivery, perform } from './tools/wheel-routes.mjs'
 
 const vm = motor()
-const route = tape(vm, 4)
+const route = delivery(vm, 40)
 const report = perform(vm, route)
 console.log(report.ticks / 120, report.awards)
 ```
 
-The command-line proof runs every course and both shortcuts. Use `--json` to see the complete command tapes. Only controls cross the replay boundary. No position, clock or stamp is injected.
+The command-line check runs every course and 16 shortcut tapes. Use `--json` to see the complete command tapes. Only controls cross the replay boundary. No position, clock or stamp is injected.
 
 ```sh
 node tools/wheel-routes.mjs
 node tools/wheel-routes.mjs --json
+node tools/wheel-contact.mjs
 node --test tests/wheel*.test.mjs
 node tools/wheel-browser.mjs
+node tools/wheel-shop.mjs --webkit
+node tools/wheel-skins-proof.mjs
+node tools/wheel-scenery.mjs
 ```
 
-The browser check requires a local Chromium executable available to Playwright. It writes local evidence to `.tmp/wheel28/acceptance`. The test build supplies clock ticks for repeatability. The ordinary release omits the test interface. To rebuild the eight transparent wardrobe previews from the live meshes, run `node tools/wheel-swatches.mjs`.
+The campaign test also plays 56 fixed recordings captured before the wheel contact update. This catches changes that a driver reacting to the new physics might compensate for. The contact check compares the height of the axle against an independent cross-section of the rind on flat surfaces, slopes and platform edges. Cosmetic decorations can press into the surface. The simulation uses one shape across the wardrobe.
+
+The browser check requires a local Chromium executable available to Playwright. It writes local evidence to `.tmp/wheel28/acceptance`. The test build supplies clock ticks for repeatability. The ordinary release omits the test interface. To rebuild the 80 transparent wardrobe previews from the live meshes, run `node tools/wheel-swatches.mjs`.

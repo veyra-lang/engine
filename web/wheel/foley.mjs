@@ -47,6 +47,7 @@ export function foley() {
       6: [933, 1642, 0.11, 0.286],
       7: [1653, 3114, 0.379, 0.372],
       8: [472, 137, 0.139, 0.581],
+      9: [4081, 6843, 0.056, 0.132],
     }[kind]
     if (!params) return
     const [a, b, time, level] = params,

@@ -1,5 +1,7 @@
 import * as R from '@veyra-lang/engine/render'
 import { createMimo } from './mimo.mjs'
+import { bakers } from './skins.mjs'
+import { coatPattern } from './millinery.mjs'
 import { moonwheel } from './cheese.mjs'
 import { loft, pawGeometry } from './loft.mjs'
 function limbs(root, vm, kit, paint) {
@@ -70,11 +72,11 @@ export function mouse(world, kit, vm) {
   actor.scale.setScalar(s.actorScale)
   let active = 0
   function style(baker, round) {
-    if (!Number.isInteger(baker) || baker < 0 || baker > 3)
-      throw RangeError('Choose a baker from 0 to 3')
+    if (!Number.isInteger(baker) || !bakers[baker]) throw RangeError('Unknown baker')
     cheese.style(round)
+    const pattern = coatPattern(baker)
+    if (s.coatStyle !== pattern) vm.e.dress(pattern)
     if (active !== baker) {
-      vm.e.dress(baker)
       body.skin?.(baker)
       active = baker
     }

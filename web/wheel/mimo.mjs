@@ -2,6 +2,8 @@
 // Joint surfaces share one material, including the embroidered pocket and eyes.
 import { unzlibSync } from 'fflate'
 import { mesh, joints } from './mimo-data.mjs'
+import { bakers } from './skins.mjs'
+import { tailored, coatPattern } from './millinery.mjs'
 
 const linear = Float32Array.from({ length: 256 }, (_, i) => {
   const v = i / 255
@@ -184,7 +186,11 @@ function finish(R, shade) {
     roughness: 0.72,
     side: 'both',
     shadowSide: 'back',
-    uniforms: { costume: shade },
+    uniforms: {
+      costume: shade,
+      mainDye: { value: new R.Vec3(-1, 0, 0) },
+      hemDye: { value: new R.Vec3() },
+    },
   })
   m.name = 'Mimo · glazed eyes, woven cotton, soft fur'
   m.patch = shader => {
@@ -192,7 +198,10 @@ function finish(R, shade) {
       .replace('out vec3 worldPoint;', 'out vec3 worldPoint; out vec3 coat;')
       .replace('// local-position', 'coat=position;')
     shader.fragment = shader.fragment
-      .replace('in vec3 worldPoint;', 'in vec3 worldPoint; in vec3 coat; uniform float costume;')
+      .replace(
+        'in vec3 worldPoint;',
+        'in vec3 worldPoint; in vec3 coat; uniform float costume; uniform vec3 mainDye, hemDye;',
+      )
       .replace(
         'void main(){',
         `
@@ -215,6 +224,12 @@ function finish(R, shade) {
         `
       albedo=clamp(albedo,0.,1.);
       float kind=round(rawPrimary.x);
+      if(mainDye.x>=0. && abs(rawPrimary.y+5.)<.1 && (kind==1. || kind==4.)){
+         float cottonLight=dot(albedo,vec3(.29,.57,.14));
+         float cream=smoothstep(.425,.756,cottonLight);
+         vec3 dyed=kind==4.?hemDye:mainDye;
+         albedo=mix(dyed*(.788+.749*cottonLight),albedo,.793*cream);
+      }
       if(kind<.5 && rawPrimary.y>.5){
           float silhouette=dot(normalize(surfaceNormal),eyeDirection);
           if(abs(silhouette)>.29)discard;
@@ -320,14 +335,67 @@ export function createMimo(R) {
   const hats = [bones.hat, bones.hat1, bones.hat2, bones.hat3]
   const coats = [bones.look0, bones.look1, bones.look2, bones.look3]
   const tilts = [-0.301, 0.23, 0.16, -0.172]
-  let chosen = -1
+  const rack = new Map()
+  function accessory(name, parent) {
+    const node = new R.Mesh(null, paint)
+    node.name = 'Mimo · ' + name
+    node.visible = false
+    node.castShadow = node.receiveShadow = true
+    node.frustumCulled = false
+    parent.add(node)
+    return node
+  }
+  const cap = accessory('headpiece', head),
+    pin = accessory('moving trim', cap)
+  const badge = accessory('apron rosette', torso)
+  let chosen = -1,
+    tier = -1,
+    motion
+  function retire(item) {
+    item.hat.dispose()
+    item.detail?.dispose()
+    item.badge.dispose()
+  }
+  function fit() {
+    const key = chosen * 2 + Number(tier === 2)
+    const item = rack.get(key) ?? tailored(R, chosen, tier === 2)
+    rack.delete(key)
+    rack.set(key, item)
+    if (rack.size > 4) {
+      const old = rack.keys().next().value
+      retire(rack.get(old))
+      rack.delete(old)
+    }
+    cap.geometry = item.hat
+    badge.geometry = item.badge
+    pin.visible = !!item.detail
+    pin.geometry = item.detail ?? null
+    if (item.detail) {
+      pin.position.set(...item.origin).multiplyScalar(0.001)
+      pin.rotation.set(0, 0, 0)
+    }
+    motion = item.motion
+  }
   function skin(next) {
-    if (!Number.isInteger(next) || next < 0 || next >= hats.length)
-      throw RangeError('Unknown baker')
+    if (!Number.isInteger(next) || !bakers[next]) throw RangeError('Unknown baker')
     if (chosen === next) return
     chosen = next
-    shade.value = next
-    for (let i = 0; i < 4; i++) hats[i].visible = coats[i].visible = i === next
+    shade.value = coatPattern(next)
+    for (let i = 0; i < 4; i++) {
+      hats[i].visible = i === next
+      coats[i].visible = i === shade.value
+    }
+    cap.visible = badge.visible = next >= 4
+    if (next < 4) {
+      pin.visible = false
+      paint.uniforms.mainDye.value.set(-1, 0, 0)
+    } else {
+      const [fabric, hem] = bakers[next].colors.map(c => new R.RGB(c))
+      paint.uniforms.mainDye.value.set(fabric.r, fabric.g, fabric.b)
+      paint.uniforms.hemDye.value.set(hem.r, hem.g, hem.b)
+      cap.position.set(next % 2 ? -0.017 : 0.017, 0.186, -0.019)
+      fit()
+    }
   }
   skin(0)
   function update({
@@ -342,22 +410,34 @@ export function createMimo(R) {
     const y = Math.max(0.052, 1 - 0.962 * b)
     bones.eyeL.scale.y = bones.eyeR.scale.y = y
     bones.eyeL.position.y = bones.eyeR.position.y = 0.011 - 0.002 * b - 0.003 * effort
-    hats[chosen].rotation.set(
+    const hat = chosen < 4 ? hats[chosen] : cap
+    const lean = chosen < 4 ? tilts[chosen] : chosen % 2 ? 0.111 : -0.126
+    hat.rotation.set(
       0.06 + 0.027 * Math.sin(time * 5.1),
       0.03,
-      tilts[chosen] + 0.022 * Math.cos(time * 4.51),
+      lean + 0.022 * Math.cos(time * 4.51),
     )
+    if (pin.visible) {
+      const wobble = Math.sin(time * 3.74) * 0.112 + earKick * 0.33 - earFlutter * 0.32
+      if (motion === 'steam') {
+        pin.position.y = 0.196 + 0.006 * Math.sin(time * 5.341)
+        pin.rotation.z = wobble * 0.7
+      } else if (motion === 'spin') pin.rotation.z = -time * 2.63
+      else if (motion === 'halo') pin.rotation.z = time * 0.47
+      else if (motion === 'orbit') pin.rotation.y = time * 0.839
+      else pin.rotation.z = motion === 'sway' ? -wobble : wobble
+    }
     bones.earL.rotation.z = -earFlutter - Math.max(0, earKick)
     bones.earR.rotation.z = earFlutter + Math.max(0, -earKick)
     bones.smile.scale.y = 1 + 0.22 * smile
     bones.smile.scale.x = 1 + 0.1 * smile
   }
   const objects = Object.keys(parts)
-  let tier = -1
   function quality(pressure = 0, distance = 0) {
     const next = pressure >= 2 || distance > 6.8 ? 2 : pressure >= 1 || distance > 4.5 ? 1 : 0
     if (tier === next) return
     tier = next
+    if (chosen >= 4) fit()
     for (const name of objects) {
       const p = parts[name]
       if (p.strands) p.strands.visible = tier === 0
@@ -375,6 +455,8 @@ export function createMimo(R) {
     }
     paint.dispose()
     armPaint.dispose()
+    for (const item of rack.values()) retire(item)
+    rack.clear()
   }
   return { torso, head, update, quality, skin, fur: armPaint, dispose }
 }

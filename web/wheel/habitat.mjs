@@ -16,6 +16,7 @@ import {
 import { marketSide, counter, welcome, crumbs, place, crate, stall } from './market.mjs'
 import { cabinets, backwall, copperCounter, stew, cookery, copperRow } from './kitchen.mjs'
 import { visibility } from './visible.mjs'
+import { seasonalHabitat } from './scenery.mjs'
 import {
   cupboard,
   clockRoad,
@@ -95,6 +96,7 @@ function behind(g, kitchen) {
 export function habitat(world, kit, vm) {
   const { s, a } = vm,
     theme = s.theme
+  if (s.level > 4) return seasonalHabitat(world, kit, vm)
   const root = new R.Group()
   world.add(root)
   const rand = random(17643 + theme)

@@ -52,7 +52,7 @@ test('all four rounds have continuous shoulders, carved faces and the same rolli
     for (let i = 0; i < p.length; i += 3) {
       const x = Math.abs(p[i]),
         r = Math.hypot(p[i + 1], p[i + 2])
-      if (x < 0.097 && r < 0.312) pits++
+      if (x < vm.s.halfWidth * 0.63 && r < vm.s.wheelRadius * 0.82) pits++
       if (x < 0.026) {
         min = Math.min(min, r)
         max = Math.max(max, r)
@@ -70,11 +70,8 @@ test('all four rounds have continuous shoulders, carved faces and the same rolli
     near(max, vm.s.wheelRadius, 0.003)
     fingerprints.push(Math.round(ink))
     const carving = carveRind(vm, id)
-    if (id === 0) assert.equal(carving, null)
-    else {
-      assert.ok(geometry(carving) > 600)
-      carving.dispose()
-    }
+    assert.ok(geometry(carving) > 600)
+    carving.dispose()
     round.dispose()
   }
   assert.equal(new Set(fingerprints).size, 4)
@@ -142,8 +139,8 @@ test('the exporter sees the entire live rig across skins, blinking and three qua
     }
     assert.ok(tallies[0] > tallies[1] && tallies[1] > tallies[2])
   }
-  assert.throws(() => rig.style(4, 0), RangeError)
-  assert.throws(() => rig.style(0, 4), RangeError)
+  assert.throws(() => rig.style(40, 0), RangeError)
+  assert.throws(() => rig.style(0, 40), RangeError)
   rig.dispose()
   kit.dispose()
   assert.equal(scene.children.length, 0)

@@ -65,6 +65,8 @@ state viewTilt = .0
 state viewYaw = .0
 state nearJump = 999.0
 state anticipation = .0
+state crouch = .0
+state landingFlex = .0
 
 fn bezier(a: real, b: real, c: real, d: real, t: real) -> real {
     let v = 1.0 - t
@@ -126,7 +128,9 @@ fn startPose() {
     viewTilt = .0;
     viewYaw = .0;
     nearJump = 999.0
-    anticipation = .0;
+    anticipation = .0
+    crouch = .0
+    landingFlex = .0
     celebration = .0
     tailRest()
     repeat 22 {
@@ -189,11 +193,12 @@ fn tailMove(t: real, run: real) {
 fn limbPose(k: int, side: real, run: real, t: real) {
     let swing = side * sin(gait)
     let push = side * cos(gait)
-    let stride = mix(.056, .097, sat(pace * .16)) * run
-    let z = swing * stride + jumpCurl * side * .061 + .029 + .024 * side * waveHello
-    let lift = max(.0, -push) * run * .078 + jumpCurl * (.068 + .029 * side)
-    let foot = sqrt(max(.0, CROWN * CROWN - z * z)) + .032 + lift
-    let x = (.067 - .018 * run) * side + min(.009, abs(lean) * .016) * side
+    let stride = mix(.056, .116, sat(pace * .16)) * run
+    let z = mix(swing * stride + .029 + .024 * side * waveHello, -.129 + .017 * side, crouch)
+    let lift = max(.0, -push) * run * .078 * (1.0 - crouch)
+    let foot = sqrt(max(.0, CROWN * CROWN - z * z)) + .034 + lift
+    let x = mix(.076 - .02 * run, RIM / MIMO * .67, crouch) * side +
+        min(.009, abs(lean) * .016) * side
     limb[k].hipX = pelvisX + .088 * side
     limb[k].hipY = pelvisY - .048
     limb[k].hipZ = pelvisZ
@@ -214,7 +219,7 @@ fn limbPose(k: int, side: real, run: real, t: real) {
     let reach = .338 + .043 * abs(lean) + jumpCurl * .029
     let wave = sin(t * 7.7 + side * .7)
     let rise = side * (shift * .121 - lean * .112) +
-        jumpCurl * .173 + celebration * (.161 + .057 * wave)
+        jumpCurl * .046 + celebration * (.161 + .057 * wave)
     let px = pelvisX - .088 * bodyLean
     limb[k].elbowX = px +
         side * mix(.236 + .044 * celebration, .189 - .025 * hello, greeting)
@@ -230,6 +235,16 @@ fn limbPose(k: int, side: real, run: real, t: real) {
             .032 * celebration, .186 + .108 * hello, greeting)
     limb[k].wrist = mix(side * (.157 + rise * .564), -2.147 +
             .81 * hello + .22 * wave * hello, greeting)
+    // Brace both palms on the shoulders of the round, clear of the legs.
+    let grip = smooth(crouch)
+    let palm = RIM / MIMO
+    limb[k].elbowX = mix(limb[k].elbowX, side * (palm + .07), grip)
+    limb[k].elbowY = mix(limb[k].elbowY, CROWN + .12, grip)
+    limb[k].elbowZ = mix(limb[k].elbowZ, .204, grip)
+    limb[k].handX = mix(limb[k].handX, side * (palm + .008), grip)
+    limb[k].handY = mix(limb[k].handY, CROWN * .862, grip)
+    limb[k].handZ = mix(limb[k].handZ, .19, grip)
+    limb[k].wrist = mix(limb[k].wrist, -side * 1.03, grip)
 }
 
 fn pose() {
@@ -239,23 +254,33 @@ fn pose() {
     let victory = phase == FINISHED
     celebration = follow(celebration, victory ? 1.0 : .0, 5.22)
     let onAir = !grounded && phase != FALLING
-    jumpCurl = follow(jumpCurl, onAir ? 1.0 : .0, 18.3)
+    let springRun = grounded && nextPad < 1.53 && pace > .85
+    let windup = sat(real(BUFFER + CROUCH - jumpTimer) / real(CROUCH))
+    anticipation = jumpTimer > BUFFER ? smooth(windup) :
+        springRun ? ease(1.53 - nextPad, .0, 1.24) : .0
+    jumpCurl = follow(jumpCurl, onAir && popSpeed > .0 ? 1.0 : .0, 24.7)
+    let extend = 1.0 - .41 * smooth(sat(-vy / 5.4))
+    let sink = real(touchdown) / 32.0
+    landingFlex = impact * sin((1.0 - sink) * 7.65) * sink * sink
+    let brace = max(jumpCurl * extend, max(anticipation, landingFlex * .68))
+    crouch = follow(crouch, brace, anticipation > .0 ? 57.1 : 26.4)
     let effort = sin(gait) * run
-    bodyLift = .017 * abs(effort) + .005 * sin(t * 4.57) - .016 * stomping
+    bodyLift = .017 * abs(effort) + .005 * sin(t * 4.57) -
+        .045 * landingFlex - .058 * crouch
     if victory {
         bodyLift += max(.0, sin(t * 8.15)) * .067 * celebration
     }
     bodyLean = clamp(shift - .473 * lean, -.52, .52) - .044 * waveHello
-    bodyPitch = .027 + run * .129 - jumpCurl * .14 + .079 * stomping
-    bodyTurn = .097 * effort
+    bodyPitch = mix(.027 + run * .129, .936, crouch) + .058 * landingFlex
+    bodyTurn = .097 * effort * (1.0 - crouch)
     pelvisX = -.069 * bodyLean
     pelvisY = CROWN + .221 + bodyLift + .036 * abs(bodyLean)
-    pelvisZ = -.028 + .031 * jumpCurl
+    pelvisZ = -.028 - .018 * crouch
     let rest = (1.0 - run) * (1.0 - celebration)
     headTurn = follow(headTurn, clamp(-yaw * .87 + sin(t * 2.39) * .07 +
                 rest * (.86 + .44 * cos(t * 1.7)), -1.32, 1.36), 8.83)
-    headTilt = -.044 - .052 * run + .074 * stomping +
-        .043 * sin(t * 5.61) + .092 * jumpCurl
+    headTilt = -.044 - .052 * run + .072 * landingFlex +
+        .043 * sin(t * 5.61) - .51 * crouch
     headRoll = -.59 * (lean + bodyLean) + .021 * sin(t * 4.0) - .26 * waveHello
     earFlutter = .046 * sin(gait * 2.0) * run +
         .044 * sin(t * 4.9) + .162 * stomping - .13 * jumpCurl
@@ -274,24 +299,32 @@ fn setCamera(reset: bool) {
     let f = winner ? ease(real(duration), 22.0, 331.0) : .0
     let t = time
     let falling = phase == FALLING
-    let lift = falling ? max(cy, smoothY - .071) : cy
-    smoothY = reset ? cy : follow(smoothY, lift, grounded ? 14.55 : 7.09)
+    // Keep the takeoff ledge in view. Following the axle all the way up
+    // makes a jump look like the platform is sinking beneath the player.
+    let jumpBase = takeHeight + clamp((cy - takeHeight) * .127, -.41, .338)
+    let lift = falling ? max(cy, smoothY - .046) : grounded ? cy : jumpBase
+    smoothY = reset ? cy : follow(smoothY, lift, grounded ? 10.1 : 6.27)
     smoothTurn = reset ? yaw : follow(smoothTurn, yaw, 5.83)
     trailV = follow(trailV, progress, 4.81)
     let extra = theme == 3 ? .76 : theme == 2 ? .27 : theme == 1 ? .36 : .0
-    let orbit = viewYaw + .547 - .164 * trailV - .637 * smoothTurn + f * 2.46
-    let distance = (5.317 + .79 * trailV + extra - .85 * f)
+    let orbit = viewYaw + .398 - .214 * trailV - .677 * smoothTurn + f * 2.6
+    let distance = (5.67 + .64 * trailV + extra - .61 * f)
     let x = clamp(cx, -12.0, 12.0)
-    let base = smoothY + 1.153 + trailV * .049
-    let y = base + 1.023 + .697 * trailV + viewTilt + extra * .23 - .67 * f
+    let base = smoothY + 1.226 + trailV * .063
+    let y = base + 1.032 + .864 * trailV + viewTilt + extra * .23 - .67 * f
     let offset = sin(orbit) * distance
-    cameraX = x + offset
-    cameraS = cs - cos(orbit) * distance
+    // Keep an extreme orbit inside the clear strip. Only shorten the
+    // horizontal excursion near a bank, preserving the follow distance.
+    cameraX = clamp(x + offset, -8.13, 8.13)
+    let actual = cameraX - x
+    let along = abs(cameraX - (x + offset)) < .001 ?
+        cos(orbit) * distance : sqrt(max(.01, distance * distance - actual * actual))
+    cameraS = cs - along
     cameraY = y
-    cameraAimX = x + smoothTurn * 1.86 + .415 * (1.0 - f)
-    cameraAimY = base - .127 + .041 * stomping - .16 * f
+    cameraAimX = x + smoothTurn * 1.86 + .225 * (1.0 - f)
+    cameraAimY = base - .112 - .086 * landingFlex - .29 * f
     cameraAimS = cs + 1.379 + trailV * .711 - f * 1.481
-    cameraFov = 48.2 + trailV * 5.12 + 2.18 * jumpCurl - 6.15 * f
+    cameraFov = 48.2 + trailV * 4.19 + .56 * jumpCurl - 5.18 * f
     cameraRoll = -.034 * lean - .026 * smoothTurn
     if grounded && support >= 0 {
         let clearance = heightAt(support, cameraX, cameraS) + .67
@@ -324,16 +357,17 @@ pub fn openingView(aspect: real, progression: real) {
     let start = .446 + .037 * sin(time * .418)
     let end = atan2(cameraX - cx, cs - cameraS)
     let angle = mix(start + TAU * .5, end, f)
-    let radius = mix(4.986, length2(cameraX - cx, cameraS - cs), f) -
-        1.21 * sin(f * TAU * .5)
+    let radius = mix(5.545, length2(cameraX - cx, cameraS - cs), f) -
+        .71 * sin(f * TAU * .5)
+    let base = mix(smoothY, cy, .17)
     framing[0].v = cx + sin(angle) * radius
-    framing[1].v = mix(cy + 1.253 + .087 * cos(time * .33), cameraY, f) +
+    framing[1].v = mix(base + 1.412 + .087 * cos(time * .33), cameraY, f) +
         .567 * sin(f * TAU * .5)
     framing[2].v = cs - cos(angle) * radius
     framing[3].v = mix(cx + d * clamp(aspect * .764, .84, 1.48), cameraAimX, f)
-    framing[4].v = mix(cy + .664 + .071 * d, cameraAimY, f)
+    framing[4].v = mix(base + .536 + .174 * d, cameraAimY, f)
     framing[5].v = mix(cs - .042, cameraAimS, f)
-    framing[6].v = mix(51.0 - 16.2 * d, cameraFov + (aspect < .75 ? 11.0 : .0), f)
+    framing[6].v = mix(59.3 - 20.8 * d, cameraFov + (aspect < .75 ? 11.0 : .0), f)
 }
 
 // A cubic spline and parallel-transported cross-sections give the tail
@@ -397,19 +431,33 @@ pub fn smoothTail() {
     }
 }
 
+// Frame the full round and the tallest hats inside the space left by the
+// shop. Keep the optical axis level with the rider. The lens can then shift
+// sideways for the wide layout or upward for a narrow screen.
+pub fn fitWardrobe(heading: real, area: real) {
+    let range = 4.93
+    framing[0].v = cx - sin(heading) * range
+    framing[1].v = cy + 1.24
+    framing[2].v = cs + cos(heading) * range
+    framing[3].v = cx
+    framing[4].v = cy + .835
+    framing[5].v = cs
+    framing[6].v = atan2(1.895, range * clamp(area, .245, .96)) * 720.0 / TAU
+}
+
 // A separate showcase camera circles the actual rider and axle. The
 // target offset is perpendicular to the orbit, keeping the controls clear.
 pub fn wardrobeView(aspect: real, heading: real) {
     let landscape = ease(aspect, .87, 1.14)
-    let r = 3.186 + .371 * landscape
+    let r = 3.94 + .353 * landscape
     let x = sin(heading);
     let y = cos(heading)
-    let shift = min(1.48, aspect * .685) * landscape
+    let shift = min(1.94, aspect * .83) * landscape
     framing[0].v = cx - x * r
     framing[1].v = cy + 1.198
     framing[2].v = cs + y * r
     framing[3].v = cx + y * shift
-    framing[4].v = cy - .259 + 1.02 * landscape
+    framing[4].v = cy - .279 + 1.053 * landscape
     framing[5].v = cs + x * shift
-    framing[6].v = 84.0 - 38.6 * landscape
+    framing[6].v = 90.0 - 44.6 * landscape
 }

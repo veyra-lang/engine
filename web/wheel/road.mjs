@@ -620,7 +620,7 @@ function token(g, vm, j, t) {
       const goal = kind === 9,
         valid = goal ? s.phase === 2 : !!a.mark.lit[p.id[j]]
       const w = goal ? 3.44 : e.widthAt(p.block[j], p.s[j]) * 0.49
-      const h = goal ? 4.12 : 2.41
+      const h = goal ? 5.47 : 2.96
       for (const sign of [-1, 1]) {
         const q = x + w * sign
         part('pipe', sea, q, y + h * 0.47, z, 0.155, h * 1.1, 0.155, 'bark')
@@ -665,6 +665,126 @@ function token(g, vm, j, t) {
     }
   }
 }
+// Track markers use the same height and lateral offset as the collision
+// model. Work is bounded by the visible distance, even on the last route.
+function rewards(g, vm, t) {
+  const { s, a, e } = vm
+  const p = a.penny
+  const { part, push, pop } = g
+  for (let i = 0; i < s.moneyCount; i++) {
+    const distance = p.s[i] - s.cs
+    if (distance < -1.2 || distance > 36) continue
+    const age = s.prizeAge / 120
+    if (p.taken[i] && (i !== s.lastPickup || age > 0.24)) continue
+    const lift = p.taken[i] ? age * 7 : 0.065 * Math.sin(t * 3.4 + i * 0.77)
+    const size = p.taken[i] ? Math.max(0.03, 1 - age * 4) : 1
+    const angle = Math.sin(t * 3.05 + i * 0.61) * 1.12
+    push(e.moneyX(i), e.moneyY(i) + lift, -p.s[i], -0.08, angle, 0.035, size)
+    part('pipe', '#d6761e', 0, 0, 0, 0.411, 0.086, 0.411, 'brass', Math.PI * 0.5)
+    part('pipe', '#ffd652', 0, 0, 0.041, 0.37, 0.025, 0.37, 'brass', Math.PI * 0.5)
+    if (distance < 24) {
+      part('ring', '#fff092', 0, 0, 0.052, 0.346, 0.346, 0.446, 'light')
+      part('block', '#cc6314', 0, 0, 0.063, 0.078, 0.199, 0.018, 'pot', 0, 0, -0.074)
+      part('block', '#fff75b', -0.025, 0.01, 0.073, 0.042, 0.192, 0.013, 'light', 0, 0, -0.074)
+    }
+    pop()
+  }
+}
+
+function cues(g, vm, i, t) {
+  const {
+    a: { deck: d },
+    e,
+  } = vm
+  if (!d.effect[i]) return
+  const { part, push, pop, line } = g
+  const a = d.a[i],
+    span = d.b[i] - a
+  for (let k = 0; k < 4; k++) {
+    const z = a + span * (0.14 + 0.24 * k)
+    const x = e.lane(i, z),
+      y = e.heightAt(i, x, z)
+    const size = e.widthAt(i, z) * 0.5
+    const bank = Math.atan(d.tilt[i])
+    push(x, y + 0.017, -z, Math.atan(e.grade(i, z)), 0, bank)
+    if (d.effect[i] === 1) {
+      // A dark crack runs in from the edge as this brittle bridge gives.
+      const warm = d.elapsed[i] / (120 * d.pull[i])
+      const reach = Math.min(size * 1.76, size * (0.376 + warm * 1.37))
+      const sign = k % 2 ? -1 : 1
+      const x0 = sign * size
+      for (let j = 0; j < 3; j++) {
+        line(
+          '#893d20',
+          x0 - (sign * reach * j) / 3,
+          0,
+          j % 2 ? 0.24 : -0.09,
+          x0 - (sign * reach * (j + 1)) / 3,
+          0,
+          j % 2 ? -0.09 : 0.24,
+          0.048 + Math.min(1, warm) * 0.059,
+          'bark',
+          'block',
+          0.048,
+        )
+      }
+      for (const side of [-1, 1])
+        part(
+          'block',
+          warm > 0.76 ? '#ff3e1a' : '#ffe6b4',
+          side * (size - 0.078),
+          0.006,
+          0,
+          0.132,
+          0.066,
+          span * 0.133,
+          'light',
+          0,
+          -0.18,
+        )
+    } else if (d.effect[i] === 2) {
+      part('block', jade, 0, 0.006, 0, 0.071, 0.016, span * 0.222, 'cloth')
+      for (const sign of [-1, 1])
+        part('bead', butter, sign * (size - 0.126), 0.047, 0, 0.208, 0.159, 0.208, 'brass')
+    } else if (d.effect[i] === 4) {
+      const sign = Math.sign(d.pull[i])
+      const phase = t * 1.26
+      const dx = sign * (phase - Math.floor(phase) - 0.5) * 0.81
+      for (let j = -1; j < 2; j++)
+        for (const r of [-1, 1]) {
+          const mid = dx + j * 0.88
+          line(
+            '#fff0ad',
+            mid + sign * 0.21,
+            0,
+            0,
+            mid - sign * 0.21,
+            0,
+            0.41 * r,
+            0.074,
+            'light',
+            'block',
+            0.066,
+          )
+        }
+    } else if (d.effect[i] === 3) {
+      for (const side of [-1, 1])
+        part(
+          'block',
+          '#73ffe0',
+          side * (size - 0.065),
+          0.006,
+          0,
+          0.08,
+          0.037,
+          span * 0.178,
+          'light',
+        )
+    }
+    pop()
+  }
+}
+
 export function roadway(world, kit, vm) {
   const root = new R.Group()
   world.add(root)
@@ -686,9 +806,9 @@ export function roadway(world, kit, vm) {
     time.value = t
     if (s.grounded && s.support >= 0)
       time.touchPoint.value.set(
-        s.contactX,
-        vm.e.heightAt(s.support, s.contactX, s.contactS),
-        -s.contactS,
+        s.pressureX,
+        vm.e.heightAt(s.support, s.pressureX, s.pressureS),
+        -s.pressureS,
       )
     else time.touchPoint.value.set(s.cx, s.cy - vm.e.reach(s.lean), -s.cs)
     for (const [i, tile] of tiles.entries()) {
@@ -702,6 +822,10 @@ export function roadway(world, kit, vm) {
       }
     }
     objects.begin()
+    rewards(objects, vm, t)
+    for (let i = 0; i < s.pieces; i++) {
+      if (a.deck.a[i] < s.cs + 35 && a.deck.b[i] > s.cs - 4) cues(objects, vm, i, t)
+    }
     for (let j = 0; j < s.gates; j++)
       if (a.gate.s[j] > s.cs - 5.2 && a.gate.s[j] < s.cs + 44) token(objects, vm, j, t)
     objects.flush()

@@ -1,7 +1,18 @@
 import { readFileSync as read } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createCompiler } from '@veyra-lang/veyra/compiler'
-export const units = ['world', 'courses', 'motor', 'pose', 'sculpt', 'rind', 'visible']
+export const units = [
+  'world',
+  'courses',
+  'journeys',
+  'coins',
+  'motor',
+  'pose',
+  'sculpt',
+  'rind',
+  'visible',
+  'scenery',
+]
 export function wheelSource(extra = '') {
   return (
     units.map(k => read(new URL(k + '.vey', import.meta.url), 'utf8').trimEnd()).join('\n\n') +

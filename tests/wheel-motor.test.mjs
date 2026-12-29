@@ -16,7 +16,7 @@ const course = n => {
   return vm
 }
 
-test('the compiled course, single-key, brake and recovery proofs pass on both optimization settings', () => {
+test('the compiled course, last jump, brake and recovery proofs pass on both optimization settings', () => {
   for (const optimize of [false, true]) {
     const vm = machine(compileWheel({ tests: true, optimize }))
     for (const name of ['tableProof', 'bakeryProof', 'brakeProof', 'recoveryProof']) {
@@ -140,9 +140,75 @@ test('a held key triggers one jump and a new press after landing triggers anothe
   assert.ok(vm.s.grounded)
   vm.e.advance(0)
   vm.e.advance(K.jump)
+  // Releasing before compression finishes still commits a single jump.
+  spin(vm, 7, 0)
+  assert.ok(vm.s.anticipation > 0.8 && vm.s.grounded)
+  vm.e.advance(0)
   assert.equal(vm.s.launched, 2)
   assert.equal(vm.s.grounded, false)
 })
+test('the opening route teaches a pad, then needs a timed jump', () => {
+  const vm = course(1)
+  spin(vm, 4500, K.forward)
+  assert.ok(vm.s.falls >= 1)
+  assert.equal(vm.s.result, 0)
+  assert.ok(vm.s.checkpoint > 0)
+  for (let i = 0; i < 2500 && vm.s.phase !== 2; i++)
+    vm.e.advance(K.forward | (vm.e.takeoff() === 2 ? K.jump : 0))
+  assert.equal(vm.s.phase, 2)
+  assert.equal(vm.e.awards() & 4, 0)
+})
+
+test('the wheel rotates in midair at rest and the camera preserves the jump arc', () => {
+  for (const speed of [0, K.forward]) {
+    const vm = course(1)
+    spin(vm, 206, speed)
+    const { s, e } = vm
+    const base = s.cy,
+      spinStart = s.rolling,
+      cam = s.cameraY
+    assert.ok(2 * s.wheelRadius > 1.45 && s.halfWidth > 0.29)
+    let top = 0,
+      bank = 0
+    for (let i = 0; i < 140; i++) {
+      e.advance(speed | (i < 2 ? K.jump : 0))
+      if (s.cy > base + top) {
+        top = s.cy - base
+        assert.ok(s.cameraY - cam < top * 0.18 + 0.001)
+      }
+      bank = Math.max(bank, Math.abs(s.lean))
+      if (i === 46) {
+        assert.ok(s.crouch > 0.93)
+        assert.ok(s.rolling - spinStart > 0.49)
+        assert.ok(!s.grounded)
+        for (const x of vm.a.limb.handX)
+          assert.ok(Math.abs(Math.abs(x) * s.actorScale - s.halfWidth) < 0.04)
+      }
+    }
+    assert.ok(top > 1 && top < 1.17)
+    assert.ok(bank > 0.16)
+    assert.equal(s.rebounds, 1)
+    assert.equal(s.falls, 0)
+    assert.ok(s.grounded && Math.abs(s.lean) < 0.15)
+    assert.ok(s.landingFlex === 0)
+  }
+})
+
+test('holding jump extends the arc without taking a second jump', () => {
+  function arc(frames) {
+    const vm = course(1)
+    let peak = 0
+    for (let i = 0; i < 150; i++) {
+      vm.e.advance(i < frames ? K.jump : 0)
+      peak = Math.max(peak, vm.s.cy - vm.s.wheelRadius)
+    }
+    assert.equal(vm.s.launched, 1)
+    assert.equal(vm.s.rebounds, 1)
+    return peak
+  }
+  assert.ok(arc(150) > arc(1) + 0.16)
+})
+
 test('the flag restart keeps collected crumbs and adds one second exactly once', () => {
   const vm = course(1)
   spin(vm, 906, K.forward)
@@ -160,7 +226,8 @@ test('the flag restart keeps collected crumbs and adds one second exactly once',
   assert.equal(s.clean, false)
   spin(vm, 16, K.retry)
   assert.equal(s.falls, 1)
-  spin(vm, 2500, K.forward)
+  for (let i = 0; i < 2500 && s.phase !== 2; i++)
+    e.advance(K.forward | (e.takeoff() === 2 ? K.jump : 0))
   assert.equal(s.phase, 2)
   assert.equal(s.result, s.clock + s.penalty)
   assert.equal(e.awards() & 4, 0)
@@ -183,7 +250,13 @@ test('the rolling pin imparts a bounded impulse and a cooldown prevents repeated
 test('the moving turner carries a stopped player sideways and preserves support', () => {
   const vm = course(2),
     { s, e, a } = vm
-  for (let i = 0; i < 1300 && s.cs < 49.2; i++) e.advance(K.forward)
+  // Follow the bend of the spoon before parking on the turner.
+  toTurner: for (const [ticks, buttons] of routes[1].actions) {
+    for (let i = 0; i < ticks; i++) {
+      e.advance(buttons)
+      if (s.cs >= 49.2) break toTurner
+    }
+  }
   spin(vm, 78, K.brake)
   assert.equal(s.grounded, true)
   assert.equal(a.deck.kind[s.support], 4)
@@ -198,7 +271,7 @@ test('the moving turner carries a stopped player sideways and preserves support'
 test('rejects invalid IDs, malformed controls and tapes without mutating a live pose', () => {
   const vm = course(1),
     { e, s } = vm
-  for (const id of [0, 5, 1.3, NaN]) assert.throws(() => vm.start(id), RangeError)
+  for (const id of [0, 41, 1.3, NaN]) assert.throws(() => vm.start(id), RangeError)
   for (const inputs of [
     [2, 0, 0, 0],
     [1, 1.5, 0, 0],

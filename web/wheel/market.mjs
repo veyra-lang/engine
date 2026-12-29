@@ -182,9 +182,10 @@ function orchardTree(g, x, s, r, rand) {
   }
   pop()
 }
-export function marketSide(g, s, index, rand) {
+export function marketSide(g, s, index, rand, margin = 0) {
   g.shadow(false)
   for (const side of [-1, 1]) {
+    if (margin) g.push(side * margin)
     const j = index + (side > 0 ? 1 : 0)
     if (j % 3 !== 1) stall(g, side * 11.37, s, j, rand)
     else {
@@ -192,6 +193,7 @@ export function marketSide(g, s, index, rand) {
       place(g, side * 9.671, -0.55, -s, side * 0.985, 1.377, crate)
     }
     house(g, side, s, j, rand)
+    if (margin) g.pop()
   }
   g.shadow(true)
 }

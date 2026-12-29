@@ -208,7 +208,9 @@ async function wheelControls(width, height) {
     assert.equal(s.auto, false)
     assert.ok(s.lastMove > 0 && s.lastMove < 1 && s.lastBalance < 0)
     await held(p, [0.25, 0, -0.43], [0], 0.31, 0.68)
-    s = await wheel(p, 8, true)
+    s = await wheel(p, 7, true)
+    assert.ok(s.grounded && s.crouch > 0.46)
+    s = await wheel(p, 5, true)
     assert.equal(s.grounded, false)
     await snap(p, 'ride')
     await held(p)
@@ -414,13 +416,11 @@ async function kiteControls(width, height, complete = false) {
     const tape = readRecording(JSON.parse(raw))
     const local = replayCharacter(tape)
     assert.equal(local.s.victory, original.victory)
-    await p
-      .locator('#open')
-      .setInputFiles({
-        name: 'flight.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(raw),
-      })
+    await p.locator('#open').setInputFiles({
+      name: 'flight.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(raw),
+    })
     await p.waitForFunction(() => window.kite.c.mode === 'demo' && window.kite.c.route === 'file')
     await held(p, [-1, 0, 1, 1], [1])
     await p.waitForFunction(tick => window.kite.game.controller.s.tick >= tick, tape.length, {

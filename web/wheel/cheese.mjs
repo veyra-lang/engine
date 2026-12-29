@@ -1,49 +1,72 @@
 import * as R from '@veyra-lang/engine/render'
 import { carveRind } from './relief.mjs'
+import { rounds } from './skins.mjs'
+
+// All molds on the same wheel use the same strips. Sharing these two static
+// index streams keeps switching cheap even when every garment is previewed.
+const strips = new Map()
+function topology(w, h, stride) {
+  const key = w + '/' + h + '/' + stride
+  if (!strips.has(key)) {
+    const lastRow = h - 1
+    const count = 6 * ((w - 1) / stride) * (lastRow / stride - 1)
+    const data = w * h < 65536 ? new Uint16Array(count) : new Uint32Array(count)
+    let n = 0
+    for (let row = 0; row < lastRow; row += stride) {
+      for (let col = 0; col < w - 1; col += stride) {
+        const k = row * w + col,
+          j = k + stride * w
+        if (row > 0) {
+          data[n++] = k
+          data[n++] = k + stride
+          data[n++] = j
+        }
+        if (row + stride < lastRow) {
+          data[n++] = j
+          data[n++] = k + stride
+          data[n++] = j + stride
+        }
+      }
+    }
+    strips.set(key, new R.Attribute(data, 1))
+  }
+  return strips.get(key)
+}
 
 export function cheeseGeometry(vm, label = 0) {
-  const n = vm.e.rind(label),
+  if (!Number.isInteger(label) || !rounds[label]) throw RangeError('Unknown cheese')
+  const [cut, shell] = rounds[label].colors.map(c => new R.RGB(c))
+  const n =
+      label < 4
+        ? vm.e.rind(label)
+        : vm.e.rindPress(label, shell.r, shell.g, shell.b, cut.r, cut.g, cut.b),
     w = vm.e.rindWidth(),
     h = n / w
   const a = vm.a.wax
   const pos = new Float32Array(3 * n),
     ink = new Float32Array(3 * n),
-    faces = []
+    normals = new Float32Array(3 * n),
+    uv = new Float32Array(2 * n)
+  const width = vm.s.halfWidth
   for (let i = 0; i < n; i++) {
-    pos.set([a.x[i], a.y[i], a.z[i]], 3 * i)
-    ink.set([a.red[i], a.green[i], a.blue[i]], 3 * i)
-    if (i % w < w - 1 && i < (h - 1) * w) {
-      if (i >= w) faces.push(i, i + 1, i + w)
-      if (i < (h - 2) * w) faces.push(i + w, i + 1, i + w + 1)
-    }
+    const k = 3 * i
+    pos[k] = a.x[i]
+    pos[k + 1] = a.y[i]
+    pos[k + 2] = a.z[i]
+    ink[k] = a.red[i]
+    ink[k + 1] = a.green[i]
+    ink[k + 2] = a.blue[i]
+    normals[k] = a.nx[i]
+    normals[k + 1] = a.ny[i]
+    normals[k + 2] = a.nz[i]
+    uv[i * 2] = (i % w) / (w - 1)
+    uv[i * 2 + 1] = 0.5 + (0.5 * a.x[i]) / width
   }
-  const shape = new R.Geometry({ positions: pos, colors: ink, indices: faces })
-  shape.computeVertexNormals()
-  const normal = shape.attributes.normal
-  for (let j = 0; j < h; j++) {
-    const a = 3 * j * w,
-      b = a + (w - 1) * 3
-    for (let d = 0; d < 3; d++)
-      normal.array[a + d] = normal.array[b + d] = (normal.array[a + d] + normal.array[b + d]) * 0.5
-  }
-  for (let i = 0; i < w; i++) {
-    normal.setXYZ(i, -1, 0, 0)
-    normal.setXYZ(n - 1 - i, 1, 0, 0)
-  }
-  return shape
+  return new R.Geometry({ positions: pos, colors: ink, indices: topology(w, h, 1), uv, normals })
 }
 function lighter(source, w) {
-  const faces = []
   const h = source.attributes.position.count / w
-  for (let row = 0; row < h - 1; row += 2) {
-    for (let i = 0; i < w - 1; i += 2) {
-      const j = row * w + i,
-        k = j + 2 * w
-      if (row > 0) faces.push(j, j + 2, k)
-      if (row < h - 3) faces.push(k, j + 2, k + 2)
-    }
-  }
-  const proxy = new R.Geometry({ indices: faces })
+  const proxy = new R.Geometry({ indices: topology(w, h, 2) })
   for (const [key, value] of Object.entries(source.attributes)) proxy.setAttribute(key, value)
   return proxy
 }
@@ -51,6 +74,8 @@ const mould = String.raw`
 in vec3 localRind;
 uniform vec3 firstPaw,secondPaw;
 uniform float recipe;
+uniform vec3 wheelMetric;
+uniform sampler2D silk;
 float grainHash(vec3 k){
   k=fract(k*vec3(.11369,.13787,.0973));
   k+=dot(k,k.yzx+19.19);
@@ -66,12 +91,14 @@ float bubbles(vec3 p){
 export function moonwheel(root, vm) {
   const firstPaw = { value: new R.Vec3() },
     secondPaw = { value: new R.Vec3() }
-  const recipe = { value: 0 }
+  const recipe = { value: -1 }
+  const wheelMetric = { value: new R.Vec3(vm.s.halfWidth, vm.s.wheelRadius, 0) }
+  const silk = { value: null }
   const material = new R.Standard({
     roughness: 0.52,
     metalness: 0,
     vertexColors: true,
-    uniforms: { firstPaw, secondPaw, recipe },
+    uniforms: { firstPaw, secondPaw, recipe, wheelMetric, silk },
   })
   material.patch = shader => {
     shader.vertex = shader.vertex.replace(
@@ -83,25 +110,46 @@ export function moonwheel(root, vm) {
       .replace(
         '// surface',
         `
-       float vein=bubbles(localRind*18.6);
-       float cell=bubbles(localRind*48.+vein);
-       float grain=bubbles(localRind*141.+vec3(cell,0.,0.));
+       vec3 rindUV=localRind*vec3(.153,.378,.378)/wheelMetric.xyy;
+       float vein=bubbles(rindUV*18.6);
+       float cell=bubbles(rindUV*48.+vein);
+       float grain=bubbles(rindUV*141.+vec3(cell,0.,0.));
        float cream=smoothstep(.72,.91,grain+.147*cell);
-       float brine=smoothstep(.315,.331,length(localRind.yz));
-       float notch=sin((92.+8.*brine)*localRind.x+2.35*vein+cell);
+       float brine=smoothstep(.83333,.87566,length(localRind.yz)/wheelMetric.y);
+       float wall=smoothstep(.956,.984,length(localRind.yz)/wheelMetric.y);
+       albedo=mix(albedo,texture(silk,rawPrimary).rgb,wall);
+       float notch=sin((92.+8.*brine)*rindUV.x+2.35*vein+cell);
        float microscopic=.044*(grain-.5)+.031*(cell-.5)+.003*notch;
        vec3 slope=dFdx(microscopic)*cross(dFdy(worldPoint),normalView)
                   +dFdy(microscopic)*cross(normalView,dFdx(worldPoint));
-       normalView=normalize(normalView-.0041*slope/max(.0000001,length(cross(dFdx(worldPoint),dFdy(worldPoint)))));
-       albedo*=1.+.112*(cell-.5)+.093*(grain-.5)+.168*(vein-.5);
-       albedo=mix(albedo,vec3(1.,.884,.617),cream*.164);
-       if(recipe>1.5){
-          float specks=bubbles(localRind*vec3(57.,49.,37.));
+       normalView=normalize(normalView-.01085*wheelMetric.y*slope/max(.0000001,length(cross(dFdx(worldPoint),dFdy(worldPoint)))));
+       albedo*=1.+.112*(cell-.5)+.072*(grain-.5)+.168*(vein-.5);
+       albedo=mix(albedo,vec3(1.,.884,.617),cream*(recipe>3.5?.036:.096));
+       float culture=recipe<3.5?recipe:0.;
+       if(culture>1.5){
+          float specks=bubbles(rindUV*vec3(57.,49.,37.));
           float bit=smoothstep(.741,.837,specks+.13*(grain-.5));
-          vec3 chunk=recipe>2.5?vec3(.353,.024,.169):vec3(.139,.175,.012);
+          vec3 chunk=culture>2.5?vec3(.353,.024,.169):vec3(.139,.175,.012);
           albedo=mix(albedo,chunk,bit*(1.-brine)*.956);
        }
-       roughnessValue=.433+.137*cell-brine*(recipe>.5&&recipe<1.5?.24:.126);
+       roughnessValue=.433+.137*cell-brine*(culture>.5&&culture<1.5?.24:.126);
+       if(recipe>3.5){
+         bool brass=recipe==16.||recipe==21.||recipe==25.||recipe==34.;
+         bool syrup=recipe==7.||recipe==8.||recipe==11.||recipe==15.||
+           recipe==17.||recipe==19.||recipe==23.||recipe==33.||recipe>34.5;
+         bool sugar=recipe==6.||recipe==13.||recipe==18.||recipe==20.||recipe==26.;
+         if(brass || syrup){
+           roughnessValue=brass?.28:.256+.06*cell;
+           metalnessValue=brass?.39:.076;
+           vec3 ray=reflect(-eyeDirection,normalView);
+           float gloss=smoothstep(.71,.95,dot(ray,normalize(vec3(-.69,.55,.44))));
+           emission+=vec3(.143,.126,.112)*gloss;
+         }
+         if(sugar){
+           albedo+=vec3(.057,.041,.023)*smoothstep(.76,.963,grain);
+           roughnessValue=.57+.122*grain;
+         }
+       }
     `,
       )
       .replace(
@@ -124,41 +172,58 @@ export function moonwheel(root, vm) {
     metalness: 0.118,
     side: 'both',
   })
-  const rind = new R.Mesh(cheeseGeometry(vm), material)
-  collection.set(0, {
-    geometry: rind.geometry,
-    proxy: lighter(rind.geometry, vm.e.rindWidth()),
-    sculpt: null,
-  })
-  let trim = null
+  const rind = new R.Mesh(null, material)
+  const trim = new R.Mesh(null, garnish)
+  trim.name = 'Moonwheel · raised garnish'
+  trim.receiveShadow = trim.castShadow = true
   rind.name = 'Moonwheel • aged round'
   rind.castShadow = rind.receiveShadow = true
-  root.add(rind)
+  root.add(rind, trim)
+  style(0)
+  function release(entry) {
+    entry.geometry.dispose()
+    entry.proxy.dispose()
+    entry.sculpt.dispose()
+    entry.smallSculpt?.dispose()
+    entry.shell.dispose()
+  }
   function style(value) {
-    if (!Number.isInteger(value) || value < 0 || value > 3)
-      throw RangeError('Choose a cheese from 0 to 3')
+    if (!Number.isInteger(value) || !rounds[value]) throw RangeError('Unknown cheese')
     if (value === recipe.value) return
     let target = collection.get(value)
     if (!target) {
       const geometry = cheeseGeometry(vm, value)
       const proxy = lighter(geometry, vm.e.rindWidth())
       const sculpt = carveRind(vm, value)
-      target = { geometry, proxy, sculpt }
-      collection.set(value, target)
+      const pixels = vm.a.selvedge.rgba,
+        width = vm.e.rindTexels()
+      const data = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength).slice()
+      const shell = new R.Texture(data, width, pixels.length / width)
+      shell.wrapS = 'repeat'
+      shell.generateMipmaps = true
+      shell.minFilter = 'linear-mip-linear'
+      shell.anisotropy = 4
+      target = { geometry, proxy, sculpt, shell }
+    }
+    // Keep only recent previews. The complete wardrobe never resides on the GPU.
+    collection.delete(value)
+    collection.set(value, target)
+    if (collection.size > 3) {
+      const oldest = collection.keys().next().value
+      release(collection.get(oldest))
+      collection.delete(oldest)
     }
     recipe.value = value
     rind.geometry = target.geometry
-    if (trim) trim.removeFromParent()
-    if (target.sculpt) {
-      trim = new R.Mesh(target.sculpt, garnish)
-      trim.name = 'Moonwheel · raised garnish'
-      trim.receiveShadow = trim.castShadow = true
-      root.add(trim)
-    }
+    trim.geometry = target.sculpt
+    silk.value = target.shell
   }
   function update(actor, pressure, distance) {
     const item = collection.get(recipe.value)
-    rind.geometry = pressure >= 2 || distance > 5.67 ? item.proxy : item.geometry
+    const coarse = pressure >= 2 || distance > 5.67
+    rind.geometry = coarse ? item.proxy : item.geometry
+    if (coarse) item.smallSculpt ??= carveRind(vm, recipe.value, true)
+    trim.geometry = coarse ? item.smallSculpt : item.sculpt
     const p = vm.a.limb
     actor.updateWorldMatrix(true, false)
     for (let k = 0; k < 2; k++) {
@@ -171,12 +236,8 @@ export function moonwheel(root, vm) {
     style,
     dispose() {
       rind.removeFromParent()
-      trim?.removeFromParent()
-      for (const entry of collection.values()) {
-        entry.geometry.dispose()
-        entry.proxy.dispose()
-        entry.sculpt?.dispose()
-      }
+      trim.removeFromParent()
+      for (const entry of collection.values()) release(entry)
       collection.clear()
       material.dispose()
       garnish.dispose()

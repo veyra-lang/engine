@@ -1,4 +1,6 @@
 import { coursesByName, goals, format } from './records.mjs'
+import { trips, locations } from './places.mjs'
+import { circuit, plate, routeCards } from './passport.mjs'
 export const by = id => document.getElementById(id)
 const text = (id, value) => {
   const el = by(id)
@@ -26,16 +28,32 @@ const toggle = (label, id, value) =>
   (value ? 'checked' : '') +
   '></label>'
 const helpIntro = [
-  'Follow the crescent crumbs. Orange pads launch the wheel for you.',
-  'Ride the moving turner. Beyond the second flag, the slim knife on the right skips a whisk.',
+  'Follow the crescent crumbs. The orange pad launches you. Jump at the green flags to cross the last gap.',
+  'Follow the spoon left. The slim knife skips a whisk. Jump from the flags after the last belt.',
   'Steer into the breeze. After the second flag the fast belt splits left. Jump its gap or take the wide right bend.',
   'Leap from the turquoise flags. The wheel needs speed to clear the gap. Lean into gusts on the swaying ropes.',
+  ...trips.map(row => row.help),
 ]
 const replays = [
   'Fresh from the market!',
   'Soup for one.',
   'Right on thyme.',
   'The sky’s the limit.',
+  ...trips.map(
+    (row, j) =>
+      [
+        'Freshly delivered',
+        'Kitchen closed',
+        'Right on thyme',
+        'Above the clouds',
+        'Picked today',
+        'Safe in port',
+        'Right on schedule',
+        'Back to the surface',
+        'Lanterns lit',
+        'Back in orbit',
+      ][(j + 4) % locations.length],
+  ),
 ]
 const crowd = {
   launch: [
@@ -89,6 +107,7 @@ export function interfaceFor(vm, book, host) {
     collected = -1,
     noticeAt = 0,
     firstHelp = true
+  let band = 0
   function display(state) {
     by('welcome').hidden = state !== 'menu'
     by('closet').hidden = state !== 'outfit'
@@ -116,10 +135,25 @@ export function interfaceFor(vm, book, host) {
   }
   function nextLabel() {
     by('continue').querySelector('b').textContent =
-      (host.pad()?.using ? 'A · ' : '') + (s.level === 4 ? 'All courses' : 'Next course')
+      (host.pad()?.using ? 'A · ' : '') +
+      (s.level === coursesByName.length ? 'All courses' : 'Next course')
   }
   function select() {
-    text('number', 'Course ' + s.level + ' of 4')
+    text('number', circuit(s.level) + ' · ' + s.level + ' / ' + coursesByName.length)
+    by('rush').setAttribute('aria-pressed', String(host.rush()))
+    by('oneLife').hidden = !host.rush()
+    by('courses').title =
+      locations[s.theme] + ' · ' + plate(s.level).length + ' m · ' + s.par / 120 + ' s target'
+    by('courses').setAttribute(
+      'aria-label',
+      'All courses. Selected ' +
+        s.level +
+        ', ' +
+        coursesByName[s.level - 1] +
+        '. ' +
+        locations[s.theme],
+    )
+    by('shopMoney').textContent = book.wallet.coins.toLocaleString('en-US')
     text('course', coursesByName[s.level - 1])
     text('title', coursesByName[s.level - 1])
     text(
@@ -137,7 +171,7 @@ export function interfaceFor(vm, book, host) {
     if (!settings.chat || !crowd[key]) return
     const list = crowd[key]
     const [label, words] =
-      list[key === 'launch' ? s.level - 1 : (s.level + s.sequence) % list.length]
+      list[(key === 'launch' ? s.level - 1 : s.level + s.sequence) % list.length]
     text('name', label)
     text('quip', words)
     noticeAt = s.lap + 232
@@ -165,6 +199,14 @@ export function interfaceFor(vm, book, host) {
         if (s.lap > noticeAt - 54 || s.signal === 5) chat(s.signal)
       }
     }
+    if (by('pocket').textContent !== String(s.pocket)) {
+      text('pocket', String(s.pocket))
+      by('pocket').setAttribute('aria-label', s.pocket + ' coins picked up this run')
+      if (s.pocket && s.prizeAge < 23) host.sound.fire(9)
+    }
+    const showChain = s.chain >= 3 && s.elapsedPick > 53
+    by('combo').hidden = !showChain
+    if (showChain) text('combo', s.chain + ' in a row')
     if (collected !== s.found) {
       collected = s.found
       by('score').innerHTML = badges(s.found)
@@ -199,12 +241,37 @@ export function interfaceFor(vm, book, host) {
     }
     by('keys').style.visibility = s.clock < 975 ? 'visible' : 'hidden'
     if (s.phase === 1)
-      prompt(s.fallReason === 2 ? 'Tipped over · +1 s' : 'Off the edge · +1 s', 'fall')
-    else if (jump === 2) prompt(touch ? 'Jump now' : jumpKey + ' · Jump now', 'go')
-    else if (jump === 1) prompt(touch ? 'Jump at the flags' : jumpKey + ' at the flags')
+      prompt(
+        s.fallReason === 2
+          ? 'Tipped over · +1 s'
+          : s.fallReason === 4
+            ? 'Wafer broke · +1 s'
+            : 'Off the edge · +1 s',
+        'fall',
+      )
+    else if (jump === 2) {
+      const leap = s.nearSpan > 4.34 ? 'Hold jump' : 'Jump now'
+      prompt(touch ? leap : jumpKey + ' · ' + leap, 'go')
+    } else if (jump === 1) prompt(touch ? 'Jump at the flags' : jumpKey + ' at the flags')
     else if (s.danger > 4 && recover) prompt(recover < 0 ? 'Lean left' : 'Lean right', 'go')
-    else if (s.signal === 3 && s.noticeAge < 128) prompt('Checkpoint', 'go')
-    else if (s.signal === 4 && s.noticeAge < 104) prompt('Ouch!', 'fall')
+    else if (
+      s.grounded &&
+      s.support >= 0 &&
+      a.deck.effect[s.support] === 1 &&
+      a.deck.elapsed[s.support] > 33
+    )
+      prompt('Wafer cracking · Keep rolling', 'fall')
+    else if (s.grounded && s.support >= 0 && a.deck.effect[s.support] === 2 && s.clock < 1600)
+      prompt('Keep to the centre')
+    else if (s.signal === 3 && s.noticeAge < 128) {
+      const previous = rows[s.level - 1].splits[s.checkpoint - 1]
+      const now = host.split()
+      const split =
+        previous && now
+          ? ' · ' + (now <= previous ? '−' : '+') + format(Math.abs(now - previous)) + ' s'
+          : ''
+      prompt('Checkpoint' + split, 'go')
+    } else if (s.signal === 4 && s.noticeAge < 104) prompt('Ouch!', 'fall')
     else if (s.signal === 6 && s.noticeAge < 136) prompt(host.auto() ? 'Back on track' : rollHint)
     else if (s.nextPad < 5 && s.nextPad > 0.5 && s.level === 1 && s.cs < 40) prompt('Spring ahead')
     else if (s.vs < 0.1 && s.clock > 86 && !host.auto() && !s.brakeTime) prompt(rollHint)
@@ -237,7 +304,24 @@ export function interfaceFor(vm, book, host) {
   })
   function arrive(improved) {
     text('caption', coursesByName[s.level - 1] + ' · Delivered')
-    text('story', replays[s.level - 1])
+    text(
+      'story',
+      host.rush()
+        ? 'Clean delivery!'
+        : e.awards() === 7
+          ? 'Perfect delivery!'
+          : replays[s.level - 1],
+    )
+    const receipt = book.receipt
+    text('pay', '+' + receipt.pay)
+    const detail = receipt.daily ? ' · Daily bonus included' : ''
+    const details =
+      receipt.coins + ' picked up + ' + (receipt.pay - receipt.coins) + ' bonus' + detail
+    text('payslip', book.stored ? details : 'Session only')
+    by('winnings').setAttribute(
+      'aria-label',
+      receipt.pay + ' coins added, ' + details + '. Open shop',
+    )
     text('elapsed', format(s.result) + ' s')
     text('record', improved ? 'Personal best' : 'Best ' + format(rows[s.level - 1].best) + ' s')
     const bits = e.awards()
@@ -278,9 +362,32 @@ export function interfaceFor(vm, book, host) {
     panel.dataset.card = id
     let body = '',
       heading = ''
-    if (id === 'guide') {
+    if (id === 'lost') {
+      heading = s.bumps ? 'Bumped!' : 'Wheel down'
+      body =
+        '<p>One life ended at ' +
+        Math.floor(e.courseDone() * 100) +
+        '% of ' +
+        coursesByName[s.level - 1] +
+        '. Finish without a bump or a fall to bank your coins and 16 extra.</p>' +
+        action('restart', 'Try again', '', true) +
+        action('tour', 'Use checkpoints') +
+        action('home', 'Back to title')
+    } else if (id === 'guide') {
       heading = 'How to play'
-      body = '<p>' + helpIntro[s.level - 1] + '</p>'
+      const here = plate(s.level)
+      body =
+        '<p>' +
+        helpIntro[s.level - 1] +
+        '</p><aside>' +
+        locations[s.theme] +
+        ' · ' +
+        here.length +
+        ' m · ' +
+        here.count +
+        ' coins · ' +
+        here.par +
+        ' s target</aside>'
       if (host.pad()?.using) {
         body +=
           step('Steer', 'Left stick or D-pad') +
@@ -314,6 +421,12 @@ export function interfaceFor(vm, book, host) {
         body +=
           '<aside>Gamepad · Left stick steers, right stick leans. RT rolls, LT brakes. A jumps, X retries and Menu pauses.</aside>'
       body += action('done', menu ? 'Got it' : 'Back to pause', '', true)
+      body +=
+        '<details class="quick-note"><summary>Coins and challenges</summary>' +
+        '<p>Finish to bank your coins. Returning to a flag keeps your pickups. Starting over clears them.</p>' +
+        '<p>Get 20 extra coins for a first delivery, 8 per new stamp and 4 per moon crumb. Each run also pays 8, 12, 16 or 20 by chapter. Pick up three in a row for each chain bonus, up to 9. Land on the centre of a jump to earn one more, up to 6.</p>' +
+        '<p>One life adds 16 coins. A bump or fall ends that attempt. Today’s course pays 24 extra once per UTC day.</p>' +
+        '<p>Outfits and wheels only change the look. Coins, times and purchases stay in this browser.</p></details>'
     } else if (id === 'prefs') {
       heading = 'Settings'
       const modes = [
@@ -360,32 +473,9 @@ export function interfaceFor(vm, book, host) {
       body +=
         action('guide', 'How to play') + action('done', menu ? 'Done' : 'Back to pause', '', true)
     } else if (id === 'list') {
-      heading = 'Courses'
-      body = coursesByName
-        .map((name, i) => {
-          const rec = rows[i]
-          const info = rec.best
-            ? 'Best ' + format(rec.best) + ' s' + (rec.shortcut ? ' · Shortcut found' : '')
-            : 'Target ' + [24, 26, 26, 27][i] + ' s'
-          return (
-            '<button data-act="stage' +
-            (i + 1) +
-            '" class="' +
-            (s.level === i + 1 ? 'chosen' : '') +
-            '"><span class="option">' +
-            (i + 1) +
-            ' · ' +
-            name +
-            '<small>' +
-            info +
-            '</small></span><span class="badges">' +
-            badges(rec.stamps) +
-            '</span></button>'
-          )
-        })
-        .join('')
-      body +=
-        '<aside>Earn a stamp for collecting every crumb, meeting the target time and finishing without a fall or bump. Stamps carry over between runs on this device.</aside>'
+      heading = 'Course map'
+      band = s.chapter
+      body = routeCards(book, s.level, band, badges)
     } else {
       heading = 'Paused'
       body = '<p>' + coursesByName[s.level - 1] + ' · ' + format(s.clock + s.penalty) + ' s</p>'
@@ -394,18 +484,20 @@ export function interfaceFor(vm, book, host) {
           '<aside id="padIssue" role="status">Controller disconnected. Reconnect or use the keyboard or touch.</aside>'
       body +=
         action('resume', 'Continue', '', true) +
-        action('retry', 'Back to flag', '+1 s') +
+        (host.rush() ? '' : action('retry', 'Back to flag', '+1 s')) +
         action('restart', 'Fresh start') +
         action('list', 'Courses') +
         action('guide', 'How to play') +
-        action('prefs', 'Settings')
+        action('prefs', 'Settings') +
+        action('home', 'Back to title')
     }
     text('heading', heading)
     content.innerHTML = body
     if (!panel.open) panel.showModal()
-    content
-      .querySelector('button.first,button.chosen,select,button')
-      ?.focus({ preventScroll: true })
+    const focus =
+      content.querySelector('button.chosen') ?? content.querySelector('button.first,select,button')
+    focus?.focus({ preventScroll: true })
+    if (id === 'list') focus?.scrollIntoView({ block: 'nearest' })
   }
   function exit(resume = true) {
     if (panel.open) panel.close()
@@ -413,6 +505,11 @@ export function interfaceFor(vm, book, host) {
     if (resume) host.resumeClock()
   }
   function dismiss() {
+    if (card === 'lost') {
+      exit(false)
+      host.select(s.level)
+      return
+    }
     if (card !== 'pause' && host.mode() === 'ride') open('pause', false)
     else exit()
   }
@@ -437,11 +534,31 @@ export function interfaceFor(vm, book, host) {
     book.save()
   })
   content.addEventListener('click', ev => {
-    const id = ev.target.closest('button')?.dataset.act
+    const button = ev.target.closest('button')
+    if (button?.dataset.circuit != null) {
+      band = Number(button.dataset.circuit)
+      content.innerHTML = routeCards(book, s.level, band, badges)
+      content.querySelector('[data-circuit="' + band + '"]').focus({ preventScroll: true })
+      return
+    }
+    if (button?.dataset.daily) {
+      const value = Number(button.dataset.daily)
+      exit(false)
+      host.select(value)
+      return
+    }
+    const id = button?.dataset.act
     if (!id) return
     if (id.startsWith('stage')) {
       exit(false)
-      host.select(Number(id.slice(-1)))
+      host.select(Number(id.slice(5)))
+      return
+    }
+    if (id === 'tour' || id === 'home') {
+      exit(false)
+      if (id === 'tour' && host.rush()) host.toggleRush()
+      if (id === 'tour') host.restart()
+      else host.select(s.level)
       return
     }
     if (id === 'done') {
@@ -464,16 +581,19 @@ export function interfaceFor(vm, book, host) {
     }
     open(id, false)
   })
+  by('rush').onclick = () => host.toggleRush()
+  by('winnings').onclick = host.shop
   by('prefs').onclick = () => open('prefs')
   by('manual').onclick = () => open('guide')
   by('courses').onclick = () => open('list')
-  by('prev').onclick = () => host.select(1 + ((s.level + 2) % 4))
-  by('next').onclick = () => host.select(1 + (s.level % 4))
+  const total = coursesByName.length
+  by('prev').onclick = () => host.select(1 + ((s.level + total - 2) % total))
+  by('next').onclick = () => host.select(1 + (s.level % total))
   by('pause').onclick = () => open('pause')
   by('go').onclick = () => host.run(true)
   by('again').onclick = () => host.restart()
   by('continue').onclick = () => {
-    if (s.level < 4) {
+    if (s.level < coursesByName.length) {
       host.select(s.level + 1)
       host.run(true)
     } else {

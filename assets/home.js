@@ -133,7 +133,6 @@ const run = get('run')
 const clipCopy = get('copy')
 const instructions = get('lesson-guide')
 const codeSwitch = document.querySelectorAll('[data-language]')
-let copyHandle
 function changeKind(next) {
   kind = next
   for (const button of codeSwitch)
@@ -168,26 +167,36 @@ function choose(id) {
 }
 for (const button of document.querySelectorAll('[data-recipe]'))
   button.addEventListener('click', () => choose(button.dataset.recipe))
-clipCopy.addEventListener('click', async () => {
-  const text = document.querySelector(
-    '[data-lesson]:not([hidden]) ' + (kind === 'code' ? 'code' : '.prompt p'),
+function wireCopy(button, target) {
+  const buttonText = button.textContent
+  let reset
+  button.addEventListener('click', async () => {
+    const source = target()
+    try {
+      await navigator.clipboard.writeText(source.textContent)
+      button.textContent = button.dataset.done || 'Copied'
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(source)
+      const selection = getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      button.textContent = button.dataset.error || 'Select and copy'
+    }
+    clearTimeout(reset)
+    reset = setTimeout(() => {
+      button.textContent = button.dataset.copy || buttonText
+    }, 1700)
+  })
+}
+wireCopy(clipCopy, () =>
+  document.querySelector('[data-lesson]:not([hidden]) ' + (kind === 'code' ? 'code' : '.prompt p')),
+)
+for (const button of document.querySelectorAll('[data-trip-copy]')) {
+  wireCopy(button, () =>
+    button.closest('.trip-editor, .trip-request').querySelector(button.dataset.tripCopy),
   )
-  try {
-    await navigator.clipboard.writeText(text.textContent)
-    clipCopy.textContent = clipCopy.dataset.done
-  } catch {
-    const range = document.createRange()
-    range.selectNodeContents(text)
-    const selection = getSelection()
-    selection.removeAllRanges()
-    selection.addRange(range)
-    clipCopy.textContent = clipCopy.dataset.error
-  }
-  clearTimeout(copyHandle)
-  copyHandle = setTimeout(() => {
-    clipCopy.textContent = clipCopy.dataset.copy
-  }, 1700)
-})
+}
 run.addEventListener('click', () => {
   if (frameOrigin === 'null') return location.assign(answer.href)
   clearTimeout(timer)

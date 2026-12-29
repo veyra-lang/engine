@@ -96,6 +96,7 @@
 @media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
 @media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
 @media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+.chapter-image.game-cover{aspect-ratio:16/9}
 [data-v] {
   cursor: help;
   text-underline-offset: 0.2em;
@@ -235,7 +236,7 @@
 </nav>
 <div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
 </div></header>
-<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly a courier</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a aria-current="page" href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly the Stamp Rally</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a aria-current="page" href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
    <article class="prose">
     <div class="section-label"><a href="index.html">Manual</a> / Shape a game</div>
     <h1>Drawing and playing a 2D game</h1>
@@ -290,26 +291,26 @@
 </div><p>In chambers eight and nine, matching the light unlocks a timing puzzle. Tap each source to cycle its delay from zero through five beats. Light needs one beat per cell and an extra beat for each reflection. Press Enter or <strong>Send</strong>. If the pulses arrive apart, the top line reports the gap in beats. Try delaying the shorter route and send again.</p>
 <p>The project includes the full <a href="https://github.com/veyra-lang/engine/blob/main/gallery/glass/sim.vey">Glass solver</a>, a <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/paint/optics.vey">board adapter</a> and <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/paint/rules.vey">editable rules</a>. The supplied recordings contain ordinary presses and releases. Replaying a recording still runs the solver on every step.</p>
 <h2 id="reproduce-the-result-from-a-checkout">Reproduce the result from a checkout</h2><p>With the repository dependencies installed, run this from its root.</p>
-<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
-      <pre tabindex="0"><code>node --input-<span class="lit-keyword">type</span>=module &lt;&lt;<span class="lit-value">'JS'</span>
-<span class="lit-keyword">import</span> { Game } <span class="lit-keyword">from</span> <span class="lit-value">'./packages/engine/play/index.mjs'</span>
-<span class="lit-keyword">import</span> { glassProject, glassRun } <span class="lit-keyword">from</span> <span class="lit-value">'./packages/engine/paint/index.mjs'</span>
+<div class="snippet"><div class="snip-head"><span>Terminal commands</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>node --input-type=module &lt;&lt;'JS'
+import { Game } from './packages/engine/play/index.mjs'
+import { glassProject, glassRun } from './packages/engine/paint/index.mjs'
 
-<span class="lit-keyword">const</span> game = <span class="lit-keyword">new</span> <span class="lit-call">Game</span>(<span class="lit-call">glassProject</span>(<span class="lit-value">7</span>))
+const game = new Game(glassProject(7))
 try {
-  <span class="lit-call">for</span> (<span class="lit-keyword">const</span> word <span class="lit-keyword">of</span> <span class="lit-call">glassRun</span>(<span class="lit-value">7</span>)) game.<span class="lit-call">step</span>(word)
-  console.<span class="lit-call">log</span>(game.tick, game.result, game.<span class="lit-keyword">state</span>.turnScore)
-  <span class="lit-call">if</span> (game.tick !== <span class="lit-value">227</span> || game.result !== <span class="lit-value">'won'</span> || game.<span class="lit-keyword">state</span>.turnScore !== <span class="lit-value">270</span>)
-    throw <span class="lit-call">Error</span>(<span class="lit-value">'Unexpected outcome'</span>)
-  <span class="lit-keyword">const</span> saved = game.<span class="lit-call">replay</span>()
-  <span class="lit-keyword">const</span> check = Game.<span class="lit-call">fromReplay</span>(saved)
+  for (const word of glassRun(7)) game.step(word)
+  console.log(game.tick, game.result, game.state.turnScore)
+  if (game.tick !== 227 || game.result !== 'won' || game.state.turnScore !== 270)
+    throw Error('Unexpected outcome')
+  const saved = game.replay()
+  const check = Game.fromReplay(saved)
   try {
-    console.<span class="lit-call">log</span>(check.<span class="lit-keyword">state</span>)
+    console.log(check.state)
   } finally {
-    check.<span class="lit-call">dispose</span>()
+    check.dispose()
   }
 } finally {
-  game.<span class="lit-call">dispose</span>()
+  game.dispose()
 }
 JS</code></pre></div><p><code>glassProject(n)</code> returns a fresh, editable project for chamber 1 through 9. <code>glassRun(n)</code> returns the corresponding <code>Int32Array</code>. Both default to chamber 7. A solution only applies to the layout and controls that produced it. Use <code>game.testSource()</code> to turn a playthrough of your own version into a self-contained Veyra program with a test of the final state.</p>
 <h2 id="put-the-game-on-a-page">Put the game on a page</h2><p>Use the matching 0.2.1 packages of <code>@veyra-lang/engine</code> and <code>@veyra-lang/veyra</code> in a browser project with a JavaScript bundler. Give the canvas its own size through CSS. A border or padding belongs on its wrapper so pointer coordinates correspond to the drawing area.</p>
@@ -584,9 +585,9 @@ painter.<span class="lit-call">draw</span>(game.<span class="lit-call">frame</sp
 <p><code>await painter.snapshot({ scale: 2 })</code> returns a PNG Blob of the complete world. The default scale is two. The export includes gameplay effects and omits editor guides, selection, camera crop, display rotation and margins. Use a smaller scale on large worlds. Each export is capped at 16,777,216 pixels and 8,192 pixels per edge. The current frame and embedded assets must stay available until the draw call. Treat frame records as immutable after submission.</p>
 <p><code>painter.dispose()</code> releases textures and sprite references. A painter retains at most one textured background and a cache of at most 160 material images totalling at most 6,291,456 pixels. The visible canvas, embedded sprites, temporary export surfaces and browser graphics buffers are additional memory.</p>
 <h2 id="verify-the-implementation">Verify the implementation</h2><p>Run these checks at the repository root with its development dependencies and browser binaries installed.</p>
-<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+<div class="snippet"><div class="snip-head"><span>Terminal commands</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
       <pre tabindex="0"><code>node tools/glass-template.mjs --check
-node --<span class="lit-keyword">test</span> tests/play-paint.<span class="lit-keyword">test</span>.mjs
+node --test tests/play-paint.test.mjs
 node tests/play-paint-browser.mjs --both
 node tests/play-paint-browser.mjs --firefox</code></pre></div><p>After an intentional change to the original solver or either adapter source, run <code>node tools/glass-template.mjs</code> to regenerate the bundled text and the nine optimal move lists. The build checks the original puzzle tests. The Node suite plays every solution and exercises custom layouts, incorrect timing, input history, picking, replay and generated Veyra assertions.</p>
 <p>The browser suite uses mouse and touch events on isolated synthetic scenes. It solves the puzzle, steers the boat on a rotated phone-sized canvas, tests alpha picking and sprite replacement, and compares every exported pixel before and after rewind with a different camera. This checks repeatability within each browser. Different browsers can rasterise the same outlines and fonts differently. Device emulation leaves physical touchscreen and mobile graphics performance unmeasured.</p>

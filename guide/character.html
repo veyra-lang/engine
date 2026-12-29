@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ed">
 <title>Kite Post · Veyra Engine</title>
-<meta name="description" content="Glide through a ring, change a movement rule and test the camera in a tight space.">
+<meta name="description" content="Fly 50 deliveries, change a flight rule and replay the same takeoff.">
 <link rel="canonical" href="https://veyra-lang.github.io/engine/guide/character.html">
 <meta property="og:title" content="Kite Post">
-<meta property="og:description" content="Glide through a ring, change a movement rule and test the camera in a tight space.">
+<meta property="og:description" content="Fly 50 deliveries, change a flight rule and replay the same takeoff.">
 <meta property="og:image" content="https://veyra-lang.github.io/engine/assets/character.jpg">
 <link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
 <link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -96,6 +96,7 @@
 @media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
 @media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
 @media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+.chapter-image.game-cover{aspect-ratio:16/9}
 [data-v] {
   cursor: help;
   text-underline-offset: 0.2em;
@@ -235,29 +236,68 @@
 </nav>
 <div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
 </div></header>
-<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a aria-current="page" href="character.html">Fly a courier</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a aria-current="page" href="character.html">Fly the Stamp Rally</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
    <article class="prose">
     <div class="section-label"><a href="index.html">Manual</a> / Create a world</div>
     <h1>Kite Post</h1>
-    <div class="chapter-actions"><a class="btn" href="../character/">Open Kite Post <span aria-hidden="true">↗</span></a><a href="https://github.com/veyra-lang/engine/blob/main/manual/character.md">View source <span aria-hidden="true">↗</span></a></div>
-    <img class="chapter-image" alt="" width="1280" height="800" src="../assets/character.jpg">
-    <details class="compact outline"><summary>On this page</summary><a href="#try-the-route">Try the route</a><a href="#fly-with-a-gamepad">Fly with a gamepad</a><a href="#watch-a-camera-avoid-a-wall">Watch a camera avoid a wall</a><a href="#reuse-the-pilot">Reuse the pilot</a><a href="#edit-one-thing-at-a-time">Edit one thing at a time</a><a href="#run-the-same-route-without-a-window">Run the same route without a window</a><a href="#change-a-rule-in-veyra">Change a rule in Veyra</a><a href="#save-and-reopen">Save and reopen</a><a href="#verify-the-example">Verify the example</a></details>
-    <p>A courier carries three letters from a mountain post office to a brass bell across a gorge. Run the route, edit the pilot, then play the same controls again. The camera, pilot, guide and scenery all read the same Veyra simulation.</p><details class="task">
-    <summary>Ask an agent <span>· Keep the courier in view</span></summary>
-    <div><p>Ease the camera forward as the courier backs into a wall. Extend it to 5.2 metres again once the path is clear. Test the low gate.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+    <div class="chapter-actions"><a class="btn" href="../character/?campaign=1">Open Kite Post <span aria-hidden="true">↗</span></a><a href="https://github.com/veyra-lang/engine/tree/main/web/character">Game source <span aria-hidden="true">↗</span></a></div>
+    <img class="chapter-image game-cover" alt="" width="1280" height="720" src="../assets/character.jpg">
+    <details class="compact outline"><summary>On this page</summary><a href="#start-a-delivery">Start a delivery</a><a href="#fly-without-unlocking-a-route">Fly without unlocking a route</a><a href="#run-locally">Run locally</a><a href="#cross-the-gorge-on-mountain-post">Cross the gorge on Mountain post</a><a href="#fly-with-a-gamepad">Fly with a gamepad</a><a href="#watch-a-camera-avoid-a-wall">Watch a camera avoid a wall</a><a href="#reuse-the-pilot">Reuse the pilot</a><a href="#edit-one-thing-at-a-time">Edit one thing at a time</a><a href="#run-the-same-route-without-a-window">Run the same route without a window</a><a href="#change-a-rule-in-veyra">Change a rule in Veyra</a><a href="#check-a-missed-delivery">Check a missed delivery</a><a href="#save-and-reopen">Save and reopen</a><a href="#verify-the-example">Verify the example</a></details>
+    <p>Your first delivery takes three glides through an orchard. By the last, you will duck under an arch, ride a spring, fold your wing through a striped hoop and climb into a high seal in a crosswind.</p><details class="task">
+    <summary>Ask an agent <span>· Move the last seal</span></summary>
+    <div><p>In Pencil sketch, move the last seal a little to the right. Show me a full stamp and a flight that just misses it.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
   </details>
-<h2 id="try-the-route">Try the route</h2><p>From the engine checkout, install the pinned packages once. Build the page and start the local preview.</p>
-<div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+<p><a href="../character/?campaign=1">Fly the Stamp Rally</a> · <a href="../character/?book=1">Pick a scenic route</a> · <a href="../character/project.zip">Download the editable project ZIP</a></p>
+<h2 id="start-a-delivery">Start a delivery</h2><p>The Stamp Rally opens at the next delivery you can fly. On a fresh save, <strong>The milk round</strong> starts in Orchard lifts. Follow the little mechanical bird to the first envelope. Keep moving forward across the orange strip. Once the courier lifts off, hold the wing open until you land. Collect three letters and ring the bell to open <strong>Pencil sketch</strong>.</p>
+<p>On a phone, steer with your left thumb. Use your right thumb to hold the wing or drag the view. On a keyboard, steer with <strong>WASD</strong>, hold <strong>Shift</strong> to run and <strong>C</strong> to crouch. <strong>Space</strong> jumps on the ground and opens the wing in flight. <strong>Q</strong> turns towards the next destination and <strong>R</strong> restarts the flight.</p>
+<p>Pick <strong>Campaign · Stamp Rally</strong> in the menu to see your progress or return to an earlier delivery. A red seal marks a required pass. Miss one and the game shows which move to practise. Choose <strong>Retry from flag</strong> when available or <strong>Start over</strong>. For a full stamp, collect all three seals and finish without a fall.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>District</th>
+<th>Deliveries</th>
+<th>One move to practise</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Orchard lifts</td>
+<td>1–10</td>
+<td>On Pencil sketch, aim for the first and last seals. The middle one is optional.</td>
+</tr>
+<tr>
+<td>Candle quay</td>
+<td>11–20</td>
+<td>On Featherfall, keep the wing closed through the striped hoop. Open it afterwards to catch the blue spring.</td>
+</tr>
+<tr>
+<td>Glass peaks</td>
+<td>21–30</td>
+<td>On Running late, hold Run across the orange strip before opening the wing in the air.</td>
+</tr>
+<tr>
+<td>Violet switch</td>
+<td>31–40</td>
+<td>On Roof garden, take either spring on the second crossing. The shorter line on the left skips a seal.</td>
+</tr>
+<tr>
+<td>Comet fair</td>
+<td>41–50</td>
+<td>On Last dispatch, duck for the first arch, fold at the second hoop and aim high at the last.</td>
+</tr>
+</tbody></table>
+</div><p>Select <strong>Watch</strong> to study your fastest flight or <strong>Race best</strong> to fly alongside it. The game keeps the fastest recording and a full stamp separately. A quicker flight that misses an optional seal leaves your full stamp intact.</p>
+<h2 id="fly-without-unlocking-a-route">Fly without unlocking a route</h2><p>The <a href="../character/?book=1">Air routes book</a> opens four trips straight away. Try <a href="../character/?scene=mill">Windmill row</a> for precision, <a href="../character/?scene=lantern">Lantern sound</a> for a long spring crossing or <a href="../character/?scene=aurora">Star station</a> for a crosswind. <a href="../character/">Mountain post</a> is the short route used in the camera and movement examples.</p>
+<h2 id="run-locally">Run locally</h2><p>For offline play, unzip the project and open <code>docs/character/index.html</code> in a WebGL 2 browser. To edit the game, use <code>npm ci</code>, <code>npm test</code>, <code>npm run build</code> and <code>npm start</code> in that folder. From the full engine checkout, the commands below build just Kite Post.</p>
+<div class="snippet"><div class="snip-head"><span>Terminal commands</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
       <pre tabindex="0"><code>npm ci
 node web/character/build.mjs
-npm start</code></pre></div><p>Open <a href="../character/">the mountain post</a> in a WebGL 2 browser. The built file at <code>docs/character/index.html</code> also works offline.</p>
-<ol>
+npm start</code></pre></div><h2 id="cross-the-gorge-on-mountain-post">Cross the gorge on Mountain post</h2><ol>
 <li>Walk forward with <strong>W</strong>. Pick up the first envelope. Hold <strong>C</strong> as you pass under the low crossbar. Try releasing C early. The pilot waits for enough headroom before standing up.</li>
 <li>Walk up the sloping deck to the second envelope. The flag marks the last safe place to return to after a fall.</li>
 <li>Keep moving forward. Hold <strong>Space</strong> at the orange pad, then glide through the gold ring. The cable car on the left offers another crossing.</li>
 <li>Collect the last envelope and reach the bell. Open the menu and choose <strong>Save a copy</strong> to keep the inputs of this flight.</li>
 </ol>
-<p>On a touchscreen, use the left thumb to steer and drag on the right to look. The lower buttons run, crouch and open the wing. On a keyboard use <strong>WASD</strong> to move, <strong>Shift</strong> to run, <strong>Space</strong> to jump and hold for flight, <strong>Q</strong> to turn towards the next destination and <strong>R</strong> to restart. The Play icon replays a delivery. <strong>Take control</strong> lets you continue from the current state.</p>
+<p>The Play icon replays a delivery. <strong>Take control</strong> lets you continue from the current state. Changing the movement rules or route layout lets you practise without replacing the original records.</p>
 <h2 id="fly-with-a-gamepad">Fly with a gamepad</h2><p>Focus the page and press a controller button. Move with the left stick and look with the right. Hold <strong>B</strong> or <strong>LT</strong> under the crossbar. Keep moving forward and hold <strong>A</strong> to glide after the ramp launches the courier. <strong>RT</strong> runs and <strong>Y</strong> faces the next stop. Use <strong>Menu</strong> to pause or continue and <strong>X</strong> to retry.</p>
 <p>A saved flight contains movement and camera commands. You can replay it without the controller. The <a href="gamepad.html">gamepad guide</a> includes a short example for a new character.</p>
 <h2 id="watch-a-camera-avoid-a-wall">Watch a camera avoid a wall</h2><p>Open <a href="../character/?lesson=camera">the camera lesson</a>. The pilot steps backwards, stops at the wall and walks away. The orange segment shows the requested camera position. The green segment ends at the actual camera. Switch between <strong>Side view</strong> and <strong>Behind pilot</strong>. Pause at the wall, open <strong>View code</strong>, then replay or take control.</p>
@@ -270,15 +310,19 @@ npm start</code></pre></div><p>Open <a href="../character/">the mountain post</a
   pilot.<span class="lit-call">step</span>({ forward: pilot.api.<span class="lit-call">cameraInput</span>(frame) })
 }
 console.<span class="lit-call">log</span>(pilot.<span class="lit-call">camera</span>().distance.<span class="lit-call">toFixed</span>(<span class="lit-value">2</span>), pilot.<span class="lit-call">camera</span>().obstacle) <span class="lit-comment">// 1.62, screen</span></code></pre></div><p>The <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/character/lens.vey">camera code</a> contains both the small input sequence and the test for the first blocking surface. The sequence repeats every 744 ticks, or 6.2 seconds. With reduced motion enabled, the lesson opens paused at the wall.</p>
-<p><strong>Ask an agent</strong> — Keep the camera 5.2 m behind the pilot. Stop it 19 cm before a wall, then ease it back out. Replay the approach and check that the wall never hides the pilot.</p>
-<h2 id="reuse-the-pilot">Reuse the pilot</h2><p>For a page that already has a canvas, set its CSS width and height and use this entry point in a bundled browser module.</p>
+<details class="task">
+    <summary>Ask an agent <span>· Test the follow camera</span></summary>
+    <div><p>Back into the wall and walk out again. Keep the camera 19 cm clear of the wall and show me the closest frame.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="reuse-the-pilot">Reuse the pilot</h2><p>For a page that already has a canvas, set its CSS width and height and use this entry point in a bundled browser module.</p>
 <div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
       <pre tabindex="0"><code><span class="lit-keyword">import</span> { mountCharacter } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/character/view'</span>
 
 <span class="lit-keyword">const</span> flight = <span class="lit-call">mountCharacter</span>(document.<span class="lit-call">querySelector</span>(<span class="lit-value">'canvas'</span>))</code></pre></div><p>Pass a Studio document in <code>{ scene }</code> to start on your own level. Use <code>flight.controller.point()</code> for the pilot&#39;s position and <code>flight.controller.camera()</code> for the camera and its target. Call <code>flight.dispose()</code> when removing the canvas. A project with its own rendering loop can use <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/character/index.d.mts">the controller</a> and <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/character/view.d.mts">the view</a> separately.</p>
 <p>The controller accepts camera-relative <code>right</code> and <code>forward</code> or world-space <code>x</code> and <code>z</code>. Each axis goes from −1 to 1. The input flags are <code>jump</code>, <code>run</code>, <code>crouch</code>, <code>glide</code> and <code>track</code>. Angles in the settings panel use degrees. The input deltas <code>turn</code> and <code>pitch</code> use radians.</p>
-<p><strong>Ask an agent</strong> — Add a third-person pilot to my current Studio scene. Keep the existing floors and parent transforms, then check every moving platform.</p>
-<h2 id="edit-one-thing-at-a-time">Edit one thing at a time</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<details class="task">
+    <summary>Ask an agent <span>· Add a pilot</span></summary>
+    <div><p>Put the courier in my Studio scene. Keep the floors where they are and test a landing on each moving platform.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="edit-one-thing-at-a-time">Edit one thing at a time</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
 <thead>
 <tr>
 <th>Open</th>
@@ -323,8 +367,10 @@ console.<span class="lit-call">log</span>(pilot.<span class="lit-call">camera</s
 <span class="lit-keyword">const</span> take = flight.<span class="lit-call">recording</span>()
 <span class="lit-keyword">const</span> crossing = <span class="lit-call">replayCharacter</span>(take, { until: <span class="lit-value">690</span> })
 console.<span class="lit-call">log</span>(crossing.pose, flight.<span class="lit-keyword">state</span>.collected, flight.<span class="lit-keyword">state</span>.victory) <span class="lit-comment">// glide, 3, 883</span></code></pre></div><p>The bundled route finishes in 883 ticks. Holding the run flag in the same example reduces the trip to 708 ticks. Without the glider the courier falls and returns to the flag. The results describe these specific inputs, on the bundled route.</p>
-<p><strong>Ask an agent</strong> — Replay the delivery at tick 690. Show the pilot&#39;s position and camera distance, then repeat with the glider disabled and report the first fall.</p>
-<h2 id="change-a-rule-in-veyra">Change a rule in Veyra</h2><p>The code panel supplies an <code>onControl()</code> function. It runs once per simulation tick, after input is read and before the motor moves the capsule. For example, the following function increases the jump impulse and changes the speed under the wing.</p>
+<details class="task">
+    <summary>Ask an agent <span>· Check a landing</span></summary>
+    <div><p>Show where the courier is at tick 690 on Mountain post. Try the same takeoff with a closed wing and tell me when the first fall happens.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="change-a-rule-in-veyra">Change a rule in Veyra</h2><p>The code panel supplies an <code>onControl()</code> function. It runs once per simulation tick, after input is read and before the motor moves the capsule. For example, the following function increases the jump impulse and changes the speed under the wing.</p>
 <div class="snippet"><div class="snip-head"><span>veyra</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
       <pre tabindex="0"><code><span class="lit-keyword" data-v="fn" data-context="onControl() → void">fn</span> <span class="lit-call" data-v="fn" data-context="onControl() → void">onControl</span>() {
     impulse = <span class="lit-value">10.8</span>
@@ -332,7 +378,40 @@ console.<span class="lit-call">log</span>(crossing.pose, flight.<span class="lit
         wishSpeed = <span class="lit-value">8.5</span>
     }
 }</code></pre></div><p>Use <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/character/index.mjs">characterSource</a> to append a reviewed function to the kernel and <code>bindCharacter</code> to connect its compiled program. See <a href="https://github.com/veyra-lang/engine/blob/main/packages/engine/character/README.md">the package examples</a> for a runnable custom program. The default controller is already compiled. The editor includes its own local compiler for testing changes.</p>
-<h2 id="save-and-reopen">Save and reopen</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<h2 id="check-a-missed-delivery">Check a missed delivery</h2><p>A pilot can reach the bell and still miss a required seal. Run the following example as a JavaScript module from the project root. It flies <strong>Last dispatch</strong> twice. The second pilot keeps the wing open through the striped hoop.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { circuit } <span class="lit-keyword">from</span> <span class="lit-value">'./web/character/circuit.mjs'</span>
+<span class="lit-keyword">import</span> { dispatchFlight } <span class="lit-keyword">from</span> <span class="lit-value">'./tests/character-rally.fixture.mjs'</span>
+
+<span class="lit-keyword">const</span> last = circuit[<span class="lit-value">49</span>]
+<span class="lit-call">for</span> (<span class="lit-keyword">const</span> skipFold <span class="lit-keyword">of</span> [<span class="lit-value">0</span>, <span class="lit-value">1</span>]) {
+  <span class="lit-keyword">const</span> { result, e } = <span class="lit-call">dispatchFlight</span>(last, <span class="lit-value">6</span>, <span class="lit-keyword">false</span>, skipFold)
+  console.<span class="lit-call">log</span>(result.ticks, result.marks, e.wrongLeg.value)
+}</code></pre></div><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Pilot</th>
+<th align="right">Ticks</th>
+<th align="right">Seals</th>
+<th align="right">Missed leg</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Folds the wing</td>
+<td align="right">1,713</td>
+<td align="right">3</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Keeps it open</td>
+<td align="right">1,684</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+</tbody></table>
+</div><p>The test pilot checks the controls every six ticks and uses keyboard directions. It can fly past a missed hoop to measure the whole trip. In a ranked game the courier stops at the miss. <a href="https://github.com/veyra-lang/engine/blob/main/web/character/air.vey">air.vey</a> records the first missed leg and <a href="https://github.com/veyra-lang/engine/blob/main/web/character/routes.mjs">routes.mjs</a> rejects that recording before it can replace your best time.</p>
+<h2 id="save-and-reopen">Save and reopen</h2><p>The rally book keeps up to two minutes of input per pace flight in this browser. It replays the commands with the original pilot to check the time. With local storage blocked, records last only for this session. A downloaded input recording can be longer.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
 <thead>
 <tr>
 <th>File</th>
@@ -367,11 +446,13 @@ console.<span class="lit-call">log</span>(crossing.pose, flight.<span class="lit
 </tr>
 </tbody></table>
 </div><p>The Studio importer accepts a 3D layout with up to 512 scene nodes and 4,096 motion keys. It reads embedded artwork, checks placement and preserves parent motion. Kite Post supplies the playable pilot and interactions. The guide flies through a bounded visibility graph. It can find an airborne shortcut that the walker cannot use. The camera checks the solid scene volumes. Decorative details can extend past those bounds.</p>
-<h2 id="verify-the-example">Verify the example</h2><div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+<h2 id="verify-the-example">Verify the example</h2><div class="snippet"><div class="snip-head"><span>Terminal commands</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
       <pre tabindex="0"><code>node tools/character-source.mjs --check
-node --<span class="lit-keyword">test</span> tests/character-motor.<span class="lit-keyword">test</span>.mjs tests/render-glb.<span class="lit-keyword">test</span>.mjs
+node --test tests/character-motor.test.mjs tests/character-routes.test.mjs tests/character-rally.test.mjs
 node tools/character-browser.mjs
-node tools/character-studio.mjs</code></pre></div><p>The first command compares the generated browser module against the Veyra files. Run it without <code>--check</code> after editing a source. The browser checks require Playwright Chromium with WebGL 2. They exercise keyboard and touch, project transfer, the camera lesson, the renderer and downloaded programs. The test pages and measurements are local to <code>.tmp/character28/</code>. Mobile viewport emulation checks layout and input. Device-specific battery use and GPU limits require physical devices.</p>
+node tools/character-studio.mjs
+node tests/character-rally.browser.mjs</code></pre></div><p>The first command compares the generated browser module against the Veyra files for the pilot. Run it without <code>--check</code> after changing those files. Rebuild the page when you change <a href="https://github.com/veyra-lang/engine/blob/main/web/character/air.vey">air.vey</a> or the <a href="https://github.com/veyra-lang/engine/blob/main/web/character/circuit.mjs">delivery list</a>.</p>
+<p>The browser checks use the full checkout and Playwright Chromium with WebGL 2. They exercise keyboard and touch, project transfer, the camera lesson, the renderer and downloaded programs. The rally tests check every delivery with control recordings and write local evidence under <code>.tmp/kite-campaign/</code>. Mobile viewport emulation checks layout and input. Device-specific battery use and GPU limits require physical devices.</p>
 <section class="task-index"><h2 id="more-tasks">Other changes to try</h2><div><details class="task">
     <summary>Ask an agent <span>· Fit a costume</span></summary>
     <div><p>In Kite Post, give the courier a teal coat and an amber helmet. Keep the standing height at 1.36 m and the crouch at 0.81 m. Test the low gate.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
@@ -390,7 +471,7 @@ node tools/character-studio.mjs</code></pre></div><p>The first command compares 
   </details></div></section>
     <div class="next-article"><a href="wheel.html">Next · Balance on a wheel <span aria-hidden="true">↗</span></a></div>
    </article>
-   <aside class="outline"><h3>On this page</h3><a href="#try-the-route">Try the route</a><a href="#fly-with-a-gamepad">Fly with a gamepad</a><a href="#watch-a-camera-avoid-a-wall">Watch a camera avoid a wall</a><a href="#reuse-the-pilot">Reuse the pilot</a><a href="#edit-one-thing-at-a-time">Edit one thing at a time</a><a href="#run-the-same-route-without-a-window">Run the same route without a window</a><a href="#change-a-rule-in-veyra">Change a rule in Veyra</a><a href="#save-and-reopen">Save and reopen</a><a href="#verify-the-example">Verify the example</a><a href="#more-tasks">Other changes to try</a></aside>
+   <aside class="outline"><h3>On this page</h3><a href="#start-a-delivery">Start a delivery</a><a href="#fly-without-unlocking-a-route">Fly without unlocking a route</a><a href="#run-locally">Run locally</a><a href="#cross-the-gorge-on-mountain-post">Cross the gorge on Mountain post</a><a href="#fly-with-a-gamepad">Fly with a gamepad</a><a href="#watch-a-camera-avoid-a-wall">Watch a camera avoid a wall</a><a href="#reuse-the-pilot">Reuse the pilot</a><a href="#edit-one-thing-at-a-time">Edit one thing at a time</a><a href="#run-the-same-route-without-a-window">Run the same route without a window</a><a href="#change-a-rule-in-veyra">Change a rule in Veyra</a><a href="#check-a-missed-delivery">Check a missed delivery</a><a href="#save-and-reopen">Save and reopen</a><a href="#verify-the-example">Verify the example</a><a href="#more-tasks">Other changes to try</a></aside>
    </div></main>
 <footer><div class="rail foot">
 <a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">

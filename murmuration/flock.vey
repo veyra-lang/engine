@@ -1,0 +1,257 @@
+// A flock over a lake. Positions are fractions of the view, with y down.
+// Each bird reads the previous step's local velocity and density.
+const MAX_BIRDS = 8192
+const W = 52
+const H = 34
+const NESTS = W * H
+const DT = 1.0 / 90.0
+const LEADERS = 24
+
+field bird[MAX_BIRDS] {
+    x: real, y: real, z: real, vx: real, vy: real,
+    bank: real, phase: real, beat: real, reach: real, row: int
+}
+field cell[NESTS] {
+    count: int, x: real, y: real, vx: real, vy: real, ax: real, ay: real
+}
+field front[LEADERS] { x: real, y: real }
+
+buffer instances: real[MAX_BIRDS * 8]
+
+rng wind = 29483
+
+state population = 0
+state tick = 0
+state clock = .0
+state centreX = .0
+state centreY = .0
+state spread = .0
+
+// One shared stream of instance attributes, even for the last partial group.
+pub fn pose() {
+    for i in 0..population {
+        let p = i * 8
+        instances[p] = bird[i].x
+        instances[p + 1] = bird[i].y
+        instances[p + 2] = bird[i].z
+        instances[p + 3] = bird[i].reach
+        instances[p + 4] = bird[i].vx
+        instances[p + 5] = bird[i].vy
+        instances[p + 6] = bird[i].phase
+        instances[p + 7] = bird[i].bank
+    }
+}
+
+pub fn reset(n: int, seed: int) -> bool {
+    guard n >= 1 && n <= MAX_BIRDS else {
+        return false
+    }
+    population = n
+    wind.seed(seed)
+    tick = 0
+    clock = .0
+    centreX = .0
+    centreY = .0
+    spread = .0
+    for i in 0..population {
+        let u = (wind.real() + wind.real() - 1.0) * .5
+        let band = wind.real() + wind.real() - 1.0
+        let wave = sin(8.7 * u + .9)
+        let depth = wind.real()
+        let x = .5 + u * .82 + band * .046
+        let y = .37 - .107 * wave - .18 * u + band * (.148 + .05 * wave)
+        bird[i].x = clamp(x, .05, .95)
+        bird[i].y = clamp(y, .045, .677)
+        bird[i].vx = .083 + wind.real() * .057
+        bird[i].vy = -.058 * cos(8.7 * u + .9) + .038 * band
+        bird[i].z = depth
+        bird[i].phase = wind.real() * tau
+        bird[i].beat = (3.4 + wind.real() * 1.9) * tau
+        bird[i].bank = clamp(wave + band, -1.0, 1.0)
+        bird[i].reach = .55 + .50 * wind.real()
+        centreX += bird[i].x
+        centreY += bird[i].y
+    }
+    centreX /= real(population)
+    centreY /= real(population)
+    for i in 0..population {
+        let dx = bird[i].x - centreX
+        let dy = bird[i].y - centreY
+        spread += dx * dx + dy * dy
+    }
+    spread = sqrt(spread / real(population))
+    pose()
+    return true
+}
+
+fn bin(x: real, y: real) -> int {
+    let col = clamp(int(x * real(W)), 1, W - 2)
+    let line = clamp(int(y * real(H)), 1, H - 2)
+    return col + line * W
+}
+
+// A cell stores sums. Its neighbours all refer to the same frozen positions.
+fn sense() {
+    each c in cell {
+        c.count = 0
+        c.x = .0
+        c.y = .0
+        c.vx = .0
+        c.vy = .0
+    }
+    for i in 0..population {
+        let k = bin(bird[i].x, bird[i].y)
+        bird[i].row = k
+        cell[k].count += 1
+        cell[k].x += bird[i].x
+        cell[k].y += bird[i].y
+        cell[k].vx += bird[i].vx
+        cell[k].vy += bird[i].vy
+    }
+    let pressure = .035 / sqrt(real(population) / 1350.0 + .28)
+    for k in W + 1..NESTS - W - 1 {
+        if cell[k].count > 0 {
+            let count = real(cell[k].count)
+            let x = cell[k].x / count
+            let y = cell[k].y / count
+            let dx = real(cell[k - 1].count - cell[k + 1].count)
+            let dy = real(cell[k - W].count - cell[k + W].count)
+            let ax = clamp(dx * pressure, -.48, .48)
+            let ay = clamp(dy * pressure * 1.2, -.56, .56)
+            let loose = 3.2 + min(9.0, count * 1.55)
+            cell[k].ax = ax - x * loose + cell[k].vx * 1.85 / count
+            cell[k].ay = ay - y * loose + cell[k].vy * 1.85 / count
+        }
+    }
+}
+
+fn targets(x: real, y: real, steer: int) {
+    for j in 0..LEADERS {
+        let age = real(j) / real(LEADERS) - .5
+        let t = clock + age * 3.2
+        let a = .5 + .243 * sin(t * .49 + .32) + .082 * sin(t * 1.24)
+        let b = .344 + .13 * sin(t * .78 - .8) - .062 * cos(t * 1.42)
+        front[j].x = steer == 1 ? x + .036 * age : a
+        front[j].y = steer == 1 ? y + .027 * age : b
+    }
+}
+
+fn step(x: real, y: real, steer: int) {
+    tick = tick == 9_000_000 ? 1 : tick + 1
+    clock = real(tick) * DT
+    sense()
+    targets(x, y, steer)
+    let pull = steer == 1 ? 2.45 : 1.15
+    let gust = .036 * cos(clock * .71)
+    let drift = .042 * sin(clock * .91)
+    var sx = .0
+    var sy = .0
+    var energy = .0
+    for i in 0..population {
+        let j = i % LEADERS
+        let k = bird[i].row
+        let px = bird[i].x
+        let py = bird[i].y
+        let vx = bird[i].vx
+        let vy = bird[i].vy
+        let dx = front[j].x - px
+        let dy = front[j].y - py
+        let loose = 3.2 + min(9.0, real(cell[k].count) * 1.55)
+        let side = bird[i].z - .5
+        let cross = .76 + side * .42
+        var ax = cell[k].ax + px * loose - vx * 2.29 + pull * dx
+        var ay = cell[k].ay + py * loose - vy * 2.29 + pull * dy
+        ax += dy * cross + gust + .036 * side
+        ay += -dx * cross * .65 + drift + .043 * side
+        if steer == 2 {
+            let ex = px - x
+            let ey = py - y
+            let dist = ex * ex + ey * ey
+            let repel = max(.0, .090 / (.001 + dist) - 2.0)
+            ax += ex * repel
+            ay += ey * repel
+        }
+        // Slow the outward component before reaching the edge of the sky.
+        ax += (max(.0, .112 - px) - max(.0, px - .888)) * 27.0
+        ay += (max(.0, .116 - py) - max(.0, py - .573)) * 29.0
+        let ux = vx + ax * DT
+        let uy = vy + ay * DT
+        let speed = sqrt(ux * ux + uy * uy)
+        let scale = clamp(speed, .058 + .02 * side, .226 + .08 * side) /
+            max(.0001, speed)
+        let nextX = ux * scale
+        let nextY = uy * scale
+        let tilt = clamp((vx * ay - vy * ax) * 11.0, -1.0, 1.0)
+        bird[i].bank += (tilt - bird[i].bank) * .095
+        bird[i].phase += DT * bird[i].beat
+        if bird[i].phase > tau {
+            bird[i].phase -= tau
+        }
+        let a = px + nextX * DT
+        let b = py + nextY * DT
+        bird[i].vx = a < .012 || a > .988 ? -nextX * .71 : nextX
+        bird[i].vy = b < .034 || b > .69 ? -nextY * .71 : nextY
+        let cx = clamp(a, .012, .988)
+        let cy = clamp(b, .034, .69)
+        bird[i].x = cx
+        bird[i].y = cy
+        sx += cx
+        sy += cy
+        energy += (cx - .5) * (cx - .5) + (cy - .35) * (cy - .35)
+    }
+    centreX = sx / real(population)
+    centreY = sy / real(population)
+    spread = population == 1 ? .0 : sqrt(max(.0, energy / real(population) -
+                (centreX - .5) * (centreX - .5) - (centreY - .35) * (centreY - .35)))
+}
+
+pub fn fly(steps: int, x: real, y: real, action: int) -> bool {
+    guard steps >= 0 && steps <= 9 && action >= 0 && action <= 2 &&
+        x >= .0 && x <= 1.0 && y >= .0 && y <= 1.0 && population > 0 else {
+        return false
+    }
+    repeat steps {
+        step(x, y, action)
+    }
+    pose()
+    return true
+}
+
+test "the first pose has its actual spread" {
+    assert reset(4096, 2191)
+    assert spread > .07 && spread < .45
+    assert reset(1, 21)
+    assert spread == .0
+    assert fly(3, .5, .4, 1)
+    assert spread == .0
+}
+
+test "reset reproduces a turn at the last bird" {
+    assert reset(131, 7)
+    assert fly(6, .84, .37, 1)
+    let first = instances[1040]
+    assert reset(131, 7)
+    assert fly(3, .84, .37, 1)
+    assert fly(3, .84, .37, 1)
+    assert instances[1040] == first
+    assert tick == 6
+}
+
+test "out-of-range controls cannot advance a frame" {
+    assert reset(1, 21)
+    assert !fly(10, .0, .0, 0)
+    assert !fly(1, .0, 1.1, 0)
+    assert !fly(1, .0, .0, -1)
+    assert !reset(MAX_BIRDS + 1, 2)
+    assert population == 1
+    assert tick == 0
+}
+
+test "a scatter command increases the space between nearby birds" {
+    assert reset(271, 17)
+    assert fly(9, .51, .32, 0)
+    let first = spread
+    assert reset(271, 17)
+    assert fly(9, .51, .32, 2)
+    assert spread > first
+}

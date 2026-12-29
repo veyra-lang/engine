@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ed">
 <title>Mimo &amp; the Moonwheel · Veyra Engine</title>
-<meta name="description" content="Ride four courses, edit a wardrobe and learn how the wheel touches a moving floor.">
+<meta name="description" content="Try 40 tracks, earn a new look and see how a moving deck carries the wheel.">
 <link rel="canonical" href="https://veyra-lang.github.io/engine/guide/wheel.html">
 <meta property="og:title" content="Mimo &amp; the Moonwheel">
-<meta property="og:description" content="Ride four courses, edit a wardrobe and learn how the wheel touches a moving floor.">
+<meta property="og:description" content="Try 40 tracks, earn a new look and see how a moving deck carries the wheel.">
 <meta property="og:image" content="https://veyra-lang.github.io/engine/assets/wheel.jpg">
 <link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
 <link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -235,19 +235,19 @@
 </nav>
 <div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
 </div></header>
-<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly a courier</a><a aria-current="page" href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly a courier</a><a aria-current="page" href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
    <article class="prose">
     <div class="section-label"><a href="index.html">Manual</a> / Create a world</div>
     <h1>Mimo &amp; the Moonwheel</h1>
     <div class="chapter-actions"><a class="btn" href="../wheel/">Open Mimo &amp; the Moonwheel <span aria-hidden="true">↗</span></a><a href="https://github.com/veyra-lang/engine/blob/main/manual/wheel.md">View source <span aria-hidden="true">↗</span></a></div>
     <img class="chapter-image" alt="" width="1280" height="800" src="../assets/wheel.jpg">
-    <details class="compact outline"><summary>On this page</summary><a href="#first-ride">First ride</a><a href="#courses-and-stamps">Courses and stamps</a><a href="#wardrobe">Wardrobe</a><a href="#picture-motion-and-sound">Picture, motion and sound</a><a href="#run-and-inspect-the-project">Run and inspect the project</a><a href="#repeat-a-ride">Repeat a ride</a></details>
+    <details class="compact outline"><summary>On this page</summary><a href="#first-ride">First ride</a><a href="#ride-with-a-gamepad">Ride with a gamepad</a><a href="#course-map">Course map</a><a href="#wheel-shop">Wheel shop</a><a href="#earn-coins">Earn coins</a><a href="#picture-motion-and-sound">Picture, motion and sound</a><a href="#run-and-inspect-the-project">Run and inspect the project</a><a href="#repeat-a-ride">Repeat a ride</a></details>
     <p>Roll a wheel of cheese from one bakery counter to the next. Mimo balances on the rind. A sudden turn, a moving utensil or a crosswind can put the wheel on edge. Slow down, lean against the tilt and give it a moment to settle.</p><details class="task">
     <summary>Ask an agent <span>· Create a cheese finish</span></summary>
-    <div><p>Give the wheel a deep red wax rind and a small white flower on the side. Preserve its rolling radius and replay all four courses.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+    <div><p>Give the wheel a deep red wax rind and a small white flower on the side. Keep the same radius and replay all 40 courses.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
   </details>
 <p><a href="../wheel/">Start a ride</a> or open the <a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/courses.vey">course source</a>. The game runs in a browser with WebGL 2. Once built, the HTML file includes the renderer, character models, fonts, game and wardrobe.</p>
-<h2 id="first-ride">First ride</h2><p>Select <strong>Roll out</strong> for automatic forward motion. A keyboard player can also start by holding <strong>W</strong>. In the market, a straight ride leads to the finish. Turn toward the floating crescents when you want to collect the other two crumbs.</p>
+<h2 id="first-ride">First ride</h2><p>Select <strong>Roll out</strong> for automatic forward motion. A keyboard player can also start by holding <strong>W</strong>. In Morning Market the first orange pad lifts you over a gap. At the second gap, jump from the green flags. Turn toward the floating crescents to collect all three crumbs.</p>
 <div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
 <thead>
 <tr>
@@ -299,75 +299,148 @@
 </tbody></table>
 </div><p>The pointer on the gauge shows how far the cheese has tilted. If it moves right, press Q briefly to bring it back. Braking dampens the wobble. Holding a lean after the pointer crosses the middle can tip the wheel the other way.</p>
 <p>On a phone, use two thumbs to combine controls. Slide from Steer down to Brake to keep steering as you slow. Hold either lean button and slide down to Jump without lifting that thumb. Return to the top row to release the added action, or lift your thumb to release both. A connected keyboard also works. Tab to a visible button and hold Space or Enter to activate it.</p>
-<p>An orange pad launches the wheel. The turquoise flags mark a manual leap. Build speed before those flags and follow the jump cue. The wheel can take off for a short time after it leaves a lip. Pressing jump shortly before landing also works. Holding the button will not repeat a jump.</p>
-<h2 id="courses-and-stamps">Courses and stamps</h2><p>All four courses are available immediately. Use the arrows around a course name, or select its name to see the list and your best times.</p>
+<p>An orange pad launches the wheel. The turquoise flags mark a manual leap. Build speed before the flags. Tap Jump for a short arc or hold it for a longer crossing. Watch the pattern move around the rind as Mimo crouches, braces the wheel with both paws and lands. The wheel can take off for a short time after it leaves a lip. Pressing jump shortly before landing also works. Holding the button will not repeat a jump.</p>
+<h2 id="ride-with-a-gamepad">Ride with a gamepad</h2><p>Focus the page and press a controller button. Select a course with the D-pad. Press <strong>A</strong> to roll automatically or hold <strong>RT</strong> for manual speed. The left stick steers and the right stick leans. Squeeze <strong>LT</strong> to brake gradually or press <strong>B</strong> for full braking. Use <strong>LB</strong> and <strong>RB</strong> for short balance corrections. Tap <strong>A</strong> to jump and <strong>X</strong> to return to the last flag.</p>
+<p>Press <strong>Menu</strong> to pause or continue. Use the D-pad to select an action, <strong>A</strong> to confirm and <strong>B</strong> to go back. Choose <strong>Settings</strong> and raise <strong>Stick dead zone</strong> if the wheel turns while the stick is still. The setting lasts until you close the page. A disconnected controller pauses the ride.</p>
+<p>The <a href="gamepad.html">gamepad guide</a> shows how to reuse the same controls in another project.</p>
+<h2 id="course-map">Course map</h2><p>Pick the course name under the title to open the <a href="../wheel/?map=1">course map</a>. Choose any of the 40 tracks. The ribbons show the actual bends, gaps and split routes. Your best time appears after you finish. The next checkpoint shows the time gained or lost against your previous best ride.</p>
 <div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
 <thead>
 <tr>
-<th>Course</th>
-<th>Target</th>
-<th>What to watch</th>
+<th>Tour</th>
+<th>Courses</th>
+<th>What changes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../wheel/?stage=1">First lap</a></td>
+<td>1–10</td>
+<td>Learn when to steer, lean and hold Jump. Each stop introduces a new surface or obstacle.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=11">Crossings</a></td>
+<td>11–20</td>
+<td>Try a narrow shortcut. Moving decks and a crosswind can change your landing.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=21">High wire</a></td>
+<td>21–30</td>
+<td>Time two landings in a row. A wafer starts to drop when you put weight on it.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=31">Masters</a></td>
+<td>31–40</td>
+<td>Faster approaches, narrower supports and less balance assistance. <a href="../wheel/?stage=40">Last Light</a> ends with two long jumps.</td>
+</tr>
+</tbody></table>
+</div><p>Visit the ten locations in order or start at a favourite stop.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stop</th>
+<th>Try this</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><a href="../wheel/?stage=1">Morning Market</a></td>
-<td>24 s</td>
-<td>Pass the fruit, cross the jam and let both orange pads do the work.</td>
+<td>Cross the jam. Keep your speed on the last belt and jump at the flags.</td>
 </tr>
 <tr>
 <td><a href="../wheel/?stage=2">Copper Kitchen</a></td>
-<td>26 s</td>
-<td>Follow the moving turner across the sink. After the second flag, a slim knife on the right bypasses a whisk.</td>
+<td>Follow the spoon to the left. After the second flag, a slim knife on the right bypasses a whisk.</td>
 </tr>
 <tr>
 <td><a href="../wheel/?stage=3">Clockwork Pantry</a></td>
-<td>26 s</td>
-<td>Dodge a rolling pin and lean into the breeze. After the second flag, the fast left belt has a gap. The outside bend is wider.</td>
+<td>Keep right at the fork for a wider turn. Jump the gap on the left belt for a faster finish.</td>
 </tr>
 <tr>
 <td><a href="../wheel/?stage=4">Cloud Crossing</a></td>
-<td>27 s</td>
-<td>Jump at the turquoise flags. Use short adjustments in the wind and let the next two springs carry you.</td>
+<td>Jump at the turquoise flags. Use short corrections in the wind.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=5">Strawberry Glasshouse</a></td>
+<td>Roll from one pane to the next before leaping to the flower bed.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=6">Lantern Harbor</a></td>
+<td>A floating pier carries the wheel sideways. Move with it.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=7">Taffy Express</a></td>
+<td>Let the belt build up your speed before the spring.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=8">Pearl Reef</a></td>
+<td>Put weight near the centre of a shell to stop it tilting.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=9">Paper Festival</a></td>
+<td>Keep moving when the wafer begins to crack.</td>
+</tr>
+<tr>
+<td><a href="../wheel/?stage=10">Moon Observatory</a></td>
+<td>Take the wide curve or jump from the narrow belt.</td>
 </tr>
 </tbody></table>
-</div><p>Each course awards three separate stamps. Gather all three crumbs, meet the time target and make a clean delivery. A clean delivery has no falls, bumps or retries. Stamps accumulate across successful rides. A flag retry keeps collected crumbs and adds one second to the clock. Fresh start clears the current run.</p>
-<h2 id="wardrobe">Wardrobe</h2><p>Open the shirt button next to Settings. Pick any baker and any cheese. Drag the model to turn it or use A and D. The arrow keys change the choice in the focused row. The heart saves a pair under Favorites. <strong>Wear it</strong> applies the pair. <strong>Reset</strong> selects the original baker and cheese. Closing the wardrobe cancels an unconfirmed change.</p>
-<p><strong>Copy link</strong> shares a pair. The fragment holds exactly two digits, each from 0 to 3. The first selects a baker, the second a cheese. <a href="../wheel/#look=12">Try Biscuit with Rosemary</a>. When the page opens from a local file the button copies just the fragment, keeping the local file path private.</p>
+</div><p>Each course has three stamps. Collect the three crescent crumbs, beat the clock and avoid falls, bumps and retries. You can earn stamps on different visits. A perfect run earns all three in one ride. Returning to a flag adds one second to your time. Fresh start discards this attempt.</p>
+<p><a href="../wheel/?challenge=clean">One life</a> ends the attempt on the first bump or fall. Select <strong>Use checkpoints</strong> to try again in the regular mode.</p>
+<h2 id="wheel-shop">Wheel shop</h2><p>Open the <a href="../wheel/?shop=1">shop</a> with the shirt button. Choose <strong>Mimo</strong> for an outfit or <strong>Cheese</strong> for a wheel. Scroll through the shelves with the arrows. Drag the model to turn it or press A and D. With an item focused, use the arrow keys to preview other looks. A heart saves the current pair under Favorites. You can preview and save a pair before you own it.</p>
+<p>All 40 outfits fit all 40 wheels. The first four of each are free. The wheel radius, grip and handling stay the same. Prices are 28, 46, 72 or 98 coins per item. Buying a pair only charges for the pieces you still need. <strong>Back</strong> cancels the sale. <strong>Buy &amp; wear</strong> pays and equips the look.</p>
+<p><strong>Copy link</strong> shares a pairing. <a href="../wheel/#look=00">Ginger on Alpine Gold</a> uses the original two-digit code. <a href="../wheel/#look=4-4">Pip on Wildberry</a> separates the outfit and wheel with a dash. A link can preview a locked item. It never grants ownership or spends coins. In an offline file the button copies only the code.</p>
+<h2 id="earn-coins">Earn coins</h2><p>Finish the route to keep what you collected. Going back to a checkpoint keeps the coins from this attempt and leaves their spots empty. The small round coins along the route are separate from the three crescent crumbs.</p>
 <div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
 <thead>
 <tr>
-<th>ID</th>
-<th>Baker</th>
-<th>Cheese</th>
+<th>Event</th>
+<th align="right">Award</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>0</td>
-<td>Ginger</td>
-<td>Alpine Gold</td>
+<td>Delivery, from First lap to Masters</td>
+<td align="right">8, 12, 16 or 20</td>
 </tr>
 <tr>
-<td>1</td>
-<td>Biscuit</td>
-<td>Daisy Wax</td>
+<td>Pick up a coin</td>
+<td align="right">1</td>
 </tr>
 <tr>
-<td>2</td>
-<td>Truffle</td>
-<td>Rosemary</td>
+<td>Pick up a crescent</td>
+<td align="right">4</td>
 </tr>
 <tr>
-<td>3</td>
-<td>Honey</td>
-<td>Moonberry</td>
+<td>Best unbroken coin chain</td>
+<td align="right">1 per three coins, up to 9</td>
+</tr>
+<tr>
+<td>Land a jump near the centre without tipping</td>
+<td align="right">1, up to 6</td>
+</tr>
+<tr>
+<td>First delivery on a course</td>
+<td align="right">20</td>
+</tr>
+<tr>
+<td>Earn a new stamp</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>Finish in One life</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td>First delivery on today&#39;s course, once per UTC day</td>
+<td align="right">24</td>
 </tr>
 </tbody></table>
-</div><p>Every combination rolls on the same contact profile. A shared pair is temporary until the player selects <strong>Wear it</strong>. Best times, stamps, settings and favorites are stored in the browser under <code>moonwheel.v1</code>. If storage is unavailable, the current page can still keep the results until closed.</p>
-<h2 id="picture-motion-and-sound">Picture, motion and sound</h2><p>Adaptive rendering starts at the display resolution within the device budget. A slower device can trade shadow detail and depth effects for a steadier frame rate. Settings also offers Full resolution and Lightweight. Camera flourishes and Snack chat can be switched off. Browser reduced-motion preferences stop the automatic wardrobe turn and menu orbit. Sound effects are optional and generated from short filtered noise bursts.</p>
+</div><p>All currency is earned in play. The browser keeps progress in <code>moonwheel.v2</code>. It reads old times, stamps, looks, favorites and settings from <code>moonwheel.v1</code> on first use and leaves that record intact. The website and a local file can have different saves. With storage blocked, progress lasts until the page closes. Clearing site data removes the save.</p>
+<details class="task">
+    <summary>Ask an agent <span>· Change a route</span></summary>
+    <div><p>Move the green flag jump in Strawberry Steps one metre farther from the moving pane. Keep both landing surfaces level. Rebuild the course map, replay the delivery and check the three stamps.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="picture-motion-and-sound">Picture, motion and sound</h2><p>Adaptive rendering starts at the display resolution within the device budget. A slower device can trade shadow detail and depth effects for a steadier frame rate. Settings also offers Full resolution and Lightweight. Camera flourishes and Snack chat can be switched off. Browser reduced-motion preferences stop the automatic wardrobe turn and menu orbit. Sound effects are optional and generated from short filtered noise bursts.</p>
 <h2 id="run-and-inspect-the-project">Run and inspect the project</h2><p>From the engine checkout with its dependencies installed, build the local page.</p>
 <div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
       <pre tabindex="0"><code>node web/wheel/build.mjs</code></pre></div><p>Open <code>docs/wheel/index.html</code>. The same page works beneath a project subdirectory. Add <code>?stage=3</code> for the pantry or <code>?stage=3&amp;cover=1</code> for a silent, hands-free replay without controls. The latter uses a compact recording of ordinary commands generated during the build. It pauses in a background tab.</p>
-<p>The seven source units assemble in the order exported by <a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/compile.mjs">compile.mjs</a>. The compiler runs during the build. The shipped page instantiates the result directly.</p>
+<p>The ten source units assemble in the order exported by <a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/compile.mjs">compile.mjs</a>. The compiler runs during the build. The shipped page instantiates the result directly.</p>
 <div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
 <thead>
 <tr>
@@ -381,7 +454,19 @@
 </tr>
 <tr>
 <td><a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/courses.vey">courses.vey</a></td>
-<td>Four authored routes, hazards and prop positions</td>
+<td>Opening routes, hazards and prop positions</td>
+</tr>
+<tr>
+<td><a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/journeys.vey">journeys.vey</a></td>
+<td>Thirty-six additional routes, bridges, forks and takeoffs</td>
+</tr>
+<tr>
+<td><a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/coins.vey">coins.vey</a></td>
+<td>Coin trails, prices and end-of-run awards</td>
+</tr>
+<tr>
+<td><a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/scenery.vey">scenery.vey</a></td>
+<td>Bounded scene layout, motion and lights</td>
 </tr>
 <tr>
 <td><a href="https://github.com/veyra-lang/engine/blob/main/web/wheel/motor.vey">motor.vey</a></td>
@@ -406,21 +491,26 @@
 </tbody></table>
 </div><h2 id="repeat-a-ride">Repeat a ride</h2><p>The simulation runs at 120 ticks per second. A command pairs a tick count with a bit mask. Forward, brake, left, right, lean left, lean right, jump and retry use the consecutive bits 1, 2, 4, 8, 16, 32, 64 and 128.</p>
 <div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
-      <pre tabindex="0"><code><span class="lit-keyword">import</span> { motor, tape, perform } <span class="lit-keyword">from</span> <span class="lit-value">'./tools/wheel-routes.mjs'</span>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { motor, delivery, perform } <span class="lit-keyword">from</span> <span class="lit-value">'./tools/wheel-routes.mjs'</span>
 
 <span class="lit-keyword">const</span> vm = <span class="lit-call">motor</span>()
-<span class="lit-keyword">const</span> route = <span class="lit-call">tape</span>(vm, <span class="lit-value">4</span>)
+<span class="lit-keyword">const</span> route = <span class="lit-call">delivery</span>(vm, <span class="lit-value">40</span>)
 <span class="lit-keyword">const</span> report = <span class="lit-call">perform</span>(vm, route)
-console.<span class="lit-call">log</span>(report.ticks / <span class="lit-value">120</span>, report.awards)</code></pre></div><p>The command-line proof runs every course and both shortcuts. Use <code>--json</code> to see the complete command tapes. Only controls cross the replay boundary. No position, clock or stamp is injected.</p>
+console.<span class="lit-call">log</span>(report.ticks / <span class="lit-value">120</span>, report.awards)</code></pre></div><p>The command-line check runs every course and 16 shortcut tapes. Use <code>--json</code> to see the complete command tapes. Only controls cross the replay boundary. No position, clock or stamp is injected.</p>
 <div class="snippet"><div class="snip-head"><span>sh</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
       <pre tabindex="0"><code>node tools/wheel-routes.mjs
 node tools/wheel-routes.mjs --json
+node tools/wheel-contact.mjs
 node --<span class="lit-keyword">test</span> tests/wheel*.<span class="lit-keyword">test</span>.mjs
-node tools/wheel-browser.mjs</code></pre></div><p>The browser check requires a local Chromium executable available to Playwright. It writes local evidence to <code>.tmp/wheel28/acceptance</code>. The test build supplies clock ticks for repeatability. The ordinary release omits the test interface. To rebuild the eight transparent wardrobe previews from the live meshes, run <code>node tools/wheel-swatches.mjs</code>.</p>
+node tools/wheel-browser.mjs
+node tools/wheel-shop.mjs --webkit
+node tools/wheel-skins-proof.mjs
+node tools/wheel-scenery.mjs</code></pre></div><p>The campaign test also plays 56 fixed recordings captured before the wheel contact update. This catches changes that a driver reacting to the new physics might compensate for. The contact check compares the height of the axle against an independent cross-section of the rind on flat surfaces, slopes and platform edges. Cosmetic decorations can press into the surface. The simulation uses one shape across the wardrobe.</p>
+<p>The browser check requires a local Chromium executable available to Playwright. It writes local evidence to <code>.tmp/wheel28/acceptance</code>. The test build supplies clock ticks for repeatability. The ordinary release omits the test interface. To rebuild the 80 transparent wardrobe previews from the live meshes, run <code>node tools/wheel-swatches.mjs</code>.</p>
 
     <div class="next-article"><a href="lighting.html">Next · Light an observatory <span aria-hidden="true">↗</span></a></div>
    </article>
-   <aside class="outline"><h3>On this page</h3><a href="#first-ride">First ride</a><a href="#courses-and-stamps">Courses and stamps</a><a href="#wardrobe">Wardrobe</a><a href="#picture-motion-and-sound">Picture, motion and sound</a><a href="#run-and-inspect-the-project">Run and inspect the project</a><a href="#repeat-a-ride">Repeat a ride</a></aside>
+   <aside class="outline"><h3>On this page</h3><a href="#first-ride">First ride</a><a href="#ride-with-a-gamepad">Ride with a gamepad</a><a href="#course-map">Course map</a><a href="#wheel-shop">Wheel shop</a><a href="#earn-coins">Earn coins</a><a href="#picture-motion-and-sound">Picture, motion and sound</a><a href="#run-and-inspect-the-project">Run and inspect the project</a><a href="#repeat-a-ride">Repeat a ride</a></aside>
    </div></main>
 <footer><div class="rail foot">
 <a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">

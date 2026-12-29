@@ -3,6 +3,7 @@
   <url><loc>https://veyra-lang.github.io/engine/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/island/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/wheel/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/murmuration/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/lighting/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/character/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/</loc></url>
@@ -25,6 +26,8 @@
   <url><loc>https://veyra-lang.github.io/engine/guide/motion.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/prefabs.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/game-drawing.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/offscreen.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/gamepad.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/game-runtime.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/playtesting.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/compare.html</loc></url>

@@ -1,28 +1,28 @@
 {
   "format": "veyra.studio.offline.1",
-  "version": "0.2.0",
-  "revision": "e1883f32f516c8b51c2e8c7b35261af07f43a5dcbb2590104ac7a85110fd5b59",
-  "bytes": 11378345,
+  "version": "0.2.1",
+  "revision": "30e5788c9700e2bd48244122b30c533a512ffae504f74500924d71fac076d333",
+  "bytes": 11387315,
   "files": [
     {
       "name": "start.html",
       "bytes": 552904,
-      "sha256": "198f65b9b509277717257b89f339de8b7e2419559c27cf5b8cc9488fce368333"
+      "sha256": "88b6761b507bdc7f70867526a26aa1a3d1395882fbb9ae4a9247052b543a85c1"
     },
     {
       "name": "index.html",
-      "bytes": 4578231,
-      "sha256": "a522a1622176b2008327cd080a458c6416611cb0d92f2c7f6f92e27b24c9bb9c"
+      "bytes": 4584289,
+      "sha256": "fe021f14a1ca17e84c2cd6313d721a4856dfa3cd4360c424f2cd1b4bbea77789"
     },
     {
       "name": "play.html",
-      "bytes": 4079639,
-      "sha256": "0d4d2e85f6221c4ec4a8a1e248c2a9d17c2bd1d8117bf92a76782748ce01f862"
+      "bytes": 4082223,
+      "sha256": "38d6d64063ad563c711307759c58986380ee7f45c32359c0dbcbca74ba69b96c"
     },
     {
       "name": "rollback.html",
-      "bytes": 2146574,
-      "sha256": "0b3c4cf5fe069de4ab6d8f93f4617a2c2b97b14551e8d3d7bf40f47868d2918e"
+      "bytes": 2146902,
+      "sha256": "acb2e7999c6769418bd0507afe95a115f869a06e57992d169cfe5870321fafe4"
     },
     {
       "name": "manifest.json",

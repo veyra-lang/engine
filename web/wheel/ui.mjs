@@ -121,7 +121,7 @@ export function interfaceFor(vm, book, host) {
     document.body.classList.toggle('gamepad', active)
     if (active) by('padIssue')?.remove()
     by('go').lastChild.nodeValue = active ? 'A · Roll out' : 'Roll out'
-    text('manual', active ? 'Y · How to play' : 'How to play')
+    by('manual').querySelector('span').textContent = active ? 'Y · How to play' : 'How to play'
     text('again', active ? 'X · Retry' : 'One more run')
     text('back', active ? 'B · Courses' : 'Courses')
     by('keys').innerHTML = active
@@ -137,7 +137,11 @@ export function interfaceFor(vm, book, host) {
   function nextLabel() {
     by('continue').querySelector('b').textContent =
       (host.pad()?.using ? 'A · ' : '') +
-      (s.level === coursesByName.length ? 'All courses' : 'Next course')
+      (book.receipt?.opened
+        ? 'Open island ' + book.receipt.opened
+        : s.level === coursesByName.length
+          ? 'Island map'
+          : 'Next island')
   }
   function select() {
     const gear = by('gear')
@@ -395,7 +399,7 @@ export function interfaceFor(vm, book, host) {
         '. Finish without a bump or a fall to bank your coins and 16 extra.</p>' +
         action('restart', 'Try again', '', true) +
         action('tour', 'Use checkpoints') +
-        action('home', 'Back to title')
+        action('home', 'Back to map')
     } else if (id === 'guide') {
       heading = 'How to play'
       const here = plate(s.level)
@@ -498,7 +502,7 @@ export function interfaceFor(vm, book, host) {
       body +=
         action('guide', 'How to play') + action('done', menu ? 'Done' : 'Back to pause', '', true)
     } else if (id === 'list') {
-      heading = 'Course map'
+      heading = 'Travel journal'
       band = s.chapter
       body = routeCards(book, s.level, band, badges)
     } else {
@@ -514,8 +518,11 @@ export function interfaceFor(vm, book, host) {
         action('list', 'Courses') +
         action('guide', 'How to play') +
         action('prefs', 'Settings') +
-        action('home', 'Back to title')
+        action('home', 'Back to map')
     }
+    if (id === 'guide' && menu)
+      body +=
+        '<aside>Island map · Left and right change course. Up and down change chapter. Enter rolls out. With a gamepad, press down for the next chapter or B to reach the latest open island.</aside>'
     text('heading', heading)
     content.innerHTML = body
     if (!panel.open) panel.showModal()
@@ -639,16 +646,13 @@ export function interfaceFor(vm, book, host) {
   by('again').onclick = () => host.restart()
   by('continue').onclick = () => {
     if (s.level < coursesByName.length) {
-      host.select(s.level + 1)
-      host.run(true)
+      host.select(s.level + 1, { newIsland: book.receipt?.opened === s.level + 1 })
     } else {
-      host.select(1)
-      open('list')
+      host.select(s.level, { finishedTour: book.receipt?.first })
     }
   }
   by('back').onclick = () => {
     host.select(s.level)
-    open('list')
   }
   return {
     display,

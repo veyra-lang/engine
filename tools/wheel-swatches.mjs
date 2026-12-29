@@ -7,6 +7,7 @@ import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { compileWheel } from '../web/wheel/compile.mjs'
 
+const bakersOnly = process.argv.includes('--bakers-only')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const source = `
 import * as R from '@veyra-lang/engine/render'
@@ -31,7 +32,7 @@ renderer.setSize(size*2,size*2,false);renderer.setClearColor(0,0)
 ctx.imageSmoothingQuality='high'
 const camera=new R.Perspective(24,1,.03,32)
 let captures=[]
-for(const [group,items] of [bakers,rounds].entries())for(const index of items.keys()){
+for(const [group,items] of (BAKERS_ONLY ? [bakers] : [bakers,rounds]).entries())for(const index of items.keys()){
  model.style(group?0:index,group?index:0);model.draw(.72,0,2.1)
  model.wheel.visible=group===1;model.actor.visible=group===0
  const r=vm.s.wheelRadius,base=vm.s.cy+r
@@ -68,7 +69,10 @@ const script = await build({
   bundle: true,
   write: false,
   target: 'es2022',
-  define: { WHEEL: JSON.stringify(Buffer.from(compileWheel()).toString('base64')) },
+  define: {
+    BAKERS_ONLY: String(bakersOnly),
+    WHEEL: JSON.stringify(Buffer.from(compileWheel()).toString('base64')),
+  },
 })
 const browser = await chromium.launch({ channel: 'chromium', headless: true })
 try {
@@ -77,6 +81,10 @@ try {
   await page.route('**/*', route => route.abort())
   await page.addScriptTag({ content: script.outputFiles[0].text })
   const turns = await page.evaluate(() => window.swatches)
+  if (bakersOnly && turns?.length === 40) {
+    const { portraits } = await import('../web/wheel/swatches.mjs')
+    turns.push(...portraits.slice(40))
+  }
   if (turns?.length !== 80 || new Set(turns).size !== 80)
     throw Error('Expected eighty distinct kit thumbnails')
   const file =

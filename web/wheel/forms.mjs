@@ -265,8 +265,8 @@ function stem() {
 }
 function raspberry() {
   return surface(
-    32,
-    23,
+    28,
+    18,
     (u, v) => {
       const a = TAU * u,
         t = v * Math.PI
@@ -355,6 +355,40 @@ function loaf() {
     true,
   )
 }
+
+// A cut loaf has two different surfaces. The same profile builds both
+// the scored top and the freshly exposed crumb so their edges meet.
+function splitLoaf() {
+  function profile(u, t) {
+    const a = TAU * u
+    const lobe = Math.pow(Math.max(0.000001, Math.sin(0.768 * t * Math.PI)), 0.323)
+    const lane = 0.491 * Math.sin(a) * lobe,
+      crest = Math.cos(a)
+    const knife = Math.max(0, Math.sin((t - 0.026) * 13.17 + lane * 3.13)) ** 9
+    const split = knife * Math.max(0, crest) ** 2 * 0.074
+    const y = lobe * (0.442 + 0.444 * crest) - split
+    return [
+      lane,
+      y,
+      t - 0.5,
+      0.676 + 0.43 * y + 0.28 * knife,
+      1,
+      1 - 0.142 * (1 - y),
+      0.672 + 0.187 * y,
+    ]
+  }
+  const dough = surface(32, 32, profile, true)
+  const open = surface(
+    32,
+    7,
+    (u, t) => {
+      const [x, y, z] = profile(1 - u, 1)
+      return [x * t, 0.349 + (y - 0.349) * t, z + 0.009 * (1 - t * t), 0.98 - 0.26 * t * t]
+    },
+    true,
+  )
+  return { dough, open }
+}
 function pastry() {
   return surface(
     21,
@@ -379,7 +413,7 @@ function pastry() {
   )
 }
 function placemat() {
-  return surface(24, 18, (u, v) => {
+  return surface(19, 6, (u, v) => {
     const x = u - 0.5,
       z = 0.5 - v
     const h =
@@ -389,7 +423,7 @@ function placemat() {
   })
 }
 function awning() {
-  return surface(30, 9, (u, t) => {
+  return surface(14, 8, (u, t) => {
     const r = t * Math.PI * 0.5,
       f = Math.sin(Math.PI * u)
     return [u - 0.5, 0.49 * Math.sin(r) - 0.045 * f, 0.51 * (Math.cos(r) - 1), 0.821 + t * 0.197]
@@ -479,11 +513,16 @@ function spill() {
     return [x, y, z, 0.77 + 0.23 * Math.sin(u * 19 + v * 0.63)]
   })
 }
-export function carvedModels() {
+export function carvedModels(low = false) {
   const all = {}
-  for (const [name, path] of Object.entries(serving)) all[name] = R.lathe(path, 33)
+  for (const [name, path] of Object.entries(serving)) {
+    const facets =
+      name === 'goblet' ? 16 : name === 'tin' ? 23 : name === 'tray' || name === 'tea' ? 27 : 33
+    all[name] = R.lathe(path, low ? Math.max(14, Math.floor(facets * 0.74)) : facets)
+  }
   return {
     ...all,
+    ...splitLoaf(),
     apple: fruit('apple'),
     pear: fruit('pear'),
     orange: fruit('orange'),

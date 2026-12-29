@@ -1,3 +1,4 @@
+import { deckPlank, storyCloth } from './bake.mjs'
 import { stone, cloth, crumb, conserve, spoon, noise2, enamel, hammered } from './bake.mjs'
 import * as R from '@veyra-lang/engine/render'
 import { batch, TAU, cream, butter, brass, red, jade, sea, ink, cocoa, clamp } from './kit.mjs'
@@ -170,6 +171,8 @@ const roadTerms = {
 }
 roadTerms.high = roadTerms.bridge
 roadTerms.cobble = stone
+roadTerms.wood += deckPlank
+roadTerms.book += storyCloth
 roadTerms.runner = cloth
 roadTerms.spoon = spoon
 roadTerms.bread = crumb

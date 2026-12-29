@@ -5,44 +5,48 @@ import { roadway } from './road.mjs'
 import { habitat } from './habitat.mjs'
 import { filmLens } from './lens.mjs'
 import { weather } from './weather.mjs'
+import { kitchenSun, weatherSky } from './atmosphere.mjs'
 import { scenicLight, scenicSky } from './scenic-light.mjs'
 
+const morning = [[-12, 16, -9], kitchenSun, [-11, 12, -9], [-12, 17, -8]]
 const moods = [
   {
-    sky: 0x328dcc,
-    horizon: 0xffefcf,
-    mist: 0xb8cedc,
-    shade: 0xffb78e,
-    direct: 0xffe7ba,
-    h: 1.03,
-    power: 4.29,
+    sky: 0x3094d2,
+    horizon: 0xe7efec,
+    mist: 0xa2c8e3,
+    shade: 0xffb283,
+    direct: 0xffe6bf,
+    h: 0.96,
+    power: 5.42,
   },
   {
-    sky: 0x90bdcf,
-    horizon: 0xffdaae,
-    mist: 0x9ca7aa,
-    shade: 0xef9f83,
-    direct: 0xffdfae,
-    h: 0.84,
-    power: 4.23,
+    sky: 0x87a7be,
+    horizon: 0xf1dfcc,
+    mist: 0x37536e,
+    shade: 0xffa467,
+    direct: 0xffdeb1,
+    fill: 0x87acda,
+    h: 0.702,
+    power: 6.28,
   },
   {
-    sky: 0x243363,
-    horizon: 0xd98972,
-    mist: 0x28365f,
-    shade: 0xde8f78,
-    direct: 0xffc483,
-    h: 0.75,
-    power: 2.93,
+    sky: 0x172b6a,
+    horizon: 0xf99953,
+    mist: 0x132344,
+    shade: 0xd67938,
+    direct: 0xffc073,
+    fill: 0x83a4ff,
+    h: 0.772,
+    power: 3.95,
   },
   {
-    sky: 0x298fc6,
-    horizon: 0xc2e8f4,
-    mist: 0xcce3e9,
-    shade: 0xedd1bf,
-    direct: 0xffe6be,
-    h: 1.46,
-    power: 3.72,
+    sky: 0x159dc2,
+    horizon: 0x9de0ef,
+    mist: 0xb5dfef,
+    shade: 0xffba8e,
+    direct: 0xffe7ca,
+    h: 1.22,
+    power: 5.44,
   },
 ]
 function sunlit(world) {
@@ -63,7 +67,6 @@ function sunlit(world) {
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.012
   sun.shadow.bias = -0.00019
-  sun.shadow.radius = 1.79
   sun.position.set(-12, 17, -4)
   fill.position.set(-0.7, 1, -1.7)
   const mist = new R.Fog(0xffe7c7, 11, 45)
@@ -94,17 +97,12 @@ function sunlit(world) {
     float hash(vec2 p){vec3 n=fract(vec3(p.xyx)*.1031);n+=dot(n,n.yzx+33.33);return fract((n.x+n.y)*n.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
     ${scenicSky}
+    ${weatherSky}
     void main(){
        vec3 d=normalize(direction);
        vec3 c=mix(horizon,light,smoothstep(-.093,.218,d.y));
-       vec2 p=d.xz/max(.015,d.y)*1.37+clock*.013;
        if(worldID>-.5)c=specialSky(d,c);
-       else if(outdoors>.5){
-         float clouds=.69*noise(p)+.31*noise(p*2.7);
-         c=mix(c,vec3(1.,.959,.848),smoothstep(.565,.744,clouds)*.77*smoothstep(.02,.24,d.y));
-         float sun=clamp(dot(normalize(vec3(-.33,.215,-1.)),d),0.,1.);
-         c+=vec3(.959,.684,.351)*(.24*pow(sun,38.)+.81*smoothstep(.9976,.998,sun));
-       }
+       else if(outdoors>.5)c=daylight(d,c);
        gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
     }
@@ -129,8 +127,10 @@ function sunlit(world) {
     hemi.groundColor.set(c.shade)
     hemi.intensity = c.h
     mist.color.set(c.mist)
-    mist.near = theme === 3 ? 17 : 13
-    mist.far = theme === 3 ? 59 : indoor ? 42 : 49
+    mist.near = theme === 3 ? 26 : indoor ? 21 : 20
+    mist.far = theme === 3 ? 59 : indoor ? 44 : 49
+    if (level <= 4) fill.position.set(-0.42, 1.09, 1.54)
+    else fill.position.set(-0.7, 1, -1.7)
     fill.color.set(c.fill ?? (theme === 2 ? 0x7d94ff : 0x9dd1fb))
   }
   function update(camera, s, t, q) {
@@ -143,16 +143,29 @@ function sunlit(world) {
       mist.near = (s.theme === 7 ? 12 : 17) + 10 * narrow
       mist.far = reach + 9 * narrow
     }
-    sun.shadow.mapSize.setScalar(q.shadows === 'full' ? 2048 : 1024)
+    // Scale the filter radius in texels to keep the penumbra in world units.
+    const resolution = [2048, 1024, 1024, 768, 768, 512][q.pressure]
+    sun.shadow.mapSize.setScalar(resolution)
+    sun.shadow.radius = 1.79 * (resolution / 2048)
     sun.target.position.set(s.cx, s.cy, -s.cs - 3.74)
-    sun.position
-      .set(s.theme === 1 ? 12 : -14, s.theme === 3 ? 14 : 15, s.theme === 2 ? -7 : 10)
-      .normalize()
-      .multiplyScalar(34)
-      .add(sun.target.position)
-    const looking = camera.position.z < -s.cs
-    bounce.position.set(s.cx - 0.36, s.cy + 1.977, -s.cs + (looking ? -2.247 : 2.616))
-    bounce.intensity = looking ? 5.281 : s.theme === 2 ? 3.77 : 1.75
+    if (s.level <= 4) sun.position.set(...morning[s.theme])
+    else
+      sun.position.set(s.theme === 1 ? 12 : -14, s.theme === 3 ? 14 : 15, s.theme === 2 ? -7 : 10)
+    sun.position.normalize().multiplyScalar(34).add(sun.target.position)
+    // Swing the portrait fill around the rider instead of flipping it across
+    // the axle twice per revolution. The chase and portrait poles stay fixed.
+    const dx = camera.position.x - s.cx,
+      dz = camera.position.z + s.cs
+    const arc = clamp(0.5 - dz / Math.max(0.001, Math.hypot(dx, dz)), 0, 1)
+    const blend = arc * arc * (3 - 2 * arc)
+    const across = Math.sin(Math.PI * blend) * Math.sign(dx)
+    bounce.position.set(
+      s.cx - 0.36 + 2.43 * across,
+      s.cy + 1.977,
+      -s.cs + 0.1845 + 2.4315 * Math.cos(Math.PI * blend),
+    )
+    const back = s.theme === 2 ? 3.77 : s.level <= 4 ? 2.67 : 1.75
+    bounce.intensity = back + (5.281 - back) * blend
   }
   return {
     mood,
@@ -225,6 +238,7 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     antialias: true,
     powerPreference: 'high-performance',
   })
+  renderer.shadowMap.enabled = true
   const quality = new R.DisplayQuality({ gl: renderer.getContext(), mode })
   const lens = filmLens(renderer)
   const world = new R.Scene(),
@@ -234,8 +248,11 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     mimo = mouse(world, kit, vm),
     shadow = silhouette(world),
     motes = weather(world, kit, vm)
-  let road, room
+  let road,
+    room,
+    builtFor = 0
   function reset() {
+    builtFor = vm.s.level
     road?.dispose()
     room?.dispose()
     sun.mood(vm.s.theme, vm.s.level)
@@ -243,6 +260,9 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     room = habitat(world, kit, vm)
   }
   function draw(time = vm.s.time, custom = null, options) {
+    // The map borrows Mimo. Only a ride or shop view needs a full course.
+    if (mimo.root.parent !== world) world.add(mimo.root)
+    if (builtFor !== vm.s.level) reset()
     if (quality.resize(canvas.clientWidth, canvas.clientHeight, devicePixelRatio))
       renderer.setSize(quality.width, quality.height, false)
     const s = vm.s,
@@ -266,7 +286,6 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     else camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     sun.update(camera, s, time, quality)
-    renderer.shadowMap.enabled = quality.shadows !== 'off'
     room.draw(time, camera, quality)
     shadow.update(vm)
     motes.draw(time, quality)
@@ -276,7 +295,7 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
       s.cs + camera.position.z,
     )
     mimo.cheese.frame(time, options)
-    mimo.draw(time, quality.pressure, custom ? Math.min(distance, 4.41) : distance)
+    mimo.draw(time, quality.pressure, custom ? Math.min(distance, 4.41) : distance, options)
     road.draw(time)
     lens.shoot(
       world,
@@ -301,6 +320,5 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     sun.dispose()
     renderer.dispose()
   }
-  reset()
-  return { renderer, quality, world, camera, draw, reset, dispose, style: mimo.style }
+  return { renderer, quality, world, camera, draw, reset, dispose, style: mimo.style, rider: mimo }
 }

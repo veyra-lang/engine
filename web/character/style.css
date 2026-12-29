@@ -1236,3 +1236,325 @@ body.gamepad #won [data-do='reset'] span::before {
     font-size: 13px;
   }
 }
+
+/* Air Post */
+#airActions {
+  position: absolute;
+  right: max(env(safe-area-inset-right), var(--offset));
+  top: calc(max(env(safe-area-inset-top), var(--offset)) + var(--top) + 70px);
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 5px;
+}
+#airActions button,
+#airActions > span {
+  border-radius: 14px;
+  min-height: 40px;
+  font-size: 13px;
+  padding: 0 12px;
+  box-shadow: var(--shadow);
+  color: var(--paper);
+  background: var(--navy);
+}
+#airActions button .i {
+  width: 17px;
+}
+#airActions > span {
+  min-height: 0;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--paper);
+}
+#airActions > #splitTime {
+  color: var(--paper);
+  background: #175849;
+}
+#airActions button:focus-visible {
+  outline-color: var(--paper);
+}
+#hud:has(.airReceipt) #airActions {
+  top: calc(max(env(safe-area-inset-top), var(--offset)) + var(--top) + 10px);
+}
+#stage:has(.airReceipt) #touch {
+  display: none;
+}
+.airBook {
+  width: min(92vw, 535px);
+  padding: clamp(12px, 2.1vw, 22px);
+  background:
+    linear-gradient(90deg, transparent 0 3.5%, #bc975a23 3.5% 3.8%, transparent 3.8%), var(--paper);
+}
+.airBook header {
+  padding-left: 6px;
+  margin-bottom: 6px;
+}
+.airBook header small {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #9e3b24;
+  font-weight: 800;
+}
+.airBook header button {
+  font-size: 29px;
+  font-weight: 600;
+}
+.airBook h2 {
+  line-height: 1.13;
+  font-size: clamp(20px, 4.2vw, 29px);
+  letter-spacing: -0.05em;
+}
+.airBook .routeList {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: block;
+  padding-right: 4px;
+}
+.airBook .routeList p {
+  font-size: 13px;
+  margin: 9px 5px 12px;
+  line-height: 1.4;
+  color: #415a67;
+}
+.routeList article {
+  border: 1px solid #d5dacb;
+  background: #f3f2e7;
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+.routeList article.current {
+  background: #e4f2e7;
+  border-color: #94bfb4;
+}
+#dialog .routeList article > button {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+  padding: 13px 10px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+#dialog .routeList article > button:hover {
+  background: #fff7d5;
+}
+.routeList article span {
+  display: grid;
+  gap: 3px;
+}
+.routeList article small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #38505b;
+  line-height: 1.36;
+}
+.routeList article b {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.routeList article i {
+  font-size: 23px;
+  font-style: normal;
+  color: var(--navy);
+  margin-left: auto;
+}
+.postSeal {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  transform: rotate(-8deg);
+}
+.challenge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px dashed #b5c5b7;
+  padding: 8px 11px;
+}
+.challenge b {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+#dialog .challenge button {
+  border-radius: 12px;
+  font-size: 13px;
+  min-height: 37px;
+  padding: 7px 12px;
+  background: var(--navy);
+  color: var(--paper);
+}
+#dialog .challenge button:hover {
+  background: #236182;
+}
+#dialog .challenge button:last-child {
+  background: var(--paper);
+  color: var(--ink);
+}
+.airReceipt {
+  width: min(92vw, 410px);
+  inset: auto auto max(11%, 74px) 50%;
+  min-width: 0;
+  gap: 13px;
+  box-shadow: 0 16px 38px #03162342;
+  padding: clamp(13px, 3vw, 22px);
+}
+.airReceipt .postal {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+}
+.airReceipt .postal div {
+  display: grid;
+  gap: 3px;
+}
+.airReceipt .postal b {
+  font-size: 13px;
+}
+.airReceipt .postal strong {
+  line-height: 1.1;
+}
+.airReceipt .postal small {
+  font-size: 12px;
+  color: #52666e;
+}
+.airReceipt .splits {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  border-top: 1px dashed #adbcbd;
+  padding-top: 10px;
+}
+.airReceipt .splits div {
+  display: grid;
+  gap: 3px;
+}
+.airReceipt .splits small {
+  font-size: 11px;
+  color: #576d72;
+}
+.airReceipt .splits b {
+  font-size: 14px;
+  letter-spacing: -0.03em;
+}
+.airReceipt .row {
+  margin-top: 0;
+  justify-content: stretch;
+  align-items: stretch;
+}
+.airReceipt .row button {
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  white-space: normal;
+  padding: 7px 9px;
+  background: #dfeadf;
+}
+.airReceipt .row .navy {
+  flex-grow: 1.4;
+  background: var(--navy);
+}
+@media (max-width: 730px), (pointer: coarse) {
+  #airActions {
+    top: calc(max(env(safe-area-inset-top), var(--offset)) + var(--top) + 58px);
+    gap: 4px;
+  }
+  #airActions button {
+    min-height: 36px;
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  #airActions > span {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  .airReceipt {
+    bottom: max(env(safe-area-inset-bottom), 24px);
+  }
+}
+@media (max-width: 380px) {
+  .airBook .postSeal,
+  .airReceipt .postSeal {
+    width: 38px;
+    height: 38px;
+  }
+  #dialog .routeList article > button {
+    font-size: 15px;
+    gap: 9px;
+    padding: 10px 8px;
+  }
+  .airBook .routeList p,
+  .routeList article small {
+    font-size: 12px;
+  }
+  .challenge {
+    padding: 6px;
+  }
+  #dialog .challenge button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .airReceipt .splits b {
+    font-size: 12px;
+  }
+  .airReceipt .row button {
+    font-size: 12px;
+  }
+  #airActions button .i {
+    display: none;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #airActions {
+    top: 108px;
+  }
+  #hud:has(.airReceipt) .mission,
+  #hud:has(.airReceipt) #keys {
+    display: none;
+  }
+  .airReceipt {
+    bottom: 11px;
+    width: min(64vw, 370px);
+    padding: 11px;
+    gap: 7px;
+  }
+  .airReceipt .splits {
+    padding-top: 6px;
+  }
+  .airReceipt button {
+    min-height: 37px;
+  }
+  .airReceipt .postal .postSeal {
+    height: 42px;
+    width: 42px;
+  }
+  .airReceipt .postal strong {
+    font-size: 20px;
+  }
+  .airReceipt .postal b {
+    font-size: 12px;
+  }
+}
+
+#hud:has(.airReceipt) .replay,
+#hud:has(.airReceipt) #toast {
+  display: none;
+}
+#dialog .routeList button.practiceLeg {
+  padding: 10px 15px;
+  font-size: 14px;
+  margin: 4px 0 11px;
+  background: #174458;
+  color: var(--paper);
+  width: 100%;
+  min-height: 42px;
+}
+#airActions > #splitTime.behind {
+  background: #924429;
+}

@@ -32,9 +32,11 @@ export function visibility(group, vm) {
   })
   function draw(camera, quality, far) {
     const c = camera.matrixWorld.elements
-    const slope = Math.tan((camera.fov * Math.PI) / 360)
-    const threshold =
-      ([1.49, 2.4, 3.8, 5.1, 6.8, 8.4][quality.pressure] * slope) / Math.max(1, quality.height)
+    const p = camera.projectionMatrix.elements
+    const slope = 1 / p[5]
+    // The drawing buffer already scales with load. Keep the same minimum
+    // diameter in its pixels so visible accents survive automatic changes.
+    const threshold = ((quality.mode === 'fast' ? 6.8 : 1.49) * slope) / Math.max(1, quality.height)
     vm.e.eye(
       c[12],
       c[13],
@@ -48,13 +50,15 @@ export function visibility(group, vm) {
       c[8],
       c[9],
       c[10],
-      camera.aspect,
+      p[5] / p[0],
       slope,
       far,
       threshold,
     )
+    if (p[8] || p[9])
+      vm.e.eyePlanes((1 - p[8]) / p[0], (1 + p[8]) / p[0], (1 - p[9]) / p[5], (1 + p[9]) / p[5])
     for (const { node, first, last, previous, source, colors } of rows) {
-      const n = vm.e.visibleRows(first, last, node.castShadow && quality.shadows !== 'off')
+      const n = vm.e.visibleRows(first, last, node.castShadow)
       node.visible = n > 0
       node.count = n
       const m = node.instanceMatrix.array,

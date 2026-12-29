@@ -24,31 +24,37 @@
  <symbol id="heartIcon" viewBox="0 0 24 24"><path d="M12 20C-8 8 8-2 12 7c4-9 20 1 0 13Z"/></symbol>
  <symbol id="kitIcon" viewBox="0 0 24 24"><path d="m8 3-6 4 3 6 3-2v10h8V11l3 2 3-6-6-4a4 4 0 0 1-8 0Z"/></symbol>
  <symbol id="okIcon" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+ <symbol id="lockIcon" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2"/></symbol>
+ <symbol id="helpIcon" viewBox="0 0 24 24"><path d="M7 7a5 5 0 1 1 8 4l-3 2.4V15M12 19v.6"/></symbol>
 </defs></svg>
 <main id="stage">
  <canvas tabindex="-1" aria-label="Mimo balancing on an upright cheese wheel" id="game"></canvas>
  <div id="splash"><svg class="moon"><use href="#moonIcon"/></svg><span>Heating the oven…</span></div>
  <div id="welcome" hidden>
-    <div class="branding">
-       <h1 aria-label="Mimo and the Moonwheel"><span class="mimo">Mimo</span><span class="linker"><i></i>&amp; the<i></i></span><span class="wheel">Moonwheel</span></h1>
-    </div>
-    <div class="select">
-       <div class="pick">
-          <button id="prev" class="arrow" aria-label="Previous course"><svg class="left"><use href="#rightIcon"/></svg></button>
-          <button id="courses"><small id="number"></small><b id="course"></b></button>
-          <button id="next" class="arrow" aria-label="Next course"><svg><use href="#rightIcon"/></svg></button>
-       </div>
-       <button class="mainAction" id="go"><svg><use href="#playIcon"/></svg>Roll out</button>
-       <div class="tour-tools">
-           <button id="rush" class="under" aria-pressed="false" title="One life ends the run on the first bump or fall"><svg><use href="#heartIcon"/></svg><span>One life</span></button>
-           <button id="manual" class="under">How to play</button>
-       </div>
-    </div>
-    <div class="headerKit">
-    <button id="gear" aria-label="Gear" aria-keyshortcuts="G">Gear</button>
-    <button class="disc" id="prefs" aria-label="Settings"><svg><use href="#gearIcon"/></svg></button>
-    <button id="outfit" aria-label="Wheel shop"><svg><use href="#kitIcon"/></svg><span class="shopName">Shop</span><span class="purse"><i class="money"></i><b id="shopMoney">0</b></span></button>
-    </div>
+   <div id="voyageHead">
+     <h1 id="voyageLogo" aria-label="Mimo and the Moonwheel"><span>Mimo <i>&amp; the</i></span><b>Moonwheel</b></h1>
+     <div id="seaChoice" role="group" aria-label="Chapter">
+       <button id="previousSea" aria-label="Previous chapter" aria-keyshortcuts="PageUp"><svg class="left"><use href="#rightIcon"/></svg></button>
+       <button id="journal" title="Travel journal"><b id="seaTitle"></b><small id="seaCount"></small></button>
+       <button id="nextSea" aria-label="Next chapter" aria-keyshortcuts="PageDown"><svg><use href="#rightIcon"/></svg></button>
+     </div>
+     <div id="voyageKit">
+       <button id="outfit" aria-label="Wheel shop"><svg><use href="#kitIcon"/></svg><span class="shopName">Shop</span><span class="purse"><i class="money"></i><b id="shopMoney">0</b></span></button>
+       <button class="disc" id="prefs" aria-label="Settings"><svg><use href="#gearIcon"/></svg></button>
+     </div>
+   </div>
+   <div id="moorings" role="group" aria-label="Islands"></div>
+   <div id="voyageBar">
+     <div id="travelTag">
+       <button id="prev" aria-label="Previous course" aria-keyshortcuts="ArrowLeft"><svg class="left"><use href="#rightIcon"/></svg></button>
+       <button id="courses"><svg><use href="#mapIcon"/></svg><span><small id="number"></small><b id="course"></b></span></button>
+       <button id="next" aria-label="Next course" aria-keyshortcuts="ArrowRight"><svg><use href="#rightIcon"/></svg></button>
+     </div>
+     <button id="gear" aria-label="Gear" aria-keyshortcuts="G">Gear</button>
+     <button id="rush" aria-pressed="false" aria-label="One life" title="One life ends the run on the first bump or fall"><svg><use href="#heartIcon"/></svg><span>One life</span></button>
+     <button class="mainAction" id="go" aria-keyshortcuts="Enter"><svg><use href="#playIcon"/></svg>Roll out</button>
+     <button id="manual" aria-label="How to play" title="How to play"><svg><use href="#helpIcon"/></svg><span>How to play</span></button>
+   </div>
  </div>
  <section id="closet" aria-label="Wheel shop" hidden>
    <div class="tailor">

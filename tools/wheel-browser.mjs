@@ -300,7 +300,16 @@ try {
       isMobile: true,
     })
     const mobile = await makePage(ctx)
+    const earned = report.routes.find(([id, short]) => id === 1 && !short)
+    assert.ok(earned && earned[2] > 0)
+    await mobile.addInitScript(best => {
+      localStorage.setItem(
+        'moonwheel.v2',
+        JSON.stringify({ version: 2, rows: [{ best, rides: 1 }] }),
+      )
+    }, earned[2])
     await load(mobile, '?stage=2#look=03')
+    assert.equal((await tick(mobile)).frontier, 2)
     await snap(mobile, tag)
     await mobile.tap('#outfit')
     await snap(mobile, tag + '-wear')

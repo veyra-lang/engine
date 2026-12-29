@@ -46,6 +46,11 @@ export const scenicShapes = [
   'manta',
   'wing',
   'puffPetal',
+  'canopy',
+  'herb',
+  'vine',
+  'cord',
+  'tongue',
 ]
 export const scenicFinishes = [
   'matte',
@@ -88,6 +93,13 @@ export const scenicFinishes = [
   'parchment',
   'raySkin',
   'starChart',
+  'wick',
+  'blaze',
+  'corona',
+  'stardust',
+  'dial',
+  'daylight',
+  'braid',
 ]
 
 export function submitScenery(g, vm, count) {
@@ -144,8 +156,12 @@ export function seasonalHabitat(world, kit, vm) {
     const cull = visibility(still.group, vm)
     world.add(root)
     function draw(time, camera, quality) {
-      clock.value = time
-      const count = e.scenicLights(time, s.cs, quality.pressure),
+      kit.breeze.value = clock.value = time
+      // Moving landmarks belong to the scene. The lightweight preset can
+      // simplify them, while automatic load changes only adjust sampling.
+      const lightweight = quality.mode === 'fast'
+      const detail = lightweight ? 5 : 0
+      const count = lightweight ? 0 : e.scenicLights(time, s.cs, quality.pressure),
         points = vm.a.scenicLamp
       for (let j = 0; j < lamps.length; j++) {
         const lamp = lamps[j]
@@ -158,8 +174,8 @@ export function seasonalHabitat(world, kit, vm) {
       }
       cull.draw(camera, quality, world.fog?.far ?? 45)
       moving.begin()
-      submitScenery(moving, vm, e.animateScenery(time, s.cs, quality.pressure))
-      submitScenery(moving, vm, e.scenicSupports(true, s.cs, quality.pressure))
+      submitScenery(moving, vm, e.animateScenery(time, s.cs, detail))
+      submitScenery(moving, vm, e.scenicSupports(true, s.cs, detail))
       moving.flush()
     }
     return { draw, dispose }

@@ -12,6 +12,7 @@ export const units = [
   'rind',
   'visible',
   'scenery',
+  'sailing',
 ]
 export function wheelSource(extra = '') {
   return (

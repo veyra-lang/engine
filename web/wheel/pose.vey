@@ -217,6 +217,10 @@ fn limbPose(k: int, side: real, run: real, t: real) {
     limb[k].kneeX = (x + limb[k].hipX) * .5 + side * .009
     limb[k].kneeY = limb[k].hipY - .5 * sy + sz * rotation
     limb[k].kneeZ = (z + pelvisZ) * .5 - .029 + sy * rotation * (.21 + .53 * run)
+    armPose(k, side, run, t, swing, push)
+}
+
+fn armPose(k: int, side: real, run: real, t: real, swing: real, push: real) {
     let tie = coatStyle == 3 && side < .0 ? .025 : .0
     let greeting = waveHello
     let hello = side < .0 ? greeting : .0
@@ -306,6 +310,546 @@ fn pose() {
     tailMove(t, run)
 }
 
+// Acting belongs to the drawing pass. Each baker has a short score in
+// shoulder space. The input tape, balance solver, feet and camera use the
+// unadorned motor pose. A second draw of the same frame starts there too.
+buffer bakerTempo = [
+    5.42, 4.68, 3.32, 2.77, 4.31, 2.56, 3.07, 3.78, 8.53, 2.95,
+    2.73, 4.04, 2.29, 3.59, 3.24, 2.61, 4.82, 5.25, 2.48, 4.56,
+    3.92, 6.35, 2.34, 3.84, 3.46, 3.02, 2.89, 3.40, 4.26, 5.92,
+    2.21, 3.66, 6.04, 3.98, 2.13, 3.17, 4.95, 3.49, 2.03, 2.17
+]
+field mime[2] { across: real, up: real, out: real, roll: real }
+state actedLean = .0
+state actedTurn = .0
+state actedPitch = .0
+state actedHead = .0
+state actedTilt = .0
+state actedRoll = .0
+state actedFlutter = .0
+state actedKick = .0
+state actedSmile = .0
+state propArc = .0
+state propRoll = .0
+state propScale = .0
+
+// Anatomical right and left. The four channels are lateral reach, height
+// above the hips, depth and rotation of the fingers.
+fn rightPaw(x: real, y: real, z: real, roll: real) {
+    mime[0].across = x
+    mime[0].up = y
+    mime[0].out = z
+    mime[0].roll = roll
+}
+
+fn leftPaw(x: real, y: real, z: real, roll: real) {
+    mime[1].across = x
+    mime[1].up = y
+    mime[1].out = z
+    mime[1].roll = roll
+}
+
+// Turn towards the leading hand. A small motion at the hips makes the
+// gesture legible from the chase camera, where we mostly see the ears.
+fn regard(turn: real, tilt: real, roll: real, ears: real) {
+    actedHead = turn
+    actedTilt = tilt
+    actedRoll = roll
+    actedFlutter = ears
+}
+
+fn pantry(id: int, a: real, b: real, c: real) {
+    if id == 0 { // Ginger draws a crescent through the air.
+        rightPaw(.318 + .057 * a, .215 + .092 * b, .176 - .037 * a, -1.6 + .72 * a)
+        leftPaw(.165, .023 + .025 * c, .197, -.73)
+        regard(.065 * a, -.028 * b, -.073 - .092 * a, .066 * b)
+    } else if id == 1 { // Biscuit claps twice, then shakes off the flour.
+        let clap = ease(b + .64 * c, -.15, 1.22)
+        let reach = .204 - .157 * clap
+        rightPaw(reach, .091 + .049 * clap, .232 + .048 * clap, -.36 - clap)
+        leftPaw(reach, .091 + .049 * clap, .232 + .048 * clap, .36 + clap)
+        regard(.036 * a, .084 * clap, .048 * c, -.123 * clap)
+    } else if id == 2 { // Truffle raises a sprig to sniff it.
+        let sniff = .5 + .5 * b
+        rightPaw(.117 + .039 * a, .052 + .153 * sniff, .266 + .038 * sniff, -.71)
+        leftPaw(.203 + .079 * a, .035 + .032 * b, .138, .62)
+        regard(-.125 * sniff, .118 * sniff, .096 * a, .108 * c)
+    } else if id == 3 { // Honey puts one paw to the heart and curtseys.
+        let dip = ease(b, -.55, .97)
+        rightPaw(.071 + .025 * a, .126, .235, -1.16)
+        leftPaw(.323 + .042 * dip, .057 - .091 * dip, .105, -.59 * dip)
+        regard(.103 * dip, .145 * dip, -.084 * dip, -.055 * dip)
+    } else { // Pip plucks a berry and drops it in the other paw.
+        let pluck = smooth(.5 + .5 * b)
+        rightPaw(.072 + .254 * pluck, .103 + .145 * pluck, .259 - .079 * pluck, -.8 - a)
+        leftPaw(.097 + .051 * pluck, .032 + .036 * a, .236, .33)
+        regard(.05 - .184 * pluck, .104 - .175 * pluck, .12 * a, .075 * pluck)
+    }
+}
+
+fn gardenAct(id: int, a: real, b: real, c: real) {
+    if id == 5 { // Sprout opens the leaves, one a little later.
+        let r = smooth(.5 + .5 * b)
+        let l = smooth(.5 + .43 * b + .24 * a)
+        rightPaw(.082 + .25 * r, .019 + .257 * r, .214 - .101 * r, -1.09 * r)
+        leftPaw(.082 + .25 * l, .019 + .257 * l, .214 - .101 * l, 1.09 * l)
+        regard(.107 * a, -.106 * b, -.082 * a, .119 * b)
+    } else if id == 6 { // Petal frames the cheeks, then rolls both wrists out.
+        let petals = .211 + .056 * b
+        rightPaw(petals, .178 + .037 * a, .224, -1.33 - .79 * a)
+        leftPaw(petals, .178 - .037 * a, .224, 1.33 - .79 * a)
+        regard(-.074 * a, .035 * b, .148 + .095 * a, .054 * c)
+    } else if id == 7 { // Drizzle tilts an imaginary watering can in a wide sweep.
+        let pour = smooth(.5 + .5 * b)
+        rightPaw(.207 + .144 * pour, .11 - .106 * pour, .21, .94 * pour)
+        leftPaw(.151 - .102 * pour, .111 + .05 * a, .259, .8 + .683 * pour)
+        regard(-.089 - .091 * a, .145 * pour, -.12 * pour, -.068 * b)
+    } else if id == 8 { // Bumble beats tiny wings with a quick return.
+        let flap = b - .22 * c
+        rightPaw(.358 - .04 * a, .136 + .119 * flap, .015 + .059 * a, -.49 * b)
+        leftPaw(.358 - .04 * a, .136 + .119 * flap, .015 + .059 * a, .49 * b)
+        regard(.086 * a, .041 * c, .038 * a, .157 * flap)
+    } else { // Morel peeks out from behind one cuff.
+        let hide = smooth(.5 + .5 * b)
+        rightPaw(.233 - .027 * hide, .048 + .162 * hide, .235, -1.56 - .41 * c)
+        leftPaw(.138 + .034 * a, .071 + .019 * c, .219, .95)
+        regard(.126 * hide, .102 * hide, -.182 * hide, -.074 * hide)
+    }
+}
+
+fn harborAct(id: int, a: real, b: real, c: real) {
+    if id == 10 { // Skipper salutes, holds and lowers the forearm.
+        let salute = ease(b, -.87, .21)
+        rightPaw(.342 - .087 * salute, .061 + .287 * salute, .121 + .199 * salute, -.28 - 2.46 * salute)
+        leftPaw(.229, -.029 + .02 * a, .098, -.92)
+        regard(.025 * salute, .065 * salute, .195 * salute + .069 * c, .102 * salute)
+    } else if id == 11 { // Buoy makes a life ring, rocking from side to side.
+        let rock = .062 * a
+        rightPaw(.185 - rock, .106 + .081 * b, .276, -1.076 + .48 * a)
+        leftPaw(.185 + rock, .106 - .081 * b, .276, 1.076 + .48 * a)
+        regard(.164 * a, -.02, .112 * b, .051 * c)
+    } else if id == 12 { // Beacon shades both eyes and scans the horizon.
+        rightPaw(.28 - .063 * a, .244 + .03 * b, .221 + .051 * a, -1.95)
+        leftPaw(.28 + .063 * a, .244 - .03 * b, .221 - .051 * a, 1.95)
+        regard(.213 * a, -.09 + .018 * c, -.053 * b, .066 * a)
+    } else if id == 13 { // Koi sweeps two fins in a sideways S.
+        rightPaw(.255 - .108 * b, .112 + .077 * a, .126 + .136 * b, .87 * a)
+        leftPaw(.255 + .108 * b, .112 - .077 * a, .126 - .136 * b, .87 * a)
+        regard(.162 * b, .066 * c, -.138 * a, .094 * b)
+    } else { // Monsoon catches a drop. The palm gives under the impact.
+        propArc = max(.0, -b)
+        let catchIt = ease(b, -.05, .72)
+        rightPaw(.343 + .029 * a, .146 - .084 * catchIt + .026 * c, .186, -.24 + .5 * a)
+        leftPaw(.064 + .069 * catchIt, .102, .224, .73)
+        regard(-.178, -.107 + .27 * catchIt, -.083 - .061 * c, .123 * catchIt)
+    }
+}
+
+fn festivalAct(id: int, a: real, b: real, c: real) {
+    if id == 15 { // Glow shields a candle, then lifts the flame.
+        let flicker = .074 + .042 * b + .017 * c
+        rightPaw(.071, flicker - .028, .266, -.29)
+        leftPaw(.111 + .013 * a, flicker + .048, .227, 1.62 + .247 * a)
+        propArc = .021 * c
+        regard(.047 * a, .065 - .082 * b, -.073, .049 * c)
+    } else if id == 16 { // Ticket conducts a downbeat, a sweep and an upbeat.
+        let accent = ease(b, .33, .985)
+        rightPaw(.281 + .105 * a, .204 - .189 * accent, .166 + .061 * c, -1.02 - .84 * b)
+        leftPaw(.282 - .071 * a, .128 + .083 * b, .077, .38 + .73 * a)
+        propRoll = -.22 + .903 * a + .68 * accent
+        regard(-.074 * a, .103 * accent, .126 * a, .093 * c)
+    } else if id == 17 { // Bonbon twists both ends of a wrapper.
+        let twist = .39 + 1.43 * b
+        rightPaw(.302 + .039 * a, .075 + .048 * a, .215, twist)
+        leftPaw(.302 + .039 * a, .075 - .048 * a, .215, -twist)
+        regard(.112 * a, .041 * c, .135 * b, .063 * a)
+    } else if id == 18 { // Ganache tips forward and sweeps a paw behind the coat.
+        let bow = smooth(.5 + .5 * b)
+        rightPaw(.304 - .213 * bow, .119 - .116 * bow, .213, -.36 - 1.66 * bow)
+        leftPaw(.245, .121 - .127 * bow, .116 - .217 * bow, .39 * a)
+        regard(-.086 * bow, .176 * bow, .063 * a, -.17 * bow)
+    } else { // Peppermint twirls a sugar cane in a tight circle.
+        rightPaw(.189 - .025 * a, .051 + .016 * a, .132, -1.15)
+        leftPaw(.312 + .054 * a, .113 + .068 * b, .202, 1.67 + .87 * a)
+        propRoll = atan2(a, b)
+        regard(.129 * b, -.089 * b, .114 * a, .092 * c)
+    }
+}
+
+fn beachAct(id: int, a: real, b: real, c: real) {
+    if id == 20 { // Scoops tosses a scoop between the paws.
+        propArc = a
+        rightPaw(.312 - .063 * b, .019 - .034 * a, .193, -.21 + .6 * b)
+        leftPaw(.312 + .063 * b, .019 + .034 * a, .193, .21 - .6 * b)
+        regard(.196 * a, -.139 * b * b, .096 * a, -.072 * c)
+    } else if id == 21 { // Piston drives a pair of opposed connecting rods.
+        rightPaw(.181, .09 + .078 * a, .174 + .133 * b, -1.54)
+        leftPaw(.181, .09 - .078 * a, .174 - .133 * b, 1.54)
+        regard(.057 * b, .072 * c, -.073 * b, .108 * a)
+    } else if id == 22 { // Pearl opens a shell and offers its treasure.
+        let shell = smooth(.5 + .5 * b)
+        rightPaw(.079 + .109 * shell, .035 + .074 * shell, .272, -.89 + .91 * shell)
+        leftPaw(.079 + .109 * shell, .035 + .074 * shell, .272, .89 - .91 * shell)
+        propArc = .027 * shell
+        regard(.046 * a, .14 - .171 * shell, .078 * a, .07 * shell)
+    } else if id == 23 { // Fin alternates long front-crawl strokes.
+        rightPaw(.261 + .097 * a, .119 + .105 * b, .102 - .156 * a, -.98 * b)
+        leftPaw(.261 - .097 * a, .119 - .105 * b, .102 + .156 * a, .98 * b)
+        regard(-.173 * a, -.031 + .048 * c, .153 * b, -.104 * a)
+    } else if id == 24 { // Starfish springs from a cross to a five-point star.
+        let star = ease(b, -.93, .66)
+        let reach = .079 + .336 * star
+        rightPaw(reach, .149 + .076 * star, .265 - .211 * star, -1.52 + 1.08 * star)
+        leftPaw(reach, .082 + .143 * star, .265 - .211 * star, 1.52 - 1.08 * star)
+        regard(.091 * a, -.126 * star, .057 * a, .197 * star)
+    } else if id == 25 { // Bubble releases a bubble and follows it up.
+        propArc = .5 - .5 * b
+        rightPaw(.253, .04 - .058 * a, .087, .58)
+        leftPaw(.366 + .023 * a, .072 + .04 * b, .183, .39 + .512 * b)
+        regard(.168, .086 - .228 * propArc, .079 * c, .057 * b)
+    } else if id == 26 { // Anemone trails one ribbon behind the other.
+        rightPaw(.327 + .044 * c, .116 + .146 * a, .108 - .054 * b, -1.079 * c)
+        leftPaw(.327 - .044 * c, .116 + .146 * b, .108 + .054 * a, 1.079 * c)
+        regard(.137 * a, -.09 * c, .113 * b, .135 * c)
+    } else { // Atoll lifts two branches with different forks.
+        rightPaw(.345 - .046 * a, .219 + .061 * c, .053 + .072 * b, -1.22 - .52 * c)
+        leftPaw(.205 + .072 * b, .081 - .072 * c, .198, 1.25 - .45 * b)
+        regard(-.113 * a, -.075 * b, -.121 * b, .094 * a)
+    }
+}
+
+fn paperAct(id: int, a: real, b: real, c: real) {
+    if id == 28 { // Pinwheel spins two opposite spokes.
+        rightPaw(.288 + .083 * b, .111 + .132 * a, .107, -1.37 * b)
+        leftPaw(.288 - .083 * b, .111 - .132 * a, .107, 1.37 * b)
+        regard(.101 * b, .059 * c, .146 * a, -.084 * c)
+    } else if id == 29 { // Lan flicks air toward a warm cheek.
+        rightPaw(.091, .019, .218, -1.078)
+        leftPaw(.314 + .049 * a, .143 + .037 * b, .136 + .119 * b, 1.32 + .65 * a)
+        propRoll = -.074 + .53 * a
+        regard(-.117, -.077 * a, -.135 - .05 * a, .134 * b)
+    } else if id == 30 { // Origami glides with a slow fold at the tips.
+        let arc = .038 + .095 * b
+        rightPaw(.396 - .032 * b, .128 + arc, -.017 + .084 * a, .773 * b)
+        leftPaw(.396 - .032 * b, .128 - arc, -.017 + .084 * a, -.773 * b)
+        regard(.17 * a, -.055 + .055 * c, -.171 * b, .092 * a)
+    } else if id == 31 { // Wish reels in a kite with alternating pulls.
+        let tug = ease(b, -.55, .964)
+        rightPaw(.324 - .209 * tug, .243 - .197 * tug, .198 + .02 * a, -1.28)
+        leftPaw(.118 + .096 * tug, .044 + .16 * tug, .24, 1.42 + .231 * a)
+        regard(-.115 * tug, -.163 + .04 * a, -.102 * b, .085 * c)
+    } else if id == 32 { // Drummer doubles the last beat of the bar.
+        let tap = ease(b, .35, .97)
+        let reply = ease(-b + .556 * c, .28, 1.03)
+        rightPaw(.214, .146 - .139 * tap, .201 + .042 * tap, -.42 - .797 * tap)
+        leftPaw(.214, .146 - .139 * reply, .201 + .042 * reply, .42 + .797 * reply)
+        propArc = tap
+        propRoll = reply
+        regard(.11 * a, .085 * (tap + reply), .113 * a, .116 * c)
+    } else { // Parade leads a curling dragon from side to side.
+        rightPaw(.263 - .109 * a, .113 + .133 * b, .192 + .05 * a, -1.128 + .82 * a)
+        leftPaw(.27 + .103 * a, .117 + .073 * c, .222 - .034 * b, 1.123 + .64 * a)
+        regard(.184 * a, -.094 * b, .192 * a, .142 * c)
+    }
+}
+
+fn skyAct(id: int, a: real, b: real, c: real) {
+    if id == 34 { // Lens steadies a telescope and tracks a star.
+        let focus = ease(b, -.92, .134)
+        rightPaw(.092, .066 + .078 * focus, .275, -.63)
+        leftPaw(.262 + .044 * a, .094 + .161 * focus, .224, 1.618)
+        regard(.197 * a, -.067 * focus, .133 * focus, -.062 * b)
+    } else if id == 35 { // Orbit traces a tilted ellipse around one fist.
+        rightPaw(.068, .069, .261, -1.022)
+        leftPaw(.232 + .129 * b, .098 + .113 * a, .223 - .085 * b, .931 + .66 * a)
+        regard(.19 * b, -.094 * a, -.115 * b, .084 * c)
+    } else if id == 36 { // Launch counts down, then sweeps both arms back.
+        let fire = ease(b, -.26, .78)
+        let depth = .232 - .333 * fire
+        rightPaw(.327 - .038 * fire, .152 - .148 * fire, depth, -.42 + 1.21 * fire)
+        leftPaw(.327 - .038 * fire, .113 + .042 * a - .117 * fire, depth, .42 - 1.21 * fire)
+        regard(.075 * a, -.155 * fire, -.026 * a, -.167 * fire)
+    } else if id == 37 { // Nova points along a bright diagonal trail.
+        rightPaw(.334 + .033 * a, .162 + .123 * b, .135, -.74 - .46 * b)
+        leftPaw(.294 - .074 * a, .033 - .076 * b, .021, -.44 + .48 * a)
+        regard(-.193 * b, -.117 * b, -.16 * b, .106 * c)
+    } else if id == 38 { // Eclipse passes one paw in front of the other.
+        let pass = .102 + .067 * b
+        rightPaw(.182 - .123 * b, .092 + .042 * a, .313, -1.07 + .76 * a)
+        leftPaw(.164 - .116 * b, pass, .194, 1.07 - .76 * a)
+        regard(-.072 * a, .116 * b, .139 * a, -.108 * b)
+    } else { // Solstice paints a sunrise from the horizon upwards.
+        let sun = .5 + .5 * b
+        let span = .368 - .144 * sun
+        rightPaw(span, -.041 + .271 * sun, .154 + .097 * sun, -.14 - 1.31 * sun)
+        leftPaw(span, -.041 + .271 * sun, .154 + .097 * sun, .14 + 1.31 * sun)
+        regard(.044 * a, .076 - .216 * sun, -.047 * b, .15 * sun)
+    }
+}
+
+// Two connected segments share a bending plane. Bend outwards and down,
+// away from the cheeks. Both hands return to the exact grip on the rim
+// before the tuck. While braced, the elbows can still tell the story.
+fn performArm(k: int, side: real, run: real, motion: real, airborne: real, still: bool) {
+    let walk = side * sin(gait)
+    armPose(k, side, run, still && motion > .0 ? .72 : time, walk, side * cos(gait))
+    if motion <= .0 {
+        return
+    }
+    let grip = gearActive && attachment == PARASOL ? 1.0 : ease(crouch, .0, .79)
+    let weight = motion * (1.0 - grip)
+    let ax = pelvisX + .146 * side - .128 * actedLean
+    let ay = pelvisY + .128 + .145 * actedLean * side + .026 * actedPitch
+    let az = pelvisZ + .077 + .124 * actedPitch
+    let reach = mime[k].across
+    let up = mime[k].up
+    let turn = mime[k].roll
+    let counter = still ? .0 : walk * run * (1.0 - celebration)
+    let fan = celebration * (.026 + .09 * reach)
+    let dx = side * (reach - .146 + fan) + .032 * actedTurn
+    let dy = up - .128 + celebration * (.043 + .165 * up) -
+        (.083 + .119 * up) * landingFlex + .019 * counter
+    let dz = mime[k].out - .077 - .039 * counter
+    let squared = max(.0001, dx * dx + dy * dy + dz * dz)
+    let stretch = min(1.0, .271 / sqrt(squared))
+    let poleX = side * (.72 + .57 * up)
+    let poleZ = -.31 - .18 * reach
+    let slide = (poleX * dx - dy + poleZ * dz) / squared
+    let ex = poleX - slide * dx
+    let ey = -1.0 - slide * dy
+    let ez = poleZ - slide * dz
+    // Dampen the bend as the pointing arm passes through the pole.
+    // Normalizing a vanishing vector would snap the elbow to the far side.
+    let bend = sqrt(max(.0, .137 * .137 - .25 * squared * stretch * stretch) /
+            (.11 + ex * ex + ey * ey + ez * ez))
+    let curl = motion * grip * airborne
+    limb[k].handX = mix(limb[k].handX, ax + dx * stretch, weight)
+    limb[k].handY = mix(limb[k].handY, ay + dy * stretch, weight)
+    limb[k].handZ = mix(limb[k].handZ, az + dz * stretch, weight)
+    limb[k].elbowX = mix(limb[k].elbowX, ax + .5 * dx * stretch + bend * ex, weight) +
+        side * (reach - .139) * .216 * curl
+    limb[k].elbowY = mix(limb[k].elbowY, ay + .5 * dy * stretch + bend * ey, weight) +
+        .317 * (up - .113) * curl
+    limb[k].elbowZ = mix(limb[k].elbowZ, az + .5 * dz * stretch + bend * ez, weight) +
+        .152 * (mime[k].out - .13) * curl
+    limb[k].wrist = mix(limb[k].wrist, turn + .197 * counter, weight)
+}
+
+// The wheel needs both paws in flight. Transfer the rhythm to the head,
+// ears and tail instead. Key poses are tied to the real rise, apex and
+// descent so a spring pad or an open parasol can stretch the same beat.
+state hopBank = .0
+state hopGaze = .0
+state hopNod = .0
+state hopEars = .0
+
+fn leap(bank: real, gaze: real, nod: real, ears: real) {
+    hopBank = bank
+    hopGaze = gaze
+    hopNod = nod
+    hopEars = ears
+}
+
+fn flightAct(who: int, a: real, b: real, c: real) {
+    let up = sat(vy / 5.2)
+    let down = sat(-vy / 4.0)
+    let top = 1.0 - up - down
+    let arc = up - down
+    if who == 0 { // Chase the crescent.
+        leap(-.23 * arc, .27 * top, -.14 * top, .21 * up)
+    } else if who == 1 { // Two little flour shakes.
+        leap(.14 * c, -.15 * a, .12 * b, -.21 * c)
+    } else if who == 2 { // Follow the scent beyond the next ledge.
+        leap(.13 * top, -.32 * up, -.17 * up + .08 * b, .17 * a)
+    } else if who == 3 { // Dip before the curtsy.
+        leap(.23 * down, .15 * arc, .17 * down, -.14 * top)
+    } else if who == 4 { // Look back at the falling berry.
+        leap(-.19 * down, -.31 * down, -.127 * arc, .15 * b)
+    } else if who == 5 { // Leaves spring apart.
+        leap(.102 * a, .13 * arc, -.17 * top, .32 * top)
+    } else if who == 6 { // Fold at the apex.
+        leap(.27 * top, -.21 * arc, .12 * top, -.22 * top)
+    } else if who == 7 { // Tilt the watering can.
+        leap(-.24 * down, -.23 * top, .18 * down, -.11 * a)
+    } else if who == 8 { // Fast wingbeats.
+        leap(.12 * a, -.14 * b, .08 * c, .29 * b)
+    } else if who == 9 { // Tuck, then peek out to one side.
+        leap(.19 * arc, .29 * down, .16 * up, -.22 * up + .17 * down)
+    } else if who == 10 { // Eyes on the horizon.
+        leap(.19 * up, .24 * top, -.133, .21 * arc)
+    } else if who == 11 { // Rock with the swell.
+        leap(.29 * b, .147 * arc, -.113 * a, .135 * c)
+    } else if who == 12 { // Scan from port to starboard.
+        leap(-.16 * top, .42 * arc, -.105 * up, .19 * top)
+    } else if who == 13 { // Wind around the current.
+        leap(-.242 * a, .27 * b, -.072 * c, .145 * arc)
+    } else if who == 14 { // Follow a raindrop all the way down.
+        leap(-.185, -.31 * top, -.224 * arc, .13 * down)
+    } else if who == 15 { // Shelter the flame.
+        leap(.17 * b, -.19 * top, .148 * top, -.176 * down)
+    } else if who == 16 { // Conduct the downbeat with a nod.
+        leap(.204 * a, -.26 * up, .2 * b, .23 * c)
+    } else if who == 17 { // Unwind the wrapper.
+        leap(.23 * c, -.24 * b, -.068 * down, -.197 * a)
+    } else if who == 18 { // Sweeping bow.
+        leap(.147 * down, -.275 * arc, .195 * down - .09 * up, -.16 * down)
+    } else if who == 19 { // Follow the twirling cane.
+        leap(.235 * b, .284 * a, -.12 * b, .09 * top)
+    } else if who == 20 { // Lean under the next catch.
+        leap(-.21 * a, .28 * a, -.17 * b * b, .154 * arc)
+    } else if who == 21 { // Opposed pistons.
+        leap(.12 * b, -.205 * a, .11 * c, -.21 * b)
+    } else if who == 22 { // Open the shell.
+        leap(-.139 * top, .238 * down, -.129 * down, .287 * down)
+    } else if who == 23 { // Breathe between strokes.
+        leap(.24 * up * a, -.375 * b, -.1 * a, -.17 * up)
+    } else if who == 24 { // Star at full stretch.
+        leap(-.146 * arc, .12 * c, -.22 * top, .325 * top)
+    } else if who == 25 { // Track a rising bubble.
+        leap(.173 * down, .286 * top, -.174 * down, .124 * b)
+    } else if who == 26 { // Ribbons drift behind the hood.
+        leap(.217 * a, .206 * b, .129 * c, .145 * up)
+    } else if who == 27 { // Fork one way and then the other.
+        leap(-.278 * arc, .19 * a, -.117 * b, -.173 * top)
+    } else if who == 28 { // Keep the blades turning.
+        leap(.183 * c, .28 * a, -.145 * b, .171 * c)
+    } else if who == 29 { // Flutter the fan.
+        leap(-.166 * top, -.226 * b, .117 * a, -.25 * a)
+    } else if who == 30 { // Bank like a glider.
+        leap(-.303 * b, .289 * arc, -.113 * top, .185 * arc)
+    } else if who == 31 { // Watch the kite.
+        leap(.22 * up, -.33 * top, -.177, .133 * a)
+    } else if who == 32 { // Short roll on the snare.
+        leap(-.162 * a, .141 * b, .135 * c, .27 * c)
+    } else if who == 33 { // Curl the dragon's tail.
+        leap(.245 * arc, .264 * a, -.116 * c, .164 * b)
+    } else if who == 34 { // Hold the star in the finder.
+        leap(.223 * b, .359 * up, -.153 * top, -.128 * b)
+    } else if who == 35 { // Elliptical orbit.
+        leap(.223 * a, .339 * b, -.137 * a, .186 * top)
+    } else if who == 36 { // Ears flatten at takeoff.
+        leap(.098 * b, -.139 * arc, -.209 * up, -.244 * up + .12 * down)
+    } else if who == 37 { // Lead with one ear.
+        leap(-.278 * up, -.256 * arc, -.157 * up, .131 * c)
+    } else if who == 38 { // The moon passes overhead.
+        leap(.207 * arc, -.237 * arc, -.194 * top, -.216 * top)
+    } else { // Turn into the sunrise.
+        leap(.13 * down, .296 * arc, -.163 * up, .244 * up)
+    }
+}
+
+// A wheel with a moving fitting gives a visual cue even when paired
+// with a different baker. Motion follows wheel rotation, never frame count.
+fn noticeWheel(roundId: int, still: bool) {
+    if still { return }
+    let phaseAngle = rolling + .61 * waveHello * time
+    if roundId == 8 {
+        actedFlutter += .089 * sin(phaseAngle * 2.0)
+    } else if roundId == 12 {
+        actedHead += .077 * cos(phaseAngle)
+    } else if roundId == 15 || roundId == 19 {
+        actedSmile += .21 + .16 * sin(phaseAngle)
+        actedTilt += .044 * cos(phaseAngle)
+    } else if roundId == 21 || roundId == 25 {
+        actedKick += .076 * cos(phaseAngle * 2.0)
+    } else if roundId == 28 {
+        actedRoll -= .056 * sin(phaseAngle)
+    } else if roundId == 35 {
+        actedHead += .088 * sin(phaseAngle)
+        actedTilt += .034 * cos(phaseAngle)
+    } else if roundId == 38 {
+        actedFlutter -= .067 * cos(phaseAngle)
+        actedSmile += .19 * ease(cos(phaseAngle), .37, .98)
+    }
+}
+
+pub fn poseBaker(id: int, roundId: int, clockTime: real, still: bool) {
+    let who = id >= 0 && id < 40 ? id : 0
+    let run = sat(pace * .47)
+    let airborne = sat(jumpCurl)
+    let effort = sat(abs(lean) * 1.18)
+    let upright = phase == FALLING ? .0 : 1.0 - ease(abs(lean), .42, .94)
+    let motion = upright * mix(.91 - .21 * run - .24 * effort, 1.0, max(waveHello, celebration))
+    // Use the same keyframe for the shelf portrait and reduced motion.
+    // The running score advances with distance. Closing a menu, pausing
+    // and rendering the frame again can never advance a gesture.
+    let rate = bakerTempo[who]
+    let beat = still ? .0 : (clockTime - .72) * rate +
+        travel * (.176 + .051 * rate) + celebration * .87 - .93 * landingFlex
+    let a = sin(beat)
+    let b = cos(beat)
+    let c = 2.0 * a * b
+    propArc = .0
+    propRoll = .0
+    propScale = (1.0 - ease(crouch, .055, .39)) * upright
+    if who < 5 {
+        pantry(who, a, b, c)
+    } else if who < 10 {
+        gardenAct(who, a, b, c)
+    } else if who < 15 {
+        harborAct(who, a, b, c)
+    } else if who < 20 {
+        festivalAct(who, a, b, c)
+    } else if who < 28 {
+        beachAct(who, a, b, c)
+    } else if who < 34 {
+        paperAct(who, a, b, c)
+    } else {
+        skyAct(who, a, b, c)
+    }
+    let sweep = mime[1].across - mime[0].across
+    let lift = mime[1].up - mime[0].up
+    let high = mime[0].up + mime[1].up
+    actedSmile = .072 + .16 * b * b + .38 * celebration
+    actedKick = .341 * lift + .023 * c
+    noticeWheel(roundId, still)
+    // Each score lands with a short recoil and carries its final note
+    // through the winning hop. Keep the braced gyro and parasol readable.
+    let response = airborne - .43 * landingFlex + .29 * celebration
+    leap(.0, .0, .0, .0)
+    if abs(response) > .0001 && !still {
+        flightAct(who, a, b, c)
+        let note = response * (gearActive && attachment == PARASOL ? .64 : 1.0)
+        actedHead += note * hopGaze
+        actedTilt += note * hopNod
+        actedRoll += note * hopBank
+        actedFlutter += note * hopEars
+        actedKick += note * (.56 * hopBank + .19 * hopGaze)
+    }
+    let stride = still ? .0 : run * .5 * (1.0 - smooth(crouch))
+    actedRoll += stride * (.51 * lift - .31 * sweep + .05 * a)
+    actedHead += stride * (.34 * sweep + .26 * b)
+    let torso = motion * (1.0 - .79 * smooth(crouch))
+    actedPitch = bodyPitch + torso * (actedTilt * .52 + .051 * landingFlex)
+    actedTurn = bodyTurn + torso * (.444 * actedHead + .18 * sweep)
+    actedLean = bodyLean + torso * (.48 * actedRoll + .13 * lift - .105 * sweep)
+    actedHead = headTurn + motion * (actedHead + airborne * sweep * .337)
+    actedTilt = headTilt + motion * (actedTilt + .071 * landingFlex -
+        (.043 + .143 * high) * airborne - .055 * celebration)
+    actedRoll = headRoll + motion * (actedRoll + .257 * lift * airborne)
+    actedFlutter = earFlutter + motion * (actedFlutter + landingFlex * (.23 + .28 * high))
+    actedKick = earKick + motion * (actedKick + .226 * sweep * airborne)
+    actedSmile = sat(smile + motion * actedSmile)
+    if attachment == PARASOL && gearActive {
+        actedTilt -= .049 * motion
+        actedFlutter -= .042 * motion
+    }
+    performArm(0, -1.0, run, motion, airborne, still)
+    performArm(1, 1.0, run, motion, airborne, still)
+    // The existing sleeve loft uses torso lean and pitch at the shoulder.
+    // Scope those two offsets to mesh generation and restore the motor rig.
+    let leanBefore = bodyLean
+    let pitchBefore = bodyPitch
+    bodyLean = actedLean
+    bodyPitch = actedPitch
+    shapeLimbs()
+    bodyLean = leanBefore
+    bodyPitch = pitchBefore
+    let wag = motion * (.742 * lift + .391 * sweep + .16 * a + .407 * (actedRoll - headRoll))
+    let coil = motion * (.547 * (high - .2) + .159 * b)
+    loftTail(still ? .0 : wag, still ? .0 : coil)
+}
+
 fn setCamera(reset: bool) {
     let progress = sat(pace / 7.7)
     let winner = phase == FINISHED
@@ -386,6 +930,19 @@ pub fn openingView(aspect: real, progression: real) {
 // A cubic spline and parallel-transported cross-sections give the tail
 // a single silhouette, even when the underlying links bend sharply.
 pub fn smoothTail() {
+    loftTail(.0, .0)
+}
+
+// Swivel the outer curl without feeding the visual bend into the spring
+// simulation. The base inside the width of the wheel stays untouched.
+fn loftTail(wag: real, coil: real) {
+    let ca = cos(wag)
+    let sa = sin(wag)
+    let cb = cos(coil)
+    let sb = sin(coil)
+    let px = tail[0].x
+    let py = tail[0].y
+    let pz = tail[0].z
     for k in 0..TAIL_POINTS {
         let f = real(k) / real(TAIL_POINTS - 1)
         let at = f * real(TAIL - 1)
@@ -402,6 +959,17 @@ pub fn smoothTail() {
         spline[k].x = a * tail[p].x + b * tail[q].x + c * tail[r].x + d * tail[s].x
         spline[k].y = a * tail[p].y + b * tail[q].y + c * tail[r].y + d * tail[s].y
         spline[k].z = a * tail[p].z + b * tail[q].z + c * tail[r].z + d * tail[s].z
+        let side = ease(-spline[k].x, RIM / MIMO + .062, .444)
+        if side > .0 && (wag != .0 || coil != .0) {
+            let tx = spline[k].x - px
+            let ty = spline[k].y - py
+            let tz = spline[k].z - pz
+            let lift = ty * ca - tx * sa
+            let stretch = tx * ca + ty * sa
+            spline[k].x = min(-RIM / MIMO - .037, mix(spline[k].x, px + stretch * cb - tz * sb, side))
+            spline[k].y = mix(spline[k].y, py + lift, side)
+            spline[k].z = mix(spline[k].z, pz + stretch * sb + tz * cb, side)
+        }
         spline[k].radius = .011 + .011 * (1.0 - f) -
             .009 * smooth(sat((f - .824) / .176))
     }

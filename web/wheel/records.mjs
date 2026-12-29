@@ -48,6 +48,18 @@ function record(old) {
   }
 }
 
+// A local result can predate the current coin ledger or have been earned
+// out of order. Only a recorded delivery opens the following island.
+// A chapter choice, last-viewed number and shared look carry no progress.
+export function delivered(row) {
+  return row.best > 0 || row.rides > 0 || row.rush > 0 || row.times.some(n => n > 0)
+}
+export function reach(rows) {
+  let n = rows.length
+  while (n > 0 && !delivered(rows[n - 1])) n--
+  return Math.min(courses, n + 1)
+}
+
 function unpack(src, legacy = false) {
   const saved = src && typeof src === 'object' && !Array.isArray(src) ? src : {}
   const rows = Array.from({ length: courses }, (_, j) => record(saved.rows?.[j]))
@@ -104,6 +116,9 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
   let persisted = true,
     lastReceipt = null
   const completed = new WeakMap()
+  function canRide(n) {
+    return Number.isInteger(n) && n >= 1 && n <= reach(rows)
+  }
   function price(kind, id) {
     if (!validItem(kind, id)) return -1
     if (owned(collection, kind, id)) return 0
@@ -221,8 +236,10 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     )
       return false
     if (completed.has(vm) && completed.get(vm) === vm.runId) return false
-    completed.set(vm, vm.runId)
     reloadWallet()
+    if (!canRide(s.level)) return false
+    const previouslyOpen = reach(rows)
+    completed.set(vm, vm.runId)
     const rec = rows[s.level - 1]
     const date = day()
     const daily = date > wallet.lastDaily && s.level === specialCourse(date)
@@ -252,6 +269,7 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     wallet.earned = Math.min(storageLimit, wallet.earned + pay)
     state.last = s.level
     lastReceipt = {
+      opened: reach(rows) > previouslyOpen ? previouslyOpen + 1 : 0,
       newTrick,
       first,
       prior,
@@ -267,7 +285,7 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     return better
   }
   function travel(n) {
-    if (typeof n === 'number' && choice(n - 1, courses)) state.last = n
+    if (canRide(n)) state.last = n
   }
   return {
     rows,
@@ -279,8 +297,12 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     get stored() {
       return persisted
     },
+    canRide,
+    get frontier() {
+      return reach(rows)
+    },
     get last() {
-      return state.last
+      return Math.min(state.last, reach(rows))
     },
     get receipt() {
       return lastReceipt

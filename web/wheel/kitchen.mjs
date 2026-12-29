@@ -39,8 +39,8 @@ function shutter(g, x, y, w, h, tone) {
 }
 function wall(g, index, rand) {
   const { push, pop, part, line } = g
-  const c = index % 3 ? celadon : navy
-  part('box', '#e5c794', 0, 4.257, 0, 10.511, 19.616, 0.471)
+  const c = index % 3 ? '#15505b' : '#1d4152'
+  part('box', '#69423a', 0, 4.257, 0, 10.511, 19.616, 0.471)
   part('box', tile, 0, 2.489, 0.271, 10.5, 6.311, 0.43, 'tile')
   part('block', navy, 0, -0.851, 0.357, 10.495, 1.287, 1.319, 'bark')
   part('block', ivory, 0, -0.187, 1.958, 10.492, 0.531, 3.682, 'pot')
@@ -70,15 +70,15 @@ function wall(g, index, rand) {
       pop()
     }
   } else {
-    part('block', '#acf0f0', 0, 5.883, 0.51, 8.448, 8.247, 0.099, 'light')
+    part('box', '#acf0f0', 0, 5.883, 0.51, 8.448, 8.247, 0.099, 'daylight')
     for (let j = 0; j < 4; j++) {
       const x = (j - 1.5) * 1.93
       part(
-        'cloud',
+        'canopy',
         j % 2 ? '#91b147' : '#80aa73',
         x,
         3.847,
-        0.529,
+        0.57,
         3.618,
         3.113 + rand() * 0.926,
         0.248,
@@ -250,7 +250,9 @@ function countertop(g, a, b) {
     d = b - a,
     s = 0.5 * (a + b)
   part('box', '#cd9971', 0, -1.511, -s, 23.588, 1.882, d, 'bark')
-  part('box', '#dbb790', 0, -0.621, -s, 23.581, 0.09, d, 'tile')
+  for (let j = -5; j <= 5; j++) {
+    part('box', j % 3 ? '#ae6240' : '#b26f43', j * 2.143, -0.621, -s, 2.139, 0.096, d, 'bark')
+  }
   for (const k of [-1, 1]) {
     part('block', navy, 11.723 * k, -1.259, -s, 0.391, 1.415, d, 'bark')
     part('block', bronze, 11.844 * k, -0.693, -s, 0.314, 0.181, d, 'brass')
@@ -310,6 +312,26 @@ export function copperRow(g, s, sign, rand) {
     part('pipe', brass, x, 5.336, 0.68, 0.197, 1.391, 0.182, 'brass', H)
   }
   part('pipe', bronze, 0, 5.312, 1.298, 0.178, 13.189, 0.173, 'brass', 0, 0, H)
+  for (const s of [-1, 1]) {
+    part('box', oak, 4.54 * s, 7.127, 1.281, 4.676, 0.276, 2.409, 'bark')
+    part('block', brass, 4.54 * s, 7.188, 2.413, 4.772, 0.232, 0.114, 'brass')
+    for (let n = 0; n < 4; n++) {
+      const x = (2.86 + n * 0.941) * s
+      part('tea', '#fce2b9', x, 7.159, 1.843, 0.7, 0.971, 0.693, 'pot')
+      part('herb', n % 2 ? '#8aab3f' : '#708b25', x, 7.721, 1.818, 1.282, 1.02, 1.216, 'botanical')
+      part(
+        'vine',
+        n % 2 ? '#67822e' : '#8caa4a',
+        x,
+        7.749,
+        2.269,
+        1.811,
+        2.37 + 0.49 * Math.sin(n),
+        1.297,
+        'botanical',
+      )
+    }
+  }
   for (let j = 0; j < 5; j++) {
     const x = (j - 2) * 2.381,
       r = 1.859 + 0.514 * rand(),
@@ -329,6 +351,10 @@ export function copperRow(g, s, sign, rand) {
       part('drop', chrome, x + 0.094 * end, y + 0.41 * r, 1.193, 0.141, 0.15, 0.142, 'brass')
   }
   place(g, -3.742, 1.014, 0.791, 0.316, 0.704, preserve)
+  place(g, -2.323, 1.014, 0.826, -0.72, 0.497, preserve, true)
+  part('tea', '#fce2b9', -5.643, 1.014, 0.973, 1.223, 1.255, 1.24, 'flowered')
+  part('herb', '#758b24', -5.61, 1.718, 0.973, 1.853, 1.784, 1.919, 'botanical')
+  part('vine', '#778c35', -5.653, 1.767, 1.598, 2.491, 2.023, 1.627, 'botanical')
   place(g, 0.794, 1.019, 0.872, 0.657, 0.577, teacup, cream)
   place(g, 4.839, 1.017, 0.781, 0.44, 0.61, bundle)
   pop()
@@ -383,12 +409,12 @@ export function cookery(g, t, vm) {
       const y = 0.191 + 0.269 * Math.sin(age * 3.141)
       const k = 0.189 * (1 - age) + 0.021
       g.part('bead', '#ffe4a8', x + Math.sin(a) * u, y, -z + Math.cos(a) * u, k, k, k, 'sweet')
-      const cloud = 0.159 + 0.567 * age
+      const cloud = 0.319 + 0.807 * age
       g.part(
         'felt',
         '#ffe5bb',
         x + Math.sin(a) * u + age * 0.283,
-        0.433 + age * 2.534,
+        0.433 + age * 3.486,
         -z + Math.cos(a) * u,
         cloud,
         cloud * 1.62,

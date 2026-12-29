@@ -16,7 +16,7 @@ import {
 import { marketSide, counter, welcome, crumbs, place, crate, stall } from './market.mjs'
 import { cabinets, backwall, copperCounter, stew, cookery, copperRow } from './kitchen.mjs'
 import { visibility } from './visible.mjs'
-import { seasonalHabitat } from './scenery.mjs'
+import { seasonalHabitat, submitScenery } from './scenery.mjs'
 import {
   cupboard,
   clockRoad,
@@ -57,23 +57,34 @@ function base(g, vm, i) {
 function decorate(g, vm, i) {
   const d = vm.a.decor,
     j = d.kind[i],
-    x = d.x[i],
     y = d.y[i],
     z = -d.s[i]
   const k = d.scale[i],
     angle = d.yaw[i],
     tint = d.tint[i]
+  // The brass kettle's spout projects nearly three model units toward
+  // the camera. Leave a margin where it faces the shop turntable.
+  const x = d.x[i] + (j === 8 && Math.abs(z) < 6 ? 0.66 * Math.sign(d.x[i]) : 0)
   const fn = serving[j] ?? pantryPieces[j] ?? skyPieces[j]
   if (!fn) return
   const ground = vm.s.theme === 0 && d.s[i] < 19.6 && y < 0
-  g.push(x, ground ? -0.029 : y, z, 0, angle, 0, k)
+  const stop = vm.s.theme < 2 && y < 0 && j !== 26
+  const mount = stop ? vm.e.scSideEdge(-z, x, Math.min(1.941, 1.027 * k)) : x
+  const lift = stop && !ground ? Math.max(0, vm.e.scCounterLevel(-z) - 0.37) : 0
+  if (lift > 0.001) {
+    g.part('block', '#7d3b1a', mount, y + 0.5 * lift - 0.024, z, 2.14 * k, lift, 1.974 * k, 'bark')
+    g.part('block', '#c58542', mount, y + lift - 0.08, z, 2.21 * k, 0.137, 2.057 * k, 'bark')
+  }
+  g.push(mount, ground ? -0.029 : y + lift, z, 0, angle, 0, k)
   if (y < 0.3 && j !== 26) {
     const size = [13, 9, 10, 7, 23, 4, 12, 8].includes(j) ? 4.5 : 2.913
     g.part('felt', '#3d1c23', 0, 0.091, 0, size, size, 0.1, 'shade', -H)
   }
   if (j === 15) fn(g, vm.s.theme)
-  else if (j === 26) fn(g, 0, vm.s.theme === 3)
-  else fn(g)
+  else if (j === 26) {
+    const lift = Math.max(0, (vm.e.scClearance(-z, 1) + 5.71 - y) / k - 3.68)
+    fn(g, 0, vm.s.theme === 3, lift)
+  } else fn(g)
   if (y > 4 && j !== 15) {
     g.part('pipe', '#8e6335', 0, 4.12, -0.14, 0.085, 6.981, 0.087, 'brass')
     g.part('loop', brass, 0, 1.35, 0, 0.419, 0.547, 0.663, 'brass')
@@ -96,7 +107,10 @@ function behind(g, kitchen) {
 export function habitat(world, kit, vm) {
   const { s, a } = vm,
     theme = s.theme
+  world.userData.lastClerestory =
+    s.level === 2 ? -7.588 - 21 * Math.floor((s.finishS - 10.5) / 21) : 0
   if (s.level > 4) return seasonalHabitat(world, kit, vm)
+  vm.e.prepareScenery(s.theme, s.level, s.finishS, kit.low)
   const root = new R.Group()
   world.add(root)
   const rand = random(17643 + theme)
@@ -137,8 +151,8 @@ export function habitat(world, kit, vm) {
       scenery(g, from + 5.25, id * 2, rand)
       scenery(g, from + 15.75, id * 2 + 1, rand)
       if (theme === 2) {
-        dome(g, from + 11.426, rand)
-        clockAnchors(g, from, to)
+        dome(g, from + 11.426, rand, vm.e.scClearance(from + 11.426, 0.68))
+        clockAnchors(g, from, to, vm)
       }
       for (let i = 0; i < s.pieces; i++) {
         const mid = (a.deck.a[i] + a.deck.b[i]) * 0.5
@@ -154,6 +168,9 @@ export function habitat(world, kit, vm) {
         place(g, 11.27, -1.187, 12.837, 2.342, 1.538, skyPieces[21])
       }
     }
+    g.shadow(false)
+    submitScenery(g, vm, vm.e.furnishBay(from / stride))
+    g.shadow(true)
     for (let i = 0; i < s.scenery; i++)
       if (a.decor.s[i] >= from && a.decor.s[i] < to) decorate(g, vm, i)
   }
@@ -163,6 +180,7 @@ export function habitat(world, kit, vm) {
   const lights = theme === 2 || theme === 1 ? firelight(root, vm) : null
   const stream = visibility(g.group, vm)
   function draw(t, camera, quality) {
+    kit.breeze.value = t
     stream.draw(camera, quality, world.fog?.far ?? 45)
     lights?.(t)
     if (theme >= 1) {

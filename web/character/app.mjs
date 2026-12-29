@@ -37,10 +37,24 @@ import {
   courses,
 } from './ui.mjs'
 import { icon } from './icons.mjs'
+import {
+  routes,
+  isRoute,
+  lineProgram,
+  lineProject,
+  inspectStep,
+  authentic,
+  postBook,
+  unpack,
+} from './routes.mjs'
+import { letterbox, delta } from './book.mjs'
+import { landmarks } from './landmarks.mjs'
 
 const $ = id => document.getElementById(id)
 const query = new URLSearchParams(location.search)
 const cover = query.get('cover') === '1'
+const airModule = new WebAssembly.Module(Uint8Array.from(atob(__KITE_AIR__), v => v.charCodeAt(0)))
+const projectFor = id => (isRoute(id) ? lineProject(airModule, id) : sampleCharacter(id))
 const initial =
   query.get('lesson') === 'camera'
     ? 'camera'
@@ -59,7 +73,7 @@ const c = {
   route: initial,
   tab: tabs.includes(query.get('tab')) ? query.get('tab') : 'pilot',
   pose: 'idle',
-  project: sampleCharacter(initial),
+  project: projectFor(initial),
   example: 'usual',
   draft: startingRules,
   selected: 'letterA',
@@ -102,6 +116,50 @@ function main() {
   const canvas = $('flight'),
     input = characterInput(canvas)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let local = null
+  try {
+    local = window.localStorage
+  } catch {}
+  c.book = postBook(airModule, local)
+  let expedition = null,
+    art = null,
+    pace = null,
+    ranked = false,
+    receipt = null
+  function resetLine(motor) {
+    art?.dispose()
+    art = null
+    expedition = null
+    receipt = null
+    if (
+      c.mode === 'lesson' ||
+      c.mode === 'edit' ||
+      !isRoute(c.route) ||
+      !authentic(airModule, c.route, motor.project)
+    )
+      return
+    if (cover && c.route === 'post') return
+    expedition = lineProgram(airModule, c.route)
+    ranked = c.mode === 'play' && !cover
+    if (c.route !== 'post' || pace) art = landmarks(game.view.scene, c.route)
+  }
+  function onStep(motor, command) {
+    if (!expedition) return
+    if (!inspectStep(expedition, motor.s, command)) {
+      ranked = false
+      return
+    }
+    if (ranked && expedition.finish.value && !motor.truncated) {
+      ranked = false
+      try {
+        const take = motor.recording()
+        receipt = c.book.finish(c.route, take)
+        lastTake = take
+      } catch {
+        notify('Route completed. Up to two minutes fit in a pace flight.')
+      }
+    }
+  }
   let pad = null,
     compiler = null,
     activeCode = startingRules,
@@ -135,6 +193,11 @@ function main() {
     return node.childElementCount > 0
   }
   function modal(name = '') {
+    c.retryLeg =
+      c.mode === 'play' &&
+      expedition?.anchorTick.value > 0 &&
+      !expedition.finish.value &&
+      !game.controller.truncated
     if (name && !c.modal) dialogFocus = document.activeElement
     c.modal = name
     input.reset()
@@ -157,7 +220,7 @@ function main() {
     }
     set('undo', !undo.length)
     set('redo', !redo.length)
-    set('demo', c.mode !== 'demo' && c.route !== 'post' && !lastTake)
+    set('demo', c.mode !== 'demo' && !isRoute(c.route) && !lastTake)
   }
   function remember() {
     if (!game || c.mode === 'edit' || (c.mode === 'demo' && cover)) return
@@ -199,6 +262,7 @@ function main() {
     }
   }
   function install(rig, reframe = false) {
+    resetLine(rig)
     game.replace(rig)
     input.reset()
     choose()
@@ -213,7 +277,8 @@ function main() {
     c.tab = tab
     drag = ghost = null
     replay = tape ? { tape, index: 0, left: tape.segments[0]?.[0] ?? 0 } : null
-    if (mode === 'demo' && !tape && c.route !== 'post') c.mode = 'play'
+    if (mode === 'demo' && !tape && !isRoute(c.route)) c.mode = 'play'
+    if (mode !== 'play') pace = null
     const rig = newRig(tape?.project ?? c.project)
     if (mode === 'lesson' && c.freeze) {
       for (let i = 0; i < 260; i++) rig.step({ forward: rig.api.cameraInput(i) })
@@ -265,9 +330,12 @@ function main() {
     if ($('logic')) $('logic').value = c.draft
     updateButtons()
   }
-  function course(name) {
+  function course(name, action = '') {
     if (!courses.includes(name)) return
-    const project = sampleCharacter(name)
+    const project = projectFor(name)
+    const record = action === 'watch' || action === 'race' ? c.book.entry(name).fast : null
+    if ((action === 'watch' || action === 'race') && !record) return
+    pace = action === 'race' ? record : null
     if (c.mode === 'edit') project.look = { ...c.project.look }
     newRig(project)
     c.project = project
@@ -279,7 +347,9 @@ function main() {
     activeCode = startingRules
     undo.length = redo.length = 0
     lastTake = null
-    if (name === 'camera') {
+    if (action === 'watch') runDemo(record.take)
+    else if (action) transition('play')
+    else if (name === 'camera') {
       c.behind = false
       c.freeze = reduced.matches
       transition('lesson', 'camera')
@@ -312,7 +382,14 @@ function main() {
     createCharacter(project)
     compiled = null
     activeCode = startingRules
-    c.route = 'file'
+    // Restore route dressing for an unmodified expedition take. An
+    // imported program is never compiled or admitted as a personal time.
+    c.route =
+      (tape &&
+        routes
+          .slice(1)
+          .find(r => r.title === project.scene.name && authentic(airModule, r.id, project))?.id) ||
+      'file'
     c.selected = ''
     c.project = project
     c.draft = project.program
@@ -372,7 +449,26 @@ function main() {
       modal()
       return
     }
-    if (['menu', 'files', 'guide', 'lensCode'].includes(key)) {
+    if (key === 'branch' && c.retryLeg && expedition) {
+      const take = game.controller.recording()
+      let limit = expedition.anchorTick.value
+      transition('play')
+      ranked = false
+      for (const row of take.segments) {
+        if (!limit) break
+        const command = unpack(row)
+        for (let i = 0; i < row[0] && limit > 0; i++, limit--) {
+          game.controller.step(command)
+          onStep(game.controller, command)
+        }
+      }
+      return
+    }
+    if (['line', 'race', 'watch'].includes(key) && isRoute(id)) {
+      course(id, key)
+      return
+    }
+    if (['menu', 'files', 'guide', 'lensCode', 'routes'].includes(key)) {
       modal(key)
       return
     }
@@ -413,12 +509,13 @@ function main() {
     }
     if (key === 'demo') {
       if (c.mode === 'demo') transition('play')
-      else runDemo(c.route === 'post' ? null : lastTake)
+      else runDemo(isRoute(c.route) ? null : lastTake)
       return
     }
     if (key === 'takeover') {
       c.mode = 'play'
       replay = null
+      ranked = false
       paint()
       return
     }
@@ -436,7 +533,7 @@ function main() {
     }
     if (key === 'reset') {
       if (c.mode === 'edit') {
-        const fresh = sampleCharacter(c.route === 'file' ? 'post' : c.route)
+        const fresh = projectFor(c.route === 'file' ? 'post' : c.route)
         edit(p => {
           p.controls = { ...fresh.controls }
           p.look = { ...fresh.look }
@@ -738,27 +835,18 @@ function main() {
     }
     if (replay) {
       if (!replay.left) return null
-      const [, right, forward, turn, pitch, mask] = replay.tape.segments[replay.index]
+      const command = unpack(replay.tape.segments[replay.index])
       if (--replay.left === 0) {
         replay.index++
         replay.left = replay.tape.segments[replay.index]?.[0] ?? 0
       }
-      return {
-        right,
-        forward,
-        turn,
-        pitch,
-        jump: !!(mask & 1),
-        run: !!(mask & 2),
-        crouch: !!(mask & 4),
-        glide: !!(mask & 8),
-        track: !!(mask & 16),
-        world: !!(mask & 32),
-      }
+      return command
     }
     const s = rig.s
     if (s.victory) return null
     if (c.mode === 'demo') {
+      if (expedition?.line.value)
+        return { right: expedition.demoAxis(s.px, s.pz, s.vx), forward: 1, glide: !s.grounded }
       return { forward: 1, crouch: s.pz < 2.1 && s.pz > -0.7, glide: true }
     }
     const buttons = input.read()
@@ -770,7 +858,7 @@ function main() {
     if (!stamp) return
     const count = s.collected + ' / ' + s.goalCount
     if (stamp.textContent !== count) stamp.textContent = count
-    const time = formatTick(s.tick)
+    const time = formatTick(expedition ? expedition.elapsed.value : s.tick)
     if ($('flightTime').textContent !== time) $('flightTime').textContent = time
     const objective = $('objective'),
       text = $('purpose')
@@ -798,13 +886,49 @@ function main() {
     else if (s.collected === s.goalCount)
       action = rig.nodes[s.destination]?.skin === 'bell' ? 'Reach the bell' : 'Reach the exit'
     else if (s.collected > 0) action = 'Follow the bird'
+    const e = expedition
+    const marker = e?.line.value ? e.target(s.px, s.pz, !s.grounded) : 0
+    if (e?.line.value && !s.victory) {
+      if (s.py < -4.9) action = 'Back to the flag'
+      else if (marker === 6) action = 'Turn back for the letter'
+      else if (marker === 2) action = 'Run to the orange pad'
+      else if (marker === 3 || marker === 5) {
+        if (!s.wingOpen)
+          action = c.gamepad ? 'Hold A to glide' : touch ? 'Hold the wing' : 'Hold Space to glide'
+        else
+          action =
+            marker === 5
+              ? 'Take the left spring'
+              : e.spring(e.section())
+                ? 'Ride the blue spring'
+                : 'Aim for the seal'
+      } else if (marker === 4) action = 'Fly to the brass bell'
+      else action = s.grounded ? 'Collect the letter' : 'Glide to the letter'
+    }
+    if ($('marks')) {
+      const el = $('marks'),
+        split = $('splitTime')
+      el.hidden = !e || !!s.victory || (!e.line.value && !e.postmarks.value && !pace)
+      if (!el.hidden) {
+        const value = (pace ? 'Race · ' : '') + e.postmarks.value + ' / ' + e.total() + ' seals'
+        if (el.textContent !== value) el.textContent = value
+      }
+      split.hidden = !pace || !e || !e.showsSplit() || !!s.victory
+      if (!split.hidden) {
+        const n = e.split.value - 1
+        const value = delta(e.splitAt(n) - pace.splits[n])
+        split.classList.toggle('behind', e.splitAt(n) > pace.splits[n])
+        if (split.textContent !== value) split.textContent = value
+      }
+    }
+    if (expedition && !ranked && c.mode === 'play' && !s.victory) heading = 'Practice · ' + heading
     if (objective.textContent !== heading) objective.textContent = heading
     if (text.textContent !== action) text.textContent = action
     const compass = $('compass')
     compass.hidden = s.destination < 0 || !!s.victory
     if (!compass.hidden) {
-      const dx = s.beaconX - s.px,
-        dz = s.beaconZ - s.pz
+      const dx = (marker ? e.bearingX(s.px, s.pz, !s.grounded) : s.beaconX) - s.px,
+        dz = (marker ? e.bearingZ(s.px, s.pz, !s.grounded) : s.beaconZ) - s.pz
       const d = Math.round(Math.hypot(dx, dz))
       compass.firstElementChild.style.transform =
         'rotate(' + (Math.atan2(dx, -dz) + s.lensAngle) + 'rad)'
@@ -829,20 +953,21 @@ function main() {
       toast.classList.add('show')
     }
     if (s.victory && !$('won').childElementCount) {
-      $('won').innerHTML =
-        '<div class="victory">' +
-        icon('mail') +
-        '<strong>' +
-        'Delivered!' +
-        '</strong><span>' +
-        s.collected +
-        ' letters in ' +
-        (s.tick / 120).toFixed(2) +
-        ' s' +
-        '</span><div class="row">' +
-        button('reset', 'Again', 'reset') +
-        button('edit', 'Edit', 'edit', 'navy') +
-        '</div></div>'
+      $('won').innerHTML = expedition
+        ? letterbox(c, e, receipt)
+        : '<div class="victory">' +
+          icon('mail') +
+          '<strong>' +
+          'Delivered!' +
+          '</strong><span>' +
+          s.collected +
+          ' letters in ' +
+          (s.tick / 120).toFixed(2) +
+          ' s' +
+          '</span><div class="row">' +
+          button('reset', 'Again', 'reset') +
+          button('edit', 'Edit', 'edit', 'navy') +
+          '</div></div>'
     }
     if ($('thumb')) {
       const [x, y] = input.stick
@@ -852,6 +977,7 @@ function main() {
   function frame(rig, v, seconds) {
     const { s } = rig
     const time = reduced.matches ? 1.77 : seconds
+    if (art && expedition) art.update(expedition, rig, time, pace, reduced.matches)
     if (c.mode === 'lesson') {
       const reading = $('lensDistance'),
         label = $('wallLabel')
@@ -933,6 +1059,7 @@ function main() {
     controller: newRig(),
     quality,
     readInput: read,
+    onStep,
     frame,
     onError(error) {
       console.error(error)
@@ -943,6 +1070,7 @@ function main() {
       if (previous) transition('edit', 'code')
     },
   })
+  resetLine(game.controller)
   if (!cover)
     pad = watchGamepad({
       onUse(active) {
@@ -963,15 +1091,15 @@ function main() {
         const { pressed } = frame
         if (c.modal) {
           if (pressed & (Pad.east | Pad.start)) modal()
-          else if (c.modal === 'flight') {
-            if (pressed & Pad.west) act('reset')
+          else if (c.modal === 'flight' || c.modal === 'routes') {
+            if (c.modal === 'flight' && pressed & Pad.west) act('reset')
             else navigateGamepad($('dialog').querySelector('.sheet > div'), frame)
           }
           return
         }
         if (c.mode !== 'play') {
           if (pressed & Pad.south) {
-            act('takeover')
+            act(game.controller.s.victory ? 'reset' : 'takeover')
             pad.consumeButtons()
           } else if (c.mode === 'lesson' && pressed & Pad.start) act('pause')
           return
@@ -982,6 +1110,7 @@ function main() {
     })
   choose()
   paint()
+  if (!cover && c.mode === 'play' && query.get('book') === '1') modal('routes')
   if (c.mode === 'edit' || c.mode === 'lesson') transition(c.mode, c.tab)
   if (cover && reduced.matches) {
     for (let i = 0; i < 680; i++) game.controller.step(read(game.controller))
@@ -998,6 +1127,7 @@ function main() {
     if (!e.persisted) {
       pad?.dispose()
       input.dispose()
+      art?.dispose()
       game.dispose()
     }
   })
@@ -1010,6 +1140,12 @@ function main() {
       transition,
       get lastTake() {
         return lastTake
+      },
+      get air() {
+        return expedition
+      },
+      get receipt() {
+        return receipt
       },
     }
 }

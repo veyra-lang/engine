@@ -1,4 +1,6 @@
 import { icon, mark } from './icons.mjs'
+import { routes, isRoute } from './routes.mjs'
+import { passport } from './book.mjs'
 import { knobs, palettes, poses } from '../../packages/engine/character/index.mjs'
 
 const parameterLabels = {
@@ -49,6 +51,7 @@ const copy = {
   land: 'Land',
   low: 'Crouch',
   post: 'Mountain post',
+  ...Object.fromEntries(routes.slice(1).map(r => [r.id, r.title])),
   yard: 'Switchyard',
   orchard: 'Orchard run',
   crossing: 'Signal crossing',
@@ -56,7 +59,15 @@ const copy = {
   lesson: 'Camera study',
 }
 export const tabs = ['pilot', 'motion', 'camera', 'route', 'code']
-export const courses = ['post', 'yard', 'orchard', 'crossing', 'empty', 'camera']
+export const courses = [
+  'post',
+  'yard',
+  'orchard',
+  'crossing',
+  'empty',
+  'camera',
+  ...routes.slice(1).map(r => r.id),
+]
 export const esc = s =>
   String(s)
     .replaceAll('&', '&amp;')
@@ -238,6 +249,11 @@ export function hud(c) {
   return (
     '<div class="mission"><small id="objective"></small><b id="purpose"></b></div>' +
     navigation +
+    (isRoute(c.route)
+      ? '<div id="airActions">' +
+        button('routes', 'Air routes', 'stamp') +
+        '<span id="marks" hidden></span><span id="splitTime" hidden></span></div>'
+      : '') +
     '<div id="keys">' +
     keyHints(c) +
     '</div>' +
@@ -450,6 +466,7 @@ export function tools(c) {
   )
 }
 export function dialog(c, name) {
+  if (name === 'routes') return passport(c.book, c.route, c.retryLeg)
   let title,
     content = ''
   if (name === 'lensCode') {
@@ -467,6 +484,7 @@ export function dialog(c, name) {
         : '') +
       button('close', 'Continue', 'play', 'accent') +
       button('reset', 'Restart flight', 'reset') +
+      button('routes', 'Air routes', 'stamp') +
       '<dl class="pad-map"><dt>Left stick</dt><dd>Move</dd>' +
       '<dt>Right stick</dt><dd>Look around</dd>' +
       '<dt>A · bottom</dt><dd>Jump or hold to glide</dd>' +
@@ -477,6 +495,7 @@ export function dialog(c, name) {
     title = 'Kite Post'
     content =
       coursesList(c) +
+      button('routes', 'Air routes', 'stamp') +
       button('guide', 'How to deliver a letter', 'help') +
       button('file', 'Open a scene or take', 'open') +
       button('files', 'Save a copy', 'save') +
@@ -492,6 +511,7 @@ export function dialog(c, name) {
       '</p>' +
       '<p>' +
       'On a phone, steer with your left thumb. Use the other side to look around or hold a button.' +
+      '</p><p>On an air route, take off from each orange pad. Keep moving forward and hold the wing through the hoop. A blue spring lifts you again. Keep the letters in sight as you land.' +
       '</p>'
   } else {
     title = 'Save a copy'

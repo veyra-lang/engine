@@ -22,7 +22,8 @@ export function balloon(g, index) {
   part('ring', gold, 0, 1.941, 0, 0.965, 0.977, 0.899, 'brass', H)
   part('pipe', iron, 0, 1.118, 0, 0.419, 0.303, 0.418, 'ink')
   part('drop', '#ffdf77', 0, 1.453, 0, 0.283, 0.517, 0.29, 'light')
-  part('block', oak, 0, 0.334, 0, 0.933, 0.693, 0.917, 'bark')
+  part('taper', '#ae6931', 0, 0.336, 0, 1.119, 0.747, 1.118, 'wovenReed', Math.PI)
+  part('cord', '#dda250', 0, 0.663, 0, 1.017, 1.024, 1.011, 'braid')
   for (let j = 0; j < 4; j++)
     part('block', j % 2 ? oak : rope, 0, 0.111 + 0.156 * j, 0, 0.972, 0.031, 0.941, 'cloth')
   for (const side of [-1, 1])
@@ -46,13 +47,26 @@ export function balloon(g, index) {
     )
   }
   part('drop', gold, 0, 6.158, 0, 0.418, 0.241, 0.414, 'brass')
+  for (let n = 0; n < 8; n++) {
+    const a = (n * TAU) / 8,
+      b = a + TAU / 8
+    const x = 1.739 * Math.sin(a),
+      z = 1.739 * Math.cos(a)
+    const v = 1.739 * Math.sin(b),
+      w = 1.739 * Math.cos(b)
+    const m = 1.671 * Math.sin((a + b) * 0.5),
+      p = 1.671 * Math.cos((a + b) * 0.5)
+    line(rope, x, 3.911, z, m, 3.491, p, 0.046, 'braid')
+    line(rope, m, 3.491, p, v, 3.911, w, 0.046, 'braid')
+    part('drop', gold, x, 3.911, z, 0.117, 0.148, 0.113, 'brass')
+  }
 }
 const gold = '#f5b651'
 function island(g, rand) {
   const { part, push, pop } = g
   part('outcrop', '#a69c88', 0, -0.189, 0, 5.63, 6.89, 5.61, 'chalk')
   part('outcrop', '#728260', 0, -0.091, 0, 5.71, 1.173, 5.04, 'chalk')
-  part('cloud', mint, 0, -0.179, 0, 5.764, 0.978, 4.96, 'botanical')
+  part('cloud', '#4e842e', 0, -0.179, 0, 5.764, 0.978, 4.96, 'botanical')
   for (let j = 0; j < 7; j++) {
     const a = j * 2.39
     part(
@@ -82,7 +96,21 @@ function island(g, rand) {
       1.217,
       'chalk',
     )
-    part('cloud', j % 2 ? spruce : mint, x, -0.083, z, 1.328, 0.759, 1.429, 'botanical')
+    part('spray', j % 2 ? '#68942f' : '#9eb441', x, -0.153, z, 1.029, 0.513, 1.036, 'botanical')
+    if (j % 2 === 0)
+      part(
+        'vine',
+        j % 3 ? '#8eb936' : '#467932',
+        x * 1.063,
+        0.0,
+        z * 1.142,
+        1.37,
+        1.184 + 0.517 * Math.sin(a * 4),
+        1.219,
+        'botanical',
+        0.0,
+        a,
+      )
     for (let n = 0; n < 3; n++)
       part(
         'leaf',
@@ -106,8 +134,19 @@ function pine(g, size = 1) {
   for (let j = 0; j < 5; j++) {
     const radius = 2.439 - j * 0.337
     part(
-      'peak',
-      j % 2 ? spruce : mint,
+      'cone',
+      j % 2 ? '#286144' : '#427234',
+      0,
+      1.287 + j * 0.616,
+      0,
+      radius * 0.715,
+      1.578,
+      radius * 0.718,
+      'botanical',
+    )
+    part(
+      'spray',
+      j % 2 ? '#5d8c29' : '#9eb532',
       0,
       0.781 + j * 0.616,
       0,
@@ -134,6 +173,15 @@ function mill(g) {
   part('pipe', oak, 0, 3.968, 0, 2.218, 0.487, 2.216, 'bark')
   part('pipe', red, 0, 4.214, 0, 2.638, 0.136, 2.639, 'bark')
   part('cone', '#a93831', 0, 5.19, 0, 2.692, 2.092, 2.699, 'bark')
+  for (let j = 0; j < 7; j++) {
+    const w = 2.697 - 0.351 * j
+    part('bar', j % 2 ? '#be3625' : '#91312a', 0, 4.223 + 0.279 * j, 0, w, 0.128, w, 'bark')
+  }
+  for (const a of [-1, 1]) {
+    part('vine', '#749525', a * 1.147, 2.369, 0.94, 1.277, 2.607, 0.796, 'botanical', 0.0, a * 1.16)
+    part('box', '#835325', a * 0.914, 3.664, 0.811, 0.42, 0.613, 0.141, 'bark', 0, 0.647 * a)
+    part('box', '#163758', a * 0.988, 3.664, 0.897, 0.31, 0.491, 0.096, 'pot', 0, 0.647 * a)
+  }
   part('drop', gold, 0, 6.272, 0, 0.246, 0.396, 0.251, 'brass')
   part('block', wind, 0, 0.833, 1.365, 0.891, 1.426, 0.179, 'bark')
   part('pipe', wind, 0, 1.514, 1.348, 0.892, 0.176, 0.882, 'bark', H)
@@ -223,15 +271,15 @@ export function skyMass(g, s, index, rand, margin = 0) {
   for (const sign of [-1, 1]) {
     const x = sign * (19 + margin + rand() * 12),
       height = 8 + rand() * 16
-    part('peak', index % 2 ? '#6992ad' : '#82a7ba', x, -16, -s, 25, height, 22, 'matte')
-    part('peak', ivory, x + 1.185, -16 + height * 0.658, -s, 8.982, height * 0.344, 8.617, 'matte')
+    part('peak', index % 2 ? '#6992ad' : '#82a7ba', x, -16, -s, 25, height, 22, 'chalk')
+    part('peak', ivory, x + 1.185, -16 + height * 0.658, -s, 8.982, height * 0.344, 8.617, 'chalk')
     for (let j = 0; j < 7; j++) {
       const d = -s + rand() * 14 - 7
       const m = 7 + rand() * 9
       const cx = sign * (1.171 + rand() * 22),
         cy = -11.178 - margin + 5.965 * rand()
       part(
-        'cloud',
+        'billow',
         j % 3 ? ivory : '#d5deed',
         cx,
         cy,
@@ -244,11 +292,11 @@ export function skyMass(g, s, index, rand, margin = 0) {
         rand() * TAU,
         0.111,
       )
-      if (j % 2 === 0)
-        for (let k = 0; k < 3; k++) {
+      if (j % 3 === 0)
+        for (let k = 0; k < 2; k++) {
           const a = k * 2.453 + j
           part(
-            'cloud',
+            'billow',
             ivory,
             cx + Math.sin(a) * m * 0.209,
             cy + 1.721,
@@ -264,13 +312,13 @@ export function skyMass(g, s, index, rand, margin = 0) {
         }
     }
     if (index % 2 === 0) {
-      const x = sign * (21.34 + rand() * 12),
-        y = 1.644 + rand() * 8.17
+      const x = sign * (19.955 + rand() * 10),
+        y = 1.933 + rand() * 6.946
       for (let n = 0; n < 7; n++) {
         const a = (TAU * n) / 7,
           k = n % 3
         part(
-          'cloud',
+          'billow',
           ivory,
           x + Math.sin(a) * 4.7,
           y + Math.cos(a) * 2.54,
@@ -279,6 +327,25 @@ export function skyMass(g, s, index, rand, margin = 0) {
           6.418 - k,
           7.131 - k,
           'cloud',
+        )
+      }
+    }
+    if (index % 2 === 0) {
+      // The base and high crest overlap, with open space for each balloon.
+      for (let n = 0; n < 3; n++) {
+        const side = sign * (21.24 + 2.493 * n + margin)
+        part(
+          'billow',
+          ivory,
+          side,
+          4.192 + 3.46 * n,
+          -s - 9.934 + 1.736 * n,
+          11.878 - 1.583 * n,
+          9.832 - 1.49 * n,
+          8.973,
+          'cloud',
+          0.0,
+          n * 1.791,
         )
       }
     }

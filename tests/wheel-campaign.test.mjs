@@ -152,11 +152,17 @@ test('no deposit on retry, no duplicate pickup after a flag, no award for a fail
   assert.equal(vm.s.pocket, 0)
 })
 test('a completed run deposits once, daily and first-visit bonuses do not repeat', () => {
-  const disk = storage()
   let day = 21000
   const options = { ...discount(), day: () => day }
-  const book = records(disk, options)
   const id = specialCourse(day)
+  const prior = main.slice(0, id - 1).map(ride => {
+    const finish = perform(vm, ride)
+    assert.ok(finish.won)
+    return { best: finish.ticks, rides: 1 }
+  })
+  const disk = storage({ 'moonwheel.v2': JSON.stringify({ version: 2, rows: prior }) })
+  const book = records(disk, options)
+  assert.equal(book.frontier, id)
   const route = main.find(p => p.id === id)
   perform(vm, route)
   assert.ok(book.win(vm, { rush: true, splits: [61] }))

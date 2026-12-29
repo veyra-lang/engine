@@ -1,0 +1,319 @@
+// An orthographic tabletop. Coordinates are in metres, with Y up and Z
+// towards the viewer. Keep the four tide charts in CSS pixels until the
+// tilt has been inverted, so a high island never shifts its button.
+const TILT = .666
+const TAU = 6.28318530718
+const POINTS = 36
+
+state density = 1.0
+state size = 1.0
+state slope = TILT
+state columns = 0
+
+field dock[10] {
+    x: real, y: real, z: real, dx: real, dz: real, side: real,
+    rear: real, mast: real, bow: real, spot: real
+}
+
+field beach[360] {
+    x: real, z: real, nx: real, nz: real, shade: real
+}
+
+fn berth(i: int, u: real, v: real) {
+    dock[i].x = u
+    dock[i].z = v
+}
+
+fn chart(ratio: real) -> int {
+    if ratio < .897 {
+        columns = 2
+        berth(0, .246, .895)
+        berth(1, .691, .872)
+        berth(2, .751, .692)
+        berth(3, .286, .715)
+        berth(4, .237, .504)
+        berth(5, .675, .514)
+        berth(6, .744, .323)
+        berth(7, .279, .304)
+        berth(8, .234, .122)
+        berth(9, .687, .132)
+        return 5
+    }
+    if ratio < 1.415 {
+        columns = 3
+        berth(0, .168, .878)
+        berth(1, .509, .867)
+        berth(2, .821, .857)
+        berth(3, .731, .601)
+        berth(4, .274, .624)
+        berth(5, .163, .356)
+        berth(6, .489, .382)
+        berth(7, .816, .346)
+        berth(8, .689, .143)
+        berth(9, .285, .138)
+        return 4
+    }
+    if ratio < 2.507 {
+        columns = 4
+        berth(0, .129, .836)
+        berth(1, .377, .873)
+        berth(2, .618, .823)
+        berth(3, .859, .866)
+        berth(4, .791, .515)
+        berth(5, .523, .498)
+        berth(6, .221, .456)
+        berth(7, .154, .144)
+        berth(8, .446, .193)
+        berth(9, .758, .154)
+        return 3
+    }
+    columns = 5
+    berth(0, .105, .708)
+    berth(1, .298, .778)
+    berth(2, .477, .720)
+    berth(3, .679, .746)
+    berth(4, .882, .730)
+    berth(5, .864, .302)
+    berth(6, .678, .303)
+    berth(7, .482, .234)
+    berth(8, .297, .312)
+    berth(9, .122, .221)
+    return 2
+}
+
+fn length2(x: real, z: real) -> real = sqrt(x * x + z * z)
+
+// The foreshore has a different profile for every course. Keep a dry,
+// circular landing for the wheel even on the scalloped reef and the
+// notched fruit trees. Width and depth are independent of screen shape.
+fn coast(i: int, sea: int) {
+    let n = real(i + 10 * sea)
+    let k = real(3 + (i + 2 * sea) % 4)
+    for j in 0..POINTS {
+        let p = i * POINTS + j
+        let a = TAU * real(j) / real(POINTS)
+        let x = cos(a)
+        let z = sin(a)
+        let ridges = cos(k * a + n * 1.667)
+        var r = 1.0 + .086 * ridges + .041 * sin(a * 3.0 - n) +
+            .042 * sin(a * 9.0 + 1.7 * n)
+        if i == 2 {
+            r = .99 + .087 * cos(a * 9.0 + n)
+        }
+        if i == 7 {
+            r += .052 * sin(11.0 * a)
+        }
+        if i == 8 {
+            r += .109 * sin(5.0 * a + n)
+        }
+        if i == 0 {
+            r += .112 * cos(a * 2.0)
+        }
+        if i == 3 {
+            r += .117 * sin(a * 5.0 + 1.3)
+        }
+        if i == 4 {
+            r += .114 * cos(a * 3.0 - 1.03)
+        }
+        if i == 9 {
+            r += .121 * cos(a * 6.0 + .86)
+        }
+        let width = 4.12 + .213 * sin(1.7 * n)
+        let depth = 3.05 + .36 * cos(1.3 * n)
+        let skew = .32 * sin(2.0 * n + 4.0)
+        beach[p].x = .47 * dock[i].side + width * x * r + skew * z
+        beach[p].z = -1.02 + depth * z * r
+        let len = length2(depth * x, width * z)
+        beach[p].nx = depth * x / len
+        beach[p].nz = width * z / len
+        beach[p].shade = ridges
+    }
+}
+
+pub fn arrange(w: real, h: real, top: real, bottom: real, sea: int) {
+    let room = h - top - bottom
+    let rows = chart(w / room)
+    density = min(w / (real(columns) * 11.74), room / (real(rows) * 9.44))
+    let period = room / real(rows)
+    let actorPixels = clamp(period * .444, 51.0, 115.0)
+    size = clamp(actorPixels / (density * 2.73), .96, 1.68)
+    let spread = min(w, real(columns) * 16.25 * density)
+    let height = min(room, real(rows) * 11.3 * density)
+    let centre = .5 * (top - bottom)
+    for i in 0..10 {
+        let loc = real(i + 10 * sea)
+        let y = .909 + .128 * cos(loc * 2.087)
+        let t = clamp((dock[i].z - .5) * height + .117 * period,
+            -.5 * height + density * 6.05, .5 * height - density * 2.99)
+        let span = .5 * w / density - 6.28
+        dock[i].x = clamp((dock[i].x - .5) * spread / density, -span, span)
+        dock[i].y = y
+        dock[i].z = ((centre + t) / density + y * cos(TILT)) / sin(TILT)
+    }
+    for i in 0..10 {
+        let p = max(0, i - 1)
+        let n = min(9, i + 1)
+        let ax = dock[i].x - dock[p].x
+        let az = dock[i].z - dock[p].z
+        let bx = dock[n].x - dock[i].x
+        let bz = dock[n].z - dock[i].z
+        let d = length2(ax, az)
+        let e = length2(bx, bz)
+        let f = i == 0 ? e : i == 9 ? d : min(d, e)
+        let dx = ax / max(d, .01) + bx / max(e, .01)
+        let dz = az / max(d, .01) + bz / max(e, .01)
+        let gain = .78 * f / max(.01, length2(dx, dz))
+        dock[i].dx = dx * gain
+        dock[i].dz = dz * gain
+        let open = bz < -.44 * e ? bx + .53 * dx : az > .44 * d ? -ax - .53 * dx : .0
+        dock[i].side = abs(open) > .2 ? (open > .0 ? -1.0 : 1.0) :
+        dock[i].x > .0 ? -1.0 : 1.0
+    }
+    soundings(sea)
+    pools(w / density, room / density, centre / density, sea)
+}
+
+state px = .0
+state py = .0
+state pz = .0
+state heading = .0
+
+// Each board, handrail and tyre sample uses this same curve. Equal slopes
+// at adjacent spans avoid a change of heading at the middle of a landing.
+fn cubic(a: real, b: real, da: real, db: real, t: real) -> real =
+    mix(a, b, smooth(t)) + t * (1.0 - t) * mix(da, -db, t)
+
+fn tangent(a: real, b: real, da: real, db: real, t: real) -> real =
+    (b - a) * 6.0 * t * (1.0 - t) + (1.0 - 2.0 * t) * mix(da, -db, t) -
+    t * (1.0 - t) * (da + db)
+
+pub fn sail(at: real, sign: real) {
+    let s = clamp(at, .0, 9.0)
+    let i = min(8, int(s))
+    let j = i + 1
+    let t = s - real(i)
+    let ax = dock[i].x
+    let az = dock[i].z
+    let bx = dock[j].x
+    let bz = dock[j].z
+    let dx = dock[i].dx
+    let dz = dock[i].dz
+    let ex = dock[j].dx
+    let ez = dock[j].dz
+    px = t == 1.0 ? bx : cubic(ax, bx, dx, ex, t)
+    pz = t == 1.0 ? bz : cubic(az, bz, dz, ez, t)
+    let span = length2(bx - ax, bz - az)
+    let edge = min(.38, 2.12 / span)
+    let u = smooth(sat((t - edge) / (1.0 - 2.0 * edge)))
+    py = u == 1.0 ? dock[j].y : mix(dock[i].y, dock[j].y, u) + .84 * u * (1.0 - u)
+    let vx = tangent(ax, bx, dx, ex, t)
+    let vz = tangent(az, bz, dz, ez, t)
+    heading = atan2(vx * sign, vz * sign)
+}
+
+// Move each station and its pennant to the outside of its bends. The
+// solver only runs on layout changes and works on the exact travel curve.
+field route[289] { x: real, z: real }
+
+pub fn clearance(i: int, x: real, z: real) -> real {
+    let a = max(0, i - 1) * 32
+    let b = min(9, i + 1) * 32 + 1
+    var best = 100.0
+    for j in a..b {
+        let dx = dock[i].x + x - route[j].x
+        let dz = dock[i].z + z - route[j].z
+        best = min(best, dx * dx + dz * dz)
+    }
+    return sqrt(best)
+}
+
+fn soundings(sea: int) {
+    for j in 0..289 {
+        sail(real(j) / 32.0, 1.0)
+        route[j].x = px
+        route[j].z = pz
+    }
+    for i in 0..10 {
+        let preferred = dock[i].side
+        var house = -100.0
+        for sign in 0..2 {
+            let side = sign == 0 ? preferred : -preferred
+            for lane in 0..5 {
+                let z = -2.35 - .207 * real(lane)
+                let space = clearance(i, side * 2.78, z)
+                let score = min(2.93, space) - .041 * real(lane) - .098 * real(sign)
+                if score > house {
+                    house = score
+                    dock[i].side = side
+                    dock[i].rear = z
+                }
+            }
+        }
+        dock[i].spot = 2.78 * dock[i].side
+        var pole = -100.0
+        for sign in 0..2 {
+            let side = sign == 0 ? dock[i].side : -dock[i].side
+            for lane in 0..4 {
+                let z = 1.22 + .212 * real(lane)
+                let space = clearance(i, side * 1.86, z)
+                let score = min(1.59, space) - .024 * real(lane) - .056 * real(sign)
+                if score > pole {
+                    pole = score
+                    dock[i].mast = side
+                    dock[i].bow = z
+                }
+            }
+        }
+        coast(i, sea)
+    }
+}
+
+// Keep moving wildlife in the empty water. In a short or narrow view a
+// creature can disappear, but never covers a stage or looks like a button.
+field pool[6] { x: real, z: real, size: real }
+field room[131] { x: real, v: real, gap: real }
+
+fn square(x: real) -> real = x * x
+
+fn pools(w: real, h: real, base: real, sea: int) {
+    for k in 0..131 {
+        let u = real((k * 67 + sea * 31) % 131) / 130.0 - .5
+        let v = real((k * 41 + sea * 19) % 131) / 130.0 - .5
+        let x = u * (w - 4.12)
+        let y = base + v * (h - 3.84)
+        var gap = 1.0
+        for i in 0..10 {
+            let at = dock[i].z * sin(TILT) - dock[i].y * cos(TILT)
+            let front = square((x - dock[i].x) / 7.3) + square((y - at + .327) / 4.83)
+            let back = square((x - dock[i].x - dock[i].spot) / 4.344) +
+                square((y - at + 3.799) / 4.157)
+            gap = min(gap, min(front, back))
+        }
+        if gap > .587 {
+            for j in 0..73 {
+                let d = square(x - route[j * 4].x) + square(y - route[j * 4].z * sin(TILT) + .826)
+                gap = min(gap, d / 19.794)
+            }
+        }
+        room[k].x = x
+        room[k].v = y
+        room[k].gap = gap
+    }
+    for i in 0..6 {
+        var pick = 0
+        for k in 1..131 {
+            if room[k].gap > room[pick].gap {
+                pick = k
+            }
+        }
+        let x = room[pick].x
+        let y = room[pick].v
+        pool[i].x = x
+        pool[i].z = (y + .524) / sin(TILT)
+        pool[i].size = sat((room[pick].gap - .56) * 2.273)
+        for j in 0..131 {
+            let d = square(x - room[j].x) + square(y - room[j].v)
+            room[j].gap = min(room[j].gap, d / 164.0)
+        }
+    }
+}

@@ -192,32 +192,75 @@ function spool(g) {
   for (const y of [0.123, 1.829]) part('pipe', moulding, 0, y, 0, 2.221, 0.218, 2.219, 'bark')
   part('pipe', gold, 0, 1.994, 0, 0.631, 0.151, 0.621, 'brass')
 }
+// Tall, leaded openings alternate with shelves. All muntins and the arch
+// have depth, with starlight supplied by the actual glazed insert behind.
+function lancet(g) {
+  const { part } = g
+  part('box', night, 0, 4.526, 0.477, 9.041, 12.554, 0.627, 'bark')
+  part('box', ivory, 0, 4.241, 0.853, 7.752, 10.936, 0.123, 'stardust')
+  for (let i = -2; i <= 2; i++) {
+    part('box', gold, 1.916 * i, 4.213, 1.021, i % 2 === 0 ? 0.146 : 0.083, 11.172, 0.271, 'brass')
+    part('box', bronze, 0, 4.728 + i * 2.39, 1.041, 8.376, 0.134, 0.287, 'brass')
+  }
+  for (const sign of [-1, 1]) {
+    part('block', wood, sign * 4.137, 3.686, 1.08, 0.592, 10.693, 0.712, 'bark')
+    part('arch', gold, sign * 1.942, 5.871, 1.247, 4.21, 6.531, 1.806, 'brass')
+    part('arch', bronze, sign * 1.942, 0.917, 1.183, 4.236, 6.841, 3.932, 'brass')
+  }
+  part('rim', gold, 0, 7.672, 1.398, 3.772, 3.78, 1.917, 'brass')
+  part('moon', ivory, 0, 7.731, 1.476, 2.104, 2.282, 0.162, 'wick')
+  part('block', aged, 0, -1.23, 1.662, 10.138, 0.551, 3.822, 'bark')
+  part('block', gold, 0, -0.965, 3.538, 10.011, 0.133, 0.149, 'brass')
+  for (let i = 0; i < 4; i++) {
+    const x = 1.672 * (i - 1.5)
+    part('pipe', ivory, x, -0.277, 2.682, 0.423, 1.256, 0.43, 'wax')
+    part('tongue', butter, x, 0.336, 2.68, 0.243, 0.613, 0.232, 'blaze')
+    part('drop', '#ff993f', x, 0.574, 2.681, 2.411, 2.456, 2.372, 'corona')
+  }
+}
 export function cupboard(g, s, index, rand, margin = 0) {
   const { push, pop, part, line } = g
   g.shadow(false)
   part('box', night, 0, -7.327, -s, 31.411 + 2 * margin, 0.518, 10.526, 'bark')
-  part('box', violet, 0, 11.311 + margin, -s, 31.413 + 2 * margin, 0.612, 10.532, 'bark')
-  part('block', aged, 0, 10.693 + margin, -s + 1.232, 31.411 + 2 * margin, 0.825, 1.451, 'bark')
+  const roof = margin ? 11.311 + margin : 15.347
+  part('box', violet, 0, roof, -s, 31.413 + 2 * margin, 0.612, 10.532, 'bark')
+  part('block', aged, 0, roof - 0.618, -s + 1.232, 31.411 + 2 * margin, 0.825, 1.451, 'bark')
   for (const sign of [-1, 1]) {
     if (margin) push(sign * margin)
     push(14.371 * sign, 0, -s, 0, -H * sign)
-    part('box', night, 0, 2.331 + margin * 0.5, 0, 10.553, 18.652 + margin, 0.636, 'bark')
+    part(
+      'box',
+      night,
+      0,
+      2.331 + (roof - 11.311) * 0.5,
+      0,
+      10.553,
+      18.652 + (roof - 11.311),
+      0.636,
+      'bark',
+    )
     for (const x of [-5.236, 5.235]) {
       part('block', aged, x, 2.071, 0.687, 0.834, 18.519, 1.941, 'bark')
       part('block', bronze, x, 2.072, 1.656, 0.076, 18.437, 0.172, 'brass')
     }
+    const window = (index + (sign < 0 ? 1 : 0)) % 3 === 0
+    if (window) lancet(g)
     for (let k = 0; k < 4; k++) {
       const y = k * 4.344 - 5.719
-      part('block', wood, 0, y, 1.715, 10.467, 0.406, 3.021, 'bark')
-      part('block', gold, 0, y + 0.016, 3.171, 10.45, 0.076, 0.191, 'brass')
+      if (!window || k === 0) part('block', wood, 0, y, 1.715, 10.467, 0.406, 3.021, 'bark')
+      if (!window || k === 0) part('block', gold, 0, y + 0.016, 3.171, 10.45, 0.076, 0.191, 'brass')
       for (let j = 0; j < 5; j++) {
         const x = (j - 2) * 1.916,
           d = 1.156 + 0.433 * rand(),
           h = 1.239 + rand() * 2.323
+        if (window && k > 0) continue
         const c = [wine, jade, ivory, '#a85631', clockFace][(k + j + index) % 5]
-        part('goblet', c, x, y + 0.203, 1.781, d, h, d, 'pot')
+        part('goblet', c, x, y + 0.203, 1.781, d, h, d, (j + index) % 2 === 0 ? 'conserve' : 'pot')
         part('pipe', copper, x, y + h + 0.293, 1.78, d * 0.493, 0.319, d * 0.489, 'brass')
-        part('block', cream, x, y + h * 0.436, 1.75 + d * 0.45, 0.68, 0.481, 0.091, 'cloth')
+        if ((j + index) % 3) {
+          part('block', cream, x, y + h * 0.436, 1.75 + d * 0.45, 0.68, 0.481, 0.091, 'cloth')
+          part('chip', wine, x, y + h * 0.436, 1.828 + d * 0.45, 0.314, 0.298, 0.117, 'pot')
+        }
       }
     }
     pop()
@@ -287,8 +330,20 @@ export function firelight(root, vm) {
   const { s, a } = vm,
     d = a.decor
   const lamps = Array.from({ length: 3 }, () => new R.PointLight(0xffac55, 28, 12, 1.7))
-  root.add(...lamps)
+  const fixtures = Array.from({ length: 2 }, () => new R.PointLight(0xff9b37, 0, 11, 1.76))
+  root.add(...lamps, ...fixtures)
   function update(t) {
+    const used = vm.e.scWorkLights(t, s.cs),
+      light = a.scenicLamp
+    for (let i = 0; i < fixtures.length; i++) {
+      const bulb = fixtures[i]
+      bulb.visible = i < used && light.power[i] > 0.0001
+      if (!bulb.visible) continue
+      bulb.color.set(light.tint[i])
+      bulb.distance = light.reach[i]
+      bulb.position.set(light.x[i], light.y[i], light.z[i])
+      bulb.intensity = light.power[i]
+    }
     let n = 0
     for (let i = 0; i < s.scenery && n < lamps.length; i++) {
       const dist = d.s[i] - s.cs
@@ -338,7 +393,7 @@ function roman(g, j) {
 export function midnight(g) {
   const { part, push, pop, line } = g
   part('pipe', bronze, 0, 0, 0, 7.429, 0.68, 7.446, 'brass', H)
-  part('pipe', '#ffe8a6', 0, 0, 0.333, 6.754, 0.115, 6.761, 'light', H)
+  part('pipe', '#ffe8a6', 0, 0, 0.333, 6.754, 0.115, 6.761, 'dial', H)
   for (const [w, z] of [
     [7.31, 0.298],
     [6.68, 0.499],
@@ -392,7 +447,9 @@ function candle(g) {
   const { part, line } = g
   part('tray', gold, 0, 0.0, 0, 0.816, 0.946, 0.816, 'brass')
   part('pipe', ivory, 0, 0.669, 0, 0.372, 1.071, 0.379, 'wax')
-  part('drop', '#fff1bb', 0, 1.389, 0, 0.223, 0.412, 0.225, 'light', 0, 0, -0.132)
+  part('bar', night, 0, 1.226, 0, 0.03, 0.146, 0.038, 'bark')
+  part('tongue', '#fff1bb', 0, 1.246, 0, 0.217, 0.486, 0.217, 'blaze')
+  part('drop', '#ffa02e', 0, 1.426, 0, 2.373, 2.548, 2.37, 'corona')
   for (const k of [-1, 1]) part('drop', cream, k * 0.186, 1.085, 0.054, 0.058, 0.281, 0.084, 'wax')
 }
 function lantern(g) {
@@ -404,12 +461,12 @@ function lantern(g) {
     const a = (k * TAU) / 6
     part('bar', gold, 0.702 * Math.sin(a), 0.948, 0.702 * Math.cos(a), 0.079, 1.436, 0.078, 'brass')
   }
-  part('drop', '#ffda7d', 0, 0.823, 0, 0.617, 0.913, 0.613, 'light')
-  part('drop', '#fffad9', 0, 0.994, 0, 0.433, 0.614, 0.431, 'light')
+  part('tongue', '#ffda7d', 0, 0.374, 0, 0.674, 1.089, 0.669, 'blaze')
+  part('drop', '#fffad9', 0, 0.661, 0, 0.258, 0.614, 0.257, 'wick')
   part('loop', brass, 0, 2.297, 0, 0.494, 0.496, 0.624, 'brass')
   part('pipe', bronze, 0, 4.467, 0, 0.067, 4.167, 0.067, 'brass')
 }
-export function dome(g, s, rand) {
+export function dome(g, s, rand, lift) {
   const { part, push, pop } = g
   push(0, 0, -s)
   part('arch', wood, 0, 2.869, 0, 20.646, 14.518, 7.281, 'bark')
@@ -420,8 +477,9 @@ export function dome(g, s, rand) {
   }
   for (let j = 0; j < 7; j++) {
     const x = 2.37 * (j - 3),
-      y = 5.732 + rand() * 1.932
-    part('bar', gold, x, y + 2.449, 0, 0.021, 4.9, 0.021, 'brass')
+      y = 6.204 + rand() * 1.456 + lift
+    part('bar', gold, x, (y + 15.2) * 0.5, 0, 0.021, 15.2 - y, 0.021, 'brass')
+    part('drop', '#ffbf44', x, y, 0, 2.631, 2.631, 2.631, 'corona')
     for (let k = 0; k < 4; k++) {
       part(
         'chip',
@@ -442,11 +500,21 @@ export function dome(g, s, rand) {
   pop()
 }
 export const chimes = [18.066, 58.122, 99.37, 140.883]
-export function clockAnchors(g, from, to) {
+const dialY = (vm, s) => 8.998 + vm.e.scClearance(s, 1.31)
+export function clockAnchors(g, from, to, vm) {
   const at = (s, x, y, r, fn) => {
-    if (s >= from && s < to) place(g, x, y, -s, 0, r, fn)
+    if (s >= from && s < to)
+      place(
+        g,
+        fn === lantern ? vm.e.scSideEdge(s, x, 1.01 * r) : x,
+        fn === lantern ? y + vm.e.scCounterLevel(s) : y,
+        -s,
+        0,
+        r,
+        fn,
+      )
   }
-  for (const s of chimes) at(s, 0, 7.763, 1.11, midnight)
+  for (const s of chimes) at(s, 0, dialY(vm, s), 0.871, midnight)
   at(3.564, -4.568, 1.264, 0.932, lantern)
   at(41.831, 4.327, 1.276, 1.053, lantern)
   at(87.98, -4.116, 1.328, 0.981, lantern)
@@ -462,6 +530,7 @@ export function clockAnchors(g, from, to) {
 }
 export function bells(g, vm, t) {
   for (const s of chimes) {
-    if (s > vm.s.cs - 12 && s < vm.s.cs + 43) place(g, 0, 7.763, -s, 0, 1.11, midnightMotion, t)
+    if (s > vm.s.cs - 12 && s < vm.s.cs + 43)
+      place(g, 0, dialY(vm, s), -s, 0, 0.871, midnightMotion, t)
   }
 }

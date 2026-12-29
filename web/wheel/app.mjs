@@ -6,13 +6,14 @@ import { bindInputs } from './input.mjs'
 import { interfaceFor, by } from './ui.mjs'
 import { foley } from './foley.mjs'
 import { wardrobe } from './wardrobe.mjs'
+import { sailing } from './sailing.mjs'
 import { watchGamepad, navigateGamepad, Pad } from '../../packages/engine/gamepad/index.mjs'
 
 const params = new URLSearchParams(location.search)
 const preview = params.get('cover') === '1'
 const initial = Number(params.get('stage'))
 const validStage = Number.isInteger(initial) && initial > 0 && initial <= coursesByName.length
-const skipIntro = params.get('play') === '1' && !preview
+const immediate = params.get('play') === '1' && !preview
 const slow = matchMedia('(prefers-reduced-motion: reduce)')
 const plans = __WHEEL_LINES__
 const canvas = by('game')
@@ -21,6 +22,7 @@ const { e, a, s } = vm
 const book = records(undefined, { cost: tier => e.itemCost(tier) })
 const sound = foley()
 const menuId = validStage ? initial : preview ? 1 : book.last
+const skipIntro = immediate && book.canRide(menuId)
 let rush = params.get('challenge') === 'clean'
 let splits = []
 let previousMark = 0
@@ -67,11 +69,13 @@ const ui = interfaceFor(vm, book, {
     book.settings.gear = id
     book.save()
     ui.select()
+    voyage?.refresh()
     draw()
   },
   toggleRush() {
     rush = !rush
     ui.select()
+    voyage?.refresh()
   },
   split: () => splits.at(-1),
 })
@@ -94,6 +98,7 @@ const pad = preview
       onUse(active) {
         document.body.classList.toggle('touch', !active && controls.touch)
         ui.gamepad(active)
+        voyage?.refresh()
       },
       onLost(reason) {
         if (screen === 'ride' && !held && !done)
@@ -127,13 +132,16 @@ const pad = preview
             pad.consumeButtons()
           } else if (pressed & Pad.rightTrigger) run(false)
           else if (pressed & Pad.west) wardrobeUI.open()
+          else if (pressed & Pad.east) select(book.frontier)
           else if (pressed & Pad.leftShoulder) ui.open('list')
           else if (pressed & Pad.rightShoulder) {
             rush = !rush
             ui.select()
+            voyage.refresh()
           } else if (pressed & Pad.north) ui.open('guide')
           else if (pressed & Pad.select) ui.open('prefs')
           else if (move & Pad.up) ui.open('equipment')
+          else if (move & Pad.down) voyage.changeSea(1)
           else if (move & Pad.left) by('prev').click()
           else if (move & Pad.right) by('next').click()
           return
@@ -164,6 +172,7 @@ const wardrobeUI = wardrobe({
   leave() {
     switchTo('menu')
     ui.select()
+    voyage?.enter()
     resetClock()
     draw()
     schedule()
@@ -173,7 +182,24 @@ const wardrobeUI = wardrobe({
     schedule()
   },
 })
+const voyage = preview
+  ? null
+  : sailing({
+      canvas,
+      view,
+      vm,
+      book,
+      host: {
+        select,
+        run,
+        still,
+        pad: () => pad?.using,
+        active: () => screen === 'menu' && !ui.modal(),
+        journal: () => ui.open('list'),
+      },
+    })
 function switchTo(next) {
+  if (screen === 'menu' && next !== 'menu') voyage?.park()
   screen = next
   ui.display(next)
 }
@@ -194,6 +220,7 @@ function resumeClock() {
   // Closing a dialog restores the previously focused button. Direct the
   // next Space to the ride, leaving Pause one Tab away.
   if (held && screen === 'ride') canvas.focus({ preventScroll: true })
+  if (held && screen === 'menu') voyage?.refresh()
   held = false
   resetClock()
   schedule()
@@ -205,13 +232,11 @@ function settings() {
 }
 function prepare(id) {
   wardrobeUI.returnLoan()
-  const changed = id !== s.level
   vm.start(id)
   if (!preview) e.equip(book.settings.gear)
   splits = []
   previousMark = 0
   if (!preview) book.travel(id)
-  if (changed) view.reset()
   done = false
   improved = false
   recorded = 0
@@ -223,15 +248,22 @@ function prepare(id) {
   controls.clear()
   ui.select()
 }
-function select(id) {
+function select(id, options) {
+  if (preview || !Number.isInteger(id) || id < 1 || id > coursesByName.length) return
   prepare(id)
   switchTo('menu')
+  voyage.enter(options)
   beginning = true
   resumeClock()
   draw()
 }
 function run(auto = true) {
-  if (screen !== 'menu') return
+  if (preview || screen !== 'menu' || ui.modal()) return
+  if (!book.canRide(s.level)) {
+    select(book.frontier)
+    return
+  }
+  e.idle(elapsed)
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   sound.set(book.settings.sound)
   controls.begin(auto)
@@ -241,6 +273,7 @@ function run(auto = true) {
   resumeClock()
 }
 function restart() {
+  if (preview || !book.canRide(s.level)) return
   prepare(s.level)
   beginning = false
   switchTo('menu')
@@ -283,6 +316,7 @@ function step(n) {
   if (held || destroyed || n < 1) return
   if (screen === 'menu' || screen === 'outfit') {
     if (screen === 'outfit') wardrobeUI.tick(n / hz)
+    else voyage.move(n / hz)
     elapsed += n / hz
     e.idle(elapsed)
   } else if (screen === 'preview') {
@@ -344,12 +378,13 @@ if (typeof ResizeObserver === 'function')
     }
   }).observe(receiptPanel)
 function draw() {
+  if (screen === 'menu') return voyage.draw()
   const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
   let framing = null
   if (screen === 'outfit') {
     framing = wardrobeUI.frame(vm, aspect)
-  } else if (screen === 'preview' || screen === 'menu') {
-    const amount = screen === 'menu' || clipIntro < 397 ? 0 : Math.min(1, s.lap / 102)
+  } else if (screen === 'preview') {
+    const amount = clipIntro < 397 ? 0 : Math.min(1, s.lap / 102)
     if (amount < 1) {
       e.openingView(aspect, amount)
       framing = a.framing.v
@@ -411,6 +446,7 @@ function shutdown() {
   pad?.dispose()
   sound.roll(0)
   sound.destroy()
+  voyage?.dispose()
   view.dispose()
 }
 function changedVisibility() {
@@ -458,9 +494,8 @@ canvas.addEventListener('webglcontextrestored', () => {
 ui.select()
 e.idle(elapsed)
 switchTo(screen)
+if (!preview) voyage.enter()
 if (!preview && !skipIntro && (wardrobeUI.preview || params.get('shop') === '1')) wardrobeUI.open()
-if (!preview && !skipIntro && !wardrobeUI.preview && screen === 'menu' && params.get('map') === '1')
-  ui.open('list')
 if (skipIntro) {
   beginning = false
   run(true)
@@ -482,6 +517,9 @@ if (__WHEEL_INSPECT__) {
     keys: controls.keys(),
     auto: controls.auto,
     recorded,
+    voyage: voyage?.state(),
+    frontier: book.frontier,
+    unlocked: book.canRide(s.level),
     awards: e.awards(),
     width: quality.width,
     height: quality.height,
@@ -492,6 +530,7 @@ if (__WHEEL_INSPECT__) {
     owned: book.total,
     rush,
     splits: splits.slice(),
+    resources: { ...view.renderer.info.memory },
     draws: view.renderer.info.render.calls,
     triangles: view.renderer.info.render.triangles,
     error: view.renderer.getContext().getError(),

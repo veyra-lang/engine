@@ -1,3 +1,18 @@
+import { addFirelight } from './firelight.mjs'
+import {
+  joinery,
+  handwork,
+  timber,
+  leafFace,
+  leafLight,
+  clothFibre,
+  crust,
+  berry,
+  berryGlow,
+  milk,
+  ember,
+  silverLining,
+} from './smallwork.mjs'
 import { noise2, stone, enamel, hammered } from './bake.mjs'
 import * as R from '@veyra-lang/engine/render'
 import { carvedModels } from './forms.mjs'
@@ -18,12 +33,6 @@ export function random(seed = 12) {
   let state = seed
   return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
 }
-const woodGrain = `
-   vec2 cut=vec2(worldPoint.x+.18*worldPoint.y,worldPoint.z);
-   float thread=cut.x*35.+1.97*sin(cut.y*2.7+cut.x*4.)+.47*sin(cut.x*3.1-cut.y*7.);
-   float grain=.31*sin(thread*.52)+.26*sin(thread*2.69)+.33*sin(thread)+.15*sin(8.13*thread);
-   albedo*=1.+.093*grain;
-`
 const rindGrain = `
    float pulp=sin(worldPoint.x*111.+worldPoint.z*67.)*sin(worldPoint.y*137.+worldPoint.x*13.);
    albedo*=1.+.031*pulp;
@@ -86,16 +95,17 @@ function tintBase(g) {
 }
 export function library({ low = false } = {}) {
   const models = {
-    ...carvedModels(),
+    ...carvedModels(low),
+    ...handwork(low),
     box: R.box(),
     felt: R.plane(),
-    block: R.roundedBox(1, 1, 1, 1, 0.052),
+    block: joinery(),
     pillow: R.roundedBox(1, 1, 1, 2, 0.19),
     puff: R.sphere(0.5, low ? 13 : 23, low ? 10 : 17),
     bead: R.sphere(0.5, 9, 7),
-    drop: R.sphere(0.5, 14, 9),
+    drop: R.sphere(0.5, low ? 11 : 14, low ? 7 : 9),
     bar: R.cylinder(0.5, 0.5, 1, 8),
-    pipe: R.cylinder(0.5, 0.5, 1, 24),
+    pipe: R.cylinder(0.5, 0.5, 1, low ? 18 : 24),
     taper: R.cylinder(0.338, 0.5, 1, 18),
     cone: R.cone(0.5, 1, 12),
     cup: R.cylinder(0.5, 0.364, 1, 28, 1, true),
@@ -116,9 +126,9 @@ export function library({ low = false } = {}) {
       26,
     ),
     dome: R.sphere(0.5, 23, 10, 0, TAU, 0, Math.PI / 2).scale(1, 2, 1),
-    ring: R.torus(0.463, 0.037, 6, 30),
-    rim: R.torus(0.482, 0.018, 6, 36),
-    loop: R.torus(0.422, 0.078, 8, 24),
+    ring: R.torus(0.463, 0.037, low ? 5 : 6, low ? 24 : 30),
+    rim: R.torus(0.482, 0.018, low ? 5 : 6, low ? 26 : 34),
+    loop: R.torus(0.422, 0.078, low ? 6 : 8, low ? 19 : 24),
     arch: R.torus(0.455, 0.045, 10, 23, Math.PI),
     handle: R.torus(0.44, 0.06, 8, 21, Math.PI),
     rock: R.dodecahedron(0.544),
@@ -164,14 +174,14 @@ export function library({ low = false } = {}) {
     steam: new R.Flat({
       vertexColors: true,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.223,
       side: 'both',
       depthWrite: false,
     }),
     matte: surface('Honeyed matte'),
     fur: surface('Velvet nap', { roughness: 0.93 }, rindGrain, glint),
     wax: surface('Cured rind', { roughness: 0.58 }, '', glint),
-    cloth: surface('Cotton', { roughness: 0.97, side: 'both' }, rindGrain, glint),
+    cloth: surface('Cotton', { roughness: 0.97, side: 'both' }, clothFibre, glint),
     brass: surface('Brushed copper', { roughness: 0.29, metalness: 0.56 }, hammered, enamel),
     stone: surface('Paving', { roughness: 0.73 }, stone),
     chalk: surface(
@@ -186,19 +196,27 @@ export function library({ low = false } = {}) {
        normalView=combNormal(iron+layer*.34,worldPoint,normalView,.043);
     `,
     ),
-    cloud: surface(
-      'Cloud bank',
-      { roughness: 1, side: 'both' },
+    cloud: surface('Cloud bank', { roughness: 1, side: 'both' }, '', silverLining),
+    sponge: surface(
+      'Open crumb',
+      { roughness: 0.83, side: 'both' },
       `
-       float fleck=foodNoise(worldPoint.xz*.78+worldPoint.y*.42);
-       albedo*=.89+.137*fleck;
-    `,
-      `
-       float sheen=1.-abs(clamp(dot(normalView,eyeDirection),-1.,1.));
-       vec3 scattered=mix(vec3(.501,.663,.793),vec3(.974,.91,.814),.5+.5*normalView.y);
-       radiance=mix(radiance,scattered,.713)+.138*sheen*sheen;
+      vec2 grain=worldPoint.xy+worldPoint.z*vec2(.533,.143);
+      float fluff=foodBand(grain*17.148);
+      float sugar=foodBand(grain*76.5);
+      float vent=foodPore(grain*8.491+vec2(fluff,sugar)*.211);
+      float tiny=foodPore(grain*19.46+.263*fluff);
+      float air=max(vent,.643*tiny);
+      float edge=smoothstep(.864,.966,rawPrimary.y+.046*fluff);
+      albedo=mix(vec3(.941,.687,.375),vec3(.694,.266,.073),edge);
+      albedo*=1.-air*.477+.221*(sugar-.5)+.182*(fluff-.5);
+      normalView=combNormal(fluff*.269+sugar*.057-air*.37,worldPoint,normalView,.018);
     `,
     ),
+    bread: surface('Scored crust', { roughness: 0.74, side: 'both' }, crust),
+    rasp: surface('Drupelets', { roughness: 0.36, side: 'both' }, berry, berryGlow),
+    flowered: surface('Rose enamel', { roughness: 0.29, side: 'both' }, milk, enamel),
+    wick: surface('Candlelight', { roughness: 0.59, side: 'both' }, ember),
     waterfall: surface(
       'Waterfall',
       { roughness: 0.18, side: 'both' },
@@ -222,9 +240,11 @@ export function library({ low = false } = {}) {
       { roughness: 0.147, side: 'both' },
       `
        vec2 jam=worldPoint.xy+worldPoint.z*vec2(.618,1.1);
-       float jar=foodNoise(jam*6.53);
-       float pips=foodNoise(jam*38.);
-       albedo*=.387+1.328*jar+.323*pips;
+       float jar=foodBand(jam*6.53);
+       float pips=foodBand(jam*38.);
+       albedo*=.103+.929*jar+.196*pips;
+       float lamp=pow(max(0.,dot(eyeDirection,baseNormal)),4.);
+       albedo*=.611+.526*lamp;
        albedo+=vec3(.225,.135,.064)*smoothstep(.867,.957,pips);
     `,
       enamel,
@@ -237,7 +257,8 @@ export function library({ low = false } = {}) {
        vec2 warp=step(.51,fract(checks));
        float shade=.51*(warp.x+warp.y);
        albedo=mix(vec3(.924,.815,.62),albedo,shade);
-       albedo*=1.+.051*sin(checks.x*94.)*sin(checks.y*107.);
+       albedo*=1.+.09*foodWave(checks.x*94.)*foodWave(checks.y*107.);
+       albedo*=.821+.261*foodBand(rawPrimary*217.);
     `,
     ),
     towel: surface(
@@ -248,32 +269,27 @@ export function library({ low = false } = {}) {
        float inlay=abs(hem-.09),stripe=abs(hem-.151);
        float red=1.-smoothstep(.023,.026,inlay)+1.-smoothstep(.005,.007,stripe);
        albedo=mix(albedo,vec3(.471,.054,.038),red);
-       albedo*=.949+.097*foodNoise(rawPrimary*225.);
+       float fibre=.097*foodBand(rawPrimary*225.)+.128*foodWave(rawPrimary.x*219.)*foodWave(rawPrimary.y*369.);
+       albedo*=.893+fibre;
+       normalView=combNormal(fibre,worldPoint,normalView,.013);
     `,
     ),
     wovenReed: surface(
       'Wicker',
       { roughness: 0.767, side: 'both' },
       `
-       vec2 row=vec2(atan(worldPoint.z,worldPoint.x)*11.,worldPoint.y*13.);
-       float fiber=sin(row.x*3.+floor(row.y)*3.142);
-       float depth=.42+.31*fiber+.14*cos(row.y*6.283)+.08*sin(row.y*18.849);
+       vec2 row=rawPrimary*vec2(31.,14.);
+       float fiber=foodWave(row.x*6.283+floor(row.y)*3.142);
+       float depth=.42+.31*fiber+.14*foodWave(row.y*6.283)+.08*foodWave(row.y*18.849);
        albedo*=.617+.571*depth;
-       normalView=combNormal(depth,worldPoint,normalView,.047);
+       normalView=combNormal(depth,worldPoint,normalView,.018);
     `,
     ),
     pot: surface('Glaze', { roughness: 0.27, side: 'both' }, '', enamel),
-    bark: surface('Plum wood', { roughness: 0.81 }, woodGrain),
+    bark: surface('Plum wood', { roughness: 0.81 }, timber),
     sweet: surface('Conserve', { roughness: 0.27 }, '', glint),
     pulp: surface('Bread', { roughness: 0.91, side: 'both' }, rindGrain),
-    botanical: surface(
-      'Leaf veins',
-      { roughness: 0.71, side: 'both' },
-      rindGrain,
-      `
-       radiance+=vec3(.118,.095,.013)*pow(max(0.,1.-abs(dot(normalView,eyeDirection))),2.);
-    `,
-    ),
+    botanical: surface('Leaf veins', { roughness: 0.72, side: 'both' }, leafFace, leafLight),
     woven: surface(
       'Woven checks',
       { roughness: 0.95, side: 'both' },
@@ -330,7 +346,7 @@ export function library({ low = false } = {}) {
       'Orchard skin',
       { roughness: 0.366, side: 'both' },
       `
-       float fleck=sin(worldPoint.x*106.+worldPoint.z*24.)*cos(worldPoint.y*88.-worldPoint.z*73.);
+       float fleck=foodWave(worldPoint.x*106.+worldPoint.z*24.)*foodWave(worldPoint.y*88.-worldPoint.z*73.);
        albedo+=vec3(.138,.083,.051)*smoothstep(.85,.96,fleck);
        albedo*=1.+.057*sin(22.*rawPrimary.x+1.4*sin(rawPrimary.y*4.79));
     `,
@@ -341,6 +357,22 @@ export function library({ low = false } = {}) {
     pearl: surface('Porcelain', { roughness: 0.26, side: 'both' }),
     ink: surface('Polished', { roughness: 0.219 }),
   }
+  const breeze = { value: 0 }
+  addFirelight(R, materials, models, surface, breeze)
+  tintBase(models.tongue)
+  const botanical = materials.botanical
+  const leafShader = botanical.patch
+  botanical.patch = shader => {
+    leafShader(shader)
+    shader.uniforms.leafTime = breeze
+    shader.vertex = shader.vertex
+      .replace('void main(){', 'uniform float leafTime;\nvoid main(){')
+      .replace(
+        '// world-position',
+        'float sway=sin(1.47*leafTime+.73*worldPosition.x+.91*worldPosition.z); worldPosition.xz+=rawPrimary.y*vec2(.024,.012)*sway*smoothstep(.03,3.,worldPosition.y);',
+      )
+    return shader
+  }
   materials.shade.patch = shader => {
     shader.fragment = shader.fragment.replace(
       '// surface',
@@ -348,9 +380,26 @@ export function library({ low = false } = {}) {
     )
     return shader
   }
-  materials.steam.patch = materials.shade.patch
+  materials.steam.patch = shader => {
+    shader.uniforms.steamClock = breeze
+    shader.fragment = shader.fragment
+      .replace('void main(){', noise2 + '\nuniform float steamClock;\nvoid main(){')
+      .replace(
+        '// surface',
+        `
+        vec2 st=rawPrimary-.5;
+        float eddy=foodNoise(rawPrimary*3.721+vec2(worldPoint.x,-steamClock*.731));
+        float vapour=foodNoise(rawPrimary*6.341+eddy+vec2(worldPoint.z,-steamClock*.835));
+        st.x+=.249*(eddy-.5);
+        float plume=(1.-smoothstep(.119,.459,length(st)))*smoothstep(.182,.866,vapour);
+        rgba.a*=plume*(1.-smoothstep(1.095,3.8,worldPoint.y));
+      `,
+      )
+    return shader
+  }
   return {
     low,
+    breeze,
     models,
     materials,
     dispose() {
@@ -395,7 +444,12 @@ export function batch(root, kit, { fixed = false, cast = true, name = '' } = {})
     depth--
   }
   function submit(form, tone, finish) {
-    const dark = emitShadow && finish !== 'light' && finish !== 'shade'
+    const dark =
+      emitShadow &&
+      finish !== 'light' &&
+      finish !== 'shade' &&
+      finish !== 'corona' &&
+      finish !== 'blaze'
     const key = form + '/' + finish + (dark ? '/s' : '')
     let slot = buckets.get(key)
     if (!slot) {

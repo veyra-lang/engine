@@ -1,0 +1,37 @@
+// Tide chart choreography in seconds. Position comes from the bridge spline.
+// Spin follows distance at the true scaled wheel radius, even if a frame was
+// skipped, an intermediate island was selected or an input reversed the trip.
+pub fn sailDuration(stops: real) -> real {
+    let n = abs(stops)
+    return n < .001 ? .0 : .245 + .17 * sqrt(n) + .352 * n
+}
+
+pub fn sailProgress(from: real, to: real, transit: real) -> real =
+    mix(from, to, smooth(sat(transit)))
+
+pub fn sailEffort(transit: real) -> real =
+    smooth(sat(transit * 9.0)) * smooth(sat((1.0 - transit) * 7.0))
+
+pub fn sailSpin(distance: real, magnification: real) -> real =
+    distance / (max(.01, magnification) * R)
+
+// Reuse the race gait, shoulder movement, tail and eyelids without rolling
+// the course motor, calling advance or starting its score clock.
+pub fn sailPose(seconds: real, radians: real, effort: real, arrival: real) {
+    let savedTime = time
+    let savedTravel = travel
+    let savedPace = pace
+    time = seconds
+    travel = radians * R * .61
+    let run = sat(effort)
+    pace = run * 2.45
+    let hello = (1.0 - run)
+    waveHello = hello * (.974 + .023 * cos(seconds * 1.494))
+    headTurn = hello * (.48 + .064 * cos(seconds * 1.61))
+    pose()
+    smile = .63 + .37 * arrival
+    headTilt -= .072 * hello
+    time = savedTime
+    pace = savedPace
+    travel = savedTravel
+}

@@ -166,7 +166,19 @@ function orchardTree(g, x, s, r, rand) {
       z = 1.375 * Math.sin(a),
       y = 4.428 + rand() * 1.936
     line(oak, 0, 2.8, 0, x, y, z, 0.253, 'bark', 'taper')
-    part('cloud', j % 2 ? mint : spruce, x, y, z, 3.513, 3.696, 3.264, 'botanical', 0.291, a)
+    part(
+      'canopy',
+      j % 2 ? '#9eb638' : '#72a044',
+      x,
+      y,
+      z,
+      3.513,
+      3.696,
+      3.264,
+      'botanical',
+      0.291,
+      a,
+    )
     for (let i = 0; i < 4; i++)
       part(
         'smallApple',
@@ -189,7 +201,7 @@ export function marketSide(g, s, index, rand, margin = 0) {
     const j = index + (side > 0 ? 1 : 0)
     if (j % 3 !== 1) stall(g, side * 11.37, s, j, rand)
     else {
-      orchardTree(g, side * 12.361, s, 1.47, rand)
+      orchardTree(g, side * (margin ? 13.384 : 12.361), s, 1.47, rand)
       place(g, side * 9.671, -0.55, -s, side * 0.985, 1.377, crate)
     }
     house(g, side, s, j, rand)
@@ -223,7 +235,7 @@ export function counter(g, kitchen, from, to) {
 export function welcome(g, kitchen) {
   const { push, pop, part, line } = g
   if (kitchen) {
-    place(g, -5.941, -0.566, 1.671, 0.819, 1.311, cookware, false)
+    place(g, -7.721, -0.566, 1.671, 0.819, 1.311, cookware, false)
     place(g, -4.857, -0.557, -3.161, 0.067, 0.841, teacup, '#ed8152')
     place(g, 4.344, -0.548, -6.069, -0.46, 0.651, preserve, true)
     place(g, -5.622, -0.569, -8.781, 0.727, 0.984, blade)

@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { createCompiler } from '@veyra-lang/veyra/compiler'
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
@@ -10,6 +11,7 @@ const text = path => read(path, 'utf8')
 const escape = s => s.replace(/<\/script/gi, '<\\/script')
 export async function buildCharacter(out = 'docs', { root = process.cwd(), inspect = false } = {}) {
   const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
+  const air = createCompiler(read(wasm)).compile(text(join(folder, 'air.vey')), { metadata: false })
   const result = await build({
     entryPoints: [join(folder, 'app.mjs')],
     format: 'iife',
@@ -21,7 +23,11 @@ export async function buildCharacter(out = 'docs', { root = process.cwd(), inspe
     charset: 'utf8',
     legalComments: 'none',
     metafile: true,
-    define: { __KITE_INSPECT__: String(inspect), __KITE_COMPILER__: JSON.stringify(data(wasm)) },
+    define: {
+      __KITE_INSPECT__: String(inspect),
+      __KITE_COMPILER__: JSON.stringify(data(wasm)),
+      __KITE_AIR__: JSON.stringify(Buffer.from(air.bytes).toString('base64')),
+    },
   })
   const faces = []
   for (const weight of [600, 800]) {

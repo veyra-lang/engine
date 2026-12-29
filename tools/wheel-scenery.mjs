@@ -73,6 +73,43 @@ function inspect(group, fn) {
   return count
 }
 
+function orbitGuard(world, vm) {
+  // Before compaction all static instances are present in course space.
+  // Reserve the entire camera circle even between the sampled screenshots.
+  vm.e.fitWardrobe(0, 0.9)
+  const [x, y, s, cx, , cs] = vm.a.framing.v
+  const radius = Math.hypot(x - cx, s - cs)
+  const a = new Float64Array(6)
+  world.traverse(node => {
+    if (!node.isInstancedMesh) return
+    const b = bounds(node.geometry)
+    for (let i = 0; i < node.count; i++) {
+      transform(a, b, node.instanceMatrix.array, i * 16)
+      const dx = Math.max(a[0] - cx, cx - a[1], 0)
+      const dz = Math.max(a[4] + cs, -cs - a[5], 0)
+      const vertical = Math.max(a[2] - y, y - a[3], 0)
+      const gap = Math.hypot(vertical, Math.max(Math.hypot(dx, dz) - radius, 0))
+      if (gap >= 0.15) continue
+      // Rotating a large round kettle can put an empty box corner over
+      // the lens. Certify the mesh against its radial separating plane.
+      const m = node.instanceMatrix.array,
+        j = i * 16
+      const vx = m[j + 12] - cx,
+        vz = m[j + 14] + cs
+      const length = Math.hypot(vx, vz)
+      const p = node.geometry.attributes.position.array
+      for (let k = 0; k < p.length; k += 3) {
+        const x = vx + p[k] * m[j] + p[k + 1] * m[j + 4] + p[k + 2] * m[j + 8]
+        const z = vz + p[k] * m[j + 2] + p[k + 1] * m[j + 6] + p[k + 2] * m[j + 10]
+        assert.ok(
+          length > 0 && x * vx + z * vz >= (radius + 0.15) * length,
+          'Obstructed shop orbit in ' + node.name,
+        )
+      }
+    }
+  })
+}
+
 function laneGuard(vm, entry) {
   const limit = -vm.s.finishS - corridor.front
   return (a, node, i) => {
@@ -217,7 +254,7 @@ function cover(vm, kit, id) {
       entry.phaseSamples++
       const lights = e.scenicLights(t, focus, pressure)
       assert.ok(lights >= 0 && lights <= 2)
-      if (kit.low || pressure > 1) assert.equal(lights, 0)
+      assert.equal(lights, !kit.low && [1, 2, 7, 8, 9].includes(s.theme) ? 2 : 0)
       for (let k = 0; k < lights; k++) {
         assert.ok(vm.a.scenicLamp.power[k] > 0 && vm.a.scenicLamp.reach[k] > 0)
         assert.ok(Math.abs(vm.a.scenicLamp.z[k] + focus) <= 21.001)
@@ -335,6 +372,7 @@ export function verifyScenery(bytes = compileWheel()) {
         }
         vm.start(id)
         const room = habitat(world, kit, vm)
+        orbitGuard(world, vm)
         for (const pressure of [0, 2, 5])
           room.draw(2.731, camera, { shadows: 'off', pressure, height: 844 })
         room.dispose()

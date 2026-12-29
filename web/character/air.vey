@@ -1,0 +1,276 @@
+// The Air Post keeps a route separate from the character motor. Positions
+// in this table also generate an ordinary, editable Veyra Studio scene.
+const HZ = 120
+const LEGS = 3
+field island[4] { x: real, y: real, z: real }
+field hoop[LEGS] {
+    x: real, y: real, z: real, radius: real, lift: bool, crossed: int
+}
+buffer splits: int[4]
+state line = 0
+state elapsed = 0
+state issued = 0
+state postmarks = 0
+state split = 0
+state started = -1
+state finish = 0
+state lastMark = -1
+state launchCount = 0
+state airTicks = 0
+state bestFlight = 0
+state lastFlight = 0
+state lastStamp = -500
+state lastSplit = -500
+state lastReturn = 0
+state lastCheckpoint = -1
+state anchorTick = 0
+state lastTime = 0
+state oldX = .0
+state oldY = .0
+state oldZ = .0
+state oldWing = false
+
+fn place(i: int, x: real, y: real, z: real) {
+    island[i].x = x
+    island[i].y = y
+    island[i].z = z
+}
+
+fn mailGate(i: int, offset: real, span: real, lift: bool) {
+    let fraction = (span - 3.1) / (island[i].z - island[i + 1].z - 4.0)
+    hoop[i].x = mix(island[i].x, island[i + 1].x, fraction) + offset
+    hoop[i].y = island[i].y + 1.74
+    hoop[i].z = island[i].z - span
+    hoop[i].lift = lift
+    hoop[i].radius = 1.0
+}
+
+pub fn configure(id: int) -> bool {
+    if id < 0 || id > 3 {
+        return false
+    }
+    line = id
+    place(0, .0, .0, .0)
+    if line == 0 {
+        // The original brass hoop on the mountain route.
+        hoop[0].x = .0
+        hoop[0].y = 3.82
+        hoop[0].z = -16.86
+        hoop[0].radius = 2.12
+        hoop[0].lift = false
+    } else if line == 1 {
+        place(1, 1.85, -1.06, -17.8)
+        place(2, -2.65, -2.06, -36.1)
+        place(3, .45, -3.1, -54.7)
+        mailGate(0, .0, 9.15, false)
+        mailGate(1, -1.22, 9.5, false)
+        mailGate(2, 1.86, 9.65, false)
+    } else if line == 2 {
+        place(1, 4.22, -1.16, -18.3)
+        place(2, -3.56, -1.97, -44.86)
+        place(3, 2.46, -3.12, -63.8)
+        mailGate(0, 1.83, 9.3, false)
+        mailGate(1, -.37, 10.1, true)
+        mailGate(2, -1.65, 9.36, false)
+    } else {
+        place(1, -3.68, -.52, -24.9)
+        place(2, 3.63, -1.1, -50.43)
+        place(3, -3.27, -2.07, -77.2)
+        mailGate(0, -1.37, 9.84, true)
+        mailGate(1, 1.58, 9.65, true)
+        mailGate(2, -1.69, 10.22, true)
+    }
+    issued = 0
+    elapsed = 0
+    split = 0
+    started = -1
+    finish = 0
+    lastMark = -1
+    postmarks = 0
+    launchCount = 0
+    airTicks = 0
+    lastFlight = 0
+    bestFlight = 0
+    lastStamp = -500
+    lastSplit = -500
+    lastReturn = 0
+    lastCheckpoint = -1
+    anchorTick = 0
+    lastTime = 0
+    oldWing = false
+    for i in 0..4 {
+        splits[i] = 0
+    }
+    for i in 0..LEGS {
+        hoop[i].crossed = 0
+    }
+    return true
+}
+
+pub fn isleX(i: int) -> real = island[i].x
+pub fn isleY(i: int) -> real = island[i].y
+pub fn isleZ(i: int) -> real = island[i].z
+pub fn crosswind() -> real = line == 3 ? 1.05 : .0
+pub fn departureZ(i: int) -> real = island[i].z - 4.08
+pub fn ringX(i: int) -> real = hoop[i].x
+pub fn ringY(i: int) -> real = hoop[i].y
+pub fn ringZ(i: int) -> real = hoop[i].z
+pub fn sealWidth(i: int) -> real = hoop[i].radius * 2.0
+pub fn spring(i: int) -> bool = hoop[i].lift
+pub fn ferry(i: int) -> bool = line == 2 && i == 1
+pub fn directX() -> real = island[2].x
+pub fn total() -> int = line == 0 ? 1 : LEGS
+pub fn splitAt(i: int) -> int = splits[i]
+pub fn marked(i: int) -> bool = hoop[i].crossed > 0
+pub fn clean() -> bool = finish > 0 && postmarks == total() && lastReturn == 0
+pub fn stampMask() -> int = issued
+pub fn showsSplit() -> bool = elapsed - lastSplit < 195 && split > 0
+pub fn showsStamp() -> bool = elapsed - lastStamp < 124 && lastMark >= 0
+pub fn section() -> int = line == 0 ? 0 : min(2, max(0, split - 1))
+
+// Marker priorities put the launch strip ahead of the hoop and keep
+// the active destination visible to a player returning after a fall.
+pub fn target(x: real, z: real, flying: bool) -> int {
+    if finish > 0 || line == 0 {
+        return 0
+    }
+    let i = section()
+    if split < 3 && z < island[split].z - 1.52 {
+        return 6
+    }
+    if split == 0 {
+        return 1
+    }
+    if !flying && z > departureZ(i) - .8 {
+        return 2
+    }
+    if z > hoop[i].z {
+        if ferry(i) && x < directX() + 1.62 {
+            return 5
+        }
+        return 3
+    }
+    return split == 3 ? 4 : 1
+}
+
+pub fn bearingX(x: real, z: real, flying: bool) -> real {
+    let marker = target(x, z, flying)
+    if marker == 2 {
+        return island[section()].x
+    }
+    if marker == 3 {
+        return hoop[section()].x
+    }
+    return island[split].x
+}
+
+pub fn bearingZ(x: real, z: real, flying: bool) -> real {
+    let marker = target(x, z, flying)
+    if marker == 2 {
+        return departureZ(section())
+    }
+    if marker == 3 || marker == 5 {
+        return hoop[section()].z
+    }
+    return island[split].z + (split == 3 ? -2.37 : .82)
+}
+
+// The demonstration uses the same directional inputs as a thumbstick.
+// The wing opens after takeoff. This path is excluded from personal times.
+pub fn demoAxis(x: real, z: real, vx: real) -> real {
+    var i = 0
+    while i < 3 && z < hoop[i].z - .32 {
+        i += 1
+    }
+    let dest = i < 3 && z < island[i].z - 1.53 ? hoop[i].x : island[i].x
+    return clamp((dest - x) * .82 - vx * .12, -1.0, 1.0)
+}
+
+// The plane crossing is interpolated, not sampled at display frequency.
+// Bounds refer to the opening, measured against the pilot's harness.
+pub fn observe(frame: int, x: real, y: real, z: real, wing: bool, onGround: bool,
+    mail: int, delivered: bool, falls: int, checkpoint: int, steering: bool) -> bool {
+    if frame != lastTime + 1 || finish > 0 || mail < split || mail > 3 ||
+        falls < lastReturn || !(abs(x) < 400.0 && abs(y) < 400.0 && abs(z) < 400.0) {
+        return false
+    }
+    lastTime = frame
+    if started < 0 && steering {
+        started = frame - 1
+    }
+    elapsed = started < 0 ? 0 : frame - started
+    if checkpoint != lastCheckpoint {
+        lastCheckpoint = checkpoint
+        if checkpoint >= 0 && !delivered {
+            anchorTick = frame
+        }
+    }
+    if onGround || falls != lastReturn {
+        lastFlight = 0
+    } else {
+        lastFlight += 1
+        bestFlight = max(bestFlight, lastFlight)
+    }
+    if wing {
+        airTicks += 1
+        if !oldWing {
+            launchCount += 1
+        }
+    }
+    if lastTime > 1 && falls == lastReturn && oldZ > z && (wing || oldWing) {
+        for i in 0..total() {
+            if hoop[i].crossed > 0 || oldZ <= hoop[i].z || z > hoop[i].z {
+                continue
+            }
+            let t = (oldZ - hoop[i].z) / (oldZ - z)
+            let dx = mix(oldX, x, t) - hoop[i].x
+            let dy = mix(oldY, y, t) + .76 - hoop[i].y
+            if sqr(dx) + sqr(dy) <= sqr(hoop[i].radius) {
+                issued |= 1 << i
+                postmarks += 1
+                lastMark = i
+                hoop[i].crossed = frame
+                lastStamp = elapsed
+            }
+        }
+    }
+    oldX = x
+    oldY = y
+    oldZ = z
+    oldWing = wing
+    lastReturn = falls
+    if mail > split {
+        splits[split] = elapsed
+        split = mail
+        lastSplit = elapsed
+    }
+    if delivered && split == 3 && started >= 0 {
+        splits[3] = elapsed
+        finish = elapsed
+    }
+    return true
+}
+
+test "postmarks need a forward glide through the opening and only count once" {
+    assert configure(0)
+    assert observe(1, .0, 3.06, -16.8, false, false, 1, false, 0, -1, true)
+    assert observe(2, .0, 3.06, -17.1, false, false, 1, false, 0, -1, true)
+    assert postmarks == 0
+    assert observe(3, .0, 3.06, -16.8, true, false, 1, false, 0, -1, true)
+    assert postmarks == 0
+    assert observe(4, .0, 3.06, -17.1, true, false, 1, false, 0, -1, true)
+    assert postmarks == 1 && issued == 1
+    assert observe(5, .0, 3.06, -16.8, true, false, 1, false, 0, -1, true)
+    assert observe(6, .0, 3.06, -17.1, true, false, 1, false, 0, -1, true)
+    assert postmarks == 1 && issued == 1
+}
+
+test "the timer waits on the apron and respawning never grants a stamp" {
+    assert !configure(4) && configure(1)
+    assert observe(1, .0, .0, .0, false, true, 0, false, 0, -1, false)
+    assert observe(2, .0, .0, .0, false, true, 0, false, 0, -1, false)
+    assert observe(3, .0, 1.0, -8.0, true, false, 1, false, 0, 0, true)
+    assert observe(4, .0, 1.0, -10.0, true, false, 1, false, 1, 0, true)
+    assert elapsed == 2 && splitAt(0) == 1 && postmarks == 0
+    assert !observe(3, .0, 1.0, -8.0, false, false, 1, false, 1, 0, true)
+}

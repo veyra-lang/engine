@@ -1,0 +1,627 @@
+/* A short masthead, a clear waterway, and one destination ticket.
+   The scene reads bar heights directly, including safe area insets. */
+#stage #welcome {
+  --side: max(14px, 2.3vw);
+  --west: max(var(--side), env(safe-area-inset-left));
+  --east: max(var(--side), env(safe-area-inset-right));
+  --north: env(safe-area-inset-top, 0px);
+  --south: env(safe-area-inset-bottom, 0px);
+  --float: 0 3px 0 var(--ink), 0 6px 12px #112c4340;
+  display: block;
+  padding: 0;
+  background: linear-gradient(
+    180deg,
+    #0f366734 0,
+    transparent 11%,
+    transparent 86%,
+    #1024454a 100%
+  );
+}
+#voyageHead,
+#voyageBar {
+  position: absolute;
+  display: grid;
+  z-index: 2;
+  left: var(--west);
+  right: var(--east);
+  align-items: center;
+  gap: clamp(7px, 1vw, 18px);
+}
+#voyageHead {
+  top: 0;
+  padding-top: calc(var(--north) + 10px);
+  height: calc(var(--north) + 76px);
+  grid-template-columns: 1fr auto 1fr;
+}
+#voyageLogo {
+  display: block;
+  justify-self: start;
+  font-size: clamp(31px, 3vw, 48px);
+  line-height: 0.775;
+  -webkit-text-stroke: 0.136em var(--ink);
+  text-align: left;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 3px 6px #1339424d);
+  padding-left: 3px;
+  pointer-events: none;
+  color: var(--foam);
+}
+#voyageLogo i {
+  letter-spacing: -0.055em;
+  font-size: 0.413em;
+  vertical-align: 0.32em;
+  -webkit-text-stroke: 0.276em var(--ink);
+  font-style: normal;
+}
+#voyageLogo b {
+  display: block;
+  font-size: 0.654em;
+  letter-spacing: -0.074em;
+  -webkit-text-stroke: 0.165em var(--ink);
+  color: var(--gold);
+}
+#seaChoice,
+#travelTag {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  border-radius: 26px;
+  color: var(--ink);
+  background: var(--foam);
+  border: 3px solid var(--ink);
+  box-shadow: var(--float);
+  min-width: 0;
+}
+#seaChoice {
+  width: clamp(214px, 19vw, 286px);
+  height: 57px;
+  border-radius: 35px;
+  background: var(--deep);
+  color: var(--foam);
+}
+#seaChoice button,
+#travelTag button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  height: auto;
+}
+#seaChoice button:hover,
+#travelTag button:hover {
+  background: #539fa22c;
+  transform: none;
+}
+#seaChoice svg,
+#travelTag svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 3.2;
+}
+#journal {
+  flex-direction: column;
+  gap: 3px;
+  letter-spacing: -0.035em;
+  font-size: 19px;
+  line-height: 1;
+}
+#seaCount {
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 0.085em;
+}
+#voyageKit {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 9px;
+}
+#voyageKit #outfit,
+#voyageKit #prefs {
+  position: static;
+  margin: 0;
+  box-shadow: var(--float);
+}
+#voyageKit #outfit {
+  padding-inline: 15px;
+  min-height: 47px;
+}
+#voyageKit #prefs {
+  width: 47px;
+  height: 47px;
+}
+#stage #voyageBar {
+  bottom: 0;
+  height: calc(102px + var(--south));
+  padding-bottom: calc(var(--south) + 7px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#travelTag {
+  width: clamp(323px, 28vw, 423px);
+  height: 67px;
+  order: 3;
+}
+#voyageBar #gear,
+#voyageBar #rush,
+#voyageBar #manual {
+  flex: none;
+  height: 46px;
+  min-height: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  background: var(--foam);
+  box-shadow: var(--float);
+  padding: 0 15px;
+  letter-spacing: -0.032em;
+  font-size: 15px;
+}
+#voyageBar #gear {
+  order: 1;
+}
+#voyageBar #rush {
+  order: 2;
+}
+#voyageBar #manual {
+  order: 5;
+}
+#voyageBar #gear[data-equipped='true'] {
+  background: #a7fcd2;
+}
+#voyageBar #rush[aria-pressed='true'] {
+  color: white;
+  background: #b93323;
+}
+#voyageBar #manual svg,
+#voyageBar #rush svg,
+#voyageBar #gear svg {
+  height: 21px;
+  width: 21px;
+}
+#voyageBar #courses {
+  gap: 12px;
+  line-height: 1;
+  letter-spacing: -0.032em;
+}
+#voyageBar #courses span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  min-width: 0;
+}
+#voyageBar #courses b {
+  font-size: clamp(17px, 1.35vw, 22px);
+  line-height: 1.04;
+  white-space: nowrap;
+}
+#voyageBar #courses small {
+  letter-spacing: 0.057em;
+  font-size: 11px;
+}
+#voyageBar #courses svg {
+  width: 23px;
+  height: 23px;
+  color: #0b756c;
+  stroke-width: 2;
+}
+#voyageBar #go {
+  flex: none;
+  order: 4;
+  width: clamp(181px, 15vw, 238px);
+  height: 67px;
+  min-height: 0;
+  font-size: clamp(21px, 1.83vw, 28px);
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+#welcome[data-locked='true'] #number {
+  color: #b13c23;
+}
+#welcome[data-locked='true'] #go {
+  color: var(--foam);
+  background: var(--sea);
+  box-shadow:
+    inset 0 -4px #0e5558,
+    var(--float);
+}
+#stage[data-locked='true'] #testRide {
+  display: none;
+}
+#moorings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#moorings button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(var(--metre) * 3.48));
+  height: max(44px, calc(var(--metre) * 2.71));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  color: var(--ink);
+  letter-spacing: -0.047em;
+  font-size: clamp(13px, calc(var(--metre) * 1.044), 32px);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 #ffffff65;
+}
+#moorings button span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.19s cubic-bezier(0.16, 0.76, 0.35, 1.48);
+}
+#moorings button:hover span {
+  transform: scale(1.13);
+}
+#moorings button:active span {
+  transform: scale(0.94);
+}
+#moorings [data-lock='true'] {
+  color: #354353;
+}
+#moorings button svg {
+  height: 0.81em;
+  width: 0.81em;
+  stroke-width: 2.83;
+  margin-right: 0.08em;
+}
+#moorings button[data-won='true']:not([data-rider='true']):not([aria-current='true'])::after {
+  content: '';
+  display: block;
+  position: absolute;
+  width: 0.36em;
+  height: 0.18em;
+  border-left: 0.126em solid #117465;
+  border-bottom: 0.126em solid #117465;
+  transform: translate(0, 0.691em) rotate(-45deg);
+}
+#moorings button[data-rider='true'] span,
+#moorings button[aria-current='true'] span {
+  top: clamp(13px, calc(var(--metre) * 1.42), 55px);
+  border-radius: 1em;
+  color: #fff9ed;
+  background: var(--deep);
+  text-shadow: none;
+  font-size: max(12px, 0.756em);
+  min-width: 1.951em;
+  padding: 0.134em 0.507em 0.171em;
+  box-shadow: 0 2px 3px #122c4054;
+  border: 1.5px solid var(--gold);
+}
+#moorings button[data-rider='true']:not([aria-current='true']) span {
+  background: #0d6561;
+}
+#moorings button[aria-current='true'][data-lock='true'] span {
+  top: 0;
+  background: #853827;
+  border-color: var(--paper);
+}
+#moorings button:focus-visible {
+  outline-offset: 1px;
+}
+#moorings button:focus:not(:focus-visible) {
+  outline: 0;
+}
+#moorings button[data-rider='true'] span::before,
+#moorings .chosen span::before {
+  content: '';
+  position: absolute;
+  background: inherit;
+  top: -0.23em;
+  width: 0.45em;
+  height: 0.45em;
+  transform: rotate(45deg);
+  border-top: 1.5px solid var(--gold);
+  border-left: 1.5px solid var(--gold);
+}
+#dialog .stageTile[data-lock='true'] .ribbon-map {
+  filter: grayscale(0.66);
+}
+.stageTile[data-lock='true'] .trackInfo small {
+  color: #92402a;
+}
+@media (max-width: 1070px), (max-height: 590px) {
+  #voyageBar #manual span,
+  #voyageBar #gear span,
+  #voyageBar #rush span {
+    display: none;
+  }
+  #voyageBar #manual,
+  #voyageBar #gear,
+  #voyageBar #rush {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+}
+@media (max-width: 770px), (max-height: 599px) {
+  #stage #welcome {
+    --side: 9px;
+  }
+  #voyageHead {
+    height: calc(50px + var(--north));
+    padding-top: calc(3px + var(--north));
+  }
+  #voyageLogo {
+    font-size: 28px;
+  }
+  #seaChoice {
+    width: 179px;
+    height: 42px;
+    grid-template-columns: 37px minmax(0, 1fr) 37px;
+    border-width: 2px;
+  }
+  #journal {
+    font-size: 15px;
+    gap: 2px;
+  }
+  #seaCount {
+    font-size: 9px;
+  }
+  #voyageKit #outfit {
+    min-height: 39px;
+    padding: 2px 10px;
+  }
+  #voyageKit .shopName {
+    display: none;
+  }
+  #voyageKit #prefs {
+    width: 39px;
+    height: 39px;
+  }
+  #voyageKit #outfit svg,
+  #voyageKit #prefs svg {
+    width: 20px;
+    height: 20px;
+  }
+  #stage #voyageBar {
+    height: calc(66px + var(--south));
+    padding-bottom: calc(5px + var(--south));
+    gap: 6px;
+  }
+  #voyageBar #manual,
+  #voyageBar #gear,
+  #voyageBar #rush {
+    width: 40px;
+    height: 40px;
+  }
+  #voyageBar #go {
+    width: clamp(125px, 24vw, 179px);
+    height: 52px;
+    font-size: 19px;
+    border-radius: 20px;
+    gap: 6px;
+  }
+  #travelTag {
+    width: clamp(242px, 49vw, 325px);
+    height: 52px;
+    grid-template-columns: 35px minmax(0, 1fr) 35px;
+    border-radius: 20px;
+  }
+  #voyageBar #courses b {
+    font-size: 15px;
+  }
+  #voyageBar #courses small {
+    font-size: 9.5px;
+  }
+  #voyageBar #courses span {
+    text-align: center;
+    gap: 4px;
+  }
+  #voyageBar #courses svg {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 9/10), (max-width: 541px) {
+  #voyageHead {
+    height: calc(64px + var(--north));
+    padding-top: calc(8px + var(--north));
+    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  #voyageLogo {
+    font-size: clamp(23px, 6.65vw, 41px);
+  }
+  #seaChoice {
+    width: clamp(135px, 39vw, 221px);
+    height: 44px;
+    grid-template-columns: 35px minmax(0, 1fr) 35px;
+    border-width: 2px;
+  }
+  #seaChoice svg {
+    width: 17px;
+  }
+  #journal {
+    font-size: clamp(12.5px, 3.54vw, 17px);
+    gap: 3px;
+  }
+  #seaCount {
+    font-size: 8.5px;
+    letter-spacing: 0.021em;
+  }
+  #voyageKit {
+    gap: 5px;
+  }
+  #voyageKit #outfit {
+    min-height: 40px;
+    padding-inline: 9px;
+  }
+  #voyageKit #prefs {
+    width: 40px;
+    height: 40px;
+  }
+  #stage #voyageBar {
+    display: grid;
+    grid-template-columns: 44px 44px minmax(0, 1fr) 44px;
+    grid-template-areas: 'ticket ticket ticket ticket' 'gear rush sail guide';
+    grid-template-rows: 55px 51px;
+    align-content: center;
+    padding-bottom: calc(6px + var(--south));
+    height: calc(144px + var(--south));
+    gap: 9px;
+    margin-inline: auto;
+    max-width: 515px;
+  }
+  #voyageBar #manual,
+  #voyageBar #gear,
+  #voyageBar #rush {
+    width: 44px;
+    height: 44px;
+  }
+  #voyageBar #manual {
+    grid-area: guide;
+  }
+  #voyageBar #gear {
+    grid-area: gear;
+  }
+  #voyageBar #rush {
+    grid-area: rush;
+  }
+  #voyageBar #go {
+    grid-area: sail;
+    width: 100%;
+    height: 100%;
+    font-size: 21px;
+  }
+  #travelTag {
+    grid-area: ticket;
+    width: 100%;
+    height: 100%;
+    grid-template-columns: 47px minmax(0, 1fr) 47px;
+  }
+  #voyageBar #courses {
+    gap: 8px;
+  }
+  #voyageBar #courses b {
+    font-size: 18px;
+  }
+  #voyageBar #courses small {
+    font-size: 10px;
+  }
+  #voyageBar #courses svg {
+    display: block;
+    width: 21px;
+  }
+  #voyageBar #courses span {
+    text-align: left;
+  }
+}
+@media (max-width: 538px) {
+  #voyageKit #outfit {
+    height: 40px;
+    width: 43px;
+    min-height: 0;
+    justify-content: center;
+    padding: 0;
+    position: relative;
+    inset: auto;
+  }
+  #voyageKit #outfit .purse {
+    position: absolute;
+    margin: 0;
+    right: -3px;
+    bottom: -5px;
+    padding: 1px 4px;
+    border-radius: 12px;
+    border: 1.5px solid var(--ink);
+    font-size: 10px;
+    line-height: 1.05;
+    color: var(--ink);
+    background: var(--gold);
+  }
+  #outfit .purse .money,
+  #voyageKit .shopName {
+    display: none;
+  }
+  #voyageKit #outfit svg {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 363px) {
+  #stage #welcome {
+    --side: 5px;
+  }
+  #voyageLogo {
+    font-size: 21px;
+  }
+  #voyageKit #outfit,
+  #voyageKit #prefs {
+    width: 37px;
+    height: 37px;
+  }
+  #voyageKit {
+    gap: 4px;
+  }
+  #voyageBar #go {
+    font-size: 17px;
+    padding-inline: 4px;
+    gap: 5px;
+  }
+}
+@media (max-height: 625px) and (max-aspect-ratio: 9/10),
+  (max-height: 625px) and (max-width: 541px) {
+  #voyageHead {
+    height: calc(53px + var(--north));
+    padding-top: calc(3px + var(--north));
+  }
+  #stage #voyageBar {
+    grid-template-columns: 40px 40px minmax(0, 1fr) 40px;
+    grid-template-rows: 43px 41px;
+    height: calc(106px + var(--south));
+    gap: 7px;
+  }
+  #voyageBar #manual,
+  #voyageBar #gear,
+  #voyageBar #rush {
+    width: 40px;
+    height: 40px;
+  }
+  #voyageBar #courses b {
+    font-size: 16px;
+  }
+  #voyageBar #courses small {
+    font-size: 9px;
+  }
+}
+@media (max-height: 385px) and (min-width: 542px) {
+  #voyageHead {
+    height: calc(48px + var(--north));
+  }
+  #stage #voyageBar {
+    height: calc(59px + var(--south));
+  }
+  #travelTag,
+  #voyageBar #go {
+    height: 44px;
+  }
+}
+
+@media (max-width: 780px) {
+  #shopMoney[data-short] {
+    font-size: 0;
+  }
+  #shopMoney[data-short]::after {
+    content: attr(data-short);
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 640px) {
+  body.gamepad #welcome[data-locked='true'] #go svg {
+    display: none;
+  }
+  body.gamepad #welcome[data-locked='true'] #go {
+    font-size: 16px;
+  }
+}

@@ -138,7 +138,7 @@ const snap = async (p, id) => {
   await p.screenshot({ path: join(out, name), quality: 92 })
   evidence.frames.push(name)
 }
-async function open(name, width, height, plain = false, query = '') {
+async function open(name, width, height, plain = false, query = '', deliveries) {
   const phone = width < 1000
   const page = await browser.newPage({
     viewport: { width, height },
@@ -158,6 +158,11 @@ async function open(name, width, height, plain = false, query = '') {
     return route.abort()
   })
   await page.addInitScript(install)
+  if (name === 'wheel' && deliveries?.length)
+    await page.addInitScript(
+      rows => localStorage.setItem('moonwheel.v2', JSON.stringify({ version: 2, rows })),
+      deliveries,
+    )
   await page.goto(url + query)
   await page.bringToFront()
   await page.evaluate(() => document.fonts.ready)
@@ -208,8 +213,11 @@ async function wheelControls(width, height) {
     assert.equal(s.auto, false)
     assert.ok(s.lastMove > 0 && s.lastMove < 1 && s.lastBalance < 0)
     await held(p, [0.25, 0, -0.43], [0], 0.31, 0.68)
-    s = await wheel(p, 7, true)
-    assert.ok(s.grounded && s.crouch > 0.46)
+    // The charged jump leaves the surface on release, after a visible
+    // wind-up. Keep steering and brake pressure through take-off.
+    s = await wheel(p, 43, true)
+    assert.ok(s.grounded && s.crouch > 0.46 && s.charge > 0.5)
+    await held(p, [0.25, 0, -0.43], [], 0.31, 0.68)
     s = await wheel(p, 5, true)
     assert.equal(s.grounded, false)
     await snap(p, 'ride')
@@ -257,8 +265,10 @@ async function wheelControls(width, height) {
 }
 
 async function wheelCourses() {
+  // A fresh tab needs the preceding successful gamepad deliveries.
+  const deliveries = []
   for (const plan of rehearsals()) {
-    const p = await open('wheel', 980, 620, false, '?stage=' + plan.id)
+    const p = await open('wheel', 980, 620, false, '?stage=' + plan.id, deliveries)
     try {
       // Feed buttons and stick positions only. The existing inspector
       // advances the requested number of 120 Hz ticks between changes.
@@ -295,6 +305,7 @@ async function wheelCourses() {
         shortcut: plan.short,
         hits: 0,
       })
+      if (!plan.short) deliveries.push({ best: result.tick, rides: 1 })
       check('Mimo course ' + plan.id + (plan.short ? ' shortcut' : ''), result)
       if (!plan.short && plan.id === 1) {
         await snap(p, 'finish')

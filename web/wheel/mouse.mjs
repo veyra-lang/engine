@@ -1,5 +1,6 @@
 import * as R from '@veyra-lang/engine/render'
 import { createMimo } from './mimo.mjs'
+import { keepsake } from './keepsake.mjs'
 import { bakers } from './skins.mjs'
 import { coatPattern } from './millinery.mjs'
 import { moonwheel } from './cheese.mjs'
@@ -23,8 +24,6 @@ function limbs(root, vm, kit, paint) {
     return mesh
   })
   function draw(pressure, distance) {
-    e.smoothTail()
-    e.shapeLimbs()
     limbs.update()
     tail.update()
     const coarse = pressure > 1 || distance > 5.21
@@ -70,18 +69,26 @@ export function mouse(world, kit, vm) {
   const cheese = moonwheel(wheel, vm)
   const { s } = vm
   actor.scale.setScalar(s.actorScale)
-  let active = 0
+  let active = 0,
+    flavor = 0,
+    token = null
   function style(baker, round) {
     if (!Number.isInteger(baker) || !bakers[baker]) throw RangeError('Unknown baker')
     cheese.style(round)
+    flavor = round
     const pattern = coatPattern(baker)
     if (s.coatStyle !== pattern) vm.e.dress(pattern)
     if (active !== baker) {
       body.skin?.(baker)
+      token?.dispose()
+      token = keepsake(actor, baker, vm)
       active = baker
     }
   }
-  function draw(t, pressure, distance) {
+  function draw(t, pressure, distance, options) {
+    const still = !!options?.reducedMotion
+    const clock = still ? 0.72 : t
+    vm.e.poseBaker(active, flavor, clock, still)
     root.position.set(s.cx, s.cy, -s.cs)
     root.rotation.set(0, Math.PI - s.yaw, s.lean, 'YXZ')
     wheel.rotation.x = s.rolling
@@ -90,22 +97,24 @@ export function mouse(world, kit, vm) {
     actor.position.x = s.pawShift + fall * 0.85 * (s.lean > 0 ? -1 : 1)
     actor.rotation.z = s.pawTurn + fall * 4.85
     body.torso.position.set(s.pelvisX, s.pelvisY, s.pelvisZ)
-    body.torso.rotation.set(s.bodyPitch, s.bodyTurn, s.bodyLean, 'YXZ')
+    body.torso.rotation.set(s.actedPitch, s.actedTurn, s.actedLean, 'YXZ')
     body.head.position.set(0, 0.354, 0.039)
-    body.head.rotation.set(s.headTilt, s.headTurn, s.headRoll, 'YXZ')
+    body.head.rotation.set(s.actedTilt, s.actedHead, s.actedRoll, 'YXZ')
     body.quality?.(pressure, distance)
     body.update({
-      time: t,
-      smile: s.smile,
+      time: clock,
+      smile: s.actedSmile,
       effort: s.stomping,
-      blink: s.blink,
-      earFlutter: s.earFlutter,
-      earKick: s.earKick,
+      blink: still ? 0 : s.blink,
+      earFlutter: s.actedFlutter,
+      earKick: s.actedKick,
     })
     legs.draw(pressure, distance)
+    token?.update()
     cheese.update(actor, pressure, distance)
   }
   function dispose() {
+    token?.dispose()
     body.dispose()
     legs.dispose()
     cheese.dispose()

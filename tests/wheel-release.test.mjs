@@ -53,6 +53,10 @@ test('switches and favorite pairs leave the fastest successful ride intact', () 
   const vm = motor()
   const main = tape(vm, 2),
     knife = shortcut(vm, 2)
+  // Legacy saves may contain a best time before ride counts existed.
+  const before = perform(vm, tape(vm, 1))
+  assert.ok(before.won)
+  db = JSON.stringify({ rows: [{ best: before.ticks }] })
   let book = records(store)
   perform(vm, main)
   assert.equal(book.win(vm), true)
@@ -79,6 +83,7 @@ test('switches and favorite pairs leave the fastest successful ride intact', () 
   vm.start(1)
   assert.equal(book.win(vm), false)
   assert.equal(book.rows[0].rides, 0)
+  assert.equal(book.rows[0].best, before.ticks)
 })
 test('blocked storage, truncated JSON and out-of-range options have safe defaults', () => {
   const values = [

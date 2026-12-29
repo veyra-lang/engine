@@ -1,4 +1,4 @@
-import { coursesByName, format } from './records.mjs'
+import { coursesByName, delivered, format } from './records.mjs'
 import { locations } from './places.mjs'
 
 const plates = __COURSE_MAPS__
@@ -18,7 +18,7 @@ const colors = [
 export const plate = level => plates[level - 1]
 export const circuit = level => labels[plate(level).tier]
 export function routeCards(book, current, band, badges) {
-  const best = book.rows.reduce((n, r) => n + Number(r.rides > 0), 0)
+  const best = book.rows.reduce((n, r) => n + Number(delivered(r)), 0)
   const perfect = book.rows.reduce((n, r) => n + Number(r.perfect), 0)
   const control = labels
     .map(
@@ -55,6 +55,7 @@ export function routeCards(book, current, band, badges) {
     const index = start + j,
       id = index + 1
     const r = book.rows[index]
+    const locked = !book.canRide(id)
     const info = r.best ? 'Best ' + format(r.best) + ' s' : card.par + ' s target'
     const [paint, ribbon] = colors[card.place]
     const tags = [
@@ -68,9 +69,12 @@ export function routeCards(book, current, band, badges) {
           ? '1 jump'
           : card.jumps + ' jumps',
     ]
+    if (locked) tags.unshift('Locked · Finish ' + (id - 1))
     const marks = r.stamps.toString(2).split('1').length - 1
     return (
-      '<button data-act="stage' +
+      '<button data-lock="' +
+      locked +
+      '" data-act="stage' +
       id +
       '" class="stageTile ' +
       (current === id ? 'chosen' : '') +

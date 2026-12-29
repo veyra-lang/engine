@@ -54,6 +54,7 @@ export function preserve(g, honey = false) {
   const tone = honey ? '#ed9332' : '#922039'
   const lid = honey ? jade : '#b43630'
   part('jar', tone, 0, 0, 0, 1.94, 2.13, 1.93, 'conserve')
+  part('felt', '#3c2220', 0, 0.036, 0, 2.33, 2.29, 0.1, 'shade', -H)
   for (const y of [0.156, 0.274, 1.431, 1.564])
     part(
       'rim',
@@ -94,7 +95,7 @@ export function preserve(g, honey = false) {
   }
   part('ruffle', lid, 0, 1.531, 0, 2.02, 2.15, 2.02, 'check')
   part('pipe', lid, 0, 1.906, 0, 1.454, 0.144, 1.451, 'check')
-  part('rim', cream, 0, 1.827, 0, 1.585, 1.585, 0.657, 'cloth', H)
+  part('cord', '#f0ce94', 0, 1.827, 0, 1.671, 1.864, 1.671, 'braid')
   for (const k of [-1, 1]) {
     part(
       'loop',
@@ -168,7 +169,7 @@ export function plates(g, count = 5, tone = jade) {
 export function teacup(g, tone = jade) {
   const { part } = g
   plates(g, 1, night)
-  part('tea', tone, 0, 0.084, 0, 1.798, 1.992, 1.789, 'pot')
+  part('tea', cream, 0, 0.084, 0, 1.798, 1.992, 1.789, 'flowered')
   part('lug', tone, 0.773, 0.79, 0, 1.057, 0.922, 1.379, 'pot')
   part('rim', cream, 0, 1.322, 0, 1.855, 1.855, 0.852, 'pot', H)
   part('rim', butter, 0, 1.181, 0, 1.823, 1.823, 0.531, 'brass', H)
@@ -183,7 +184,7 @@ export function bake(g, dough = false) {
   const { part, push, pop } = g
   if (dough) {
     part('cloth', red, 0, 0.087, 0, 3.06, 1.01, 2.35, 'woven', 0, 0.26)
-    part('loaf', bread, 0, 0.091, 0, 1.745, 1.61, 2.784, 'pulp', 0, 1.291)
+    part('loaf', bread, 0, 0.091, 0, 1.745, 1.61, 2.784, 'bread', 0, 1.291)
     for (let j = 0; j < 28; j++) {
       const u = (j / 27 - 0.5) * 0.8,
         z = 0.163 * Math.sin(74 * u),
@@ -204,7 +205,7 @@ export function bake(g, dough = false) {
     }
   } else {
     plates(g, 1, terracotta)
-    part('pastry', bread, 0, 0.112, 0, 2.244, 2.373, 2.132, 'pulp', -0.031, 1.47)
+    part('pastry', bread, 0, 0.112, 0, 2.244, 2.373, 2.132, 'bread', -0.031, 1.47)
     part(
       'pastry',
       '#d68237',
@@ -214,7 +215,7 @@ export function bake(g, dough = false) {
       1.792,
       1.97,
       1.856,
-      'pulp',
+      'bread',
       -0.29,
       -0.367,
       0.184,
@@ -301,7 +302,7 @@ export function breakfastBox(g) {
   for (const z of [-0.544, 0.488]) {
     part('block', ink, 0, 2.096, z, 2.936, 0.054, 0.609, 'ink')
     part('pillow', '#b95f30', 0, 2.223, z, 2.461, 1.18, 0.452, 'pulp')
-    part('pillow', '#f5c57c', 0, 2.218, z, 2.311, 1.014, 0.462, 'pulp')
+    part('pillow', '#f5c57c', 0, 2.218, z, 2.311, 1.014, 0.462, 'bread')
   }
   part('block', '#623432', 1.771, 1.247, 0, 0.081, 1.144, 0.092, 'pot')
   part('pillow', '#323a42', 1.957, 1.628, 0, 0.587, 0.176, 0.692, 'ink')
@@ -313,7 +314,8 @@ export function lamp(g, level = 1) {
   part('pipe', plum, 0, 3.166, 0, 0.078, 4.173, 0.078, 'bark')
   part('bell', level === 2 ? '#ce8333' : jade, 0, 0.341, 0, 2.62, 1.604, 2.621, 'brass')
   part('rim', brass, 0, 0.544, 0, 2.363, 2.362, 1.927, 'brass', H)
-  part('drop', '#ffe5a0', 0, 0.402, 0, 0.717, 0.853, 0.717, 'light')
+  part('drop', '#ffe5a0', 0, 0.402, 0, 0.717, 0.853, 0.717, 'wick')
+  part('drop', '#ffc652', 0, 0.157, 0, 3.611, 3.421, 3.611, 'corona')
   part('pipe', cream, 0, 0.537, 0, 2.18, 0.084, 2.18, 'light')
 }
 export function dinnerBell(g) {
@@ -323,13 +325,13 @@ export function dinnerBell(g) {
   part('drop', '#8b4639', 0, 0.299, 0, 0.34, 0.411, 0.343, 'brass')
   part('loop', brass, 0, 1.721, 0, 0.469, 0.472, 0.515, 'brass')
 }
-export function bunting(g, t = 0, sky = false) {
+export function bunting(g, t = 0, sky = false, lift = 0) {
   const { part, line, push, pop } = g
   const palette = [terracotta, cream, jade, marigold, wine, cream]
   let prev
   for (let j = 0; j <= 19; j++) {
     const x = (j / 19 - 0.5) * 13.17,
-      y = 4.486 + 0.0394 * x * x
+      y = 4.486 + lift + 0.0394 * x * x
     if (prev) {
       line(tea, prev[0], prev[1], 0, x, y, 0, 0.046, 'bark')
       const q = 0.5 * (x + prev[0]),
@@ -357,14 +359,14 @@ export function bunting(g, t = 0, sky = false) {
       'pipe',
       '#8b4e2f',
       sign * 6.58,
-      sky ? -0.18 : 2.497,
+      (sky ? -0.18 : 2.497) + 0.5 * lift,
       0,
       0.218,
-      sky ? 13.201 : 7.823,
+      (sky ? 13.201 : 7.823) + lift,
       0.217,
       'bark',
     )
-    part('drop', butter, sign * 6.58, 6.462, 0, 0.362, 0.52, 0.35, 'brass')
+    part('drop', butter, sign * 6.58, 6.462 + lift, 0, 0.362, 0.52, 0.35, 'brass')
   }
 }
 export const serving = [

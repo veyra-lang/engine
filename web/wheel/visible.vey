@@ -17,12 +17,29 @@ state eyeYZ = .0
 state eyeZX = .0
 state eyeZY = .0
 state eyeZZ = 1.0
-state hSlope = .0
-state vSlope = .0
-state hMargin = .0
-state vMargin = .0
+state eyeLeft = .0
+state eyeRight = .0
+state eyeDown = .0
+state eyeUp = .0
+state eyeL = .0
+state eyeR = .0
+state eyeD = .0
+state eyeU = .0
 state farEdge = 45.0
 state tiny = .0
+
+// One plane per edge. A sphere tangent to a shifted edge has a different
+// projected support than its counterpart across the picture.
+pub fn eyePlanes(left: real, right: real, down: real, up: real) {
+    eyeLeft = left
+    eyeRight = right
+    eyeDown = down
+    eyeUp = up
+    eyeL = sqrt(1.0 + left * left)
+    eyeR = sqrt(1.0 + right * right)
+    eyeD = sqrt(1.0 + down * down)
+    eyeU = sqrt(1.0 + up * up)
+}
 
 pub fn eye(x: real, y: real, z: real, xx: real, xy: real, xz: real, yx: real, yy: real,
     yz: real, zx: real, zy: real, zz: real, aspect: real,
@@ -39,10 +56,7 @@ pub fn eye(x: real, y: real, z: real, xx: real, xy: real, xz: real, yx: real, yy
     eyeZX = zx;
     eyeZY = zy;
     eyeZZ = zz
-    hSlope = aspect * slope
-    vSlope = slope
-    hMargin = sqrt(1.0 + hSlope * hSlope)
-    vMargin = sqrt(1.0 + vSlope * vSlope)
+    eyePlanes(aspect * slope, aspect * slope, slope, slope)
     farEdge = limit
     tiny = pixel
 }
@@ -52,9 +66,6 @@ pub fn visibleRows(first: int, last: int, shadows: bool) -> int {
     for k in first..last {
         let r = object[k].r
         let z = object[k].z - eyeZ
-        if abs(z) > farEdge + r {
-            continue
-        }
         let x = object[k].x - eyeX
         let y = object[k].y - eyeY
         let d = -(eyeZX * x + eyeZY * y + eyeZZ * z)
@@ -68,11 +79,11 @@ pub fn visibleRows(first: int, last: int, shadows: bool) -> int {
                 continue
             }
             let h = eyeXX * x + eyeXY * y + eyeXZ * z
-            if abs(h) > hSlope * d + r * hMargin {
+            if h > eyeRight * d + r * eyeR || -h > eyeLeft * d + r * eyeL {
                 continue
             }
             let v = eyeYX * x + eyeYY * y + eyeYZ * z
-            if abs(v) > vSlope * d + r * vMargin {
+            if v > eyeUp * d + r * eyeU || -v > eyeDown * d + r * eyeD {
                 continue
             }
         }

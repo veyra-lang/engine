@@ -1,3 +1,4 @@
+import { kitchenSun, windows } from './atmosphere.mjs'
 import * as R from '@veyra-lang/engine/render'
 
 // Recover camera-space positions from the actual depth buffer. Projected
@@ -6,39 +7,51 @@ import * as R from '@veyra-lang/engine/render'
 const lens = String.raw`
 varying vec2 coord;
 uniform sampler2D image,range;
-uniform vec2 ray,pixel;
+uniform vec2 ray,rayOffset,pixel;
 uniform float focus,nearPlane,farPlane,aperture,grade;
 uniform float steps,hazeReach;
 uniform vec3 hazeLight;
 uniform mat4 cameraToWorld;
+${windows}
 #ifdef BEAMS
 uniform highp sampler2DShadow direct;
 uniform mat4 rayToShadow;
-uniform float density;
+uniform float density,beamSteps;
 uniform vec3 beamColor;
 float sunlight(vec3 p,float seed){
  vec3 origin=rayToShadow[3].xyz;
- vec3 stepRay=mat3(rayToShadow)*(p*min(1.,13.7/max(.07,-p.z)));
+ vec3 travel=p*min(1.,16.7/max(.07,-p.z));
+ vec3 stepRay=mat3(rayToShadow)*travel;
+ vec3 delta=mat3(cameraToWorld)*travel;
+ vec2 panel=throughGlass(cameraToWorld[3].xyz);
+ vec2 shift=delta.yz-glassSlope*delta.x;
  float total=0.;
  for(int i=0;i<11;i++){
-    vec3 loc=origin+stepRay*((float(i)+seed)/11.);
-    if(loc.x>.002&&loc.y>.002&&loc.x<.998&&loc.y<.998&&loc.z>0.&&loc.z<1.)total+=texture(direct,loc);
+    if(float(i)>=beamSteps)break;
+    float t=(float(i)+seed)/beamSteps;
+    vec3 loc=origin+stepRay*t;
+    if(loc.x>.002&&loc.y>.002&&loc.x<.998&&loc.y<.998&&loc.z>0.&&loc.z<1.){
+      float scatter=chamber==1.?.029+.971*transmittance(panel+t*shift):1.;
+      total+=scatter*texture(direct,loc);
+    }
  }
- return (total/11.)*smoothstep(.0,14.,-p.z)*density;
+ return (total/beamSteps)*smoothstep(.0,15.,-p.z)*density;
 }
 #endif
 float distanceAt(vec2 uv){
  float h=texture(range,uv).r;
  return nearPlane*farPlane/(farPlane-h*(farPlane-nearPlane));
 }
-vec3 worldAt(vec2 uv,float z){return vec3((2.*uv-1.)*ray*z,-z);}
+vec3 worldAt(vec2 uv,float z){return vec3((2.*uv-1.+rayOffset)*ray*z,-z);}
 float scatter(vec2 p){
  return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
 }
 vec3 curve(vec3 x){
  // A soft shoulder preserves the colour of the brightest brass and enamel.
  vec3 toe=max(x-vec3(.62),vec3(0.));
- return min(x,.62)+.38*toe/(toe+.38);
+ vec3 soft=min(x,.62)+.38*toe/(toe+.38);
+ vec3 print=x*(1.86*x+.06)/(x*(1.77*x+.57)+.205);
+ return mix(soft,print,chamber>=0.?.87:.42);
 }
 void main(){
  float z=distanceAt(coord);
@@ -50,8 +63,8 @@ void main(){
  float seed=scatter(gl_FragCoord.xy);
  const mat2 rotor=mat2(-.73737,.67549,-.67549,-.73737);
  vec2 spoke=vec2(cos(seed*6.283),sin(seed*6.283));
- float nearWeight=1.-smoothstep(focus-2.22,focus-.76,z);
- float farWeight=smoothstep(focus+.416,focus*2.813,z);
+ float nearWeight=1.-smoothstep(focus-2.61,focus-1.10,z);
+ float farWeight=smoothstep(focus+1.45,focus*3.4,z);
  float coc=(farWeight+nearWeight)*aperture;
  float radius=.17+.178*min(z*.2,1.8);
  vec2 projected=.5*radius/(max(.82,z)*ray);
@@ -79,12 +92,23 @@ void main(){
    glow+=max(vec3(0.),min(tint,vec3(2.4))-.714);
    samples+=w;
  }
- float occ=clamp(2.12*obscurity/steps,0.,.61);
+ float occ=clamp(2.39*obscurity/steps,0.,.68);
  vec3 colour=surface*(1.-occ)+bounce/steps*(.31*surface+.021);
- colour=mix(colour,(blur+surface)/samples,smoothstep(.22,1.96,coc)*.85);
+ vec3 disk=(blur+surface)/samples;
+ float blurWeight=smoothstep(.32,1.96,coc);
+ colour+=clamp(surface-disk,-.12,.12)*.17*(1.-blurWeight);
+ colour=mix(colour,disk,blurWeight*.83);
+ if(chamber==1.){
+    vec3 hit=(cameraToWorld*vec4(p,1.)).xyz;
+    float beam=transmittance(throughGlass(hit));
+    float strength=smoothstep(.1,.53,abs(z-focus)/max(.1,focus))*.33+.67;
+    colour*=mix(vec3(1.),vec3(.683,.749,.831)+vec3(.602,.468,.312)*beam,strength);
+    colour+=vec3(.054,.061,.071)*clerestory(p)*smoothstep(max(.0,focus-1.),focus+5.17,z);
+ }
+
  vec2 ap=coord-.5;
  float edge=dot(ap,ap);
- colour+=(.137/steps)*glow;
+ colour+=(.122/steps)*glow;
 #ifdef BEAMS
  float lightCone=sunlight(p,seed);
  colour+=beamColor*lightCone;
@@ -102,11 +126,11 @@ void main(){
    air+=hazeLight*airBand*skylight;
    colour=mix(colour,air,reach);
  }
- colour*=1.067-.445*edge;
+ colour*=1.071-.393*edge;
  float g=dot(colour,vec3(.24,.69,.07));
- colour=mix(vec3(g),colour,1.078);
+ colour=mix(vec3(g),colour,1.053);
  vec3 shadows=mix(vec3(.021,.036,.061),vec3(.021,.024,.062),grade);
- colour=colour+shadows*pow(max(0.,1.-2.06*g),3.)*.28;
+ colour=colour+shadows*pow(max(0.,1.-2.06*g),3.)*.145;
  colour=curve(max(vec3(0.),colour));
  gl_FragColor=vec4(colour,1.);
  #include <colorspace_fragment>
@@ -116,13 +140,14 @@ void main(){
 
 export function filmLens(renderer) {
   const gl = renderer.getContext()
-  const high = !!gl.getExtension('EXT_color_buffer_float')
   const world = new R.Scene(),
     camera = new R.Orthographic(-1, 1, 1, -1, 0, 1)
   const uniforms = {
     image: { value: null },
     range: { value: null },
     ray: { value: new R.Vec2() },
+    rayOffset: { value: new R.Vec2() },
+    beamSteps: { value: 11 },
     pixel: { value: new R.Vec2() },
     focus: { value: 5 },
     nearPlane: { value: 0.05 },
@@ -132,6 +157,9 @@ export function filmLens(renderer) {
     hazeReach: { value: 0 },
     hazeLight: { value: new R.RGB() },
     cameraToWorld: { value: new R.Mat4() },
+    glassSlope: { value: new R.Vec2(kitchenSun[1] / kitchenSun[0], kitchenSun[2] / kitchenSun[0]) },
+    chamber: { value: -1 },
+    lastWindow: { value: 0 },
     steps: { value: 14 },
     rayToShadow: { value: new R.Mat4() },
     direct: { value: null },
@@ -159,11 +187,13 @@ export function filmLens(renderer) {
   world.add(quad)
   renderer.info.autoReset = false
   let buffer,
+    type = gl.getExtension('EXT_color_buffer_float') ? 'half' : 'byte',
+    multisample = true,
     failed = false
   function shoot(scene, eye, quality, distance, staged, theme, shadow, level = 1) {
     renderer.info.reset()
     const { width: w, height: h, pressure } = quality
-    if (pressure >= 4 || failed || w * h > 1024 * 1024 * 10) {
+    if (failed || w * h > 1024 * 1024 * 10) {
       if (buffer) {
         buffer.dispose()
         buffer = null
@@ -171,32 +201,39 @@ export function filmLens(renderer) {
       renderer.render(scene, eye)
       return
     }
-    const hdr = high && w * h < 4800000
-    const type = hdr ? 'half' : 'byte'
-    if (buffer && buffer.texture.type !== type) {
-      buffer.dispose()
-      buffer = null
-    }
-    if (!buffer) buffer = new R.Target(w, h, { depthTexture: new R.DepthTexture(w, h), type })
-    buffer.setSize(w, h)
-    buffer.samples = pressure === 0 && w * h <= 2360000 ? 4 : 0
-    try {
-      renderer.setRenderTarget(buffer)
-    } catch (cause) {
-      renderer.setRenderTarget(null)
-      buffer.dispose()
-      buffer = null
-      failed = true
-      console.warn('Using direct lighting on this device', cause.message)
-      renderer.render(scene, eye)
-      return
+    // Keep one light range through automatic resizing. Clipping highlights
+    // before applying the film curve changes the exposure of the entire room.
+    for (;;) {
+      if (!buffer) buffer = new R.Target(w, h, { depthTexture: new R.DepthTexture(w, h), type })
+      buffer.setSize(w, h)
+      buffer.samples = multisample && pressure === 0 && w * h <= 2360000 ? 4 : 0
+      try {
+        renderer.setRenderTarget(buffer)
+        break
+      } catch (cause) {
+        renderer.setRenderTarget(null)
+        const samples = buffer.samples
+        buffer.dispose()
+        buffer = null
+        // Some GPUs expose half floats but reject a multisample or large
+        // attachment. Retain the depth and grade before falling back to direct.
+        if (samples) multisample = false
+        else if (type === 'half') type = 'byte'
+        else {
+          failed = true
+          console.warn('Using direct lighting on this device', cause.message)
+          renderer.render(scene, eye)
+          return
+        }
+      }
     }
     renderer.render(scene, eye)
     renderer.setRenderTarget(null)
-    const tangent = Math.tan((eye.fov * Math.PI) / 360)
+    const p = eye.projectionMatrix.elements
     uniforms.image.value = buffer.texture
     uniforms.range.value = buffer.depthTexture
-    uniforms.ray.value.set(tangent * eye.aspect, tangent)
+    uniforms.ray.value.set(1 / p[0], 1 / p[5])
+    uniforms.rayOffset.value.set(p[8], p[9])
     uniforms.pixel.value.set(1 / w, 1 / h)
     uniforms.nearPlane.value = eye.near
     uniforms.farPlane.value = eye.far
@@ -209,18 +246,25 @@ export function filmLens(renderer) {
           0x35234d,
         ][theme],
       )
-      uniforms.cameraToWorld.value.copy(eye.matrixWorld)
     }
+    uniforms.cameraToWorld.value.copy(eye.matrixWorld)
+    uniforms.chamber.value = level <= 4 ? theme : -1
+    uniforms.lastWindow.value = scene.userData.lastClerestory ?? 0
     uniforms.grade.value = theme === 2 || theme >= 8 ? 1 : 0
-    uniforms.aperture.value = Math.min(14, Math.max(3, Math.min(w, h) * (staged ? 0.014 : 0.0048)))
-    uniforms.steps.value = pressure === 0 ? 14 : pressure === 1 ? 10 : 6
-    const shafts = shadow?.map?.depthTexture && pressure <= 1
+    uniforms.aperture.value = Math.min(
+      8.5,
+      Math.max(1.3, Math.min(w, h) * (staged ? 0.0059 : 0.0024)),
+    )
+    // Spend fewer taps under load. Keep the same light transport and grade.
+    uniforms.steps.value = [14, 10, 8, 6, 5, 4][pressure]
+    uniforms.beamSteps.value = [11, 11, 8, 6, 5, 4][pressure]
+    const shafts = shadow?.map?.depthTexture
     if (shafts) {
       uniforms.direct.value = shadow.map.depthTexture
       uniforms.rayToShadow.value.multiplyMatrices(shadow.matrix, eye.matrixWorld)
       uniforms.density.value =
         level <= 4
-          ? [0.081, 0.178, 0.044, 0.061][theme]
+          ? [0.023, 0.159, 0.015, 0.024][theme]
           : [0.031, 0.041, 0.022, 0.043, 0.047, 0.036, 0.029, 0.081, 0.031, 0.021][theme]
       if (theme === 7) uniforms.beamColor.value.set(0.123, 0.569, 0.694)
       else if (theme === 9) uniforms.beamColor.value.set(0.475, 0.397, 0.851)

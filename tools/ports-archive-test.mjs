@@ -23,10 +23,13 @@ const { values } = parseArgs({
     all: { type: 'boolean' },
     native: { type: 'boolean' },
     steam: { type: 'boolean' },
+    universal: { type: 'boolean' },
     webkit: { type: 'boolean' },
   },
 })
 assert.ok(values.out, 'Use --out NEW_SCRATCH_DIRECTORY')
+if (values.universal && process.platform !== 'darwin')
+  throw Error('Use a Mac with Apple developer tools for the universal archive check.')
 const out = resolve(values.out)
 const desktop = process.platform === 'darwin' ? 'macos' : process.platform + '-' + process.arch
 mkdirSync(out)
@@ -353,6 +356,39 @@ function verify({ folder, stage }) {
   npm('check:ports')
   const baseline = json(local('release/manifest.json'))
   assert.equal(baseline.recordedTicks, state.tick)
+  if (values.universal) {
+    // Exercise the command embedded in this new ZIP before editing its rules.
+    const options = ['.', '--target', 'macos', '--universal', '--json']
+    if (values.steam) options.push('--steam', 'steam.json')
+    const planned = JSON.parse(cli(['plan', ...options]).stdout)
+    assert.equal(planned.universal, true)
+    assert.equal(planned.recordedTicks, state.tick)
+    const result = JSON.parse(cli(['build', ...options, '--out', 'universal']).stdout)
+    assert.equal(result.projectSHA256, baseline.projectSHA256)
+    assert.equal(result.applicationId, baseline.applicationId)
+    assert.equal(result.artifacts.find(r => r.type === 'macos').architecture, 'universal')
+    const checked = JSON.parse(cli(['check', 'universal', '--json']).stdout)
+    assert.equal(checked.verified, true)
+    assert.equal(checked.macSignatureCheck, 'verified')
+    const bundle = local('universal/macos/Game.app')
+    const binary = join(bundle, 'Contents/MacOS/Game')
+    run('/usr/bin/codesign', ['--verify', '--strict', '--all-architectures', bundle])
+    const slices = run('/usr/bin/lipo', ['-archs', binary]).stdout.trim().split(/\s+/).sort()
+    assert.deepEqual(slices, ['arm64', 'x86_64'])
+    assert.deepEqual(JSON.parse(run(binary, ['--verify']).stdout).state, state)
+    if (values.steam) {
+      const mac = json(local('universal/steam/launch-options.json')).options.find(
+        t => t.target === 'macos',
+      )
+      assert.equal(mac.cpu, 'universal')
+      assert.equal(digest(local('universal/steam/' + mac.localBinary)), digest(binary))
+      assert.equal(
+        JSON.parse(cli(['steam-check', 'universal/steam', '--json']).stdout).uploaded,
+        false,
+      )
+    }
+    console.log(id, 'universal Mac player built from the offline ZIP and replayed')
+  }
   if (values.steam) {
     const checked = JSON.parse(cli(['steam-check', 'release/steam', '--json']).stdout)
     assert.equal(checked.uploaded, false)

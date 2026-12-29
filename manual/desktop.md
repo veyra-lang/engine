@@ -2,7 +2,7 @@
 
 A Studio project contains its rules, controls, artwork and level data. Keep that file. You can build a browser page, a macOS application and a portable C11 simulation from it. The macOS application draws 2D boards with Quartz and stages with Metal. It runs offline without Node.js, a web view or a WebAssembly runtime.
 
-In the [Mac editor](studio.md#run-studio-locally), press Command-B to build the open game without a terminal. The commands below also work with projects saved from the browser.
+In the [Mac editor](studio.md#run-studio-locally), press Command-B to build the open game without a terminal. Leave **Universal app** off for this Mac. Turn it on to include Apple silicon and Intel code in one app for macOS 13 or later. Each new export starts with the checkbox off. The commands below also work with projects saved from the browser.
 
 For Windows or Linux, select **Export → Choose platforms** in Studio. Pick the operating system and CPU, then **Download project**. Unzip it and run `npm run ports:doctor`, `npm run build:ports` and `npm run check:ports`. See the [platform guide](ports.md) for cross-compilation, mobile builds and Steam preparation.
 
@@ -40,6 +40,43 @@ The build plays your recorded inputs and prints the final values. On macOS, use 
 Use a new name for each build. Studio refuses to overwrite an existing output. Add `--size` to either desktop command to favour smaller code. This switch does not rescale the artwork.
 
 Open `Sparks.app` from Finder. The keys come from the game's input map. In Five sparks you can move with the arrows and use Space to light a stud. Click inside the board to use a pointer. Escape pauses or resumes. Option-R restarts. On the result screen, click or press Space to play again.
+
+## Build one app for Apple silicon and Intel
+
+Use a Mac with Apple’s command line developer tools and a compiler that supports both architectures. With Studio installed in your project, build the editor and a player for the recording you saved earlier.
+
+```sh
+npm exec --offline -- veyra-studio app --universal -o "Veyra Studio.app"
+npm exec --offline -- veyra-studio build play.json --native --universal -o "Sparks Universal.app"
+"./Sparks Universal.app/Contents/MacOS/Game" --verify
+```
+
+Both apps have a macOS 13 deployment target. Each contains native code for both processors. The player runs without Node.js. See Apple’s [universal binary guide](https://developer.apple.com/documentation/apple-silicon/building-a-universal-macos-binary/) for architecture-specific testing.
+
+Check the two architectures and the local signature before copying the app.
+
+```sh
+lipo -archs "Sparks Universal.app/Contents/MacOS/Game"
+codesign --verify --strict --all-architectures "Sparks Universal.app"
+```
+
+The first command should print `arm64` and `x86_64` in either order. The second exits successfully when the signed code and resources are intact. The builder stops if it cannot produce both slices. To keep your compiler’s ordinary target and seal the entire game bundle, use `--native --sign-local`. The editor app, Command-B, universal builds and the platform exporter already sign the finished bundle. The original `--native` command keeps the compiler’s usual signing behavior.
+
+A local ad hoc signature lets you check the files in this copy. Public distribution has separate [Developer ID and notarization requirements](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution). These commands use no signing account and contact no publishing service.
+
+### From an exported project
+
+In Studio choose **Export → Choose platforms → Download project**. Unzip the project and run these commands from its root on a Mac.
+
+```sh
+node ports/cli.mjs plan . --target macos --universal
+node ports/cli.mjs build . --target macos --universal --out release-mac
+node ports/cli.mjs check release-mac
+```
+
+Open `release-mac/macos/Game.app`. A successful check reports `macSignatureCheck` as `verified` on macOS. Other operating systems can compare recorded files and architecture headers and report `requires-macos` for that signature check. Building the app still needs a Mac. For Linux and Windows, choose the explicit targets in the [platform guide](ports.md). A universal flag with no Mac target fails before creating a release folder.
+
+With the installed JavaScript API, pass `{ universal: true }` to `buildDesktop` from `@veyra-lang/studio/desktop`. The equivalent setting for the platform exporter is `{ target: 'macos', universal: true, out: 'release-mac' }`. Use a new output name for every build. The editor and CLI keep their existing application identifier conventions.
 
 ## Build a 3D level
 

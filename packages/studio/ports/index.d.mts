@@ -16,6 +16,8 @@ export interface ExportOptions {
   zig?: string
   cc?: string
   size?: boolean
+  /** Build a sealed macOS 13 app for Apple silicon and Intel. Requires a macos target. */
+  universal?: boolean
 }
 export interface BuildPlan {
   format: 'veyra.ports.1'
@@ -25,6 +27,8 @@ export interface BuildPlan {
   recordedTicks: number
   targets: PortTarget[]
   applicationId: string
+  /** Present only for an explicitly selected universal macOS export. */
+  universal?: true
   mobileRuntime?: 'webview' | 'native'
 }
 export interface DepotCheck {
@@ -79,5 +83,7 @@ export function checkExport(folder: string): {
   files: number
   bytes: number
   verified: true
+  /** Universal apps have a portable header check. Only macOS can run codesign. */
+  macSignatureCheck?: 'verified' | 'requires-macos'
 }
 export function checkSteam(folder: string): DepotCheck

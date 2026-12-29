@@ -5,6 +5,26 @@
 #import <WebKit/WebKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
+// A fresh checkbox keeps the normal single-Mac build as the default on every export.
+static NSButton *universalMacOption(void) {
+    NSButton *option = [NSButton
+        checkboxWithTitle:@"Universal app for Apple silicon and Intel (macOS 13+)"
+                   target:nil
+                   action:NULL];
+    option.state = NSControlStateValueOff;
+    option.toolTip = @"Leave this off to build for this Mac. Both choices sign the app locally.";
+    [option sizeToFit];
+    return option;
+}
+
+static void buildSelectedGame(WKWebView *editor, NSURL *destination, NSButton *option,
+                              VSBuildResult done) {
+    if (option.state == NSControlStateValueOn)
+        VSBuildUniversalGame(editor, destination, done);
+    else
+        VSBuildGame(editor, destination, done);
+}
+
 static NSString *pageName(NSURL *url) {
     if (![url.scheme isEqual:@"vstudio"] || ![url.host isEqual:@"editor"] || url.port || url.user ||
         url.password || url.query)
@@ -420,6 +440,8 @@ static NSURL *address(NSString *file) {
     panel.nameFieldStringValue = @"Game.app";
     panel.prompt = @"Build";
     panel.allowedContentTypes = @[ UTTypeApplicationBundle ];
+    NSButton *option = universalMacOption();
+    panel.accessoryView = option;
     [panel beginSheetModalForWindow:self.window
                   completionHandler:^(NSModalResponse result) {
                     if (result != NSModalResponseOK)
@@ -441,7 +463,7 @@ static NSURL *address(NSString *file) {
                     [progress.contentView addSubview:status];
                     [progress.contentView addSubview:bar];
                     [self.window beginSheet:progress completionHandler:nil];
-                    VSBuildGame(self.web, url, ^(NSString *problem) {
+                    buildSelectedGame(self.web, url, option, ^(NSString *problem) {
                       [self.window endSheet:progress];
                       self.building = NO;
                       if (problem)

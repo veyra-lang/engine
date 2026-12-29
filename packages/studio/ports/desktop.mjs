@@ -6,6 +6,7 @@ import { generateBoard } from '../desktop/bridge.mjs'
 import { generateStage } from '../desktop/stage.mjs'
 import { bakeScene } from '@veyra-lang/engine/mesh'
 import { buildDesktop } from '../desktop/index.mjs'
+import { sealMacBundle } from '../desktop/macos.mjs'
 import { license, ownFile, put, run } from './common.mjs'
 
 const sourceFiles = ['game.c', 'game.h', 'board.c']
@@ -298,7 +299,7 @@ windows: $(CORE) art.S art.bin $(HEADERS) main.c
 export function desktop(dir, target, input, source, options) {
   if (target === 'macos') {
     const bundle = join(dir, 'Game.app')
-    buildDesktop(input.build, bundle, { size: options.size })
+    buildDesktop(input.build, bundle, { size: options.size, universal: options.universal })
     const plist = join(bundle, 'Contents/Info.plist')
     const title = input.name.replace(/[\x00-\x1f]/g, ' ')
     for (const key of ['CFBundleName', 'CFBundleDisplayName'])
@@ -308,12 +309,12 @@ export function desktop(dir, target, input, source, options) {
       ['-replace', 'CFBundleIdentifier', '-string', options.applicationId + '.mac', plist],
       dir,
     )
-    run('codesign', ['--force', '--sign', '-', bundle], dir)
-    run('codesign', ['--verify', '--strict', bundle], dir)
+    // The title and application ID are part of the final resource seal.
+    sealMacBundle(bundle, 'Game', options.universal)
     return {
       type: target,
       entry: 'Game.app/Contents/MacOS/Game',
-      architecture: process.arch,
+      architecture: options.universal ? 'universal' : process.arch,
       signature: 'ad hoc',
     }
   }

@@ -82,9 +82,16 @@ The browser and default mobile players run the same embedded WebAssembly. Native
 
 Use the project’s controls. The portable desktop player accepts mouse clicks, project action keys, Escape to pause and R to restart unless the game binds that key. The generated player maps pointer coordinates through the fitted board rectangle. `--verify` requires a recording and compares its full recorded observations. `--frame` renders to a new PNG. None of the following commands needs a display server.
 
+On Linux x64, verify the recording and save a frame.
+
 ```sh
 ./build-01/linux-x64/Game --verify
 ./build-01/linux-x64/Game --frame 30 shot.png
+```
+
+On macOS, check the player inside the application bundle.
+
+```sh
 ./build-01/macos/Game.app/Contents/MacOS/Game --verify
 ```
 

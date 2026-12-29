@@ -26,6 +26,8 @@ target except Steam. Add --steam CONFIG.json for Steam staging.
 --app-id com.example.game sets a stable mobile identifier.
 --mobile-runtime native builds C11 mobile projects without a browser.
 --mobile-runtime webview keeps the default offline player.
+On macOS, --universal builds a sealed macOS 13 app for Apple silicon and Intel.
+Include macos in the selected targets to use it with plan or build.
 --size requests smaller native output. --json produces a machine-readable result.
 `
 
@@ -49,6 +51,7 @@ try {
       'mobile-runtime': { type: 'string' },
       json: { type: 'boolean' },
       size: { type: 'boolean' },
+      universal: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   })
@@ -58,6 +61,10 @@ try {
       throw Error('Check the command syntax with --help.')
     if (!['build', 'plan', 'doctor', 'check', 'steam-check'].includes(cmd))
       throw Error('Unknown command. Use --help.')
+    if (v.universal && cmd !== 'plan' && cmd !== 'build')
+      throw Error('Use --universal with plan or build and a macos target.')
+    if (argv.filter(arg => arg === '--universal').length > 1)
+      throw Error('Specify --universal only once.')
     const options = {
       ...v,
       recording: v.recording ? readJSON(v.recording) : undefined,

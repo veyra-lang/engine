@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { randomUUID } from 'node:crypto'
 import { version } from '@veyra-lang/veyra'
+import { macFlags, macOptions, sealMacBundle } from '../desktop/macos.mjs'
 const app = fileURLToPath(new URL('.', import.meta.url))
 const gen = join(app, '../gen')
 function plist(identifier) {
@@ -41,7 +42,8 @@ function plist(identifier) {
 </plist>
 `
 }
-export function buildApplication(out, qaInclude = null) {
+export function buildApplication(out, qaInclude = null, options = {}) {
+  const { universal } = macOptions(options)
   if (process.platform !== 'darwin')
     throw Error(
       'Use macOS to build the .app. On other platforms run veyra-studio to open the editor in your browser.',
@@ -98,7 +100,7 @@ export function buildApplication(out, qaInclude = null) {
       '-Wextra',
       '-Werror',
       '-Wno-unused-parameter',
-      '-mmacosx-version-min=13.0',
+      ...(universal ? macFlags(true) : ['-mmacosx-version-min=13.0']),
       ...(qaInclude ? ['-DVS_QA=1', '-I', resolve(qaInclude)] : []),
       'host.m',
       'game.m',
@@ -111,11 +113,7 @@ export function buildApplication(out, qaInclude = null) {
       '-o',
       executable,
     ])
-    run('/usr/bin/plutil', ['-lint', join(contents, 'Info.plist')])
-    // Ad-hoc signing permits a local build on Apple Silicon. Distribution
-    // needs a separate Developer ID and notarisation.
-    run('/usr/bin/codesign', ['--force', '--sign', '-', '--timestamp=none', bundle])
-    run('/usr/bin/codesign', ['--verify', '--strict', bundle])
+    sealMacBundle(bundle, 'Studio', universal)
     if (lstatSync(target, { throwIfNoEntry: false }))
       throw Error('The output name is no longer available.')
     renameSync(bundle, target)

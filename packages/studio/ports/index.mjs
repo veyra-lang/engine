@@ -14,6 +14,7 @@ import {
 } from './common.mjs'
 import { browserGame, exportWeb } from './web.mjs'
 import { desktop, nativeCode, writeSource } from './desktop.mjs'
+import { checkMacBundle, macOptions } from '../desktop/macos.mjs'
 import { ios, android } from './mobile.mjs'
 import { portFiles, writeABI } from './abi.mjs'
 import { nativeAndroid, nativeIOS } from './native-mobile.mjs'
@@ -46,6 +47,8 @@ function expand(value, config) {
 function selected(input, options) {
   const list = expand(options.target, options.steam)
   const runtime = mobileChoice(list, options.mobileRuntime)
+  const { universal } = macOptions(options)
+  if (universal && !list.includes('macos')) throw Error('Select macos for a universal Mac app.')
   return {
     format: 'veyra.ports.1',
     name: input.name,
@@ -53,6 +56,7 @@ function selected(input, options) {
     projectType: input.project.format,
     recordedTicks: input.recordedTicks,
     targets: list,
+    ...(universal ? { universal: true } : {}),
     ...(runtime ? { mobileRuntime: runtime } : {}),
     applicationId: appIdentifier(options.applicationId, sha(input.name)),
   }
@@ -195,6 +199,18 @@ export function checkExport(folder) {
   }
   if (new Set(manifest.targets).size !== manifest.targets.length || !manifest.targets.length)
     throw Error('Repeated or empty target list.')
+  let macSignatureCheck
+  const mac = manifest.artifacts.find(item => item.type === 'macos')
+  if (manifest.universal !== undefined || mac?.architecture === 'universal') {
+    if (
+      manifest.universal !== true ||
+      mac?.architecture !== 'universal' ||
+      mac.signature !== 'ad hoc' ||
+      mac.entry !== 'macos/Game.app/Contents/MacOS/Game'
+    )
+      throw Error('Universal Mac app metadata does not match the selected targets.')
+    macSignatureCheck = checkMacBundle(join(dir, 'macos/Game.app'), 'Game', true)
+  }
   const runtime = mobileChoice(manifest.targets, manifest.mobileRuntime)
   const exists = name => files.some(f => f.path === name)
   for (const item of manifest.artifacts) {
@@ -259,6 +275,7 @@ export function checkExport(folder) {
     targets: manifest.targets,
     files: files.length,
     bytes: files.reduce((sum, f) => sum + f.bytes, 0),
+    ...(macSignatureCheck ? { macSignatureCheck } : {}),
     verified: true,
   }
 }

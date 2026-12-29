@@ -18,7 +18,7 @@ On a Mac with the Apple command line developer tools, build the [standalone edit
 npx veyra-studio app -o "Veyra Studio.app"
 ```
 
-Open the editor in Finder. Use Command-O to load a project, Command-S to save a copy and Command-B to build your own game. No Node.js process runs while you are editing. The editor and games are ad-hoc signed for local use.
+Open the editor in Finder. Use Command-O to load a project, Command-S to save a copy and Command-B to build your own game. No Node.js process runs while you are editing. Command-B signs the finished app locally. Select **Universal app** in the save panel to build for Apple silicon and Intel together. Each new export defaults to this Mac.
 
 A project is a JSON file with the level, artwork and Veyra script. Choose **Export**, then **Editable scene** for a stage or **Editable project** for a board. Build a copy from a terminal with Node.js 22.18 or newer.
 
@@ -34,6 +34,23 @@ npx veyra-studio build game.json --native -o Game.app
 npx veyra-studio build scene.json --native -o Orchard.app
 npx veyra-studio build play.json --source -o sources
 ```
+
+### Build a universal Mac app
+
+On a Mac with Apple’s developer tools, add `--universal` to build both architectures with a macOS 13 deployment target. The following commands use an installed Studio package and a saved recording.
+
+```sh
+npm exec --offline -- veyra-studio app --universal -o "Universal Studio.app"
+npm exec --offline -- veyra-studio build play.json --native --universal -o "Universal Game.app"
+lipo -archs "Universal Game.app/Contents/MacOS/Game"
+codesign --verify --strict --all-architectures "Universal Game.app"
+```
+
+Expect `arm64` and `x86_64`. The build signs and checks the full app after adding icons, artwork and shaders. For a native game with the compiler’s usual architecture, use `--native --sign-local`. The editor and the platform exporter already apply local signatures. Public distribution needs a separate signing and notarization process.
+
+To build from a new project archive, run `node ports/cli.mjs build . --target macos --universal --out release-mac` from the extracted folder. The output is `release-mac/macos/Game.app`. Other platforms keep their own targets.
+
+### Check a recording
 
 A saved run can be verified without a window. With `--profile`, the same executable records timing data for the [interactive frame explorer](https://veyra-lang.github.io/veyra/benchmarks/frames.html).
 

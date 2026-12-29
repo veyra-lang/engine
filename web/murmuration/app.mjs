@@ -292,6 +292,14 @@ async function draw(now) {
       resetClock()
       dirty = true
     }
+    // Inspector values identify the frame the renderer acknowledged. A
+    // click on Pause can arrive while a moving frame is still in flight.
+    if (__INSPECT__) {
+      received.paused = command.paused
+      received.steps = command.steps
+      received.light = command.light
+      received.submitted = command.now
+    }
     report(received, now)
     schedule()
   } catch {

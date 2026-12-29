@@ -128,11 +128,38 @@ try {
     const before = await state(p)
     await p.waitForFunction(n => flightStats.tick > n + 45, before.tick)
     await p.mouse.up()
+    await p.locator('#pause').evaluate(button =>
+      button.addEventListener(
+        'click',
+        () => {
+          window.pausedAtTick = flightStats.tick
+        },
+        { once: true, capture: true },
+      ),
+    )
     await p.locator('#pause').click()
-    await p.waitForTimeout(140)
+    // One previously submitted frame can still be in the worker.
+    await need(p, () => flightStats.paused && flightStats.error === 0)
     const held = await state(p)
+    const prior = await p.evaluate(() => window.pausedAtTick)
+    assert.ok(held.tick >= prior && held.tick <= prior + 9)
+    assert.equal(held.steps, 0)
+    // Change the lighting twice. Both frames must show exactly the same birds.
+    for (const light of [0, 1]) {
+      await p.locator('[data-light="' + light + '"]').click()
+      await p.waitForFunction(
+        ({ light, from }) => flightStats.light === light && flightStats.submitted > from,
+        { light, from: held.submitted },
+      )
+      const shown = await state(p)
+      assert.equal(shown.paused, true)
+      assert.equal(shown.steps, 0)
+      assert.equal(shown.tick, held.tick)
+      assert.equal(shown.digest, held.digest)
+    }
     await p.waitForTimeout(160)
     assert.equal((await state(p)).tick, held.tick)
+    record('Pause ' + label, { prior, held: held.tick, digest: held.digest })
     await snap(p, 'flight-' + label)
     await p.locator('#details').click()
     assert.equal(await p.locator('#settings').isVisible(), true)
@@ -142,7 +169,7 @@ try {
     await p.locator('#restart').click()
     await need(p, () => flightStats.tick === 0)
     await p.locator('[data-light="0"]').click()
-    await p.waitForTimeout(200)
+    await need(p, () => flightStats.light === 0 && flightStats.tick === 0 && flightStats.paused)
     await snap(p, 'dawn-' + label)
     const [download] = await Promise.all([p.waitForEvent('download'), p.locator('#still').click()])
     const file = read(await download.path())
@@ -151,7 +178,7 @@ try {
     assert.ok(file.length > 32000)
     write(join(out, 'capture-' + label + '.png'), file)
     await p.locator('[data-light="2"]').click()
-    await p.waitForTimeout(220)
+    await need(p, () => flightStats.light === 2 && flightStats.tick === 0 && flightStats.paused)
     await snap(p, 'night-' + label)
     await p.close()
   }

@@ -14,6 +14,12 @@ Start in a clean checkout of the revision to release. Use Node.js 22.18 or newer
 
 The browser checks use the Playwright version in the lockfile. Install its browsers with `npx playwright-core install chromium webkit` and use a graphics-capable machine. The release suite also needs a C++17 compiler and the tools for the selected desktop target. Use [the export guide](manual/ports.md) for additional platform requirements.
 
+## Continuous integration
+
+The [verification workflow](.github/workflows/check.yml) runs on pushes and pull requests in fresh Linux, Windows and macOS checkouts. It installs the locked workspaces with lifecycle scripts disabled and runs `node tools/ci-host.mjs` followed by `npm run verify`. The host check exports the existing Orchard scene and Sparks board, verifies their inventories and executes the current platform's own desktop player against each recording. The workflow pins Node.js and the two actions. Windows also checks the downloaded Zig archive against its pinned SHA-256 digest.
+
+The jobs need read access to repository contents. They do not publish artifacts or use signing credentials. Browser and device checks remain separate release steps.
+
 ## Inspect the downloads
 
 The distribution folder contains `veyra-engine-VERSION.zip` (the site), `veyra-games-VERSION.zip` (five playable examples), `manifest.json` and `SHA256SUMS`. From that folder run `shasum -a 256 -c SHA256SUMS`, or compare the digests using your platform’s SHA-256 tool. Open standalone game HTML files directly. Serve the extracted site from a loopback HTTP origin or a secure host for Studio’s offline worker.

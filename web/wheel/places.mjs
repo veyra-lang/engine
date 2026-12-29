@@ -154,6 +154,6 @@ export const trips = [
   },
   {
     name: 'Last Light',
-    help: 'Ride every mechanism from the tour. Keep the wheel upright for a double jump across the moon dial.',
+    help: 'Hold jump at the first gap on the moon dial. Land, release and jump again for the longer crossing.',
   },
 ]

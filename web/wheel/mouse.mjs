@@ -86,9 +86,9 @@ export function mouse(world, kit, vm) {
     root.rotation.set(0, Math.PI - s.yaw, s.lean, 'YXZ')
     wheel.rotation.x = s.rolling
     const fall = s.phase === 1 ? s.duration / 97 : 0
-    actor.position.y = Math.sin(fall * Math.PI) * 0.63
-    actor.position.x = fall * 0.85 * (s.lean > 0 ? -1 : 1)
-    actor.rotation.z = fall * 4.85
+    actor.position.y = s.pawHeight + Math.sin(fall * Math.PI) * 0.63
+    actor.position.x = s.pawShift + fall * 0.85 * (s.lean > 0 ? -1 : 1)
+    actor.rotation.z = s.pawTurn + fall * 4.85
     body.torso.position.set(s.pelvisX, s.pelvisY, s.pelvisZ)
     body.torso.rotation.set(s.bodyPitch, s.bodyTurn, s.bodyLean, 'YXZ')
     body.head.position.set(0, 0.354, 0.039)
@@ -111,5 +111,5 @@ export function mouse(world, kit, vm) {
     cheese.dispose()
     root.removeFromParent()
   }
-  return { draw, dispose, root, actor, wheel, style }
+  return { draw, dispose, root, actor, wheel, style, cheese }
 }

@@ -66,7 +66,7 @@ export const trips = [
   },
   {
     name: 'Pearl Divers',
-    help: 'Point downhill through the shell beds. Hold the jump over the longer patch of water.',
+    help: 'Point downhill through the shell beds. Charge early and release at the wider patch of water.',
   },
   {
     name: 'Fan Folds',
@@ -130,7 +130,7 @@ export const trips = [
   },
   {
     name: 'The Needle',
-    help: 'Pick a line for the narrow rope before the wind catches the wheel. Hold the jump to reach the final shelf.',
+    help: 'Pick a line for the narrow rope before the wind catches the wheel. Release at full power to reach the final shelf.',
   },
   {
     name: 'Thorn Maze',
@@ -154,6 +154,6 @@ export const trips = [
   },
   {
     name: 'Last Light',
-    help: 'Hold jump at the first gap on the moon dial. Land, release and jump again for the longer crossing.',
+    help: 'Release Jump at the first gap on the moon dial. Land and charge again for the longer crossing.',
   },
 ]

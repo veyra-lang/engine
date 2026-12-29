@@ -56,7 +56,7 @@ pub fn bakeryProof() -> int {
         let before = cs
         let last = cy
         let onDeck = grounded
-        advance(takeoff() == 2 ? FORWARD | JUMP : FORWARD)
+        advance(takeoff() == 1 ? FORWARD | JUMP : FORWARD)
         if cs < before || abs(vs) > 12.0 {
             return 2
         }
@@ -131,13 +131,13 @@ pub fn recoveryProof() -> int {
     repeat 130 {
         advance(FORWARD | LEAN_RIGHT)
     }
-    if fallReason != 2 || falls != 1 || phase != FALLING {
+    if !onFace || phase != RUNNING || side != 1 || falls != 0 || !clean {
         return 5
     }
     repeat 110 {
         advance(BRAKE)
     }
-    if phase != RUNNING || !grounded || penalty != HZ || clean {
+    if phase != RUNNING || !grounded || penalty != 0 || !clean || side != 0 {
         return 6
     }
     return 0

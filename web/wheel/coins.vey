@@ -13,6 +13,19 @@ state chain = 0
 state combo = 0
 state elapsedPick = 0
 state cleanLandings = 0
+state attracted = 0
+buffer attraction: int[TOKEN_LIMIT]
+
+fn releaseCoins() {
+    for i in 0..moneyCount {
+        attraction[i] = 0
+    }
+}
+
+pub fn pullCoin(i: int) -> real {
+    if i < 0 || i >= moneyCount || attachment != MAGNET { return .0 }
+    return smooth(real(attraction[i]) / 19.0)
+}
 
 pub fn moneyX(i: int) -> real = penny[i].x + deck[penny[i].block].x
 
@@ -35,6 +48,7 @@ fn coinAt(i: int, distance: real, x: real, height: real) {
 
 fn layCoins() {
     moneyCount = 0
+    attracted = 0
     pocket = 0
     lastPickup = -1
     prizeAge = 120
@@ -95,10 +109,28 @@ fn collectCoins() {
     if phase != RUNNING { return }
     for i in 0..moneyCount {
         let dz = penny[i].s - cs
-        if penny[i].taken || abs(dz) > .84 { continue }
+        if penny[i].taken { continue }
+        let magnet = attachment == MAGNET
+        if abs(dz) > (magnet ? 3.25 : .84) {
+            if magnet { attraction[i] = 0 }
+            continue
+        }
         let dx = moneyX(i) - cx
         let dh = moneyY(i) - cy
-        if sqr(dx) + sqr(dz) < .582 && dh >= -.82 && dh <= 1.45 {
+        let distance = sqr(dx) + sqr(dz)
+        let caught = distance < .582 && dh >= -.82 && dh <= 1.45
+        if magnet {
+            let outer = attraction[i] > 0 ? 10.56 : 5.76
+            if distance + sqr(dh - .32) < outer {
+                attraction[i] = min(19, attraction[i] + 1)
+                gearActive = true
+            } else {
+                attraction[i] = max(0, attraction[i] - 2)
+            }
+        }
+        let pulled = magnet && attraction[i] == 19
+        if caught || pulled {
+            if pulled && !caught { attracted += 1 }
             penny[i].taken = true
             pocket += 1
             if !grounded { airPickups += 1 }

@@ -54,7 +54,6 @@ state popSpeed = .0
 state flightBank = .0
 state touchdown = 0
 state impact = .0
-const CROUCH = 9
 const BUFFER = 16
 state jumpTimer = 0
 state airGrace = 0
@@ -82,6 +81,153 @@ state speedRecord = .0
 state skipPath = false
 state stopPoint = .0
 state exitTick = 0
+
+// A loss of balance starts a slide on the same deck. The rim first rotates
+// under gravity. Once the broad face lands, a counter-lean rocks it
+// over the shoulder again. Releasing both controls lets Mimo stand it up.
+state side = 0
+state sideAge = 0
+state onFace = false
+state righting = false
+state tips = 0
+state leanHold = 0
+state slideSpin = .0
+state powerTicks = 0
+state charge = .0
+state pendingLift = .0
+state releasedPower = .0
+const WINDUP = 72
+const REST_ANGLE = 1.5707963
+const MIN_LIFT = 4.12
+const MAX_LIFT = 8.82
+const GRAVITY = 17.15
+
+// Equipment is free and independent of a cosmetic recipe. A run uses one
+// mechanism from the start to the finish, including any flag retries.
+const PARASOL = 1
+const MAGNET = 2
+const FLYWHEEL = 3
+state attachment = 0
+state gearActive = false
+state glideTime = 0
+state glideBest = 0
+state rescues = 0
+state riseQueued = false
+
+pub fn equip(id: int) -> bool {
+    if id < 0 || id > FLYWHEEL || lap != 0 || phase != RUNNING { return false }
+    attachment = id
+    return true
+}
+
+pub fn gearStamp() -> int {
+    if phase != FINISHED { return 0 }
+    if attachment == PARASOL && glideBest >= 30 { return 1 }
+    if attachment == MAGNET && attracted >= 3 { return 2 }
+    if attachment == FLYWHEEL && rescues > 0 { return 4 }
+    return 0
+}
+
+pub fn cancelJump() {
+    jumpTimer = 0
+    powerTicks = 0
+    charge = .0
+    pendingLift = .0
+    riseQueued = false
+    held = false
+}
+
+fn chargeStep(jump: bool) {
+    if jumpTimer > 0 {
+        jumpTimer -= 1
+    }
+    if jump {
+        if !held {
+            powerTicks = 0
+            jumpTimer = 0
+        }
+        // Staying on a spring cannot preload the next jump. A deliberate
+        // new press in flight can be buffered just before touching down.
+        if !held || powerTicks > 0 {
+            powerTicks = min(WINDUP, powerTicks + 1)
+            charge = real(powerTicks) / real(WINDUP)
+        }
+    } else if held && powerTicks > 0 {
+        pendingLift = mix(MIN_LIFT, MAX_LIFT, charge)
+        jumpTimer = BUFFER
+        powerTicks = 0
+        charge = .0
+    }
+    held = jump
+}
+
+fn tipOver() {
+    side = lean < .0 ? -1 : 1
+    sideAge = 0
+    righting = false
+    onFace = false
+    tips += 1
+    leanHold = 0
+    cancelJump()
+    spin *= .84
+    slideSpin = spin
+}
+
+fn rock(counter: real, brake: real, jump: bool) {
+    sideAge += 1
+    let gyro = attachment == FLYWHEEL
+    gearActive = gyro
+    if jump && !held { riseQueued = true }
+    let d = real(side)
+    if !onFace && !righting {
+        // Increasing gravity torque until the rind strikes the surface.
+        leanV = d * min(6.7, max(.0, d * leanV) + DT * 34.0)
+        lean += leanV * DT
+        if d * lean >= REST_ANGLE {
+            onFace = true
+            sideAge = 0
+            lean = d * REST_ANGLE
+            leanV = -d * 1.53
+            touchdown = 24
+            impact = .48
+        }
+    } else if !righting {
+        // A small impact rebound dissipates without resetting the player.
+        leanV += (d * 32.0 - 4.0 * leanV) * DT
+        lean += leanV * DT
+        if d * lean >= REST_ANGLE {
+            lean = d * REST_ANGLE
+            leanV = .0
+        }
+        let assistUp = sideAge >= 76 && abs(counter) < .24
+        let push = jump || riseQueued
+        if sideAge >= (gyro ? 6 : 12) && (push || counter * d < -.26 || brake > .4 || assistUp ||
+                (gyro && abs(counter) < .24)) {
+            righting = true
+            leanV = -d * (gyro ? 6.8 : push ? 4.7 : 2.8)
+            riseQueued = false
+        }
+    } else {
+        let target = -.095 * d
+        let limit = gyro ? 8.6 : 5.7
+        leanV = clamp(leanV + ((target - lean) * (gyro ? 134.0 : 74.0) - 10.1 * leanV) * DT,
+            -limit, limit)
+        lean += leanV * DT
+        if lean * d < .13 {
+            leanV = clamp(leanV, -1.68, 1.68)
+            if gyro && grounded { rescues += 1 }
+            riseQueued = false
+            side = 0
+            sideAge = 0
+            onFace = false
+            righting = false
+            danger = 0
+        }
+    }
+    shift = follow(shift, -.39 * d, 8.2)
+    rider = follow(rider, .0, 9.0)
+    held = jump
+}
 
 fn announce(kind: int, who: int = -1) {
     signal = kind
@@ -248,6 +394,9 @@ pub fn contact(x: real, s: real, angle: real, heading: real, height: real) -> in
 }
 
 fn resetWheel() {
+    gearActive = false
+    glideTime = 0
+    releaseCoins()
     for k in 0..pieces {
         if deck[k].effect == BRITTLE {
             deck[k].elapsed = 0
@@ -291,7 +440,14 @@ fn resetWheel() {
     flightBank = .0
     touchdown = 0
     impact = .0
-    jumpTimer = 0
+    cancelJump()
+    side = 0
+    sideAge = 0
+    leanHold = 0
+    onFace = false
+    righting = false
+    slideSpin = .0
+    releasedPower = .0
     brakeTime = 0;
     stomping = .0;
     flash = 0
@@ -350,7 +506,11 @@ fn launch(speed: real, deckId: int) {
     grounded = false
     support = -1
     airTime = 0
+    releasedPower = deckId < 0 ? sat((speed - MIN_LIFT) / (MAX_LIFT - MIN_LIFT)) : .0
     jumpTimer = 0
+    powerTicks = 0
+    charge = .0
+    pendingLift = .0
     airGrace = 0
     spring = deckId
     launched += 1
@@ -468,7 +628,15 @@ fn nextFeature() {
 fn balance(step: real, counter: real, brake: real, bank: real, grip: real) {
     let turn = (yaw - step) / DT
     let stress = pace * turn
-    let control = counter * (.86 + 1.1 * (1.0 - assist))
+    // Assistance steadies small corrections. A sustained full lean can
+    // still put the cheese flat on its face, even on the first course.
+    if abs(counter) > .84 && rider * counter > .0 && grounded {
+        leanHold = min(112, leanHold + 1)
+    } else {
+        leanHold = 0
+    }
+    let deliberate = ease(real(leanHold), 53.0, 94.0)
+    let control = counter * (.86 + 1.1 * (1.0 - assist) + assist * .78 * deliberate)
     rider = follow(rider, control, 12.0)
     let roll = !grounded && popSpeed > .0 ?
         flightBank * smooth(sat((vy + 3.2) / 5.2)) : .0
@@ -477,14 +645,20 @@ fn balance(step: real, counter: real, brake: real, bank: real, grip: real) {
     let weakness = smooth(sat((abs(lean) - .46) / .6))
     let servo = (32.0 + 15.0 * assist) * (1.0 - .52 * weakness)
     let feedback = (1.0 - assist) * 9.6 * sin(lean) + bank * .65
-    let torque = (target - lean) * servo + feedback - (8.48 + brake * 4.4) * leanV
+    // A counter-rotating hub steadies sharp turns. The rider can still
+    // deliberately lay the wheel flat by holding a full lean.
+    var torque = (target - lean) * servo + feedback - (8.48 + brake * 4.4) * leanV
+    if attachment == FLYWHEEL && abs(counter) < .75 && abs(lean) > .14 {
+        gearActive = true
+        torque -= 17.0 * lean + 2.7 * leanV
+    }
     leanV = clamp(leanV + torque * DT, -5.7, 5.7)
     lean = clamp(lean + leanV * DT, -1.41, 1.41)
     shift = follow(shift, clamp(-lean * .61 + counter * .37, -.7, .7), 16.7)
     if abs(lean) > 1.09 {
         danger += 1
-        if danger > 44 {
-            failRun(2)
+        if danger > 21 && grounded {
+            tipOver()
         }
     } else {
         danger = max(0, danger - 3)
@@ -492,6 +666,7 @@ fn balance(step: real, counter: real, brake: real, bank: real, grip: real) {
 }
 
 fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: bool) {
+    gearActive = false
     if stun > 0 {
         stun -= 1
     }
@@ -504,14 +679,8 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     if touchdown > 0 {
         touchdown -= 1
     }
-    if jump && !held {
-        // Press early while landing, or use the short grace at a ledge.
-        // Never burn the grace interval on winding up an airborne jump.
-        jumpTimer = BUFFER + (grounded ? CROUCH : 0)
-    }
-    held = jump
-    if jumpTimer > 0 {
-        jumpTimer -= 1
+    if side == 0 {
+        chargeStep(jump)
     }
     if airGrace > 0 {
         airGrace -= 1
@@ -586,21 +755,32 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     vx = sin(yaw) * speed + slip + steer * max(.0, 1.0 - pace * .4) * .83
     lastMove = steer
     lastBalance = counter
-    balance(oldYaw, counter, brake, bank, grip)
+    let sliding = side != 0
+    if sliding {
+        // The circular face slides on the table. Friction drains momentum
+        // while the disc spins down, allowing recovery where it stopped.
+        pace = toward(pace, .0, 22.0 + brake * 11.0)
+        slip = toward(slip, .0, 18.0)
+        vx = sin(yaw) * pace + slip
+        vs = pace * cos(yaw) + conveyor
+        rock(counter, brake, jump)
+    } else {
+        balance(oldYaw, counter, brake, bank, grip)
+    }
     if phase != RUNNING {
         return
     }
-    if grounded && current >= 0 && deck[current].launch > .0 &&
+    if !sliding && side == 0 && grounded && current >= 0 && deck[current].launch > .0 &&
         deck[current].b - cs < .24 && pace > .85 {
         pace = max(pace + conveyor * .47, baseSpeed * .98)
         launch(deck[current].launch, current)
-    } else if jumpTimer > 0 && jumpTimer <= BUFFER && (grounded || airGrace > 0) {
+    } else if !sliding && side == 0 && jumpTimer > 0 && (grounded || airGrace > 0) {
         let pad = grounded && current >= 0 && deck[current].kind == SPRING
         if pad {
             pace = max(pace, baseSpeed)
             launch(deck[current].launch, current)
         } else {
-            launch(6.02, -1)
+            launch(pendingLift, -1)
         }
     }
     let prevX = cx
@@ -609,15 +789,26 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     cs += vs * DT
     let before = grounded
     if !grounded {
-        // A held jump unfolds the legs for a longer takeoff. Launchers
-        // supply their own impulse and cannot stack with this control.
-        let extend = jump && spring < 0 && popSpeed > .0 && airTime < 17 && vy > .0
-        vy = max(-24.0, vy - (extend ? 11.4 : 17.15) * DT)
+        // Deploy on descent only. A gentle terminal velocity keeps a
+        // glide finite, and letting go folds the canopy immediately.
+        vy = max(-24.0, vy - GRAVITY * DT)
+        if attachment == PARASOL && vy < .0 && brake > .34 && side == 0 && popSpeed > .0 {
+            gearActive = true
+            vy = min(.0, vy + min(-vy * 5.1, 41.0) * DT)
+            glideTime += 1
+        } else {
+            glideTime = 0
+        }
     }
     let desiredY = cy + vy * DT
     let next = contact(cx, cs, lean, yaw, cy)
     let stick = before ? .094 : .0
     if next >= 0 && (before || vy <= .0) && contactY >= desiredY - stick {
+        if attachment == PARASOL {
+            glideBest = max(glideBest, glideTime)
+            glideTime = 0
+            gearActive = false
+        }
         if !before {
             rebounds += 1
             impact = sat(abs(vy) * .147)
@@ -646,8 +837,14 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
         let stride = travelX * sin(yaw) + travelS * cos(yaw)
         let slopeFactor = sqrt(1.0 + sqr(grade(next, cs)))
         let distance = stride * slopeFactor
-        spin = distance / (R * DT)
-        rolling += distance / R
+        if sliding {
+            slideSpin = toward(slideSpin, .0, 12.0)
+            spin = slideSpin
+            rolling += spin * DT
+        } else {
+            spin = distance / (R * DT)
+            rolling += distance / R
+        }
         travel += distance
     } else {
         grounded = false
@@ -678,8 +875,12 @@ pub fn start(number: int) -> bool {
     clock = 0;
     time = .0
     loadCourse(number)
+    attachment = 0
+    glideBest = 0
+    rescues = 0
     layCoins()
     falls = 0;
+    tips = 0
     bumps = 0;
     clean = true;
     result = 0;
@@ -779,6 +980,9 @@ pub fn awards() -> int {
 pub fn courseDone() -> real = sat(cs / max(.01, finishS))
 
 pub fn recovery() -> int {
+    if side != 0 {
+        return -side
+    }
     let forecast = lean + .126 * leanV
     if abs(forecast) < .451 {
         return 0
@@ -787,10 +991,13 @@ pub fn recovery() -> int {
 }
 
 pub fn takeoff() -> int {
-    if !grounded || nearJump > 8.5 {
+    if side != 0 || !grounded || nearJump > 8.5 || nearJump < -.32 {
         return 0
     }
     let clear = nearSpan > 1.0 ? nearSpan : level == 4 ? 4.052 : level == 1 ? 3.0 : 2.82
-    let range = vs * (.696 + real(CROUCH) * DT) - clear
-    return nearJump <= clamp(range, .624, 1.89) ? 2 : 1
+    let target = clamp(vs * .775 - clear + .32, .55, 1.47)
+    if nearJump <= target {
+        return 2
+    }
+    return nearJump <= target + max(2.4, vs * .46) ? 1 : 0
 }

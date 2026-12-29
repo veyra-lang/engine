@@ -11,12 +11,12 @@ const collections = [
   'Paper Festival',
   'Moon Observatory',
 ]
-function add(tier, name, description, colors, cheese, note, rind) {
+function add(tier, name, description, colors, cheese, note, rind, effect = null) {
   const id = bakers.length
   const collection = collections[id < 4 ? 0 : 1 + Math.floor((id - 4) / 6)]
   const swatch = codes => codes.split(' ').map(color => '#' + color)
   bakers.push({ name, description, collection, colors: swatch(colors), tier })
-  rounds.push({ name: cheese, description: note, collection, colors: swatch(rind), tier })
+  rounds.push({ name: cheese, description: note, collection, colors: swatch(rind), tier, effect })
 }
 
 add(
@@ -99,8 +99,9 @@ add(
   'A striped bonnet and springy antennae.',
   'ffb52e 54283a ffefd2',
   'Honeycomb',
-  'Bright honey cells in dark chestnut wax.',
+  'A little bee circles seven glowing honey cells.',
   'ffdd7d 753923 ffbd2a',
+  'honey',
 )
 add(
   4,
@@ -137,8 +138,9 @@ add(
   'A lighthouse with a tiny glowing lens.',
   'de3e38 244058 fff0bd',
   'North Light',
-  'A beacon sends two beams across the wax.',
+  'A brass lighthouse sweeps the road with twin beams.',
   'ffdc82 313357 ffd353',
+  'beacon',
 )
 add(
   2,
@@ -164,8 +166,9 @@ add(
   'A pleated lantern with a swaying tassel.',
   'e73a2a 771533 ffcd54',
   'Harbor Fire',
-  'Paper lanterns glow against the dusk.',
+  'Paper lanterns swing from a copper cord.',
   'ffd5a1 60234a ff8e27',
+  'festoon',
 )
 
 // Taffy Express
@@ -202,8 +205,9 @@ add(
   'A striped candy cane on a winter cap.',
   '3da898 225b69 fffbcd',
   'Mint Stripe',
-  'Curved peppermint pinwheels.',
+  'Candy lights sway as you speed up and brake.',
   'ffe7a7 107463 fffbdd',
+  'garland',
 )
 add(
   3,
@@ -220,8 +224,9 @@ add(
   'A little steam engine with a puff of sugar.',
   '24576c 983234 ffc443',
   'Night Train',
-  'A steam engine in gold and scarlet.',
+  'Every turn drives a little brass piston.',
   'ffca89 172f4a ffcc46',
+  'crank',
 )
 
 // Pearl Reef
@@ -258,8 +263,9 @@ add(
   'A diving bell with brass portholes.',
   'ca7433 034e5d 8adfea',
   'Porthole',
-  'Rivets and glass on a copper ring.',
+  'Watch the needle climb as the wheel spins faster.',
   'ffd880 7c4227 7fede7',
+  'dial',
 )
 add(
   3,
@@ -287,8 +293,9 @@ add(
   'Four folded blades spin above a cap.',
   'e44353 185e78 fedd61',
   'Paper Wind',
-  'Two-color blades folded around a pin.',
+  'Folded paper sails turn on a jade pin.',
   'ffe79a 963244 ffc644',
+  'pinwheel',
 )
 add(
   1,
@@ -352,8 +359,9 @@ add(
   'A ringed planet with a tiny moon.',
   '4980b3 312958 ffc551',
   'Halo',
-  'Saturn rings across a plum sky.',
+  'A tiny moon travels around an ice-blue planet.',
   'ffd985 372852 88d8fa',
+  'orrery',
 )
 add(
   2,
@@ -379,8 +387,9 @@ add(
   'A midnight disk edged in light.',
   '272349 6b52ac ffc55b',
   'Umbra',
-  'A halo around a dark center.',
+  'A dark moon slips across a golden sun.',
   'f7b487 241b46 ffcc56',
+  'eclipse',
 )
 add(
   4,

@@ -239,10 +239,10 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     road?.dispose()
     room?.dispose()
     sun.mood(vm.s.theme, vm.s.level)
-    road = roadway(world, kit, vm)
+    road = roadway(world, kit, vm, mimo.cheese.pools)
     room = habitat(world, kit, vm)
   }
-  function draw(time = vm.s.time, custom = null) {
+  function draw(time = vm.s.time, custom = null, options) {
     if (quality.resize(canvas.clientWidth, canvas.clientHeight, devicePixelRatio))
       renderer.setSize(quality.width, quality.height, false)
     const s = vm.s,
@@ -275,6 +275,7 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
       s.cy + 0.56 - camera.position.y,
       s.cs + camera.position.z,
     )
+    mimo.cheese.frame(time, options)
     mimo.draw(time, quality.pressure, custom ? Math.min(distance, 4.41) : distance)
     road.draw(time)
     lens.shoot(

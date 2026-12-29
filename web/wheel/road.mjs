@@ -191,6 +191,8 @@ function coat(kind, length, velocity, seed, time) {
       bookLength: { value: length },
       velocity: { value: velocity },
       touchPoint: time.touchPoint,
+      wheelLights: time.lights,
+      wheelTints: time.tints,
     },
   })
   const optical = gloss
@@ -207,6 +209,7 @@ function coat(kind, length, velocity, seed, time) {
         'void main(){',
         noise2 +
           timber +
+          '\nuniform vec4 wheelLights[2],wheelTints[2];' +
           '\nuniform vec3 touchPoint;\nuniform float moonTime,bookLength,velocity;\nvoid main(){',
       )
       .replace(
@@ -227,6 +230,20 @@ function coat(kind, length, velocity, seed, time) {
           `
       vec3 delta=(worldPoint-touchPoint)*vec3(.69,2.4,1.53);
       radiance*=.173+.827*smoothstep(.047,.449,length(delta));
+      // Shade only the real receiving face, including moving slopes.
+      if(wheelLights[0].w>0.||wheelLights[1].w>0.){
+        for(int i=0;i<2;++i){
+          vec4 lamp=wheelLights[i];
+          vec3 toLamp=lamp.xyz-worldPoint;
+          float d2=dot(toLamp,toLamp), limit2=lamp.w*lamp.w;
+          if(d2<limit2){
+            float attenuation=1.-d2/limit2;
+            float cosine=max(0.,dot(normalView,toLamp)*inversesqrt(max(.02,d2)));
+            vec4 hue=wheelTints[i];
+            radiance+=(.14+.7*albedo)*hue.rgb*hue.a*attenuation*attenuation*(.36+.84*cosine);
+          }
+        }
+      }
     `,
       )
     return shader
@@ -673,19 +690,41 @@ function rewards(g, vm, t) {
   const { part, push, pop } = g
   for (let i = 0; i < s.moneyCount; i++) {
     const distance = p.s[i] - s.cs
-    if (distance < -1.2 || distance > 36) continue
+    if (distance > 36) continue
     const age = s.prizeAge / 120
     if (p.taken[i] && (i !== s.lastPickup || age > 0.24)) continue
+    const pull = s.attachment === 2 ? e.pullCoin?.(i) : 0
+    const flying = pull > 0 && pull <= 1
+    // A coin already behind the rider can still be pulled into the shot.
+    if (distance < -1.2 && !flying) continue
     const lift = p.taken[i] ? age * 7 : 0.065 * Math.sin(t * 3.4 + i * 0.77)
     const size = p.taken[i] ? Math.max(0.03, 1 - age * 4) : 1
     const angle = Math.sin(t * 3.05 + i * 0.61) * 1.12
-    push(e.moneyX(i), e.moneyY(i) + lift, -p.s[i], -0.08, angle, 0.035, size)
+    if (flying) {
+      const x = e.moneyX(i),
+        y = e.moneyY(i) + lift
+      push(
+        x + (s.cx - x) * pull,
+        y + (s.cy + 0.35 - y) * pull + 1.28 * pull * (1 - pull),
+        -p.s[i] + distance * pull,
+        -0.08,
+        angle,
+        0.035,
+        size,
+      )
+    } else push(e.moneyX(i), e.moneyY(i) + lift, -p.s[i], -0.08, angle, 0.035, size)
     part('pipe', '#d6761e', 0, 0, 0, 0.411, 0.086, 0.411, 'brass', Math.PI * 0.5)
-    part('pipe', '#ffd652', 0, 0, 0.041, 0.37, 0.025, 0.37, 'brass', Math.PI * 0.5)
-    if (distance < 24) {
-      part('ring', '#fff092', 0, 0, 0.052, 0.346, 0.346, 0.446, 'light')
-      part('block', '#cc6314', 0, 0, 0.063, 0.078, 0.199, 0.018, 'pot', 0, 0, -0.074)
-      part('block', '#fff75b', -0.025, 0.01, 0.073, 0.042, 0.192, 0.013, 'light', 0, 0, -0.074)
+    // A pulled coin can cross the camera. Strike the back as well.
+    const faces = flying ? 2 : 1
+    for (let face = 0; face < faces; face++) {
+      if (face) push(0, 0, 0, 0, Math.PI)
+      part('pipe', '#ffd652', 0, 0, 0.041, 0.37, 0.025, 0.37, 'brass', Math.PI * 0.5)
+      if (distance < 24) {
+        part('ring', '#fff092', 0, 0, 0.052, 0.346, 0.346, 0.446, 'light')
+        part('block', '#cc6314', 0, 0, 0.063, 0.078, 0.199, 0.018, 'pot', 0, 0, -0.074)
+        part('block', '#fff75b', -0.025, 0.01, 0.073, 0.042, 0.192, 0.013, 'light', 0, 0, -0.074)
+      }
+      if (face) pop()
     }
     pop()
   }
@@ -785,11 +824,16 @@ function cues(g, vm, i, t) {
   }
 }
 
-export function roadway(world, kit, vm) {
+export function roadway(world, kit, vm, pools) {
   const root = new R.Group()
   world.add(root)
   const { a, s } = vm,
-    time = { value: 0, touchPoint: { value: new R.Vec3() } }
+    time = {
+      value: 0,
+      touchPoint: { value: new R.Vec3() },
+      lights: { value: pools?.centres ?? new Float32Array(8) },
+      tints: { value: pools?.colours ?? new Float32Array(8) },
+    }
   const tiles = []
   for (let i = 0; i < s.pieces; i++) {
     const geo = surface(root, vm, i, time),

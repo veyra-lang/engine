@@ -1,4 +1,5 @@
 import { machine, hz } from './runtime.mjs'
+import { tools } from './gear.mjs'
 import { moonView } from './view.mjs'
 import { records, coursesByName } from './records.mjs'
 import { bindInputs } from './input.mjs'
@@ -24,6 +25,7 @@ let rush = params.get('challenge') === 'clean'
 let splits = []
 let previousMark = 0
 vm.start(menuId)
+if (!preview) e.equip(book.settings.gear)
 const view = moonView(canvas, vm, { mode: book.settings.quality })
 const { quality } = view
 let screen = preview ? 'preview' : 'menu',
@@ -60,6 +62,13 @@ const ui = interfaceFor(vm, book, {
     wardrobeUI.open()
   },
   rush: () => rush,
+  equip(id) {
+    if (screen !== 'menu' || !Number.isInteger(id) || !tools[id] || !e.equip(id)) return
+    book.settings.gear = id
+    book.save()
+    ui.select()
+    draw()
+  },
   toggleRush() {
     rush = !rush
     ui.select()
@@ -124,6 +133,7 @@ const pad = preview
             ui.select()
           } else if (pressed & Pad.north) ui.open('guide')
           else if (pressed & Pad.select) ui.open('prefs')
+          else if (move & Pad.up) ui.open('equipment')
           else if (move & Pad.left) by('prev').click()
           else if (move & Pad.right) by('next').click()
           return
@@ -145,6 +155,7 @@ const wardrobeUI = wardrobe({
   canvas,
   still,
   style: view.style,
+  testRide: () => run(true),
   active: () => screen === 'outfit',
   activate() {
     switchTo('outfit')
@@ -173,6 +184,7 @@ function resetClock() {
 }
 function pauseClock() {
   held = true
+  e.cancelJump()
   controls.clear(true)
   pad?.consumeButtons()
   sound.roll(0)
@@ -192,8 +204,10 @@ function settings() {
   draw()
 }
 function prepare(id) {
+  wardrobeUI.returnLoan()
   const changed = id !== s.level
   vm.start(id)
+  if (!preview) e.equip(book.settings.gear)
   splits = []
   previousMark = 0
   if (!preview) book.travel(id)
@@ -352,7 +366,12 @@ function draw() {
     e.fitWardrobe(0.531, 0.77)
     framing = a.framing.v
   }
-  view.draw(s.time, framing)
+  view.draw(s.time, framing, {
+    reducedMotion: still(),
+    gadget: tools[s.attachment].key,
+    active: s.phase === 0 && s.gearActive,
+    charge: s.charge,
+  })
 }
 function animate() {
   return (
@@ -456,6 +475,7 @@ if (__WHEEL_INSPECT__) {
     screen,
     held,
     look: wardrobeUI.value,
+    loan: wardrobeUI.loan,
     angle: wardrobeUI.angle,
     touch: controls.touch,
     steering: controls.steering,

@@ -1,5 +1,6 @@
 import { coursesByName, goals, format } from './records.mjs'
 import { trips, locations } from './places.mjs'
+import { equipment, tools, gearIcon } from './gear.mjs'
 import { circuit, plate, routeCards } from './passport.mjs'
 export const by = id => document.getElementById(id)
 const text = (id, value) => {
@@ -28,8 +29,8 @@ const toggle = (label, id, value) =>
   (value ? 'checked' : '') +
   '></label>'
 const helpIntro = [
-  'Follow the crescent crumbs. The orange pad launches you. Jump at the green flags to cross the last gap.',
-  'Follow the spoon left. The slim knife skips a whisk. Jump from the flags after the last belt.',
+  'Follow the crescent crumbs. The orange pad launches you. Hold Jump, then release at the green flags.',
+  'Follow the spoon left. The slim knife skips a whisk. Charge on the last belt. Release at the flags.',
   'Steer into the breeze. After the second flag the fast belt splits left. Jump its gap or take the wide right bend.',
   'Leap from the turquoise flags. The wheel needs speed to clear the gap. Lean into gusts on the swaying ropes.',
   ...trips.map(row => row.help),
@@ -139,6 +140,14 @@ export function interfaceFor(vm, book, host) {
       (s.level === coursesByName.length ? 'All courses' : 'Next course')
   }
   function select() {
+    const gear = by('gear')
+    gear.innerHTML =
+      gearIcon(settings.gear) +
+      '<span>' +
+      (settings.gear ? tools[settings.gear].name : 'Gear') +
+      '</span>'
+    gear.setAttribute('aria-label', 'Gear · ' + tools[settings.gear].name)
+    gear.title = 'Choose equipment · G or D-pad up'
     text('number', circuit(s.level) + ' · ' + s.level + ' / ' + coursesByName.length)
     by('rush').setAttribute('aria-pressed', String(host.rush()))
     by('oneLife').hidden = !host.rush()
@@ -240,19 +249,28 @@ export function interfaceFor(vm, book, host) {
       leanPads[1].classList.toggle('pad-held', s.lastBalance > 0.15)
     }
     by('keys').style.visibility = s.clock < 975 ? 'visible' : 'hidden'
+    const charging = s.powerTicks > 0 && s.phase === 0 && !s.side
+    const hint = by('hint')
+    if (hint.hasAttribute('data-power') !== charging) hint.toggleAttribute('data-power', charging)
+    if (charging) {
+      const fraction = Math.round(s.charge * 100)
+      hint.style.setProperty('--charge', fraction + '%')
+      by('power').value = fraction
+    }
+    by('power').hidden = !charging
+    const hold = touch ? 'Hold Jump' : 'Hold ' + jumpKey
     if (s.phase === 1)
-      prompt(
-        s.fallReason === 2
-          ? 'Tipped over · +1 s'
-          : s.fallReason === 4
-            ? 'Wafer broke · +1 s'
-            : 'Off the edge · +1 s',
-        'fall',
-      )
-    else if (jump === 2) {
-      const leap = s.nearSpan > 4.34 ? 'Hold jump' : 'Jump now'
-      prompt(touch ? leap : jumpKey + ' · ' + leap, 'go')
-    } else if (jump === 1) prompt(touch ? 'Jump at the flags' : jumpKey + ' at the flags')
+      prompt(s.fallReason === 4 ? 'Wafer broke · +1 s' : 'Off the edge · +1 s', 'fall')
+    else if (s.side) {
+      if (s.righting) prompt('Back on the rim')
+      else if (s.attachment === 3) prompt('Release Lean to spring back', 'go')
+      else prompt(s.side > 0 ? 'Lean left to get up' : 'Lean right to get up', 'go')
+    } else if (charging) {
+      if (jump === 2 || (!s.grounded && s.airGrace > 0)) prompt('Release now!', 'go')
+      else if (jump === 1) prompt('Hold to the flags')
+      else if (s.charge >= 1) prompt('Full power · Release', 'go')
+      else prompt('Release to jump')
+    } else if (jump) prompt(hold, jump === 2 ? 'go' : '')
     else if (s.danger > 4 && recover) prompt(recover < 0 ? 'Lean left' : 'Lean right', 'go')
     else if (
       s.grounded &&
@@ -314,7 +332,9 @@ export function interfaceFor(vm, book, host) {
     )
     const receipt = book.receipt
     text('pay', '+' + receipt.pay)
-    const detail = receipt.daily ? ' · Daily bonus included' : ''
+    const detail =
+      (receipt.newTrick ? ' · ' + tools[s.attachment].name + ' stamp' : '') +
+      (receipt.daily ? ' · Daily bonus included' : '')
     const details =
       receipt.coins + ' picked up + ' + (receipt.pay - receipt.coins) + ' bonus' + detail
     text('payslip', book.stored ? details : 'Session only')
@@ -362,7 +382,10 @@ export function interfaceFor(vm, book, host) {
     panel.dataset.card = id
     let body = '',
       heading = ''
-    if (id === 'lost') {
+    if (id === 'equipment' && menu) {
+      heading = 'Gear'
+      body = equipment(book, s.level, format)
+    } else if (id === 'lost') {
       heading = s.bumps ? 'Bumped!' : 'Wheel down'
       body =
         '<p>One life ended at ' +
@@ -393,7 +416,7 @@ export function interfaceFor(vm, book, host) {
           step('Steer', 'Left stick or D-pad') +
           step('Lean', 'Right stick or LB / RB') +
           step('Roll / Brake', 'RT / LT or B') +
-          step('Jump', 'A · bottom button') +
+          step('Jump', 'Hold A, then release') +
           step('Retry flag', 'X · left button') +
           step('Pause', 'Menu / Start') +
           '<aside>Roll out starts automatic motion. Squeeze RT to set your own speed. Each retry adds one second.</aside>'
@@ -402,18 +425,20 @@ export function interfaceFor(vm, book, host) {
           step('Steer', 'Slide the left pad') +
           step('Balance', 'Lean left or right') +
           step('Brake', 'Hold Brake') +
-          step('Jump', 'Tap Jump') +
+          step('Jump', 'Hold, then release') +
           '<aside>Slide from Steer to Brake while turning. To jump during a lean, slide down onto Jump.</aside>' +
-          '<details class="keyboard"><summary>Keyboard controls</summary><aside>W rolls. A and D steer. Lean with Q and E or J and L. Brake with S or K. Jump with Space or I. R returns to the last flag.</aside></details>'
+          '<details class="keyboard"><summary>Keyboard controls</summary><aside>W rolls. A and D steer. Lean with Q and E or J and L. Brake with S or K. Hold Space or I and release to jump. R returns to the last flag.</aside></details>'
       } else {
         body +=
           step('Roll', 'Hold W or ↑') +
           step('Steer', 'A / D or ← / →') +
           step('Lean', 'Q / E or J / L') +
           step('Brake', 'S, K or ↓') +
-          step('Jump', 'Space or I') +
+          step('Jump', 'Hold Space or I, then release') +
           step('Retry flag', 'R')
       }
+      body +=
+        '<aside>The longer you hold, the further you jump. Power fills in 0.6 seconds. If the cheese tips over, lean the other way or tap Jump to stand it back up.</aside>'
       if (!host.touch() && !host.pad()?.using)
         body +=
           '<aside>If the pointer moves right, lean left. Roll out starts automatic motion. Each retry adds one second.</aside>'
@@ -535,6 +560,11 @@ export function interfaceFor(vm, book, host) {
   })
   content.addEventListener('click', ev => {
     const button = ev.target.closest('button')
+    if (button?.dataset.equip !== undefined && card === 'equipment') {
+      host.equip(Number(button.dataset.equip))
+      exit()
+      return
+    }
     if (button?.dataset.circuit != null) {
       band = Number(button.dataset.circuit)
       content.innerHTML = routeCards(book, s.level, band, badges)
@@ -580,6 +610,21 @@ export function interfaceFor(vm, book, host) {
       return
     }
     open(id, false)
+  })
+  by('gear').onclick = () => open('equipment')
+  window.addEventListener('keydown', ev => {
+    if (
+      ev.code === 'KeyG' &&
+      host.mode() === 'menu' &&
+      !panel.open &&
+      !ev.repeat &&
+      !ev.metaKey &&
+      !ev.ctrlKey &&
+      !ev.altKey
+    ) {
+      ev.preventDefault()
+      open('equipment')
+    }
   })
   by('rush').onclick = () => host.toggleRush()
   by('winnings').onclick = host.shop

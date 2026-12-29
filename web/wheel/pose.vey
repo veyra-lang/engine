@@ -48,6 +48,10 @@ state waveHello = .0
 state blink = .0
 state tailSide = .0
 state jumpCurl = .0
+state sideStep = .0
+state pawShift = .0
+state pawHeight = .0
+state pawTurn = .0
 state smile = .0
 state celebration = .0
 state cameraX = .0
@@ -255,9 +259,18 @@ fn pose() {
     celebration = follow(celebration, victory ? 1.0 : .0, 5.22)
     let onAir = !grounded && phase != FALLING
     let springRun = grounded && nextPad < 1.53 && pace > .85
-    let windup = sat(real(BUFFER + CROUCH - jumpTimer) / real(CROUCH))
-    anticipation = jumpTimer > BUFFER ? smooth(windup) :
-        springRun ? ease(1.53 - nextPad, .0, 1.24) : .0
+    let windup = grounded && powerTicks > 0 ? .19 + .81 * smooth(charge) : .0
+    anticipation = max(windup, springRun ? ease(1.53 - nextPad, .0, 1.24) : .0)
+    // Mimo steps across the shoulder onto the upper face as the wheel
+    // rolls sideways. Rotate around the feet instead of the hub.
+    let magnitude = abs(lean)
+    let sign = lean < .0 ? -1.0 : 1.0
+    sideStep = ease(magnitude, .9, REST_ANGLE)
+    pawTurn = -lean * sideStep
+    let rimX = sign * RIM * ease(magnitude, .9, 1.29)
+    let rimY = R * (1.0 - ease(magnitude, 1.23, REST_ANGLE))
+    pawShift = rimX + R * sin(pawTurn)
+    pawHeight = rimY - R * cos(pawTurn)
     jumpCurl = follow(jumpCurl, onAir && popSpeed > .0 ? 1.0 : .0, 24.7)
     let extend = 1.0 - .41 * smooth(sat(-vy / 5.4))
     let sink = real(touchdown) / 32.0
@@ -270,7 +283,7 @@ fn pose() {
     if victory {
         bodyLift += max(.0, sin(t * 8.15)) * .067 * celebration
     }
-    bodyLean = clamp(shift - .473 * lean, -.52, .52) - .044 * waveHello
+    bodyLean = clamp(shift - .473 * lean, -.52, .52) * (1.0 - sideStep) - .044 * waveHello
     bodyPitch = mix(.027 + run * .129, .936, crouch) + .058 * landingFlex
     bodyTurn = .097 * effort * (1.0 - crouch)
     pelvisX = -.069 * bodyLean
@@ -281,7 +294,7 @@ fn pose() {
                 rest * (.86 + .44 * cos(t * 1.7)), -1.32, 1.36), 8.83)
     headTilt = -.044 - .052 * run + .072 * landingFlex +
         .043 * sin(t * 5.61) - .51 * crouch
-    headRoll = -.59 * (lean + bodyLean) + .021 * sin(t * 4.0) - .26 * waveHello
+    headRoll = -.59 * (lean + pawTurn + bodyLean) + .021 * sin(t * 4.0) - .26 * waveHello
     earFlutter = .046 * sin(gait * 2.0) * run +
         .044 * sin(t * 4.9) + .162 * stomping - .13 * jumpCurl
     liftEar = follow(liftEar, lastBalance, 5.51)

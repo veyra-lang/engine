@@ -48,7 +48,7 @@ const builds = [
     'LICENSE.txt': read('LICENSE'),
     'README.txt': Buffer.from(
       'Open a game in a WebGL 2 browser. Each HTML file works on its own.\n\n' +
-        'For Mimo, hold W to roll, steer with A and D, lean with Q and E, brake with S and jump with Space. On a phone, choose Roll out. Pick a course name for the map or the shirt button for the shop.\n\n' +
+        'For Mimo, hold W to roll, steer with A and D, lean with Q and E, brake with S and hold Space to charge. Release to jump. Press G before riding to choose gear. On a phone, choose Roll out. Pick a course name for the map or the shirt button for the shop.\n\n' +
         'For Murmuration, drag through the sky to guide the flock or choose Scatter. Press Space to pause.\n\n' +
         'Controls, source and export instructions\nhttps://veyra-lang.github.io/engine/guide/\n',
     ),

@@ -117,6 +117,8 @@ export function survey(
     early = 0.0,
     cents = 0.8,
     dodge = 0,
+    windup = 39,
+    release = 0.12,
   } = {},
 ) {
   vm.start(id)
@@ -172,7 +174,7 @@ export function survey(
       jump.push(right - run - early)
     }
   }
-  return { plan, jump, lead, period, predict, tilt, threshold }
+  return { plan, jump, lead, period, predict, tilt, threshold, windup, release }
 }
 
 export function tape(
@@ -188,6 +190,8 @@ export function tape(
     tilt = 0.43,
     jump = id === 1 ? [100.06] : id === 2 ? [112.46] : id === 4 ? [33.78] : [],
     stop = [],
+    windup = 39,
+    release = 0.12,
     trace = false,
   } = {},
 ) {
@@ -202,6 +206,8 @@ export function tape(
     maxLean = 0,
     minMargin = 1e6,
     jumps = 0,
+    leapIndex = 0,
+    chargeTicks = 0,
     maxSpeed = 0,
     maxGap = 0,
     prevGround = true,
@@ -216,9 +222,23 @@ export function tape(
       const steer = error > threshold ? 8 : error < -threshold ? 4 : 0
       const balance = s.lean + s.leanV * 0.133
       const lean = balance > tilt ? 16 : balance < -tilt ? 32 : 0
-      const leap = jump.some(q => s.cs >= q && s.cs < q + 1.53) ? 64 : 0
       const brake = stop.some(([a, b]) => tick >= a && tick < b)
-      previous = brake ? 2 : 1 | steer | lean | leap
+      previous = brake ? 2 : 1 | steer | lean
+    }
+    // Line up with the takeoff mark, then release the button. Steering
+    // remains on its own cadence, just like holding a thumb on Jump.
+    previous &= ~64
+    if (
+      leapIndex < jump.length &&
+      (chargeTicks || s.cs >= jump[leapIndex] - s.vs * (windup / 120 - release))
+    ) {
+      if (chargeTicks < windup) {
+        previous |= 64
+        chargeTicks++
+      } else {
+        chargeTicks = 0
+        leapIndex++
+      }
     }
     const last = actions.at(-1)
     if (last && last[1] === previous) last[0]++
@@ -279,14 +299,14 @@ export const motor = () => machine(compileWheel())
 const runSettings = {
   7: { period: 12, early: 0.13 },
   19: { period: 16 },
-  26: { period: 18, early: 0.13, lead: 0.405 },
+  26: { period: 18, early: 0.13, lead: 0.405, windup: 38 },
   31: { lead: 0.34, dodge: 0.46 },
   35: { lead: 0.34, dodge: 0.46 },
   36: { period: 13, early: -0.25 },
   38: { period: 16 },
   40: { period: 14 },
 }
-const quickSettings = { 26: { period: 14 }, 35: { period: 14, lead: 0.4 } }
+const quickSettings = { 26: { period: 14 }, 35: { period: 14, lead: 0.4, release: 0.22 } }
 
 export function delivery(vm, id, fast = false) {
   if (id <= 4) return fast ? shortcut(vm, id) : tape(vm, id)

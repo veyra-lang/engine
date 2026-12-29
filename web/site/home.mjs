@@ -120,15 +120,15 @@ export function home() {
     <div class="trip-grid">
       <article>
         <div class="roll-shot">
-         <a class="still" href="${base}wheel/"><video data-control="pause-wheel" playsinline muted loop preload="none" poster="${base}assets/wheel.jpg" data-clip="${base}assets/wheel.mp4" width="864" height="540" aria-label="Mimo leans over a gap in Cloud Crossing and lands in Morning Market"></video><span>Play Mimo &amp; the Moonwheel ↗</span></a>
+         <a class="still" href="${base}wheel/"><video data-control="pause-wheel" playsinline muted loop preload="none" poster="${base}assets/wheel.jpg" data-clip="${base}assets/wheel.mp4" width="960" height="540" aria-label="Mimo &amp; the Moonwheel. Race with candy lights, tip sideways, recover and glide with a parasol."></video><span>Play Mimo &amp; the Moonwheel ↗</span></a>
          ${clipControl('pause-wheel', 'Mimo')}
         </div>
         <h3>Balance on the rind</h3>
-        <p>Lean through a bend, cross a moving spoon and jump between piers. Try 40 tracks and spend your coins on outfits and wheels.</p>
+        <p>Hold Jump, then release at the flags. Open a parasol on the way down. Race 40 tracks or <a href="${base}wheel/?shop=1#look=0-19">test the candy lights</a> on the wheel.</p>
         <a class="minor" href="${base}guide/wheel.html">See how the wheel rolls</a>
       </article>
       <article>
-        <a class="still" href="${base}character/"><img src="${base}assets/character.jpg" loading="lazy" alt="A courier glides past the cable car and through a ring" width="1280" height="800"><span>Play Kite Post ↗</span></a>
+        <a class="still" href="${base}character/"><img src="${base}assets/character.jpg" loading="lazy" alt="Kite Post, a mountain glider game" width="1280" height="720"><span>Play Kite Post ↗</span></a>
         <h3>Fly the last letter home</h3>
         <p>Open the glider or take the cable car. Switch to a side view to see how the camera retracts when a wall gets in the way.</p>
         <a class="minor" href="${base}character/?lesson=camera">Watch the camera move</a>

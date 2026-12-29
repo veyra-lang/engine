@@ -45,9 +45,10 @@ test('forty real paths, four visits per location and a reason to steer or jump',
     assert.equal(vm.e.calculatePay(true, 0, false, false), 0)
   }
 })
-test('previously recorded controls still clear each main course and shortcut', () => {
-  // Captured before the banked-road contact fix. Never adapt an input to
-  // the current state here. The live route planner has a separate test.
+test('recorded 0.2.1 takeoffs and steering still clear all routes with charged jumps', () => {
+  // Older recordings committed to a jump on the ninth tick of a press.
+  // Change only the jump bit. Preserve each original takeoff and every
+  // steering input. Rebuild the whole tape before starting simulation.
   const source = new URL('./fixtures/wheel-tour.json', import.meta.url)
   const rides = JSON.parse(readFileSync(source, 'utf8'))
   const recorded = createHash('sha256')
@@ -60,12 +61,20 @@ test('previously recorded controls still clear each main course and shortcut', (
   for (const ride of rides) {
     replay.start(ride.id)
     runs.add(ride.id + '/' + ride.short)
-    for (const [ticks, buttons] of ride.actions) {
+    const original = ride.actions.flatMap(([ticks, buttons]) => {
       assert.ok(Number.isInteger(ticks) && ticks >= 1 && ticks <= 6000)
       assert.ok(Number.isInteger(buttons) && buttons >= 0 && buttons <= 127)
-      for (let k = 0; k < ticks; k++) replay.e.advance(buttons)
-      frames += ticks
+      return Array(ticks).fill(buttons)
+    })
+    const adapted = original.map(keys => keys & ~64)
+    for (let i = 0; i < original.length; i++) {
+      if (!(original[i] & 64) || original[i - 1] & 64) continue
+      const release = i + 8
+      assert.ok(release >= 40 && release < original.length)
+      for (let j = release - 40; j < release; j++) adapted[j] |= 64
     }
+    for (const keys of adapted) replay.e.advance(keys)
+    frames += adapted.length
     assert.equal(replay.s.phase, 2, 'Course ' + ride.id)
     assert.equal(replay.e.awards(), 7, 'Course ' + ride.id)
     assert.equal(replay.s.skipPath, ride.short, 'Branch on ' + ride.id)

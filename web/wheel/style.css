@@ -1561,10 +1561,35 @@ body.touch .track {
   box-shadow: inset 0 -3px #cbb99c;
   border-color: #877959;
 }
-#rotate {
+.turnMenu {
   position: absolute;
   right: var(--right);
   top: var(--top);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#testRide {
+  font-size: 14px;
+  min-height: 40px;
+  padding-inline: 16px;
+  background: var(--gold);
+  color: var(--ink);
+  white-space: nowrap;
+}
+@media (max-width: 720px), (max-height: 480px) {
+  #testRide,
+  .turnMenu #rotate {
+    font-size: 13px;
+    padding-inline: 9px;
+    gap: 4px;
+    min-height: 35px;
+  }
+  .turnMenu {
+    gap: 5px;
+  }
+}
+#rotate {
   gap: 8px;
   font-size: 14px;
 }
@@ -2744,5 +2769,140 @@ body.gamepad #hint {
   }
   .linkrow button {
     min-height: 29px;
+  }
+}
+/* Keep the power indicator in the riding cue, clear of both thumbs. */
+#hint[data-power] {
+  --charge: 0%;
+  min-width: min(174px, 60vw);
+  text-align: center;
+  padding-bottom: 16px;
+}
+#hint[data-power]::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 7px;
+  height: 5px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--gold) var(--charge), #ffffff45 var(--charge));
+}
+#hint[data-mood='go'][data-power]::after {
+  background: linear-gradient(90deg, var(--ink) var(--charge), #933a1340 var(--charge));
+}
+#power {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+/* Keep menus separate from the supply pack, even on a narrow phone. */
+.headerKit {
+  position: absolute;
+  top: var(--top);
+  right: var(--right);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.headerKit #outfit,
+.headerKit #prefs {
+  position: static;
+}
+.headerKit #outfit {
+  order: 1;
+}
+.headerKit #prefs {
+  order: 3;
+}
+#gear {
+  order: 2;
+  min-height: 46px;
+  padding: 4px 13px;
+  color: var(--ink);
+  background: var(--foam);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  border-radius: 24px;
+}
+#gear svg {
+  width: 23px;
+  height: 23px;
+}
+#content .fitting {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 13px 15px;
+}
+#content .fitting svg {
+  height: 32px;
+  width: 32px;
+  stroke-width: 1.8;
+}
+#content .fitting b {
+  font-size: 17px;
+}
+#content .fitting i {
+  font-size: 13px;
+  font-style: normal;
+  margin-left: 10px;
+  white-space: nowrap;
+}
+#content .fitting small,
+#content .fitting em {
+  text-transform: none;
+  display: block;
+  line-height: 1.25;
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 600;
+  margin-top: 2px;
+}
+#content .fitting em {
+  font-size: 12px;
+  color: #155255;
+  font-style: normal;
+  margin-top: 4px;
+}
+#dialog[data-card='equipment'] {
+  scroll-padding-block: 13px;
+}
+@media (max-aspect-ratio: 9/10) {
+  .headerKit {
+    left: var(--left);
+    gap: 8px;
+  }
+  .headerKit #outfit {
+    margin-right: auto;
+  }
+  #gear {
+    min-height: 39px;
+    font-size: 14px;
+    padding: 3px 8px;
+  }
+  #gear svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-height: 460px) and (min-aspect-ratio: 9/10), (max-width: 350px) {
+  .headerKit {
+    gap: 6px;
+  }
+  #gear {
+    width: 39px;
+    padding: 0;
+    justify-content: center;
+    min-height: 39px;
+  }
+  #gear span {
+    display: none;
   }
 }

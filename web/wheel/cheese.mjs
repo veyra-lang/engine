@@ -1,6 +1,7 @@
 import * as R from '@veyra-lang/engine/render'
 import { carveRind } from './relief.mjs'
 import { rounds } from './skins.mjs'
+import { wheelEffects } from './wheel-effects.mjs'
 
 // All molds on the same wheel use the same strips. Sharing these two static
 // index streams keeps switching cheap even when every garment is previewed.
@@ -75,6 +76,7 @@ in vec3 localRind;
 uniform vec3 firstPaw,secondPaw;
 uniform float recipe;
 uniform vec3 wheelMetric;
+uniform vec3 waxLight;
 uniform sampler2D silk;
 float grainHash(vec3 k){
   k=fract(k*vec3(.11369,.13787,.0973));
@@ -92,13 +94,14 @@ export function moonwheel(root, vm) {
   const firstPaw = { value: new R.Vec3() },
     secondPaw = { value: new R.Vec3() }
   const recipe = { value: -1 }
+  const hardware = wheelEffects(root, vm)
   const wheelMetric = { value: new R.Vec3(vm.s.halfWidth, vm.s.wheelRadius, 0) }
   const silk = { value: null }
   const material = new R.Standard({
     roughness: 0.52,
     metalness: 0,
     vertexColors: true,
-    uniforms: { firstPaw, secondPaw, recipe, wheelMetric, silk },
+    uniforms: { firstPaw, secondPaw, recipe, wheelMetric, silk, waxLight: hardware.edge },
   })
   material.patch = shader => {
     shader.vertex = shader.vertex.replace(
@@ -118,6 +121,13 @@ export function moonwheel(root, vm) {
        float brine=smoothstep(.83333,.87566,length(localRind.yz)/wheelMetric.y);
        float wall=smoothstep(.956,.984,length(localRind.yz)/wheelMetric.y);
        albedo=mix(albedo,texture(silk,rawPrimary).rgb,wall);
+       // Thin inlays carry the light around to the chase camera.
+       if(dot(waxLight,waxLight)>0.){
+         float shaft=abs(localRind.x)/wheelMetric.x;
+         float band=1.-smoothstep(.013,.052,abs(shaft-.694));
+         float spill=1.-smoothstep(.02,.23,abs(shaft-.694));
+         emission+=waxLight*wall*(band*.63+spill*.135);
+       }
        float notch=sin((92.+8.*brine)*rindUV.x+2.35*vein+cell);
        float microscopic=.044*(grain-.5)+.031*(cell-.5)+.003*notch;
        vec3 slope=dFdx(microscopic)*cross(dFdy(worldPoint),normalView)
@@ -214,6 +224,7 @@ export function moonwheel(root, vm) {
       collection.delete(oldest)
     }
     recipe.value = value
+    hardware.style(rounds[value].effect)
     rind.geometry = target.geometry
     trim.geometry = target.sculpt
     silk.value = target.shell
@@ -226,6 +237,7 @@ export function moonwheel(root, vm) {
     trim.geometry = coarse ? item.smallSculpt : item.sculpt
     const p = vm.a.limb
     actor.updateWorldMatrix(true, false)
+    hardware.update(actor, pressure, distance)
     for (let k = 0; k < 2; k++) {
       const point = k ? secondPaw.value : firstPaw.value
       point.set(p.pawX[k], p.pawY[k] - 0.031, p.pawZ[k] + 0.014).applyMatrix4(actor.matrixWorld)
@@ -234,7 +246,10 @@ export function moonwheel(root, vm) {
   return {
     update,
     style,
+    frame: hardware.frame,
+    pools: hardware.pools,
     dispose() {
+      hardware.dispose()
       rind.removeFromParent()
       trim.removeFromParent()
       for (const entry of collection.values()) release(entry)

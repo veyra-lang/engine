@@ -32,13 +32,14 @@ const saveLock = fn =>
     ? navigator.locks.request('moonwheel-purse', fn)
     : Promise.resolve(fn())
 
-export function wardrobe({ book, style, activate, leave, paint, canvas, still, active }) {
+export function wardrobe({ book, style, activate, leave, testRide, paint, canvas, still, active }) {
   let angle = 0.514,
     playing = false,
     drag = null,
     anchor = 0,
     turn = 0
   let worn = { ...book.style }
+  let loan = false
   let choice = { ...worn }
   const link = readLook(location.hash)
   let pending = null
@@ -196,6 +197,8 @@ export function wardrobe({ book, style, activate, leave, paint, canvas, still, a
     buy.innerHTML = total ? 'Buy ' + tokens + total : 'Wear it'
     buy.setAttribute('aria-label', total ? 'Buy this look for ' + total + ' coins' : 'Wear it')
     buy.disabled = missing > 0
+    by('testRide').hidden = !total
+    by('testRide').title = 'Try this look until the next fresh start. Free.'
     const note = by('shopLine')
     note.textContent =
       missing > 0
@@ -268,7 +271,23 @@ export function wardrobe({ book, style, activate, leave, paint, canvas, still, a
     crop.set(vm.a.framing.v)
     return crop
   }
+  function returnLoan() {
+    if (!loan) return
+    loan = false
+    choice = { ...worn }
+    style(worn.baker, worn.cheese)
+  }
+  by('testRide').onclick = () => {
+    if (!active() || saving || checkout.open || !book.quote(choice)?.total) return
+    // A one-run preview never goes through wear, paid or inventory.
+    drag = null
+    playing = false
+    loan = true
+    leave()
+    testRide()
+  }
   function open() {
+    returnLoan()
     book.reloadWallet()
     choice = pending ?? { ...worn }
     pending = null
@@ -476,6 +495,10 @@ export function wardrobe({ book, style, activate, leave, paint, canvas, still, a
   return {
     open,
     close,
+    returnLoan,
+    get loan() {
+      return loan
+    },
     showWallet,
     frame,
     get preview() {

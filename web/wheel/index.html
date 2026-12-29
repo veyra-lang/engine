@@ -44,8 +44,11 @@
            <button id="manual" class="under">How to play</button>
        </div>
     </div>
+    <div class="headerKit">
+    <button id="gear" aria-label="Gear" aria-keyshortcuts="G">Gear</button>
     <button class="disc" id="prefs" aria-label="Settings"><svg><use href="#gearIcon"/></svg></button>
     <button id="outfit" aria-label="Wheel shop"><svg><use href="#kitIcon"/></svg><span class="shopName">Shop</span><span class="purse"><i class="money"></i><b id="shopMoney">0</b></span></button>
+    </div>
  </div>
  <section id="closet" aria-label="Wheel shop" hidden>
    <div class="tailor">
@@ -83,7 +86,10 @@
      </div>
      <input id="lookURL" aria-label="Look link" readonly hidden>
    </div>
+   <div class="turnMenu">
+   <button id="testRide" class="under" hidden>Test ride</button>
    <button id="rotate" class="under" aria-pressed="true"><svg><use href="#againIcon"/></svg><span>Pause turn</span></button>
+   </div>
    <dialog id="checkout" aria-labelledby="purchaseTitle">
       <h2 id="purchaseTitle">Keep this look?</h2>
       <ul id="shoppingBag"></ul>
@@ -104,6 +110,7 @@
         <span id="oneLife" hidden>One life</span><span id="combo" hidden></span>
     </div>
     <div id="hint" hidden role="status"></div>
+    <meter id="power" min="0" max="100" value="0" aria-label="Jump power" hidden></meter>
     <div id="chat" hidden><b id="name"></b> <span id="quip"></span></div>
     <div class="footer">
        <div class="dial">
@@ -118,7 +125,7 @@
           <svg class="left"><use href="#rightIcon"/></svg><i>Steer</i><svg><use href="#rightIcon"/></svg>
        </div>
        <button data-key="2" class="brake" aria-keyshortcuts="S K ArrowDown" aria-pressed="false"><svg><use href="#brakeIcon"/></svg>Brake</button>
-       <button data-key="64" class="jump" aria-keyshortcuts="Space I" aria-pressed="false"><svg><use href="#jumpIcon"/></svg>Jump</button>
+       <button data-key="64" class="jump" aria-keyshortcuts="Space I" title="Hold to charge, release to jump" aria-pressed="false"><svg><use href="#jumpIcon"/></svg>Jump</button>
     </div>
  </section>
  <div id="arrival" hidden>

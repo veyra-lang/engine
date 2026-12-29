@@ -33,6 +33,10 @@ function record(old) {
   const best = safe(old?.best, hours)
   return {
     best,
+    times: Array.from({ length: 4 }, (_, id) =>
+      safe(old?.times?.[id] ?? (!id && !Array.isArray(old?.times) ? best : 0), hours),
+    ),
+    tricks: safe(old?.tricks, 7),
     stamps: safe(old?.stamps, 7),
     rides: safe(old?.rides, 999999),
     shortcut: old?.shortcut === true,
@@ -48,6 +52,7 @@ function unpack(src, legacy = false) {
   const saved = src && typeof src === 'object' && !Array.isArray(src) ? src : {}
   const rows = Array.from({ length: courses }, (_, j) => record(saved.rows?.[j]))
   const settings = {
+    gear: choice(saved.gear, 4) ? saved.gear : 0,
     sound: saved.sound === true,
     chat: saved.chat !== false,
     quality: ['auto', 'fast', 'sharp'].includes(saved.quality) ? saved.quality : 'auto',
@@ -149,6 +154,11 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
         local.splits = row.splits
       }
       if (row.rush && (!local.rush || row.rush < local.rush)) local.rush = row.rush
+      for (let id = 0; id < 4; id++) {
+        const t = row.times[id]
+        if (t && (!local.times[id] || t < local.times[id])) local.times[id] = t
+      }
+      local.tricks |= row.tricks
       local.stamps |= row.stamps
       local.perfect ||= row.perfect
       local.shortcut ||= row.shortcut
@@ -219,7 +229,12 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     const bits = vm.e.awards()
     const fresh = bits & ~rec.stamps
     const first = !rec.rides
-    const pay = vm.e.calculatePay(first, rec.stamps, rush, daily)
+    const id = choice(s.attachment, 4) ? s.attachment : 0
+    const stamp = id && vm.e.gearStamp() === 1 << (id - 1) ? 1 << (id - 1) : 0
+    const newTrick = !!(stamp & ~rec.tricks)
+    rec.tricks |= stamp
+    if (!rec.times[id] || s.result < rec.times[id]) rec.times[id] = s.result
+    const pay = vm.e.calculatePay(first, rec.stamps, rush, daily) + (newTrick ? 12 : 0)
     const better = !rec.best || s.result < rec.best
     const prior = rec.best
     if (better) {
@@ -237,6 +252,7 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     wallet.earned = Math.min(storageLimit, wallet.earned + pay)
     state.last = s.level
     lastReceipt = {
+      newTrick,
       first,
       prior,
       pay,

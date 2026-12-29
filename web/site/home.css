@@ -658,7 +658,7 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1.6;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 .roll-shot {

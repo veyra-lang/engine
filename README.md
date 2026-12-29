@@ -30,10 +30,10 @@ The [island library](packages/engine/island/) supplies the terrain and building 
 
 | [Balance on a cheese wheel](https://veyra-lang.github.io/engine/wheel/) | [Fly a delivery route](https://veyra-lang.github.io/engine/character/) | [Light an observatory](https://veyra-lang.github.io/engine/lighting/) |
 | --- | --- | --- |
-| [![Mimo balancing in a bakery](web/covers/wheel.jpg)](manual/wheel.md) | [![A courier in the mountains](web/covers/character.jpg)](manual/character.md) | [![Light reflecting off a brass orrery](web/covers/blue.webp)](manual/lighting.md) |
+| [![Mimo & the Moonwheel](web/covers/wheel.jpg)](https://veyra-lang.github.io/engine/wheel/) | [![Kite Post](web/covers/character.jpg)](https://veyra-lang.github.io/engine/character/) | [![Light reflecting off a brass orrery](web/covers/blue.webp)](manual/lighting.md) |
 | [Rolling contact, balance and outfits](manual/wheel.md) | [Gliding and camera collisions](manual/character.md) | [Compare 16 lighting passes](manual/lighting.md) |
 
-[**Race all 40 courses**](https://veyra-lang.github.io/engine/wheel/?map=1) in ten locations, or go straight to [Last Light on one life](https://veyra-lang.github.io/engine/wheel/?stage=40&challenge=clean). Spend the coins you collect on [outfits and wheels](https://veyra-lang.github.io/engine/wheel/?shop=1). Both use the same contact physics.
+[**Race all 40 courses**](https://veyra-lang.github.io/engine/wheel/?map=1) in ten locations, or go straight to [Last Light on one life](https://veyra-lang.github.io/engine/wheel/?stage=40&challenge=clean). [Try a wheel with candy lights](https://veyra-lang.github.io/engine/wheel/?shop=1#look=0-19) for one ride or spend the coins you collect on [outfits and wheels](https://veyra-lang.github.io/engine/wheel/?shop=1). Choose **Gear** to glide with a parasol, collect coins with a magnet or spring back from a slide.
 
 [![A flock of birds turning above a lake at sunset](web/covers/flight.jpg)](https://veyra-lang.github.io/engine/murmuration/)
 

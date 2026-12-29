@@ -132,21 +132,72 @@ test('a late manual leap reaches Cloud Crossing, coasting under its lip does not
   assert.equal(vm.s.launched, 3)
   assert.equal(vm.s.falls, 0)
 })
-test('a held key triggers one jump and a new press after landing triggers another', () => {
-  const vm = course(1)
-  spin(vm, 176, K.jump)
-  assert.equal(vm.s.launched, 1)
-  assert.equal(vm.s.rebounds, 1)
-  assert.ok(vm.s.grounded)
-  vm.e.advance(0)
-  vm.e.advance(K.jump)
-  // Releasing before compression finishes still commits a single jump.
-  spin(vm, 7, 0)
-  assert.ok(vm.s.anticipation > 0.8 && vm.s.grounded)
-  vm.e.advance(0)
-  assert.equal(vm.s.launched, 2)
-  assert.equal(vm.s.grounded, false)
+test('charging has no automatic takeoff and a single release gives one jump', () => {
+  const { e, s } = course(1)
+  for (let tick = 0; tick < 240; tick++) {
+    e.advance(K.jump)
+    assert.equal(s.launched, 0)
+    assert.ok(s.grounded)
+    close(s.charge, Math.min(1, (tick + 1) / 72))
+  }
+  assert.ok(s.anticipation > 0.99 && s.crouch > 0.99)
+  e.advance(0)
+  assert.equal(s.launched, 1)
+  assert.equal(s.grounded, false)
+  assert.equal(s.charge, 0)
+  close(s.releasedPower, 1)
+  for (let i = 0; i < 215; i++) e.advance(0)
+  assert.ok(s.grounded)
+  assert.equal(s.rebounds, 1)
+  e.advance(K.jump)
+  e.advance(0)
+  assert.equal(s.launched, 2)
+  assert.ok(s.releasedPower < 0.02)
 })
+
+test('an aborted held jump never fires on resume', () => {
+  const vm = course(1)
+  spin(vm, 96, K.jump)
+  vm.e.cancelJump()
+  spin(vm, 96, 0)
+  assert.equal(vm.s.launched, 0)
+  assert.equal(vm.s.charge, 0)
+  assert.ok(vm.s.grounded)
+})
+
+test('a tipped wheel stays on the deck and can right itself without a reset', () => {
+  for (const id of [1, 4])
+    for (const dir of [-1, 1])
+      for (const action of ['counter', 'jump', 'rest']) {
+        const vm = course(id)
+        const { s } = vm
+        const bad = dir === -1 ? K.leanLeft : K.leanRight
+        const good = dir === 1 ? K.leanLeft : K.leanRight
+        spin(vm, 245, K.forward | bad)
+        assert.equal(s.phase, 0)
+        assert.equal(s.side, dir)
+        assert.ok(s.onFace && s.grounded)
+        assert.equal(s.tips, 1)
+        assert.ok(Math.abs(s.lean) > 1.55)
+        assert.ok(Math.abs(s.lean + s.pawTurn) < 0.01)
+        assert.equal(vm.e.recovery(), -dir)
+        const from = s.cs,
+          stamp = s.clock
+        const key = action === 'counter' ? good : action === 'jump' ? K.jump : 0
+        spin(vm, 25, key)
+        spin(vm, 135, 0)
+        assert.equal(s.side, 0)
+        assert.equal(s.launched, 0)
+        assert.ok(Math.abs(s.lean) < 0.15)
+        assert.equal(s.clock, stamp + 160)
+        assert.ok(Math.abs(s.cs - from) < 0.15)
+        assert.ok(s.clean)
+        assert.equal(s.penalty + s.falls + s.bumps, 0)
+        spin(vm, 72, K.forward)
+        assert.ok(s.cs > from + 0.9)
+      }
+})
+
 test('the opening route teaches a pad, then needs a timed jump', () => {
   const vm = course(1)
   spin(vm, 4500, K.forward)
@@ -154,7 +205,7 @@ test('the opening route teaches a pad, then needs a timed jump', () => {
   assert.equal(vm.s.result, 0)
   assert.ok(vm.s.checkpoint > 0)
   for (let i = 0; i < 2500 && vm.s.phase !== 2; i++)
-    vm.e.advance(K.forward | (vm.e.takeoff() === 2 ? K.jump : 0))
+    vm.e.advance(K.forward | (vm.e.takeoff() === 1 ? K.jump : 0))
   assert.equal(vm.s.phase, 2)
   assert.equal(vm.e.awards() & 4, 0)
 })
@@ -170,14 +221,14 @@ test('the wheel rotates in midair at rest and the camera preserves the jump arc'
     assert.ok(2 * s.wheelRadius > 1.45 && s.halfWidth > 0.29)
     let top = 0,
       bank = 0
-    for (let i = 0; i < 140; i++) {
-      e.advance(speed | (i < 2 ? K.jump : 0))
+    for (let i = 0; i < 168; i++) {
+      e.advance(speed | (i < 32 ? K.jump : 0))
       if (s.cy > base + top) {
         top = s.cy - base
         assert.ok(s.cameraY - cam < top * 0.18 + 0.001)
       }
       bank = Math.max(bank, Math.abs(s.lean))
-      if (i === 46) {
+      if (i === 73) {
         assert.ok(s.crouch > 0.93)
         assert.ok(s.rolling - spinStart > 0.49)
         assert.ok(!s.grounded)
@@ -185,7 +236,7 @@ test('the wheel rotates in midair at rest and the camera preserves the jump arc'
           assert.ok(Math.abs(Math.abs(x) * s.actorScale - s.halfWidth) < 0.04)
       }
     }
-    assert.ok(top > 1 && top < 1.17)
+    assert.ok(top > 1.06 && top < 1.19)
     assert.ok(bank > 0.16)
     assert.equal(s.rebounds, 1)
     assert.equal(s.falls, 0)
@@ -194,19 +245,47 @@ test('the wheel rotates in midair at rest and the camera preserves the jump arc'
   }
 })
 
-test('holding jump extends the arc without taking a second jump', () => {
-  function arc(frames) {
+test('charging continuously increases the measured height and travel, then caps', () => {
+  for (const forward of [0, K.forward]) {
     const vm = course(1)
-    let peak = 0
-    for (let i = 0; i < 150; i++) {
-      vm.e.advance(i < frames ? K.jump : 0)
-      peak = Math.max(peak, vm.s.cy - vm.s.wheelRadius)
+    const { e, s } = vm
+    let previous = null
+    for (const n of [1, 2, 6, 12, 24, 36, 48, 60, 71, 72, 100, 150, 360]) {
+      vm.start(1)
+      // All trials take off at the same point on the same road. Keep
+      // earlier charging still for long holds, then take 108 rolling steps.
+      if (n > 108) spin(vm, n - 108, K.jump)
+      spin(vm, Math.max(0, 108 - n), forward)
+      spin(vm, Math.min(n, 108), forward | K.jump)
+      assert.ok(s.grounded)
+      assert.equal(s.launched, 0)
+      const take = s.cy,
+        start = s.cs
+      let peak = 0,
+        ticks = 0
+      do {
+        e.advance(forward)
+        peak = Math.max(peak, s.cy - take)
+        ticks++
+      } while (!s.grounded && ticks < 200)
+      const distance = s.cs - start
+      assert.equal(s.launched, 1)
+      assert.equal(s.rebounds, 1)
+      assert.ok(peak > 0.45 && peak < 2.26)
+      if (n === 1) assert.ok(peak < 0.51)
+      if (n >= 72) assert.ok(peak > 2.2)
+      if (previous && n <= 72) {
+        assert.ok(peak > previous.peak)
+        assert.ok(ticks >= previous.ticks)
+        if (forward) assert.ok(distance >= previous.distance - 0.001)
+      }
+      if (n > 72) {
+        close(peak, previous.peak)
+        assert.equal(ticks, previous.ticks)
+      }
+      previous = { peak, distance, ticks }
     }
-    assert.equal(vm.s.launched, 1)
-    assert.equal(vm.s.rebounds, 1)
-    return peak
   }
-  assert.ok(arc(150) > arc(1) + 0.16)
 })
 
 test('the flag restart keeps collected crumbs and adds one second exactly once', () => {
@@ -227,7 +306,7 @@ test('the flag restart keeps collected crumbs and adds one second exactly once',
   spin(vm, 16, K.retry)
   assert.equal(s.falls, 1)
   for (let i = 0; i < 2500 && s.phase !== 2; i++)
-    e.advance(K.forward | (e.takeoff() === 2 ? K.jump : 0))
+    e.advance(K.forward | (e.takeoff() === 1 ? K.jump : 0))
   assert.equal(s.phase, 2)
   assert.equal(s.result, s.clock + s.penalty)
   assert.equal(e.awards() & 4, 0)

@@ -6,7 +6,7 @@ Roll a wheel of cheese from one bakery counter to the next. Mimo balances on the
 
 ## First ride
 
-Select **Roll out** for automatic forward motion. A keyboard player can also start by holding **W**. In Morning Market the first orange pad lifts you over a gap. At the second gap, jump from the green flags. Turn toward the floating crescents to collect all three crumbs.
+Select **Roll out** for automatic forward motion. A keyboard player can also start by holding **W**. In Morning Market the first orange pad lifts you over a gap. At the second gap, hold Jump as the green flags approach and release at the flags. Turn toward the floating crescents to collect all three crumbs.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -14,24 +14,36 @@ Select **Roll out** for automatic forward motion. A keyboard player can also sta
 | Steer | A and D or ← and → | Slide the left pad |
 | Lean | Q and E or J and L | Hold Lean left or Lean right |
 | Brake | S, K or ↓ | Hold Brake |
-| Jump | Space or I | Tap Jump |
+| Jump | Hold Space or I, then release | Hold Jump, then release |
 | Retry a flag | R | Pause, then Back to flag |
 | Start over | Shift + R | Pause, then Fresh start |
 | Pause or resume | Escape or P | Pause or Continue |
 
-The pointer on the gauge shows how far the cheese has tilted. If it moves right, press Q briefly to bring it back. Braking dampens the wobble. Holding a lean after the pointer crosses the middle can tip the wheel the other way.
+The pointer on the gauge shows how far the cheese has tilted. If it moves right, press Q briefly to bring it back. Braking dampens the wobble. Holding a lean past the centre can put the cheese flat on its side. It slides and spins down. Release both leans for a slow recovery. Lean the other way, jump or brake to stand up sooner. A tip costs no life or time penalty. You can still slide over the edge.
 
 On a phone, use two thumbs to combine controls. Slide from Steer down to Brake to keep steering as you slow. Hold either lean button and slide down to Jump without lifting that thumb. Return to the top row to release the added action, or lift your thumb to release both. A connected keyboard also works. Tab to a visible button and hold Space or Enter to activate it.
 
-An orange pad launches the wheel. The turquoise flags mark a manual leap. Build speed before the flags. Tap Jump for a short arc or hold it for a longer crossing. Watch the pattern move around the rind as Mimo crouches, braces the wheel with both paws and lands. The wheel can take off for a short time after it leaves a lip. Pressing jump shortly before landing also works. Holding the button will not repeat a jump.
+An orange pad launches the wheel. The turquoise flags mark a manual leap. Build speed before the flags. A tap produces a low hop. Hold Jump to fill the power gauge, then release to launch. Full power takes 0.6 seconds. You can keep it charged while you line up the takeoff. Watch the pattern move around the rind as Mimo crouches, braces the wheel with both paws and lands. The wheel can take off for a short time after it leaves a lip. Pressing jump shortly before landing also works. Holding the button will not repeat a jump.
 
 ## Ride with a gamepad
 
-Focus the page and press a controller button. Select a course with the D-pad. Press **A** to roll automatically or hold **RT** for manual speed. The left stick steers and the right stick leans. Squeeze **LT** to brake gradually or press **B** for full braking. Use **LB** and **RB** for short balance corrections. Tap **A** to jump and **X** to return to the last flag.
+Focus the page and press a controller button. Select a course with the D-pad. Press **A** to roll automatically or hold **RT** for manual speed. The left stick steers and the right stick leans. Squeeze **LT** to brake gradually or press **B** for full braking. Use **LB** and **RB** for short balance corrections. Hold **A**, then release to jump. Press **X** to return to the last flag.
 
 Press **Menu** to pause or continue. Use the D-pad to select an action, **A** to confirm and **B** to go back. Choose **Settings** and raise **Stick dead zone** if the wheel turns while the stick is still. The setting lasts until you close the page. A disconnected controller pauses the ride.
 
 The [gamepad guide](gamepad.md) shows how to reuse the same controls in another project.
+
+## Gear
+
+Select **Gear** on the title screen, press G or press up on the D-pad. Choose a device before rolling out. All three are free. They work with every wheel, including Alpine Gold. Choose **Classic** to take them off.
+
+| Device | Try it in Morning Market | Earn the trick stamp |
+| --- | --- | --- |
+| Parasol | Hold Brake as soon as the wheel starts to descend. The canopy slows the drop. Release Brake to fold it. | Glide for a quarter of a second and land. |
+| Magnet | Steer a little to one side of the coins. Stay close long enough for a coin to reach the wheel. | Pull in three coins from outside normal reach. |
+| Flywheel | Hold a hard lean to put the cheese on its side. Let go to flip it upright. | Complete a recovery on the same platform. |
+
+Finish the delivery to keep the stamp. The first stamp for each device on each course earns 12 coins. You can earn all three on return trips. Gear shows a separate best time for each setup. The course map shows your fastest ride overall.
 
 ## Course map
 
@@ -71,6 +83,8 @@ All 40 outfits fit all 40 wheels. The first four of each are free. The wheel rad
 
 **Copy link** shares a pairing. [Ginger on Alpine Gold](https://veyra-lang.github.io/engine/wheel/#look=00) uses the original two-digit code. [Pip on Wildberry](https://veyra-lang.github.io/engine/wheel/#look=4-4) separates the outfit and wheel with a dash. A link can preview a locked item. It never grants ownership or spends coins. In an offline file the button copies only the code.
 
+Open [Mint Stripe](https://veyra-lang.github.io/engine/wheel/?shop=1#look=0-19) for coloured lights, [Harbor Fire](https://veyra-lang.github.io/engine/wheel/?shop=1#look=0-15) for paper lanterns or [Night Train](https://veyra-lang.github.io/engine/wheel/?shop=1#look=0-21) for a working piston. Select **Test ride** on any locked look to use it for one run at no cost. A flag retry keeps the loan. A fresh start returns the last outfit and cheese you own. Turn the model to see the other side. The tiny speedometer in Porthole responds to your speed on the road. Open **Settings** to reduce movement.
+
 ## Earn coins
 
 Finish the route to keep what you collected. Going back to a checkpoint keeps the coins from this attempt and leaves their spots empty. The small round coins along the route are separate from the three crescent crumbs.
@@ -83,7 +97,8 @@ Finish the route to keep what you collected. Going back to a checkpoint keeps th
 | Best unbroken coin chain | 1 per three coins, up to 9 |
 | Land a jump near the centre without tipping | 1, up to 6 |
 | First delivery on a course | 20 |
-| Earn a new stamp | 8 |
+| Earn a new course stamp | 8 |
+| Earn a new gear stamp | 12 |
 | Finish in One life | 16 |
 | First delivery on today's course, once per UTC day | 24 |
 

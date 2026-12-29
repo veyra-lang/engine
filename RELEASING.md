@@ -16,7 +16,7 @@ The browser checks use the Playwright version in the lockfile. Install its brows
 
 ## Inspect the downloads
 
-The distribution folder contains `veyra-engine-VERSION.zip` (the site), `veyra-games-VERSION.zip` (four playable examples), `manifest.json` and `SHA256SUMS`. From that folder run `shasum -a 256 -c SHA256SUMS`, or compare the digests using your platform’s SHA-256 tool. Open standalone game HTML files directly. Serve the extracted site from a loopback HTTP origin or a secure host for Studio’s offline worker.
+The distribution folder contains `veyra-engine-VERSION.zip` (the site), `veyra-games-VERSION.zip` (five playable examples), `manifest.json` and `SHA256SUMS`. From that folder run `shasum -a 256 -c SHA256SUMS`, or compare the digests using your platform’s SHA-256 tool. Open standalone game HTML files directly. Serve the extracted site from a loopback HTTP origin or a secure host for Studio’s offline worker.
 
 To prepare a local Pages commit, fetch the engine origin, then run `python3 tools/pages.py --compare NEW_FOLDER --prepare`. The command builds from committed files in a clean directory, compares both archives and preserves the existing Pages parent. Add `--first` only when there is no previous Pages branch. It never pushes. The `--offline` and `--cache PATH` flags support prefilled npm caches.
 

@@ -47,7 +47,7 @@ export const tracks = [
       [
         'wheel',
         'Balance on a wheel',
-        'Ride four courses, edit a wardrobe and learn how the wheel touches a moving floor.',
+        'Try 40 tracks, earn a new look and see how a moving deck carries the wheel.',
         'wheel/',
         'wheel.jpg',
       ],
@@ -86,6 +86,13 @@ export const tracks = [
         'Draw a puzzle',
         'Paint a playable board, rotate a mirror and export a frame.',
         'studio/play.html#prism',
+      ],
+      [
+        'offscreen',
+        'Draw in a worker',
+        'Keep a full flock in flight while the page handles the controls. Recover if the worker cannot draw.',
+        'murmuration/',
+        'flight.jpg',
       ],
       [
         'gamepad',
@@ -145,8 +152,10 @@ export const aliases = {
   agents: 'replay input timing protocol mcp agent assistant prompts score sweep',
   tiles: 'map editor route pathfinding tilemap floor level design undo collision pilot',
   island: 'undo redo terrain painting village bridge navigation sky modelling world builder',
-  character: 'gamepad controller joystick animator physics collision gliding controller camera clipping pilot sky glider',
-  wheel: 'gamepad controller joystick balance rolling physics collision jump controller touch skin costume outfit wheel cheese',
+  character:
+    'gamepad controller joystick animator physics collision gliding controller camera clipping pilot sky glider',
+  wheel:
+    'gamepad controller joystick balance rolling physics collision jump controller touch skin costume outfit wheel cheese',
   lighting:
     'occlusion ao ssao shadows ambient hdr hdri reflection light shadows metal material roughness maps shaders brass particles image',
   rendering:
@@ -156,7 +165,10 @@ export const aliases = {
     'motion movement animation animation curve easing physics interpolation timeline keyframe lift platform',
   prefabs: 'group inheritance template override undo level design',
   'game-drawing': 'image pixel drawing sprite text paint 2d layers visual ui undo',
-  gamepad: 'controller joystick trigger thumbstick drift analogue analog stick menu calibration deadzone unplug',
+  offscreen:
+    'Murmuration offscreen canvas worker thread webgl wasm fallback draw birds flock simulation',
+  gamepad:
+    'controller joystick trigger thumbstick drift analogue analog stick menu calibration deadzone unplug',
   'game-runtime': 'gamepad controller input keyboard events clock replay physics time step fixed',
   playtesting: 'replay agent testing controller timing keyboard input recording sweep undo',
   compare: 'replay regression scores recording timing first difference compare run rewind test',
@@ -197,7 +209,7 @@ export const companion = {
   ],
   wheel: [
     'Create a cheese finish',
-    'Give the wheel a deep red wax rind and a small white flower on the side. Preserve its rolling radius and replay all four courses.',
+    'Give the wheel a deep red wax rind and a small white flower on the side. Keep the same radius and replay all 40 courses.',
   ],
   rollback: [
     'Handle a late turn',

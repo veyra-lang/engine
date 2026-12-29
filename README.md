@@ -6,6 +6,8 @@ A 2D and 3D game engine with a visual editor and local playtesting tools for cod
 
 [![Sunlit houses and a windmill above Cala Luma harbour](web/covers/cala.jpg)](https://veyra-lang.github.io/engine/island/)
 
+**Export your first game.** Pick Orchard run in [Studio](https://veyra-lang.github.io/engine/studio/start.html#orchard), choose **Open in editor**, then **Export** and **Play offline**. Open the downloaded `index.html` to play without a server.
+
 ## Change the island
 
 [Run this function](https://veyra-lang.github.io/engine/#build) in Cala Luma. It cuts two stretches of canal and adds a bridge. The editor can undo the entire change at once.
@@ -30,6 +32,12 @@ The [island library](packages/engine/island/) supplies the terrain and building 
 | --- | --- | --- |
 | [![Mimo balancing in a bakery](web/covers/wheel.jpg)](manual/wheel.md) | [![A courier in the mountains](web/covers/character.jpg)](manual/character.md) | [![Light reflecting off a brass orrery](web/covers/blue.webp)](manual/lighting.md) |
 | [Rolling contact, balance and outfits](manual/wheel.md) | [Gliding and camera collisions](manual/character.md) | [Compare 16 lighting passes](manual/lighting.md) |
+
+[**Race all 40 courses**](https://veyra-lang.github.io/engine/wheel/?map=1) in ten locations, or go straight to [Last Light on one life](https://veyra-lang.github.io/engine/wheel/?stage=40&challenge=clean). Spend the coins you collect on [outfits and wheels](https://veyra-lang.github.io/engine/wheel/?shop=1). Both use the same contact physics.
+
+[![A flock of birds turning above a lake at sunset](web/covers/flight.jpg)](https://veyra-lang.github.io/engine/murmuration/)
+
+[**Steer a flock**](https://veyra-lang.github.io/engine/murmuration/) with a finger or mouse. The [bird simulation](web/murmuration/flock.vey) runs in Veyra. On browsers with OffscreenCanvas and WebGL 2 in a worker, the [drawing surface](manual/offscreen.md) keeps both the simulation and rendering off the page thread.
 
 ## Run from source
 

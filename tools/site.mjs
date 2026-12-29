@@ -1,4 +1,5 @@
 // Build from local sources only. A deployment is assembled in a fresh checkout.
+import { buildMurmuration } from '../web/murmuration/build.mjs'
 import { buildIsland } from '../web/island/build.mjs'
 import { buildCharacter } from '../web/character/build.mjs'
 import { buildLighting } from '../web/lighting/build.mjs'
@@ -17,6 +18,7 @@ await buildIsland()
 await buildLighting()
 await buildCharacter()
 await buildWheel()
+await buildMurmuration()
 await buildStudio()
 await buildStudioOffline()
 await buildHome()
@@ -27,6 +29,7 @@ const routes = [
   '',
   'island/',
   'wheel/',
+  'murmuration/',
   'lighting/',
   'character/',
   'guide/',

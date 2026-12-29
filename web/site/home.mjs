@@ -1,40 +1,53 @@
 import { recipes } from '../island/recipes.mjs'
-import {jumpChart} from './orchard.mjs'
+import { jumpChart } from './orchard.mjs'
 import { veyraCode } from '../lab/highlight.mjs'
 import { context, esc, shell, src, veyra, github } from './shell.mjs'
 
 const examples = {
   canal: {
-    en: ['Canal','Cut a canal through the square. Add a crossing and keep the path to the lighthouse open.'],
+    en: [
+      'Canal',
+      'Cut a canal through the square. Add a crossing and keep the path to the lighthouse open.',
+    ],
   },
   terrace: {
-    en: ['Terrace','Raise two houses above the square. Add a smaller house at the foot of the terrace and switch to late afternoon.'],
+    en: [
+      'Terrace',
+      'Raise two houses above the square. Add a smaller house at the foot of the terrace and switch to late afternoon.',
+    ],
   },
   garden: {
-    en: ['Garden','Turn the courtyard house into a garden. Plant two lemon trees and an olive tree among the flowers.'],
-  }
+    en: [
+      'Garden',
+      'Turn the courtyard house into a garden. Plant two lemon trees and an olive tree among the flowers.',
+    ],
+  },
 }
 
 export function home() {
-  const c=context('')
-  const {language,base,internal}=c
-  const pause='Pause motion'
-  const resume='Resume motion'
-  const preview='A hillside village in the blue sea, with a windmill, a harbour and a lighthouse.'
-  const action='Build on the island'
-  const walk='Take a walk'
-  const docs='Read the manual'
-  const summary='A game engine for 2D and 3D games. Edit a live scene, give an agent a change to make, or work directly in Veyra.'
-  const locale='?lang='+language
-  const lang='#orchard'
-  const cards=['canal','terrace','garden'].map(id=>{
-    const {source}=recipes.find(item=>item.id===id)
-    const [label,goal]=examples[id].en
-    const instruction=(goal+' Work in packages/engine/island using the existing village and editor API. Group the changes as one undoable edit. Test undo, keep the cat reachable and play the route to the lighthouse. Show me the changed cells and the test results.')
-    return {id,label,goal,source,instruction}
+  const c = context('')
+  const { language, base, internal } = c
+  const pause = 'Pause motion'
+  const resume = 'Resume motion'
+  const preview = 'A hillside village in the blue sea, with a windmill, a harbour and a lighthouse.'
+  const action = 'Build on the island'
+  const walk = 'Take a walk'
+  const docs = 'Read the manual'
+  const summary =
+    'A game engine for 2D and 3D games. Edit a live scene, give an agent a change to make, or work directly in Veyra.'
+  const locale = '?lang=' + language
+  const lang = '#orchard'
+  const cards = ['canal', 'terrace', 'garden'].map(id => {
+    const { source } = recipes.find(item => item.id === id)
+    const [label, goal] = examples[id].en
+    const instruction =
+      goal +
+      ' Work in packages/engine/island using the existing village and editor API. Group the changes as one undoable edit. Test undo, keep the cat reachable and play the route to the lighthouse. Show me the changed cells and the test results.'
+    return { id, label, goal, source, instruction }
   })
-  const clipControl = (key,caption) => `<button type="button" class="clip-btn" id="${key}" data-start="${resume}" data-stop="${pause}" aria-label="${pause} · ${caption}" title="${pause}" data-label="${caption}"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="stop" d="M5 3h3v14H5zM12 3h3v14h-3z"/><path class="start" d="M5 3L17 10 5 17Z"/></svg></button>`
-  const body=`<section class="sea" aria-labelledby="name">
+  const clipControl = (key, caption) =>
+    `<button type="button" class="clip-btn" id="${key}" data-start="${resume}" data-stop="${pause}" aria-label="${pause} · ${caption}" title="${pause}" data-label="${caption}"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="stop" d="M5 3h3v14H5zM12 3h3v14h-3z"/><path class="start" d="M5 3L17 10 5 17Z"/></svg></button>`
+  const body = `<section class="sea" aria-labelledby="name">
     <div class="frame" id="cala">
       <div class="live-tools" hidden><button type="button" id="return">Back to Veyra Engine</button><a href="${base}guide/island.html">Island controls</a></div>
       <img class="poster" src="${base}assets/cala.jpg" fetchpriority="high" alt="${preview}" width="1440" height="900">
@@ -49,14 +62,14 @@ export function home() {
           <a class="btn ghost" href="${base}island/${locale}&amp;walk=1" data-mode="walk">${walk}</a>
         </div>
       </div>
-      <div class="caption"><span>Cala Luma</span>${clipControl('pause-island','Cala Luma')}</div>
+      <div class="caption"><span>Cala Luma</span>${clipControl('pause-island', 'Cala Luma')}</div>
     </div>
   </section>
   <section class="rail lesson" id="build">
     <div class="headline">
       <h2>Redraw the square</h2>
       <div class="choices" aria-label="Choose a change" role="group">
-      ${cards.map(({id,label},i)=>`<button data-recipe="${id}" aria-pressed="${!i}">${label}</button>`).join('')}
+      ${cards.map(({ id, label }, i) => `<button data-recipe="${id}" aria-pressed="${!i}">${label}</button>`).join('')}
       </div>
     </div>
     <div class="workshop">
@@ -65,10 +78,14 @@ export function home() {
           <div class="choices" role="group" aria-label="Code or prompt"><button data-language="code" aria-pressed="true">Veyra</button><button data-language="prompt" aria-pressed="false">Agent prompt</button></div>
           <button id="copy" data-copy="Copy" data-done="Copied" data-error="Select and copy">Copy</button>
         </div>
-        ${cards.map(({source,instruction,id},i)=>`<div data-lesson="${id}" ${i?'hidden':''}>
+        ${cards
+          .map(
+            ({ source, instruction, id }, i) => `<div data-lesson="${id}" ${i ? 'hidden' : ''}>
           <pre tabindex="0"><code>${veyraCode(source)}</code></pre>
           <div class="prompt" hidden><p>${esc(instruction)}</p><a href="${base}guide/agents.html">Use in your editor or terminal</a></div>
-        </div>`).join('')}
+        </div>`,
+          )
+          .join('')}
         <div class="lesson-actions">
           <button class="btn light" id="run">Run code</button>
           <span id="status" role="status" data-running="Opening scene…" data-ready="Running" data-unavailable="WebGL 2 unavailable"></span>
@@ -82,13 +99,13 @@ export function home() {
       </div>
     </div>
     <div class="context"><p id="lesson-guide" data-code="Run the selected Veyra function and open its result in the editor. Each change can be undone in one step." data-prompt="Paste this into an agent with the engine repository open. The preview runs the reference implementation. The site does not send the prompt to a model." >Run the selected Veyra function and open its result in the editor. Each change can be undone in one step.</p><a href="${base}guide/island.html">How the island works</a></div>
-    <script type="application/json" id="recipe-text">${JSON.stringify(cards.map(({id,goal})=>[id,goal])).replaceAll('<','\\u003c')}</script>
+    <script type="application/json" id="recipe-text">${JSON.stringify(cards.map(({ id, goal }) => [id, goal])).replaceAll('<', '\\u003c')}</script>
   </section>
   <section class="room" aria-labelledby="lighting-title">
     <div class="rail room-grid">
       <figure class="sunshot">
-        <video playsinline muted loop preload="none" poster="${base}assets/blue.webp" data-clip="${base}assets/blue.mp4" width="1280" height="720" aria-label="A working orrery in the observatory at dusk"></video>
-        <figcaption class="caption"><span>The Sun Room</span>${clipControl('pause-room','The Sun Room')}</figcaption>
+        <video data-control="pause-room" playsinline muted loop preload="none" poster="${base}assets/blue.webp" data-clip="${base}assets/blue.mp4" width="1280" height="720" aria-label="A working orrery in the observatory at dusk"></video>
+        <figcaption class="caption"><span>The Sun Room</span>${clipControl('pause-room', 'The Sun Room')}</figcaption>
       </figure>
       <div class="room-copy">
         <h2 id="lighting-title">Light the room</h2>
@@ -102,9 +119,12 @@ export function home() {
     <div class="headline"><h2>Two ways across a gap</h2></div>
     <div class="trip-grid">
       <article>
-        <a class="still" href="${base}wheel/"><img src="${base}assets/wheel.jpg" loading="lazy" alt="Mimo balancing on a cheese wheel at the market" width="1280" height="800"><span>Play Mimo &amp; the Moonwheel ↗</span></a>
+        <div class="roll-shot">
+         <a class="still" href="${base}wheel/"><video data-control="pause-wheel" playsinline muted loop preload="none" poster="${base}assets/wheel.jpg" data-clip="${base}assets/wheel.mp4" width="864" height="540" aria-label="Mimo leans over a gap in Cloud Crossing and lands in Morning Market"></video><span>Play Mimo &amp; the Moonwheel ↗</span></a>
+         ${clipControl('pause-wheel', 'Mimo')}
+        </div>
         <h3>Balance on the rind</h3>
-        <p>Lean into a turn, ride a butter knife across the kitchen and jump from a bakery above the clouds. Choose a baker and a cheese in the wardrobe.</p>
+        <p>Lean through a bend, cross a moving spoon and jump between piers. Try 40 tracks and spend your coins on outfits and wheels.</p>
         <a class="minor" href="${base}guide/wheel.html">See how the wheel rolls</a>
       </article>
       <article>
@@ -114,6 +134,20 @@ export function home() {
         <a class="minor" href="${base}character/?lesson=camera">Watch the camera move</a>
       </article>
     </div>
+  </section>
+  <section class="rail birds" aria-labelledby="flight-title">
+    <div>
+      <h2 id="flight-title">Turn the flock</h2>
+      <p>Drag a path across the lake. Gather the birds or part the flock. Try the same turn at dawn and at night.</p>
+      <div class="actions">
+        <a class="btn" href="${base}murmuration/">Fly over the lake ↗</a>
+        <a class="minor" href="${base}guide/offscreen.html">Draw in a worker</a>
+      </div>
+    </div>
+    <figure class="sunshot">
+      <video data-control="pause-flight" playsinline muted loop preload="none" poster="${base}assets/flight.jpg" data-clip="${base}assets/flight.mp4" width="1152" height="720" aria-label="A flock turns over the water at sunset"></video>
+      <figcaption class="caption"><span>Murmuration</span>${clipControl('pause-flight', 'Murmuration')}</figcaption>
+    </figure>
   </section>
   <section class="rail studio" id="studio">
     <div class="headline"><h2>One tick can change the landing</h2></div>
@@ -140,5 +174,13 @@ export function home() {
       </div>
     </div>
   </section>`
-  shell(c,{heading:'Veyra Engine for 2D and 3D games',description:summary,body,cls:'home',css:src('site/home.css')+src('site/term-help.css')+src('site/jump.css'),scripts:`<script defer src="${base}assets/home.js"></script><script defer src="${base}assets/jump.js"></script><script defer src="${base}assets/help.js"></script>`,frames:true})
+  shell(c, {
+    heading: 'Veyra Engine for 2D and 3D games',
+    description: summary,
+    body,
+    cls: 'home',
+    css: src('site/home.css') + src('site/term-help.css') + src('site/jump.css'),
+    scripts: `<script defer src="${base}assets/home.js"></script><script defer src="${base}assets/jump.js"></script><script defer src="${base}assets/help.js"></script>`,
+    frames: true,
+  })
 }

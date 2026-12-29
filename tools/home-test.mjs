@@ -70,9 +70,29 @@ try {
       })
       await p.locator('[data-language=prompt]').click()
       await take('agent')
-      await p.locator('video').scrollIntoViewIfNeeded()
-      await p.waitForTimeout(420)
-      await take('light')
+      const films = p.locator('video[data-clip]')
+      assert.equal(await films.count(), 3)
+      for (const id of ['room', 'wheel', 'flight']) {
+        const clip = p.locator('video[data-control="pause-' + id + '"]')
+        const control = p.locator('#pause-' + id)
+        await clip.evaluate(el => el.scrollIntoView({ block: 'center' }))
+        await p.waitForFunction(
+          id => {
+            const v = document.querySelector('video[data-control="pause-' + id + '"]')
+            return v.currentTime > 0 && !v.paused
+          },
+          id,
+          { timeout: 15000 },
+        )
+        await take(id === 'room' ? 'light' : id)
+        await control.click()
+        assert.ok(await clip.evaluate(el => el.paused))
+        await control.click()
+        await p.waitForFunction(
+          id => !document.querySelector('video[data-control="pause-' + id + '"]').paused,
+          id,
+        )
+      }
     }
     await p.close()
   }

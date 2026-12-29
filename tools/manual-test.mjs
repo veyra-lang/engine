@@ -73,6 +73,7 @@ try {
     assert.equal(await $('.topic:visible').count(), 0)
     await $('#reset-filter').click()
     for (const [query, guide] of [
+      ['worker', 'offscreen'],
       ['physics', 'wheel'],
       ['collision', 'character'],
       ['controller', 'studio'],

@@ -24,7 +24,7 @@ function visit(dir) {
       const file = path.slice(5)
       files.add(file)
       if (
-        !/^(?:\.nojekyll|LICENSE\.txt|sitemap\.xml|index\.html|(?:assets|guide|techniques|island|lighting|wheel|character|studio|compare)\/[-A-Za-z0-9._/]+\.(?:js|html|txt|css|mp4|svg|webp|png|jpg|woff2|json))$/.test(
+        !/^(?:\.nojekyll|LICENSE\.txt|sitemap\.xml|index\.html|(?:assets|guide|techniques|island|lighting|wheel|character|murmuration|studio|compare)\/[-A-Za-z0-9._/]+\.(?:js|html|txt|css|mp4|svg|webp|png|jpg|woff2|json|vey))$/.test(
           file,
         )
       )
@@ -63,7 +63,7 @@ function target(file, url) {
     ids.has(name) &&
     !ids.get(name).has(fragment) &&
     !(name === 'techniques/index.html' && ids.get(name).has('item-' + fragment)) &&
-    !/^(?:studio|wheel|character|island|lighting)\//.test(name)
+    !/^(?:studio|wheel|character|murmuration|island|lighting)\//.test(name)
   )
     issues.add(file + ' missing anchor ' + name + '#' + fragment)
 }
@@ -100,7 +100,7 @@ function inspect(file) {
   if (!lang) issues.add(file + ' missing language')
   if (!policy.includes("default-src 'none'") || policy.includes("'unsafe-eval'"))
     issues.add(file + ' script policy')
-  if (/^(?:wheel|lighting|island|character)\//.test(file)) {
+  if (/^(?:wheel|lighting|island|character|murmuration)\//.test(file)) {
     if (/copy (?:AI |agent )?(?:prompt|task)|prompt for an agent|ask an agent/i.test(html))
       issues.add(file + ' authoring controls inside player')
     if (/\b(?:THREE\.WebGLRenderer|THREE\.Scene|three\.module\.js)\b/.test(html))

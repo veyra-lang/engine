@@ -23,6 +23,13 @@ const headingLink = (label, path) =>
   '<a href="' + esc(path) + '">' + esc(label) + ' ' + arrow + '</a>'
 
 function activity(label, prompt) {
+  if (
+    typeof label !== 'string' ||
+    !label.trim() ||
+    typeof prompt !== 'string' ||
+    prompt.trim().length < 21
+  )
+    throw Error('A manual task needs a label and a complete request.')
   return `<details class="task">
     <summary>Ask an agent <span>· ${esc(label)}</span></summary>
     <div><p>${prompt}</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
@@ -133,6 +140,8 @@ function article(c, i) {
   let authored = new Marked({ renderer, gfm: true }).parse(raw)
   if (agentTitle) throw Error('Missing task for ' + c.id)
   if (companion[c.id]) {
+    if (!Array.isArray(companion[c.id]) || companion[c.id].length !== 2)
+      throw Error('Invalid task in ' + c.id)
     const [label, prompt] = companion[c.id]
     authored = authored.replace('</p>', () => '</p>' + activity(label, esc(prompt)))
   }
@@ -143,7 +152,7 @@ function article(c, i) {
   const end = chapters[i + 1] ?? chapters[0]
   const nav = `<nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a>${toc(c.id)}</nav>`
   const actions = c.launch
-    ? `<a class="btn" href="../${esc(c.launch)}">Open ${esc(c.cover ? heading : 'Studio')} ${arrow}</a>`
+    ? `<a class="btn" href="../${esc(c.launch)}">Open ${esc(c.id === 'offscreen' ? 'Murmuration' : c.cover ? heading : 'Studio')} ${arrow}</a>`
     : ''
   const body = `<div class="rail article-layout">${nav}
    <article class="prose">

@@ -296,7 +296,8 @@ export function parseTokens(input, layout) {
     return node(t.text, t, { id, ty, x: expr() })
   }
   function readBuffer(t, id, local) {
-    let byte = false, ty = null
+    let byte = false,
+      ty = null
     let size, initial, copies
     if (eat(':')) {
       byte = !!eat('byte')
@@ -316,7 +317,15 @@ export function parseTokens(input, layout) {
       size ??= copies ?? node('num', t, { type: 'integer', value: initial.length })
     }
     if (!size) fail(id, 'A buffer needs a fixed length or initial values.', 'V2603')
-    return node(local ? 'scratch' : 'buffer', t, { id, ty, size, fields: [], byte, initial, copies })
+    return node(local ? 'scratch' : 'buffer', t, {
+      id,
+      ty,
+      size,
+      fields: [],
+      byte,
+      initial,
+      copies,
+    })
   }
   function block(allowScratch = false) {
     layout?.blocks.add(peek().pos)
@@ -327,9 +336,14 @@ export function parseTokens(input, layout) {
       if (eat(';')) continue
       layout?.statements.add(peek().pos)
       if (at('buffer')) {
-        const t = take(), id = name()
+        const t = take(),
+          id = name()
         if (!allowScratch)
-          fail(id, 'Declare the local buffer before the first statement of a function or test.', 'V2610')
+          fail(
+            id,
+            'Declare the local buffer before the first statement of a function or test.',
+            'V2610',
+          )
         body.push(readBuffer(t, id, true))
       } else if (at('scratch') && peek(1).kind === 'id') {
         const t = take()

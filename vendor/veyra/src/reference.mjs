@@ -1517,10 +1517,14 @@ export function references(source, project = {}) {
   try {
     const defs = project.definitions ?? parseTokens(tokensOnly)
     for (const def of defs) {
-      if (def.kind === 'fn') for (const local of def.body) {
-        if (local.kind !== 'scratch') break
-        frames.set(local.t.pos,{key:local.t.text === 'buffer'?'buffer.local':'scratch',context:local.id.text+' · '+(local.size?.value??'fixed')+' slots per call'})
-      }
+      if (def.kind === 'fn')
+        for (const local of def.body) {
+          if (local.kind !== 'scratch') break
+          frames.set(local.t.pos, {
+            key: local.t.text === 'buffer' ? 'buffer.local' : 'scratch',
+            context: local.id.text + ' · ' + (local.size?.value ?? 'fixed') + ' slots per call',
+          })
+        }
       if (def.test !== undefined) continue
       if (def.kind === 'view') {
         frames.set(def.t.pos, { key: 'view', context: def.title })

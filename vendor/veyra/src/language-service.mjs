@@ -84,7 +84,8 @@ function problem(e) {
 function tokenIndex(tokens, position) {
   const line = position.line + 1
   const col = position.character + 1
-  let lo = 0, hi = tokens.length
+  let lo = 0,
+    hi = tokens.length
   while (lo < hi) {
     const mid = (lo + hi) >>> 1
     const t = tokens[mid]
@@ -242,7 +243,11 @@ export function projectInfo(units) {
       if (!d) return
       const found = symbol(d)
       if (doc.refs.has(d.id.pos) && d.id.file.name === name)
-        found.detail = (d.kind === 'scratch' ? 'local buffer' : d.kind) + ' ' + d.id.text + (d.ty ? ': ' + d.ty : '')
+        found.detail =
+          (d.kind === 'scratch' ? 'local buffer' : d.kind) +
+          ' ' +
+          d.id.text +
+          (d.ty ? ': ' + d.ty : '')
       return { ...found, uri: d.id.file.name }
     }
     let descriptions
@@ -253,7 +258,12 @@ export function projectInfo(units) {
       if (definition) return definition.detail
       const token = tokens[index]
       if (!token) return
-      descriptions ??= termReferences(source, { globals, locals: doc.refs, tokens, definitions: doc.definitions })
+      descriptions ??= termReferences(source, {
+        globals,
+        locals: doc.refs,
+        tokens,
+        definitions: doc.definitions,
+      })
       const ref = descriptions.get(token.pos)
       const help = ref && describe(ref.key)
       if (help)

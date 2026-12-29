@@ -7,6 +7,7 @@ import { strict as assert } from 'node:assert'
 import { posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { github, host } from '../web/site/shell.mjs'
+import { checkGameProjects } from './game-projects.mjs'
 import { recipes } from '../web/island/recipes.mjs'
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const issues = new Set()
@@ -24,6 +25,7 @@ function visit(dir) {
       const file = path.slice(5)
       files.add(file)
       if (
+        !/^(?:wheel|character)\/project\.zip$/.test(file) &&
         !/^(?:\.nojekyll|LICENSE\.txt|sitemap\.xml|index\.html|(?:assets|guide|techniques|island|lighting|wheel|character|murmuration|studio|compare)\/[-A-Za-z0-9._/]+\.(?:js|html|txt|css|mp4|svg|webp|png|jpg|woff2|json|vey))$/.test(
           file,
         )
@@ -109,6 +111,7 @@ function inspect(file) {
 }
 export function checkSite() {
   visit('docs')
+  checkGameProjects()
   for (const file of files) {
     if (file.endsWith('.html')) inspect(file)
     else if (file.endsWith('.css'))

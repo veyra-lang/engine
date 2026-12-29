@@ -78,6 +78,8 @@ uniform float recipe;
 uniform vec3 wheelMetric;
 uniform vec3 waxLight;
 uniform sampler2D silk;
+uniform vec3 pressColour;
+uniform float atlasSplit;
 float grainHash(vec3 k){
   k=fract(k*vec3(.11369,.13787,.0973));
   k+=dot(k,k.yzx+19.19);
@@ -97,11 +99,22 @@ export function moonwheel(root, vm) {
   const hardware = wheelEffects(root, vm)
   const wheelMetric = { value: new R.Vec3(vm.s.halfWidth, vm.s.wheelRadius, 0) }
   const silk = { value: null }
+  const pressColour = { value: new R.RGB() }
+  const atlasSplit = { value: 1 }
   const material = new R.Standard({
     roughness: 0.52,
     metalness: 0,
     vertexColors: true,
-    uniforms: { firstPaw, secondPaw, recipe, wheelMetric, silk, waxLight: hardware.edge },
+    uniforms: {
+      firstPaw,
+      secondPaw,
+      recipe,
+      wheelMetric,
+      silk,
+      pressColour,
+      atlasSplit,
+      waxLight: hardware.edge,
+    },
   })
   material.patch = shader => {
     shader.vertex = shader.vertex.replace(
@@ -120,7 +133,40 @@ export function moonwheel(root, vm) {
        float cream=smoothstep(.72,.91,grain+.147*cell);
        float brine=smoothstep(.83333,.87566,length(localRind.yz)/wheelMetric.y);
        float wall=smoothstep(.956,.984,length(localRind.yz)/wheelMetric.y);
-       albedo=mix(albedo,texture(silk,rawPrimary).rgb,wall);
+       vec2 p=vec2(-sign(localRind.x)*localRind.z,localRind.y)/wheelMetric.y*(.682/.58);
+       float wheelEdge=length(p);
+       float inkArea=1.-smoothstep(.89,.988,wheelEdge);
+       vec3 tread=texture(silk,vec2(rawPrimary.x,rawPrimary.y*atlasSplit)).rgb;
+       // Resolve the print in object coordinates, independent of how many
+       // triangles cover the face. Both sides read in the same direction.
+       if(recipe>3.5 && recipe!=19.){
+         vec2 lookup=.5+.5*clamp(p,vec2(-.995),vec2(.995));
+         vec2 uv=vec2(lookup.x,atlasSplit+lookup.y*(1.-atlasSplit));
+         albedo=mix(albedo,texture(silk,uv).rgb,inkArea);
+       }
+       if(recipe==19.){
+          // This pattern passes through the axis. Evaluate it exactly
+          // at the fragment instead of interpolating the striped vertices.
+          float phi=atan(p.x,p.y+1e-8);
+          float spiral=sin(6.*phi+5.533*wheelEdge);
+          float aa=clamp(.65*fwidth(spiral),.008,.33);
+          float middle=1.-smoothstep(.114,.133,wheelEdge);
+          vec3 icing=vec3(.998,.814,.497);
+          vec3 ruby=vec3(.763,.036,.029);
+          vec3 mint=mix(ruby,vec3(.926,.928,.659),smoothstep(-aa,aa,spiral));
+          mint=mix(mint,vec3(.014,.433,.367),1.-smoothstep(.31-aa,.31+aa,abs(spiral)));
+          mint=mix(mint,icing,middle);
+          albedo=mix(albedo,mint*(.858+.089*abs(spiral)),inkArea);
+          float w=localRind.x/wheelMetric.x*(.286/.224);
+          float phase=8.*rawPrimary.x*6.283185307+4.12*w;
+          float roll=sin(phase);
+          float fade=(.24+.74*clamp((abs(localRind.y/wheelMetric.y)-.19)*7.7,.0,1.))*
+                     (1.-smoothstep(.98,1.16,abs(w)));
+          float softness=clamp(.62*fwidth(roll),.016,.36);
+          vec3 stripe=mix(pressColour,ruby,fade*smoothstep(.35-softness,.35+softness,roll));
+          tread=mix(stripe,icing,fade*(1.-smoothstep(.356-softness,.356+softness,abs(roll))));
+       }
+       albedo=mix(albedo,tread,wall);
        // Thin inlays carry the light around to the chase camera.
        if(dot(waxLight,waxLight)>0.){
          float shaft=abs(localRind.x)/wheelMetric.x;
@@ -207,13 +253,27 @@ export function moonwheel(root, vm) {
       const sculpt = carveRind(vm, value)
       const pixels = vm.a.selvedge.rgba,
         width = vm.e.rindTexels()
-      const data = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength).slice()
-      const shell = new R.Texture(data, width, pixels.length / width)
+      const wrapRows = pixels.length / width
+      const printed = value > 3 && value !== 19
+      const rows = wrapRows + (printed ? width : 0)
+      const data = new Uint8Array(width * rows * 4)
+      const tile = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength)
+      data.set(tile)
+      if (printed) {
+        const { r, g, b } = new R.RGB(rounds[value].colors[0])
+        for (let top = 0; top < width;) {
+          const n = vm.e.waxPrint(value, top, width, r, g, b)
+          if (n <= 0) throw Error('Empty print strip')
+          data.set(tile.subarray(0, n * width * 4), (wrapRows + top) * width * 4)
+          top += n
+        }
+      }
+      const shell = new R.Texture(data, width, rows)
       shell.wrapS = 'repeat'
       shell.generateMipmaps = true
       shell.minFilter = 'linear-mip-linear'
       shell.anisotropy = 4
-      target = { geometry, proxy, sculpt, shell }
+      target = { geometry, proxy, sculpt, shell, wrapRows }
     }
     // Keep only recent previews. The complete wardrobe never resides on the GPU.
     collection.delete(value)
@@ -224,6 +284,8 @@ export function moonwheel(root, vm) {
       collection.delete(oldest)
     }
     recipe.value = value
+    pressColour.value.set(rounds[value].colors[1])
+    atlasSplit.value = target.wrapRows / target.shell.height
     hardware.style(rounds[value].effect)
     rind.geometry = target.geometry
     trim.geometry = target.sculpt
@@ -231,7 +293,7 @@ export function moonwheel(root, vm) {
   }
   function update(actor, pressure, distance) {
     const item = collection.get(recipe.value)
-    const coarse = pressure >= 2 || distance > 5.67
+    const coarse = distance > 5.67 || (distance > 4.5 && pressure >= 2)
     rind.geometry = coarse ? item.proxy : item.geometry
     if (coarse) item.smallSculpt ??= carveRind(vm, recipe.value, true)
     trim.geometry = coarse ? item.smallSculpt : item.sculpt

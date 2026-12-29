@@ -214,7 +214,7 @@ try {
   await page.keyboard.up('w')
   await snap(page, 'first-delivery')
   for (const route of routePlans) await play(page, route)
-  console.log('All 56 complete route replays and a manual market jump passed')
+  console.log(`All ${routePlans.length} complete route replays and a manual market jump passed`)
   await load(page, '?stage=6#look=0-19')
   assert.equal((await tick(page)).screen, 'outfit')
   const beforeLoan = await tick(page)
@@ -356,10 +356,16 @@ try {
   await load(blocked, '?stage=1#look=zz')
   assert.deepEqual((await tick(blocked)).look, { baker: 0, cheese: 0 })
   await blocked.click('#go')
-  await tick(blocked, 2036)
+  // Read the same approaching lip that a player sees. The crest and
+  // tailwind both change arrival time relative to the old flat course.
+  let takeoff = await tick(blocked, 1500)
+  while (takeoff.nearJump > 4.7 && takeoff.clock < 2610) takeoff = await tick(blocked, 3)
+  assert.ok(takeoff.nearJump <= 4.7 && takeoff.grounded)
   await blocked.keyboard.down('Space')
-  const takeoff = await tick(blocked, 53)
+  const press = takeoff.clock
+  while (takeoff.nearJump > 1.32 && takeoff.clock < press + 100) takeoff = await tick(blocked, 2)
   assert.ok(takeoff.nearJump < 1.5 && takeoff.nearJump > 1)
+  assert.ok(takeoff.grounded && takeoff.charge >= 0.5)
   await blocked.keyboard.up('Space')
   assert.equal((await tick(blocked, 1134)).phase, 2)
   const production = await makePage(context)

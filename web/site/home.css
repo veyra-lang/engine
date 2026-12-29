@@ -666,8 +666,19 @@
 }
 .roll-shot .clip-btn {
   position: absolute;
-  top: 15px;
-  right: 15px;
+  bottom: clamp(13px, 1.8vw, 30px);
+  right: clamp(13px, 1.8vw, 30px);
+  color: white;
+  background: #0b283ee0;
+}
+.roll-shot .still span {
+  max-width: calc(100% - 78px);
+}
+@media (max-width: 374px) {
+  .roll-shot .still span {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
 }
 .birds {
   display: grid;
@@ -722,6 +733,80 @@
   margin-top: 8px;
   padding: 8px 0;
   color: var(--sea);
+}
+.trip-grid article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+@media (min-width: 741px) {
+  @supports (grid-template-rows: subgrid) {
+    .trip-grid article {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 5;
+      row-gap: 0;
+      align-items: start;
+    }
+  }
+}
+.trip-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 1.4em;
+  padding-bottom: 12px;
+}
+.trip-edit {
+  border-block: 1px solid var(--stroke);
+  padding-block: 3px;
+  font-size: 0.94rem;
+}
+.trip-edit summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 12px 0;
+}
+.trip-edit summary::marker {
+  color: var(--sea);
+}
+.trip-edit p {
+  margin: 0 0 15px;
+}
+.trip-editor {
+  color: var(--paper);
+  background: #132120;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.trip-editor > div {
+  padding: 0 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9em;
+  border-bottom: 1px solid #ffffff36;
+}
+.trip-editor a {
+  font-family: var(--mono);
+  color: #ffcd9d;
+}
+.trip-editor pre {
+  padding: 14px 15px;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.trip-editor button,
+.trip-request button {
+  min-height: 44px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.21em;
+}
+.trip-request button {
+  color: var(--sea);
+  margin: 8px 0 0;
 }
 .try-run {
   display: grid;

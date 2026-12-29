@@ -28,6 +28,12 @@ const toggle = (label, id, value) =>
   '" ' +
   (value ? 'checked' : '') +
   '></label>'
+const powerHints = [
+  'Tailwind · More speed',
+  'Feather · Higher jump',
+  'Shell · One free hit',
+  'Keel · Extra grip',
+]
 const helpIntro = [
   'Follow the crescent crumbs. The orange pad launches you. Hold Jump, then release at the green flags.',
   'Follow the spoon left. The slim knife skips a whisk. Charge on the last belt. Release at the flags.',
@@ -208,14 +214,12 @@ export function interfaceFor(vm, book, host) {
     if (sequence !== s.sequence) {
       sequence = s.sequence
       if (s.signal) {
-        host.sound.fire(s.signal)
         if (s.lap > noticeAt - 54 || s.signal === 5) chat(s.signal)
       }
     }
     if (by('pocket').textContent !== String(s.pocket)) {
       text('pocket', String(s.pocket))
       by('pocket').setAttribute('aria-label', s.pocket + ' coins picked up this run')
-      if (s.pocket && s.prizeAge < 23) host.sound.fire(9)
     }
     const showChain = s.chain >= 3 && s.elapsedPick > 53
     by('combo').hidden = !showChain
@@ -263,9 +267,10 @@ export function interfaceFor(vm, book, host) {
     }
     by('power').hidden = !charging
     const hold = touch ? 'Hold Jump' : 'Hold ' + jumpKey
-    if (s.phase === 1)
-      prompt(s.fallReason === 4 ? 'Wafer broke · +1 s' : 'Off the edge · +1 s', 'fall')
-    else if (s.side) {
+    if (s.phase === 1) {
+      if (s.fallReason === 5) prompt('Float sank · +1 s', 'fall')
+      else prompt(s.fallReason === 4 ? 'Wafer broke · +1 s' : 'Off the edge · +1 s', 'fall')
+    } else if (s.side) {
       if (s.righting) prompt('Back on the rim')
       else if (s.attachment === 3) prompt('Release Lean to spring back', 'go')
       else prompt(s.side > 0 ? 'Lean left to get up' : 'Lean right to get up', 'go')
@@ -283,6 +288,14 @@ export function interfaceFor(vm, book, host) {
       a.deck.elapsed[s.support] > 33
     )
       prompt('Wafer cracking · Keep rolling', 'fall')
+    else if (s.nextSlow < 10 && s.grounded) {
+      const limit = s.speedLimit.toFixed(1) + ' m/s'
+      prompt(
+        s.vs > s.speedLimit ? 'Brake · Below ' + limit : 'Hold below ' + limit,
+        s.vs > s.speedLimit ? 'fall' : 'go',
+      )
+    } else if (s.shieldFlash > 0) prompt('Shell saved you', 'go')
+    else if (s.sailAge < 136 && e.powerLeft(s.lastPower)) prompt(powerHints[s.lastPower - 10], 'go')
     else if (s.grounded && s.support >= 0 && a.deck.effect[s.support] === 2 && s.clock < 1600)
       prompt('Keep to the centre')
     else if (s.signal === 3 && s.noticeAge < 128) {
@@ -451,11 +464,15 @@ export function interfaceFor(vm, book, host) {
           '<aside>Gamepad · Left stick steers, right stick leans. RT rolls, LT brakes. A jumps, X retries and Menu pauses.</aside>'
       body += action('done', menu ? 'Got it' : 'Back to pause', '', true)
       body +=
+        '<details class="quick-note"><summary>Charms and crossings</summary>' +
+        '<p>The orange propeller gives you a tailwind. The feather adds lift to your next jump. The pink shell absorbs one hit. The blue anchor keeps a tighter grip on ice and in a crosswind.</p>' +
+        '<p>Pick up a charm by rolling through it. Its effect lasts a few seconds. A retry clears the effect and returns any charms ahead of the flag.</p>' +
+        '<p>Brake before the red floats and watch the speed limit. If the red lights come on, slow down to let the deck rise. Release Jump at the green flags on a lifting bridge.</p></details>' +
         '<details class="quick-note"><summary>Coins and challenges</summary>' +
         '<p>Finish to bank your coins. Returning to a flag keeps your pickups. Starting over clears them.</p>' +
-        '<p>Get 20 extra coins for a first delivery, 8 per new stamp and 4 per moon crumb. Each run also pays 8, 12, 16 or 20 by chapter. Pick up three in a row for each chain bonus, up to 9. Land on the centre of a jump to earn one more, up to 6.</p>' +
+        '<p>Get 20 extra coins for a first delivery, 8 per new stamp and 4 per moon crumb. Each run also pays 8, 12, 16, 20 or 24 by chapter. Pick up three in a row for each chain bonus, up to 9. Land on the centre of a jump to earn one more, up to 6.</p>' +
         '<p>One life adds 16 coins. A bump or fall ends that attempt. Today’s course pays 24 extra once per UTC day.</p>' +
-        '<p>Outfits and wheels only change the look. Coins, times and purchases stay in this browser.</p></details>'
+        '<p>Outfits change Mimo’s moves. The wheel changes how each surface sounds. Neither changes your speed. Coins, times and purchases stay in this browser.</p></details>'
     } else if (id === 'prefs') {
       heading = 'Settings'
       const modes = [

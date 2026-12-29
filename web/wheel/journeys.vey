@@ -2,7 +2,7 @@
 // Placing a turn keeps the previous endpoint, including its height.
 // All hands, wheels and cameras use the same physical road data.
 const PLACES = 10
-const CHAPTERS = 4
+const CHAPTERS = 5
 const COURSES = PLACES * CHAPTERS
 const PLAIN = 0
 const BRITTLE = 1
@@ -161,7 +161,10 @@ fn fork(side: real) {
     let fast = plank(BELT, start, start + 7.51, rail, rail + side * .244, y, y, 2.084)
     deck[fast].effect = SHORT
     deck[fast].launch = -3.46
-    let finishLane = plank(BRASS, start + 10.97, start + 18.06, rail, rail, y, y, 2.14)
+    // The second belt rewards a clean landing, even when the broad
+    // branch has a tailwind. Both belts are marked on the narrow line.
+    let landing = classic ? BRASS : BELT
+    let finishLane = plank(landing, start + 10.97, start + 18.06, rail, rail, y, y, 2.14)
     deck[finishLane].effect = SHORT
     pathS += 18.06
     pathW = 7.61
@@ -180,7 +183,7 @@ fn beginTrip() {
     baseSpeed = 5.94 + .375 * real(chapter) + .061 * real(theme)
     assist = .83 - .154 * real(chapter)
     normalWidth = 5.49 - .601 * real(chapter)
-    precisionWidth = 3.41 - .423 * real(chapter)
+    precisionWidth = max(1.83, 3.41 - .423 * real(chapter))
     usual = match theme {
         0 => PAVERS,
         1 => MAPLE,
@@ -206,7 +209,7 @@ fn deliver() {
     trace(home, .0, usual, 7.16, .0, .0, .088)
     trace(19.2, .0, usual, 8.46, .0)
     finish(pathS - 12.87, .0)
-    let allowance = 1.193 - .043 * real(chapter)
+    let allowance = chapter == 4 ? 1.08 : 1.193 - .043 * real(chapter)
     par = int(ceil(finishS * allowance / baseSpeed + 1.0)) * HZ
 }
 
@@ -1026,6 +1029,337 @@ fn lastLight() {
     gap(5.26,.0,.517,8.9)
 }
 
+// Dawn Regatta. The ten races share the same starting pier and
+// checkpoints as the earlier islands. Every course has its own line.
+fn supply(kind: int, fromEnd: real = 3.17, side: real = .0) {
+    let i = pieces - 1
+    let at = pathS - fromEnd
+    if at <= deck[i].a || at >= deck[i].b || !spaced(at) {
+        configError = 700 + gates
+        return
+    }
+    buoy(kind, i, at, side)
+}
+
+fn castOff(x: real, rise: real, length: real, tool: int, bendBy: real) {
+    turn(x, length, bendBy)
+    let top = 1.0 + (pathS - 1.0) * (x < .0 ? .43 : .51)
+    surf(1.0, top, pathS, rise)
+    buoy(tool, 0, 5.18)
+}
+
+fn swellRun(x: real, height: real, span: real, peak: real,
+    bow: real = .0, wood: int = MAPLE) {
+    let start = pathS
+    let i = trace(span, x, wood, normalWidth + .42, pathY, bow)
+    swell(i, start, start + span * peak, pathS, height)
+}
+
+fn drawbridge(gapSize: real, shift: real, height: real, cycle: real) {
+    let gate = trace(8.7, pathX, BRASS, 3.34, pathY)
+    deck[gate].launch = -gapSize
+    deck[gate].effect = BASCULE
+    deck[gate].pull = height
+    deck[gate].rate = TAU / cycle
+    pathS += gapSize
+    pathX += shift
+    pathW = 4.75
+    trace(9.87, pathX, MAPLE, normalWidth, pathY)
+}
+
+fn pontoon(x: real, length: real, limit: real) {
+    let i = trace(length, x, TIN, 3.52, pathY)
+    deck[i].effect = PONTOON
+    deck[i].pull = limit
+    deck[i].rate = 1.0
+}
+
+fn buoyPair(side: real, width: real = 4.68) {
+    let i = trace(16.34, pathX, MAPLE, width, pathY)
+    gateAt(CHIME, pathS - 12.21, pathX + side * 1.14, .463, .396, 3.46)
+    gateAt(CHIME, pathS - 3.64, pathX - side * 1.17, .506, .402, 3.19, .47)
+    swell(i, deck[i].a, pathS - 9.41, pathS, 1.22)
+}
+
+// 41 · Read the white buoys from the first summit.
+fn firstBuoy() {
+    castOff(-2.51, 2.26, 15.92, TAILWIND, -.49)
+    buoyPair(1.0)
+    turn(.0, 13.41)
+    prize(.23)
+    rest()
+    sweep(-1.0, ROLLER)
+    swellRun(3.21, 2.19, 20.36, .44, .7, PAVERS)
+    supply(FEATHER)
+    gap(5.43, -.49, .0, 8.31)
+    narrow(.68, 13.25, BRASS)
+    prize()
+    rest()
+    drift(-1.34)
+    turn(-2.78)
+    supply(SHELL)
+    slalom(-1.0, 14.66, true)
+    swellRun(-.46, 1.92, 18.42, .53)
+    gap(4.85, .45)
+    turn(1.83)
+    prize()
+}
+
+// 42 · A broad belt runs into a wind across the pier.
+fn spinnaker() {
+    castOff(3.11, 1.92, 12.65, KEEL, -.41)
+    gusts(2.14, 33.67)
+    narrow(1.24, 11.46, HIGH)
+    drift(-.54, -1.0)
+    turn(-2.84)
+    prize(.38)
+    rest()
+    swellRun(-.61, 2.21, 19.16, .43, -.76, BELT)
+    supply(TAILWIND, 6.21)
+    bounce(5.63, 1.09)
+    tip(2.18)
+    bluster(-1.0)
+    turn(1.11, 12.91)
+    prize()
+    rest()
+    swellRun(-2.77, 2.46, 21.67, .57, -.56, RUNNER)
+    supply(FEATHER)
+    gap(7.23, 1.02, .0, 8.32)
+    across(ICE, -.17, 12.86)
+    sweep(-1.0)
+    turn(2.14)
+    prize()
+}
+
+// 43 · Two crests, a brief lull, then the double in reverse.
+fn twinSwells() {
+    castOff(-2.09, 2.04, 13.34, KEEL, .34)
+    swellRun(1.41, 1.61, 14.75, .53, -.67, TIN)
+    swellRun(3.14, 2.63, 22.17, .54, .62, BRASS)
+    supply(TAILWIND, 7.16)
+    gap(4.98, -.8)
+    prize()
+    rest()
+    drift(1.13)
+    fork(-1.0)
+    narrow(-1.32, 13.84)
+    turn(-3.31)
+    prize()
+    rest()
+    swellRun(-2.12, 2.41, 20.91, .44, -.72, PAVERS)
+    swellRun(.54, 1.52, 13.56, .5, .45, TIN)
+    supply(FEATHER)
+    drawbridge(5.42, .8, 1.22, 4.51)
+    turn(2.81)
+    prize(-.28)
+}
+
+// 44 · The current changes sides between the two buoy pairs.
+fn reefSlalom() {
+    castOff(1.93, 2.58, 15.98, SHELL, 1.03)
+    buoyPair(-1.0)
+    bluster(1.0)
+    swellRun(-1.73, 1.67, 16.23, .48, .43, PLATE)
+    prize()
+    rest()
+    tip(-3.04)
+    turn(-1.21)
+    supply(KEEL)
+    bluster(-1.0)
+    buoyPair(1.0, 4.31)
+    turn(1.95)
+    gap(4.91)
+    narrow(3.32, 11.31, BRASS)
+    prize()
+    rest()
+    swellRun(1.84, 2.49, 23.61, .57, 1.16, MAPLE)
+    supply(TAILWIND)
+    fork(1.0)
+    drift(.0, -1.0)
+    narrow(-1.48, 12.25)
+    prize()
+}
+
+// 45 · Three different bridge cycles and a shifting landing in between.
+fn theDrawbridge() {
+    castOff(-3.08, 2.01, 15.28, TAILWIND, -.57)
+    drawbridge(5.06, .23, 1.8, 4.71)
+    turn(-.25)
+    sweep(1.0)
+    turn(1.84)
+    prize()
+    rest()
+    biscuit(2.42)
+    swellRun(.43, 2.24, 19.98, .42, .63, RUNNER)
+    supply(FEATHER)
+    drawbridge(7.48, -.84, 1.37, 3.68)
+    drift(-2.11)
+    turn(-3.26)
+    prize()
+    rest()
+    swellRun(-1.12, 2.38, 21.4, .49, -.74, BRASS)
+    supply(KEEL)
+    tip(1.23)
+    across(ICE, 2.36)
+    drawbridge(5.29, -.74, 2.14, 5.41)
+    narrow(.71)
+    prize()
+}
+
+// 46 · A long banked sweep with a narrow illuminated inner line.
+fn lighthouseTurn() {
+    castOff(2.61, 2.26, 13.41, SHELL, 1.17)
+    sweep(-1.0, ROLLER)
+    turn(.41, 12.62)
+    supply(KEEL)
+    let bendIn = trace(22.75, -3.49, BRASS, 3.36, .44, -1.11)
+    deck[bendIn].roll = .069
+    swell(bendIn, deck[bendIn].a, pathS - 10.77, pathS, 2.04)
+    prize()
+    rest()
+    let bendOut = trace(24.26, 2.98, MAPLE, 3.78, .44, -1.64)
+    deck[bendOut].roll = -.057
+    narrow(3.43, 13.31, HIGH)
+    gap(4.65, -.78, .44)
+    swellRun(.54, 2.47, 21.8, .53, .89, PLATE)
+    prize()
+    rest()
+    fork(-1.0)
+    turn(-2.39)
+    supply(FEATHER)
+    gap(7.61, 1.02, .0, 9.16)
+    tip(.64)
+    turn(2.64)
+    prize()
+}
+
+// 47 · Alternating automatic and manual flights. The first landing
+// is wide enough to charge a second jump without braking.
+fn whitecaps() {
+    castOff(-1.96, 2.05, 14.43, FEATHER, -.57)
+    gap(7.19, .64, .0, 8.67)
+    bounce(5.23, .79)
+    narrow(1.31, 11.83)
+    prize()
+    rest()
+    swellRun(3.27, 1.87, 16.23, .49, .72, MAPLE)
+    supply(TAILWIND)
+    gap(4.34, -.4)
+    gap(5.21, -.85)
+    turn(.0)
+    prize(.19)
+    rest()
+    gusts(1.81, 33.67)
+    drift(-1.5)
+    across(ICE, -2.91)
+    supply(KEEL)
+    narrow(-2.01)
+    bounce(5.65, .76)
+    swellRun(1.2, 1.53, 14.37, .49)
+    gap(4.83, .78)
+    turn(3.11)
+    prize()
+}
+
+// 48 · Slow down at the red floats, then sprint off the dry stone.
+fn theBreakwater() {
+    castOff(2.72, 2.44, 15.58, TAILWIND, .36)
+    swellRun(.51, 2.48, 23.61, .44, -.62, PAVERS)
+    pontoon(-.73, 11.72, 5.8)
+    turn(-3.06)
+    prize()
+    rest()
+    gusts(1.57)
+    narrow(-1.12, 12.34)
+    turn(1.47)
+    supply(SHELL)
+    rocks(1.0)
+    turn(3.17)
+    gap(5.19)
+    prize()
+    rest()
+    swellRun(.13, 2.61, 22.33, .53, .86, MAPLE)
+    pontoon(-1.48, 13.13, 5.4)
+    turn(-2.51)
+    supply(FEATHER)
+    drawbridge(5.81, .71, 1.46, 3.64)
+    turn(.65)
+    prize()
+}
+
+// 49 · The first bell swings across the outside line. The second
+// guards the mouth of a narrow belt after a taller descent.
+fn twoBells() {
+    castOff(-2.49, 1.92, 12.16, SHELL, -.66)
+    swellRun(.72, 2.19, 20.45, .46, .74, TIN)
+    gateAt(CHIME, pathS - 12.92, lane(pieces - 1, pathS - 12.92) + 1.31, .527, .864, 3.46)
+    supply(TAILWIND)
+    gap(5.49, 1.21)
+    tip(3.26)
+    prize()
+    rest()
+    drift(1.12)
+    across(ICE, -.36, 12.95)
+    narrow(-2.23)
+    biscuit(-2.81)
+    turn(-.42)
+    prize()
+    rest()
+    swellRun(2.41, 2.72, 24.36, .52, .69, BRASS)
+    gateAt(CHIME, pathS - 5.36, lane(pieces - 1, pathS - 5.36) - 1.29, .497, .793, 2.81)
+    supply(KEEL, 18.28)
+    fork(1.0)
+    turn(.64)
+    supply(TAILWIND)
+    gap(5.11, -1.04)
+    turn(-2.19)
+    prize()
+}
+
+// 50 · Carry speed up the lighthouse ramp. Brake at the floats and
+// recover in time for the last crossing.
+fn sunriseCup() {
+    castOff(3.19, 2.47, 15.56, KEEL, -.54)
+    buoyPair(1.0)
+    drift(.81, -1.0)
+    swellRun(-2.16, 2.41, 21.87, .43, -.93, RUNNER)
+    supply(FEATHER)
+    drawbridge(6.28, -.96, 1.86, 3.72)
+    prize()
+    rest()
+    gusts(1.64)
+    narrow(-1.38, 13.78)
+    bluster(-1.0)
+    turn(.86)
+    supply(TAILWIND)
+    gap(5.11, 1.32)
+    biscuit(3.19)
+    turn(1.31)
+    prize()
+    rest()
+    fork(-1.0)
+    swellRun(-1.14, 2.68, 23.63, .49, 1.01, MAPLE)
+    pontoon(-2.71, 13.66, 5.4)
+    across(BELT, -1.18, 12.33)
+    supply(FEATHER)
+    gap(8.06, 1.15, .0, 8.92)
+    turn(2.12)
+    prize()
+}
+
+fn regatta() {
+    if level == 41 { firstBuoy() }
+    if level == 42 { spinnaker() }
+    if level == 43 { twinSwells() }
+    if level == 44 { reefSlalom() }
+    if level == 45 { theDrawbridge() }
+    if level == 46 { lighthouseTurn() }
+    if level == 47 { whitecaps() }
+    if level == 48 { theBreakwater() }
+    if level == 49 { twoBells() }
+    if level == 50 { sunriseCup() }
+}
+
 fn journey() {
     beginTrip()
     if level == 5 { strawberrySteps() }
@@ -1064,5 +1398,6 @@ fn journey() {
     if level == 38 { abyssalVault() }
     if level == 39 { fireflyFlight() }
     if level == 40 { lastLight() }
+    if level > 40 { regatta() }
     deliver()
 }

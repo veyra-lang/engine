@@ -1,3 +1,4 @@
+import { circuit, dispatch, issue } from './circuit.mjs'
 import { scene, node } from '../../packages/engine/scene.mjs'
 import {
   characterFormat,
@@ -6,6 +7,7 @@ import {
   characterOptions,
   startingRules,
   createCharacter,
+  bindCharacter,
   palettes,
   readRecording,
 } from '../../packages/engine/character/index.mjs'
@@ -52,18 +54,21 @@ export const routes = [
     color: '#599797',
   },
 ]
-export const isRoute = id => routes.some(r => r.id === id)
-export function lineProgram(module, id) {
-  const n = routes.findIndex(r => r.id === id)
-  const api = new WebAssembly.Instance(module, { math: Math }).exports
+export const destinations = routes.concat(circuit)
+export const isRoute = id => !!dispatch(id) || routes.some(r => r.id === id)
+export function lineProgram(module, id, reuse) {
+  const mail = dispatch(id)
+  const n = mail?.station ?? routes.findIndex(r => r.id === id)
+  const api = reuse ?? new WebAssembly.Instance(module, { math: Math }).exports
   if (!api.configure(n)) throw RangeError('Choose an Air Post route.')
+  if (mail) issue(api, mail)
   return api
 }
-export function lineProject(module, id) {
+export function lineProject(module, id, configured) {
   if (id === 'post') return sampleCharacter('post')
-  const e = lineProgram(module, id),
+  const e = configured ?? lineProgram(module, id),
     n = e.line.value,
-    route = routes[n]
+    route = dispatch(id) ?? routes[n]
   const extras = {},
     nodes = []
   function add(kind, id, x, y, z, width, height, depth, color, skin = 'plain', more = {}) {
@@ -113,15 +118,31 @@ export function lineProject(module, id) {
     add(
       'light',
       'letter' + 'ABC'[i],
-      x + (i === 0 ? 0.73 : 0),
+      route.number ? e.dispatchX(i) : x + (i === 0 ? 0.73 : 0),
       y + 0.45,
       z + 0.82,
-      3.32,
+      e.job(i) === 8 ? 1.64 : 3.32,
       2.56,
       1.94,
       '#ffecbd',
       'mail',
     )
+    if (e.low(i)) {
+      add('wall', 'roof' + i, x, y + 1.014, z - 1.224, 5.63, 0.656, 0.879, '#ce4535', 'arch')
+      for (const dir of [-1, 1])
+        add(
+          'wall',
+          (dir < 0 ? 'port' : 'starboard') + i,
+          x + dir * 2.7,
+          y,
+          z - 1.224,
+          0.28,
+          1.84,
+          0.91,
+          '#266570',
+          'beam',
+        )
+    }
     add('flag', 'save' + i, x, y, z - 0.99, 3.1, 1.89, 1.28, '#12ab93', 'dawn')
     add('pad', 'launch' + i, x, y, e.departureZ(i), 3.7, 0.18, 1.7, '#ed5c2a', 'deck', {
       force: 8.6,
@@ -139,25 +160,26 @@ export function lineProject(module, id) {
       'ring',
     )
     if (e.spring(i)) {
+      const dive = e.job(i) === 5
       add(
         'pad',
         'breeze' + i,
         e.ringX(i),
-        y - 0.02,
-        e.ringZ(i) - 0.96,
+        y - (dive ? 2.16 : 0.02),
+        e.ringZ(i) - (dive ? 0.835 : 0.96),
         5.08,
-        3.23,
+        dive ? 4.4 : 3.23,
         0.9,
         '#19b8ca',
         'deck',
-        { force: 7.74 },
+        { force: dive ? 8.31 : 7.74 },
       )
     }
     if (e.ferry(i)) {
       add(
         'pad',
-        'express',
-        e.directX(),
+        route.number ? 'express' + i : 'express',
+        route.number ? e.ringX(i) - 3.74 : e.directX(),
         y - 0.03,
         e.ringZ(i) - 0.96,
         3.38,
@@ -191,6 +213,7 @@ export function lineProject(module, id) {
 }
 
 export function inspectStep(e, s, c) {
+  if (e.rally.value) e.expressRun(!!c.run)
   const movement = Boolean(c.forward || c.right || c.x || c.z || c.jump || c.glide)
   return !!e.observe(
     s.tick,
@@ -252,6 +275,13 @@ export function unpack(row) {
   }
 }
 export function verifyLine(module, id, raw) {
+  return inspectRecording(module, id, raw, {})
+}
+// A book can contain a hundred recordings. Recycle a separate verifier
+// across the synchronous checks. Each bind clears the course, lays out
+// the original nodes and resets the complete pilot. No active rig or
+// imported program ever enters this pair of Wasm instances.
+function inspectRecording(module, id, raw, workspace) {
   if (!isRoute(id) || typeof raw !== 'string' || raw.length > pageLimit)
     throw Error('Use a saved route.')
   const record = JSON.parse(raw)
@@ -264,15 +294,17 @@ export function verifyLine(module, id, raw) {
     record.commands.length > 7200
   )
     throw Error('A flight needs a line and real controls.')
-  const project = lineProject(module, id)
+  const test = lineProgram(module, id, workspace.line)
+  workspace.line = test
+  const project = lineProject(module, id, test)
   const take = readRecording({
     format: 'veyra.character.take.1',
     segments: record.commands,
     project,
   })
   if (take.length > 14400) throw RangeError('A pace flight lasts up to two minutes.')
-  const test = lineProgram(module, id),
-    motor = createCharacter(project)
+  const motor = workspace.pilot ? bindCharacter(workspace.pilot, project) : createCharacter(project)
+  workspace.pilot ??= { module: motor.module, exports: motor.api }
   const path = new Float32Array((Math.ceil(take.length / sampleEvery) + 2) * 4)
   const s = motor.s
   let cursor = 0
@@ -293,6 +325,11 @@ export function verifyLine(module, id, raw) {
   }
   if (!s.victory || !test.finish.value || s.tick !== s.victory)
     throw Error('No delivery in this take.')
+  if (
+    test.wrongLeg.value ||
+    (test.rally.value && [0, 1, 2].some(i => test.mandatory(i) && !test.marked(i)))
+  )
+    throw Error('Missing a required postmark.')
   keep()
   const receipt = { ...summary(test), take }
   return {
@@ -313,12 +350,14 @@ export function verifyLine(module, id, raw) {
 }
 
 export function postBook(module, storage) {
+  const workspace = {}
   const entries = new Map()
   const key = (id, slot) => airFormat + '.' + id + '.' + slot
   function entry(id) {
     if (!isRoute(id)) throw RangeError('Unknown line')
     if (entries.has(id)) return entries.get(id)
     const value = { fast: null, full: null, inMemory: !storage, discarded: false }
+    let rawFast = null
     for (const slot of ['fast', 'full']) {
       let data
       try {
@@ -329,20 +368,29 @@ export function postBook(module, storage) {
       }
       if (!data) continue
       try {
-        const checked = verifyLine(module, id, data)
+        const checked =
+          rawFast === data ? value.fast : inspectRecording(module, id, data, workspace)
         if (slot === 'full' && !checked.clean) throw Error('Incomplete collection')
         value[slot] = checked
+        if (slot === 'fast') rawFast = data
       } catch {
         value.discarded = true
       }
     }
+    if (dispatch(id) && !value.fast && value.full) value.fast = value.full
     entries.set(id, value)
     return value
   }
+  function frontier() {
+    for (const card of circuit) if (!entry(card.id).fast) return card.number
+    return circuit.length
+  }
   function finish(id, take) {
+    const card = dispatch(id)
+    if (card && card.number > frontier()) throw Error('Deliver the earlier bags first.')
     if (!authentic(module, id, take.project)) throw Error('Edited routes are for practice.')
     const raw = JSON.stringify({ format: airFormat, line: id, commands: take.segments })
-    const checked = verifyLine(module, id, raw)
+    const checked = inspectRecording(module, id, raw, workspace)
     const row = entry(id)
     const previous = row.fast
     const best = !previous || checked.ticks < previous.ticks
@@ -359,5 +407,5 @@ export function postBook(module, storage) {
     if (perfect) save('full')
     return { best, perfect, previous, row, checked }
   }
-  return { entry, finish }
+  return { entry, finish, frontier }
 }

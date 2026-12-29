@@ -161,7 +161,8 @@ export function survey(
         if (g.block[k] !== i) continue
         const w = Math.max(0, 1 - Math.abs(at - g.s[k]) / 5.6)
         if (g.kind[k] === 6) pos += (g.x[k] - e.lane(i, g.s[k]) + d.x[i]) * w * cents
-        else if (g.kind[k] === 1 || g.kind[k] === 4) pos += Math.sign(pos - g.x[k]) * w * dodge
+        else if (g.kind[k] === 1 || g.kind[k] === 4 || g.kind[k] === 5)
+          pos += Math.sign(pos - g.x[k]) * w * dodge
         else if (g.kind[k] === 3 || g.kind[k] === 2)
           pos += Math.sign(pos - g.x[k]) * w * (g.kind[k] === 3 ? 0.85 : 0.78)
       }
@@ -181,9 +182,10 @@ export function tape(
   vm,
   id,
   {
+    gear = 0,
     plan = runs[id - 1],
-    period = 20,
-    lead = 0.42,
+    period = id === 2 ? 21 : 20,
+    lead = id === 2 ? (gear === 3 ? 0.425 : 0.4) : 0.42,
     predict = 0.224,
     threshold = 0.115,
     bias = 0,
@@ -192,10 +194,11 @@ export function tape(
     stop = [],
     windup = 39,
     release = 0.12,
+    followFlags = id >= 41,
     trace = false,
   } = {},
 ) {
-  vm.start(id)
+  startRide(vm, id, gear)
   const { e, s, a } = vm
   const actions = [],
     marks = [],
@@ -222,13 +225,19 @@ export function tape(
       const steer = error > threshold ? 8 : error < -threshold ? 4 : 0
       const balance = s.lean + s.leanV * 0.133
       const lean = balance > tilt ? 16 : balance < -tilt ? 32 : 0
-      const brake = stop.some(([a, b]) => tick >= a && tick < b)
-      previous = brake ? 2 : 1 | steer | lean
+      // Pulse the brake at the red floats just as a player would.
+      // Keep reading the road and steering during each braking interval.
+      const slow = s.nextSlow < 3.2 && s.vs > s.speedLimit - 0.53
+      const brake = slow || stop.some(([a, b]) => tick >= a && tick < b)
+      previous = (brake ? 2 : 1) | steer | lean
     }
     // Line up with the takeoff mark, then release the button. Steering
     // remains on its own cadence, just like holding a thumb on Jump.
     previous &= ~64
-    if (
+    if (followFlags) {
+      // Hold exactly while the game tells the rider to hold.
+      if (e.takeoff() === 1) previous |= 64
+    } else if (
       leapIndex < jump.length &&
       (chargeTicks || s.cs >= jump[leapIndex] - s.vs * (windup / 120 - release))
     ) {
@@ -275,6 +284,7 @@ export function tape(
   }
   return {
     id,
+    ...(gear ? { gear } : {}),
     ticks: s.clock,
     won: s.phase === 2,
     clean: s.clean,
@@ -298,24 +308,54 @@ export const motor = () => machine(compileWheel())
 // Input cadence and chosen lines for the two sides of each fork.
 const runSettings = {
   7: { period: 12, early: 0.13 },
-  19: { period: 16 },
-  26: { period: 18, early: 0.13, lead: 0.405, windup: 38 },
+  17: { lead: 0.33, dodge: 0.24 },
+  19: { lead: 0.4, dodge: 0.24 },
+  26: { early: 0.13, lead: 0.33, windup: 38, dodge: 0.24 },
+  30: { lead: 0.4, dodge: 0.24 },
   31: { lead: 0.34, dodge: 0.46 },
   35: { lead: 0.34, dodge: 0.46 },
   36: { period: 13, early: -0.25 },
   38: { period: 16 },
-  40: { period: 14 },
+  40: { period: 12, lead: 0.36 },
+  41: { dodge: 0.66 },
+  43: { period: 14, lead: 0.36 },
+  44: { period: 16, lead: 0.33, dodge: 0.66 },
+  47: { lead: 0.33 },
+  49: { lead: 0.36, dodge: 0.66 },
+  48: { lead: 0.33, dodge: 0.42 },
 }
-const quickSettings = { 26: { period: 14 }, 35: { period: 14, lead: 0.4, release: 0.22 } }
+const quickSettings = {
+  26: { period: 14 },
+  35: { lead: 0.425, dodge: 0.24, release: 0.22 },
+  44: { period: 17, lead: 0.4, dodge: 0.66 },
+}
 
-export function delivery(vm, id, fast = false) {
-  if (id <= 4) return fast ? shortcut(vm, id) : tape(vm, id)
-  const plan = survey(vm, id, { ...((fast && quickSettings[id]) || runSettings[id]), fast })
+// Fitting the hub changes lean through a turn. In these runs the rider
+// leads a corner differently to meet the same flag or moving moon.
+const gyroLine = {
+  25: { lead: 0.36, dodge: 0.66 },
+  30: { lead: 0.38, dodge: 0.24 },
+  40: { period: 10, lead: 0.33, dodge: 0.66 },
+  44: { period: 16, lead: 0.38, dodge: 0.66 },
+}
+
+function startRide(vm, id, gear = 0) {
+  if (!Number.isInteger(gear) || gear < 0 || gear > 3) throw RangeError('Choose a valid attachment')
+  vm.start(id)
+  if (gear && !vm.e.equip(gear)) throw Error('Cannot equip a moving wheel')
+}
+
+export function delivery(vm, id, fast = false, gear = 0) {
+  if (id <= 4) return fast ? shortcut(vm, id, gear) : tape(vm, id, { gear })
+  const options = (fast && quickSettings[id]) || runSettings[id]
+  let trim = gear === 3 ? gyroLine[id] : undefined
+  if (gear === 3 && fast && id === 44) trim = { period: 16, lead: 0.38, dodge: 0.8 }
+  const plan = survey(vm, id, { ...options, ...trim, fast })
   if (fast && !vm.s.splits) throw RangeError('This route has no split.')
-  return tape(vm, id, plan)
+  return tape(vm, id, { ...plan, gear })
 }
 
-export function shortcut(vm, id) {
+export function shortcut(vm, id, gear = 0) {
   let plan = runs[id - 1].slice()
   if (id === 2) {
     plan = plan.filter(([s]) => s < 75 || s > 100)
@@ -325,22 +365,28 @@ export function shortcut(vm, id) {
     plan.push([89, -0.29], [91, -0.73], [105, -1.25], [109, -1.4])
   } else throw RangeError('The kitchen and pantry have shortcuts')
   plan.sort((a, b) => a[0] - b[0])
-  return tape(vm, id, { plan, jump: id === 3 ? [95.52] : [112.46] })
+  return tape(
+    vm,
+    id,
+    id === 3 ? { plan, jump: [95.52], gear } : { plan, period: 13, lead: 0.33, gear },
+  )
 }
-export function rehearsals(vm = motor()) {
-  return [1, 2, 3, 4].map(level => tape(vm, level)).concat([2, 3].map(level => shortcut(vm, level)))
+export function rehearsals(vm = motor(), gear = 0) {
+  return [1, 2, 3, 4]
+    .map(level => tape(vm, level, { gear }))
+    .concat([2, 3].map(level => shortcut(vm, level, gear)))
 }
-export function tour(vm = motor()) {
-  const rides = rehearsals(vm)
-  for (let i = 5; i <= 40; i++) {
-    rides.push(delivery(vm, i))
-    if (vm.s.splits) rides.push(delivery(vm, i, true))
+export function tour(vm = motor(), gear = 0) {
+  const rides = rehearsals(vm, gear)
+  for (let i = 5; i <= 50; i++) {
+    rides.push(delivery(vm, i, false, gear))
+    if (vm.s.splits) rides.push(delivery(vm, i, true, gear))
   }
   return rides
 }
 
 export function perform(vm, route, onStep = null) {
-  vm.start(route.id)
+  startRide(vm, route.id, route.gear)
   const { s, e } = vm
   for (const [count, mask] of route.actions) {
     if (
@@ -387,7 +433,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     return { ...report, actions: route.actions }
   })
   if (process.argv.includes('--json'))
-    console.log(JSON.stringify({ version: 1, hz: 120, routes: details }, null, 2))
+    console.log(JSON.stringify({ version: 2, hz: 120, routes: details }, null, 2))
   else
     for (const entry of details) {
       const time = (entry.ticks / 120).toFixed(3)

@@ -50,7 +50,7 @@ test('all docks project before any paint, with a clear actor and pennant corrido
   for (const [w, h, top, bottom] of [...screens, ...seq(48, j => [320 + j * 71, 800, 0, 0])]) {
     map.resize(w, h, { top, bottom })
     assert.equal(map.resize(w, h, { top, bottom }), false)
-    for (let chapter = 0; chapter < 4; chapter++) {
+    for (let chapter = 0; chapter < 5; chapter++) {
       map.setChapter(chapter)
       e.arrange(w, h, top, bottom, chapter)
       const points = seq(10, i => map.project(i))
@@ -66,7 +66,7 @@ test('all docks project before any paint, with a clear actor and pennant corrido
     }
   }
   assert.equal(map.resize(0, 0), false)
-  for (const n of [-1, 4, NaN, 1.25]) assert.throws(() => map.setChapter(n), RangeError)
+  for (const n of [-1, 5, NaN, 1.25]) assert.throws(() => map.setChapter(n), RangeError)
   for (const n of [-1, 10, '5', undefined]) assert.throws(() => map.anchor(n), RangeError)
   assert.throws(() => map.path(0, 10, 0.5), RangeError)
   assert.throws(() => map.draw({ selected: 10 }), RangeError)
@@ -79,7 +79,7 @@ test('every forward, reverse and skipped crossing follows the same spline and he
   const map = createArchipelago({ renderer: renderSink() })
   for (const [w, h, top, bottom] of screens) {
     map.resize(w, h, { top, bottom })
-    for (let c = 0; c < 4; c++) {
+    for (let c = 0; c < 5; c++) {
       map.setChapter(c)
       for (let i = 0; i < 10; i++) {
         const start = map.anchor(i)
@@ -140,7 +140,7 @@ test('tyre contact lies on the built planks, including curved spans at phone wid
   const map = createArchipelago({ renderer: renderSink() })
   for (const [w, h, top, bottom] of screens.slice(0, 7)) {
     map.resize(w, h, { top, bottom })
-    for (let c = 0; c < 4; c++) {
+    for (let c = 0; c < 5; c++) {
       map.setChapter(c)
       map.draw({ selected: 2, unlocked: 4, spotlight: 8 })
       let road
@@ -190,12 +190,12 @@ function print(group) {
   return createHash('sha256').update(parts.sort().join('')).digest('hex')
 }
 
-test('all forty landmarks have distinct geometry and live movement independent of colour', () => {
+test('all fifty landmarks have distinct geometry and live movement independent of colour', () => {
   const vm = routeMachine()
   const kit = paintBox(),
     world = new R.Group(),
     shapes = new Set()
-  for (let c = 0; c < 4; c++) {
+  for (let c = 0; c < 5; c++) {
     vm.e.arrange(1440, 900, 72, 104, c)
     for (let i = 0; i < 10; i++) {
       const fixed = kit.artist(world, 'Fixed', true),
@@ -219,7 +219,7 @@ test('all forty landmarks have distinct geometry and live movement independent o
       fixed.dispose()
     }
   }
-  assert.equal(shapes.size, 40)
+  assert.equal(shapes.size, 50)
   assert.equal(world.children.length, 0)
   kit.dispose()
 })

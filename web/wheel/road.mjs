@@ -373,7 +373,8 @@ function rim(g, vm, i) {
     { line, part, push, pop } = g
   const kind = d.kind[i],
     length = d.b[i] - d.a[i]
-  const curved = Math.abs(d.curve[i]) + 0.08 * Math.abs(d.dip[i]) > 0.001
+  crests(g, vm, i)
+  const curved = d.rise[i] !== 0 || Math.abs(d.curve[i]) + 0.08 * Math.abs(d.dip[i]) > 0.001
   const steps = curved ? Math.max(3, Math.ceil(length * 0.8)) : 1
   const blocks = [0, 1, 2, 7, 9, 10, 11, 12, 14, 15].includes(kind)
   if (blocks)
@@ -518,7 +519,377 @@ function rim(g, vm, i) {
     }
   }
 }
-function token(g, vm, j, t) {
+// Brass fittings stand out on the bright fairground and the night pier.
+// All four charms share the marker batch and the existing pottery, metal
+// and light materials. Their silhouettes carry the meaning without colour.
+const powerColour = ['#ff7728', '#b776ff', '#ed4268', '#00bde1']
+function charm(g, kind, t, fine) {
+  const { part, push, pop, line } = g
+  if (kind === 10) {
+    // Orange airscrew with folded tips and an ivory stripe on each blade.
+    part('ring', sea, 0, 0, -0.07, 1.12, 1.12, 0.9, 'pot')
+    part('rim', butter, 0, 0, -0.016, 1.108, 1.108, 0.8, 'light')
+    for (let k = 0; k < 3; k++) {
+      push(0, 0, 0, 0, 0, t * 3.9 + (k * TAU) / 3)
+      part('drop', '#ff6517', -0.04, 0.3, 0, 0.271, 0.47, 0.162, 'pot', -0.14, 0.22, 0.27)
+      if (fine) {
+        part('pillow', cream, -0.072, 0.397, 0.04, 0.229, 0.058, 0.094, 'pot', 0, 0.22, 0.27)
+        part('bead', butter, -0.096, 0.48, 0.011, 0.151, 0.095, 0.11, 'light')
+      }
+      pop()
+    }
+    part('pipe', brass, 0, 0, 0.063, 0.321, 0.224, 0.321, 'brass', Math.PI / 2)
+    part('drop', '#fff1aa', 0, 0, 0.17, 0.256, 0.256, 0.153, 'light')
+  } else if (kind === 11) {
+    // A broad quill and paired cut vanes. The tip points up the jump.
+    push(0, -0.033, 0, 0.03, 0, -0.48 + 0.073 * Math.sin(2.2 * t))
+    part('drop', '#793595', 0, 0.134, -0.023, 0.496, 0.977, 0.19, 'pot')
+    part('drop', '#ffd6fb', 0.023, 0.156, 0.034, 0.391, 0.854, 0.146, 'light')
+    for (const sign of [-1, 1]) {
+      for (let k = 0; k < 5; k++) {
+        const y = -0.208 + 0.149 * k
+        const reach = 0.137 + 0.042 * Math.sin(0.7 * k)
+        part(
+          'drop',
+          sign > 0 ? '#de9fff' : '#ae67de',
+          sign * reach,
+          y,
+          0.081,
+          0.148,
+          0.407 - k * 0.021,
+          0.103,
+          'pot',
+          0,
+          0,
+          -sign * 0.78,
+        )
+      }
+    }
+    line(brass, 0, -0.623, 0.138, 0, 0.42, 0.138, 0.063, 'brass')
+    part('loop', butter, 0, -0.551, 0.137, 0.212, 0.212, 0.392, 'brass')
+    pop()
+  } else if (kind === 12) {
+    // A fluted scallop guards a single pearl.
+    for (let k = -3; k <= 3; k++) {
+      push(0, -0.352, 0, 0, 0, 0.356 * k)
+      const reach = 0.897 - 0.037 * Math.abs(k)
+      part('drop', k % 2 ? '#f34f74' : '#ff8b87', 0, reach * 0.51, 0, 0.283, reach, 0.221, 'pot')
+      if (fine) part('drop', '#ffcc98', 0, reach * 0.596, 0.093, 0.05, reach * 0.56, 0.037, 'brass')
+      pop()
+    }
+    part('pillow', brass, 0, -0.364, 0, 0.543, 0.172, 0.381, 'brass')
+    part('drop', '#fff6db', 0, -0.121, 0.201, 0.407, 0.418, 0.409, 'pot')
+    part('bead', '#ffffff', -0.066, -0.064, 0.376, 0.086, 0.082, 0.069, 'light')
+  } else {
+    // Anchor flukes, crossbar and shackle. Keep the sky visible between them.
+    const blue = '#00a2be'
+    part('loop', brass, 0, 0.413, 0, 0.335, 0.335, 0.731, 'brass')
+    part('pipe', blue, 0, -0.066, 0, 0.149, 0.798, 0.149, 'pot')
+    line(sea, -0.303, 0.193, 0, 0.303, 0.193, 0, 0.115, 'pot')
+    part('bead', butter, 0, -0.383, 0, 0.207, 0.211, 0.183, 'brass')
+    for (const sign of [-1, 1]) {
+      part('bead', '#a8feff', 0.301 * sign, 0.192, 0, 0.131, 0.142, 0.134, 'light')
+      line(blue, 0, -0.4, 0, 0.322 * sign, -0.297, 0, 0.149, 'pot')
+      line(blue, 0.306 * sign, -0.315, 0, 0.45 * sign, -0.083, 0, 0.133, 'pot')
+      part(
+        'cone',
+        '#28d9e8',
+        sign * 0.417,
+        -0.082,
+        0,
+        0.322,
+        0.337,
+        0.261,
+        'pot',
+        0,
+        0,
+        -sign * 0.42,
+      )
+    }
+  }
+}
+
+function pickup(g, vm, index, kind, x, y, z, t) {
+  const { part, push, pop } = g
+  const { e, s, a } = vm
+  const tint = powerColour[kind - 10]
+  const at = -z
+  const distance = at - s.cs
+  if (a.gate.taken[index]) {
+    if (t && s.lastPower === kind && s.sailAge < 44 && distance > -4.1) {
+      const f = s.sailAge / 44
+      const scale = 0.173 * (1 - f)
+      for (let i = 0; i < 9; i++) {
+        const u = (TAU * i) / 9
+        const r = 0.37 + 1.04 * f
+        part(
+          'chip',
+          i % 2 ? tint : cream,
+          x + Math.sin(u) * r,
+          y + 0.98 + (1.1 + Math.cos(u)) * f,
+          z + Math.cos(u) * r,
+          scale,
+          scale * 1.47,
+          scale,
+          'light',
+        )
+      }
+    }
+    return
+  }
+  const time = t ? t * 3.41 + index : 0
+  const k = a.gate.block[index]
+  const slope = Math.atan(e.grade(k, at))
+  push(x, y + 0.047, z, slope, 0, Math.atan(a.deck.tilt[k]))
+  part('ring', tint, 0, 0, 0, 1.37, 1.37, 0.414, 'light', Math.PI / 2)
+  part('rim', cream, 0, 0.005, 0, 1.083, 1.083, 0.414, 'light', Math.PI / 2)
+  pop()
+  const bob = 1.316 + Math.sin(time) * 0.089
+  push(x, y + bob, z, -0.066, 0.32 * Math.sin(time * 0.61), 0.064 * Math.sin(time))
+  charm(g, kind, t, distance < 15)
+  if (distance < 19)
+    for (const sign of [-1, 1]) {
+      const dy = sign * 0.137 * Math.sin(time * 0.75)
+      part('chip', tint, 0.728 * sign, dy, 0, 0.126, 0.287, 0.105, 'light')
+      part('chip', cream, 0.728 * sign, dy, 0, 0.237, 0.072, 0.105, 'light')
+    }
+  pop()
+}
+
+// The bell cage travels with its red mooring and falls silent after a hit.
+function bellBuoy(g, x, y, z, p, j, t) {
+  const { part, push, pop } = g
+  const down = p.hit[j] > 0 ? 0.54 : 1
+  const radius = p.size[j] * 2
+  push(x, y + 0.015, z, 0, 0, -0.066 * p.side[j], radius)
+  part('loop', red, 0, 0.133, 0, 1.04, 1.04, 1.71, 'pot', Math.PI / 2)
+  part('taper', red, 0, 0.281, 0, 0.73, 0.49, 0.73, 'pot')
+  part('pipe', cream, 0, 0.266, 0, 0.708, 0.102, 0.708, 'pot')
+  for (const sign of [-1, 1])
+    part('bar', sea, 0.207 * sign, 0.54 * down, 0, 0.052, 0.679 * down, 0.052, 'brass')
+  part('pipe', red, 0, 0.94 * down, 0, 0.492, 0.118, 0.492, 'pot')
+  part('bead', '#fff6be', 0, 1.056 * down, 0, 0.215, 0.173, 0.215, 'light')
+  push(0, 0.89 * down, 0, 0, 0, 0.22 * Math.sin(t * 3.17) * p.side[j])
+  part('taper', butter, 0, -0.136, 0, 0.334, 0.254, 0.333, 'brass')
+  part('bead', brass, 0, -0.301, 0, 0.087, 0.101, 0.082, 'brass')
+  pop()
+  pop()
+}
+
+// Keep the wheel and the player's paws clear. The four feedback paths
+// hug the axle, trail the tread or flank the pressure patch.
+function wake(g, vm, t) {
+  const { s, e } = vm
+  if (s.phase !== 0 || s.side) return
+  const thrust = Math.min(1, e.powerLeft(10) / 38)
+  const plume = Math.min(1, e.powerLeft(11) / 38)
+  const shell = Math.min(1, e.powerLeft(12) / 44)
+  const keel = Math.min(1, e.powerLeft(13) / 36)
+  const burst = s.shieldFlash / 68
+  if (!(thrust || plume || shell || keel || burst)) return
+  const { part, push, pop, line } = g
+  push(s.cx, s.cy, -s.cs, 0, -s.yaw, -s.lean)
+  for (const sign of [-1, 1]) {
+    if (thrust && s.vs > 1.6) {
+      const wind = thrust * Math.min(1, s.vs / 9)
+      for (let k = 0; k < 6; k++) {
+        const f = (t * 1.67 + k * 0.317 + sign * 0.077 + 1) % 1
+        const pinch = Math.sin(Math.PI * f)
+        const x = sign * (0.27 + 0.391 * f + 0.088 * Math.sin(k))
+        const y = -0.339 + 0.179 * Math.sin(k * 14.7) + 0.13 * f * f
+        const z = 0.581 + f * 1.496 * wind
+        const w = (0.014 + 0.053 * pinch) * wind
+        part(
+          'drop',
+          k % 2 ? '#ff9524' : '#fff3af',
+          x,
+          y,
+          z,
+          w,
+          w,
+          0.508 * pinch * wind,
+          'light',
+          -0.079 * f,
+          sign * 0.21,
+        )
+      }
+    }
+    if (plume)
+      for (let k = 0; k < 3; k++) {
+        const x = (0.454 + k * 0.117) * sign
+        const y = 0.148 + 0.112 * Math.cos(5.4 * t) + 0.113 * k
+        part(
+          'drop',
+          k === 1 ? '#fff1fd' : '#da96ff',
+          x,
+          y,
+          0.288,
+          0.111 * plume,
+          (0.52 - k * 0.044) * plume,
+          0.132 * plume,
+          'pot',
+          0.41,
+          0,
+          -sign * 0.56,
+        )
+      }
+    if (shell || burst) {
+      const r = 1.65 + (burst && t ? 1 - burst : 0)
+      const extent = Math.max(shell, burst)
+      part(
+        'rim',
+        burst ? '#fff6db' : '#ffb8bb',
+        0.366 * sign,
+        0,
+        0,
+        r,
+        r,
+        0.615 * extent,
+        'light',
+        0,
+        Math.PI / 2,
+      )
+      const phase = t * 1.975 + 0.18 * sign
+      for (let k = 0; k < 3; k++) {
+        const arc = phase + (k * TAU) / 3
+        const rad = 0.113 * extent
+        part(
+          'bead',
+          k ? '#ff84aa' : cream,
+          0.366 * sign,
+          0.481 * r * Math.cos(arc),
+          0.481 * r * Math.sin(arc),
+          rad,
+          rad,
+          rad,
+          'light',
+        )
+      }
+    }
+    if (keel && s.grounded) {
+      const h = Math.atan(e.grade(s.support, s.contactS))
+      push(0.422 * sign, -0.631, 0, h, 0, 0)
+      part('pillow', '#1c7d91', 0, 0, 0, 0.173 * keel, 0.122 * keel, 0.961, 'pot')
+      part('block', '#53f1ff', 0, 0.058, 0, 0.119 * keel, 0.041 * keel, 0.977, 'light')
+      pop()
+    }
+  }
+  pop()
+}
+
+function crossing(g, vm, i) {
+  const {
+    a: { deck: d },
+    e,
+  } = vm
+  const { part, line } = g
+  const begin = d.a[i],
+    end = d.b[i],
+    span = end - begin
+  const lifting = d.effect[i] === 5
+  const y0 = d.y0[i]
+  for (const sign of [-1, 1]) {
+    const x0 = d.x0[i] + sign * (d.w0[i] * 0.5 + 0.15)
+    const x1 = d.x1[i] + sign * (d.w1[i] * 0.5 + 0.15)
+    if (lifting) {
+      // The counterweight descends as the front of the bridge rises.
+      const tip = d.y1[i]
+      const mast = y0 + 3.17
+      const weight = y0 + 1.89 - (tip - y0) * 0.69
+      part('taper', jade, x0, y0 + 1.32, -begin, 0.321, 3.89, 0.314, 'pot')
+      part('gear', brass, x0, mast, -begin, 0.625, 0.625, 0.175, 'brass', tip - y0, Math.PI / 2)
+      part('pipe', butter, x0, y0, -begin, 0.591, 0.345, 0.591, 'brass', 0, 0, Math.PI / 2)
+      line(sea, x0, mast, -begin, x1, tip, -end, 0.053, 'brass')
+      line(sea, x0, mast, -begin, x0, weight, -begin + 0.423, 0.064, 'brass')
+      part('taper', red, x0, weight, -begin + 0.423, 0.486, 0.683, 0.486, 'pot')
+      part('bead', butter, x1, tip + 0.027, -end, 0.237, 0.252, 0.237, 'light')
+    } else {
+      const y = y0 + d.y[i]
+      const lit = d.elapsed[i] > 26 ? '#ff472e' : '#ffda86'
+      for (let j = 0; j < 8; j++) {
+        const q = begin + span * ((j + 0.5) / 8)
+        const x = e.lane(i, q) + sign * (0.5 * e.widthAt(i, q) + 0.08)
+        part(
+          'pillow',
+          j % 2 ? red : cream,
+          x,
+          y - 0.054,
+          -q,
+          0.378,
+          0.324,
+          span * 0.116,
+          'pot',
+          0,
+          Math.atan2(x0 - x1, span),
+        )
+        part('bead', lit, x, y + 0.127, -q, 0.159, 0.141, 0.159, 'light')
+      }
+      part('pipe', sea, x0, y + 0.691, -begin, 0.108, 1.672, 0.108, 'pot')
+      part('loop', red, x0, y + 1.605, -begin, 1.041, 1.041, 1.31, 'pot')
+      part('pipe', cream, x0, y + 1.605, -begin, 0.868, 0.133, 0.868, 'pot', Math.PI / 2)
+      for (let k = 0; k < 2; k++)
+        for (const dir of [-1, 1]) {
+          const at = y + 1.445 + 0.258 * k
+          line(
+            red,
+            x0,
+            at,
+            -begin + 0.1,
+            x0 + dir * 0.228,
+            at + 0.169,
+            -begin + 0.1,
+            0.111,
+            'pot',
+            'block',
+          )
+        }
+    }
+  }
+}
+
+function crests(g, vm, i) {
+  const {
+    a: { deck: d },
+    e,
+  } = vm
+  const { line, part } = g
+  if (!d.rise[i]) return
+  // Stitch the shoulder through a material change without cutting a corner.
+  const start = d.h0[i],
+    end = d.h1[i],
+    peak = d.hc[i]
+  for (const side of [-1, 1]) {
+    const width = at => e.lane(i, at) + side * (0.5 * e.widthAt(i, at) - 0.147)
+    if (peak >= d.a[i] && peak < d.b[i]) {
+      const x = width(peak) + side * 0.196
+      const y = e.heightAt(i, x, peak)
+      part('bar', sea, x, y + 0.301, -peak, 0.09, 0.691, 0.09, 'pot')
+      part('bead', butter, x, y + 0.673, -peak, 0.2, 0.204, 0.2, 'light')
+    }
+    for (let k = 0; k < 12; k++) {
+      const step = (end - start) / 12
+      const a = Math.max(d.a[i], start + (k + 0.13) * step)
+      const b = Math.min(d.b[i], start + (k + 0.83) * step)
+      if (b <= a) continue
+      const p = width(a),
+        q = width(b)
+      line(
+        k % 2 ? cream : '#ff7644',
+        p,
+        e.heightAt(i, p, a) + 0.039,
+        -a,
+        q,
+        e.heightAt(i, q, b) + 0.039,
+        -b,
+        0.093,
+        'pot',
+        'block',
+      )
+    }
+  }
+}
+
+function token(g, vm, j, t, reduced) {
   const { a, s, e } = vm,
     p = a.gate
   const { part, line, push, pop } = g
@@ -528,6 +899,15 @@ function token(g, vm, j, t) {
     z = -p.s[j],
     r = p.size[j]
   switch (kind) {
+    case 5:
+      bellBuoy(g, x, y, z, p, j, reduced ? 0 : t)
+      break
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+      pickup(g, vm, j, kind, x, y, z, reduced ? 0 : t)
+      break
     case 6: {
       if (s.found & (1 << p.id[j])) return
       push(x, y, z, 0.076 * Math.sin(t * 4.1), Math.sin(t * 3.13 + j) * 0.63)
@@ -739,6 +1119,7 @@ function cues(g, vm, i, t) {
     e,
   } = vm
   if (!d.effect[i]) return
+  if (d.effect[i] === 5 || d.effect[i] === 6) return crossing(g, vm, i)
   const { part, push, pop, line } = g
   const a = d.a[i],
     span = d.b[i] - a
@@ -849,7 +1230,7 @@ export function roadway(world, kit, vm, pools) {
     tiles.push({ geo, animated, detail })
   }
   const objects = batch(root, kit, { name: 'Markers' })
-  function draw(t) {
+  function draw(t, reduced = false) {
     time.value = t
     if (s.grounded && s.support >= 0)
       time.touchPoint.value.set(
@@ -870,11 +1251,12 @@ export function roadway(world, kit, vm, pools) {
     }
     objects.begin()
     rewards(objects, vm, t)
+    wake(objects, vm, reduced ? 0 : t)
     for (let i = 0; i < s.pieces; i++) {
       if (a.deck.a[i] < s.cs + 35 && a.deck.b[i] > s.cs - 4) cues(objects, vm, i, t)
     }
     for (let j = 0; j < s.gates; j++)
-      if (a.gate.s[j] > s.cs - 5.2 && a.gate.s[j] < s.cs + 44) token(objects, vm, j, t)
+      if (a.gate.s[j] > s.cs - 5.2 && a.gate.s[j] < s.cs + 44) token(objects, vm, j, t, reduced)
     objects.flush()
   }
   return {

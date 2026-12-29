@@ -196,8 +196,8 @@ async function ride(p, id) {
   assert.equal(delivered.level, id)
   assert.equal(delivered.screen, 'finish')
   assert.equal(delivered.result, routes[id].ticks)
-  assert.equal(delivered.frontier, Math.min(40, id + 1))
-  assert.equal(delivered.lastReceipt.opened, id === 40 ? 0 : id + 1)
+  assert.equal(delivered.frontier, Math.min(50, id + 1))
+  assert.equal(delivered.lastReceipt.opened, id === 50 ? 0 : id + 1)
   return delivered
 }
 
@@ -277,9 +277,9 @@ async function firstVisit(w, h, options = {}) {
 async function lockedPaths() {
   const p = await pageAt(390, 844, { dpr: 2 })
   try {
-    let v = await load(p, '?stage=40&play=1&challenge=clean')
+    let v = await load(p, '?stage=50&play=1&challenge=clean')
     assert.equal(v.screen, 'menu')
-    assert.equal(v.level, 40)
+    assert.equal(v.level, 50)
     v = await shot(p, 'master-locked', 703)
     assert.equal(v.frontier, 1)
     assert.equal(v.unlocked, false)
@@ -295,8 +295,8 @@ async function lockedPaths() {
     assert.equal((await read(p)).screen, 'menu')
     await hit(p, '#courses')
     assert.equal(await p.locator('#dialog').getAttribute('data-card'), 'list')
-    await hit(p, '[data-circuit="3"]')
-    await hit(p, '[data-act="stage40"]')
+    await hit(p, '[data-circuit="4"]')
+    await hit(p, '[data-act="stage50"]')
     v = await read(p, 3800)
     assert.equal(v.screen, 'menu')
     assert.equal(v.clock, 0)
@@ -308,16 +308,16 @@ async function lockedPaths() {
     await hit(p, '[data-equip="2"]')
     v = await read(p)
     assert.equal(v.attachment, 2)
-    await load(p, '?cover=1&stage=40&play=1')
+    await load(p, '?cover=1&stage=50&play=1')
     v = await read(p, 5700)
     assert.equal(v.screen, 'preview')
     assert.equal(v.frontier, 1)
     assert.ok(v.rows.every(row => !row.rides))
     assert.equal(v.wallet.coins, 0)
-    v = await load(p, '?stage=40')
+    v = await load(p, '?stage=50')
     assert.equal(v.attachment, 2)
     assert.equal(v.unlocked, false)
-    await load(p, '?stage=40&play=1', true)
+    await load(p, '?stage=50&play=1', true)
     assert.equal(await p.locator('#hud').isVisible(), false)
     assert.equal(await p.locator('#welcome').isVisible(), true)
     assert.equal(await p.evaluate(() => typeof window.__moonwheelInspect), 'undefined')
@@ -328,15 +328,15 @@ async function lockedPaths() {
 }
 
 async function chapters(width, height, reduced = false) {
-  const p = await pageAt(width, height, { saved: saves[40], dpr: width === 390 ? 2 : 1, reduced })
+  const p = await pageAt(width, height, { saved: saves[50], dpr: width === 390 ? 2 : 1, reduced })
   try {
     let v = await load(p, '?stage=1&map=1')
-    assert.equal(v.frontier, 40)
+    assert.equal(v.frontier, 50)
     assert.equal(v.unlocked, true)
     assert.equal(v.screen, 'menu')
     const wallet = v.wallet
     const saved = v.rows
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       if (i) await hit(p, '#nextSea')
       assert.equal((await read(p)).voyage.chapter, i)
       for (let j = 0; j < 10; j++) {
@@ -349,7 +349,7 @@ async function chapters(width, height, reduced = false) {
         assert.ok(v.unlocked)
         assert.deepEqual(v.wallet, wallet)
         assert.equal(await p.locator('#course').innerText(), coursesByName[id - 1])
-        if (j === [0, 5, 7, 9][i]) await shot(p, 'sea' + i)
+        if (j === [0, 5, 7, 9, 4][i]) await shot(p, 'sea' + i)
       }
     }
     assert.deepEqual(v.rows, saved)
@@ -374,7 +374,7 @@ async function chapters(width, height, reduced = false) {
     await p.keyboard.press('ArrowUp')
     assert.equal((await read(p)).level, 11)
     await p.keyboard.press('End')
-    assert.equal((await read(p)).level, 40)
+    assert.equal((await read(p)).level, 50)
     await p.keyboard.press('Home')
     await p.keyboard.press('ArrowRight')
     await p.keyboard.press('Enter')
@@ -383,7 +383,7 @@ async function chapters(width, height, reduced = false) {
     assert.equal(v.level, 2)
     assert.equal(v.clock, 3)
     assert.deepEqual(v.wallet, wallet)
-    mark('All 40 selections, chapter keys and reversal at ' + width)
+    mark('All 50 selections, chapter keys and reversal at ' + width)
   } finally {
     await p.close()
   }
@@ -416,18 +416,18 @@ async function boundary() {
 }
 
 async function lastLight() {
-  const p = await pageAt(1120, 700, { saved: saves[39] })
+  const p = await pageAt(1120, 700, { saved: saves[49] })
   try {
-    await load(p, '?stage=40&play=1')
-    const last = await ride(p, 40)
+    await load(p, '?stage=50&play=1')
+    const last = await ride(p, 50)
     assert.equal(last.lastReceipt.first, true)
     await hit(p, '#continue')
     const v = await shot(p, 'final', 58)
-    assert.equal(v.level, 40)
-    assert.equal(v.frontier, 40)
-    assert.match(await p.locator('#number').innerText(), /all 40 delivered/i)
+    assert.equal(v.level, 50)
+    assert.equal(v.frontier, 50)
+    assert.match(await p.locator('#number').innerText(), /all 50 delivered/i)
     await hit(p, '#go')
-    const again = await ride(p, 40)
+    const again = await ride(p, 50)
     assert.equal(again.lastReceipt.first, false)
     await hit(p, '#continue')
     assert.equal((await read(p)).voyage.arrival, -1)
@@ -439,7 +439,7 @@ async function lastLight() {
 }
 
 async function fit() {
-  const p = await pageAt(390, 844, { saved: saves[40] })
+  const p = await pageAt(390, 844, { saved: saves[50] })
   try {
     await load(p, '?map=1&stage=31')
     for (const [w, h] of [
@@ -455,7 +455,7 @@ async function fit() {
       await p.setViewportSize({ width: w, height: h })
       const v = await shot(p, 'fit', 17)
       assert.equal(v.level, 31)
-      assert.equal(v.frontier, 40)
+      assert.equal(v.frontier, 50)
     }
     await hit(p, '#outfit')
     await hit(p, '#leaveKit')

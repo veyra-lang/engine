@@ -1,6 +1,8 @@
 # Mimo & the Moonwheel
 
-[Play](https://veyra-lang.github.io/engine/wheel/) · [Player guide and replay format](../../manual/wheel.md) · [Course definitions](./courses.vey)
+[Island map](https://veyra-lang.github.io/engine/wheel/) · [Watch the final race](https://veyra-lang.github.io/engine/wheel/?stage=50&cover=1) · [Player guide and replay format](../../manual/wheel.md) · [Edit a route](./journeys.vey)
+
+Finish a ride to open the next of 50 islands. In the first sea, learn to charge jumps. In the fifth, time three moving bridges on The Drawbridge and brake across both pontoons on The Breakwater. Choose **Gear** before riding. Charms on the road give brief bursts of speed, lift, protection or grip.
 
 The browser runs the compiled Veyra simulation at 120 ticks per second. Positive course distance is world −Z. The axle sits at `(cx, cy, -cs)`. Both chase and turntable cameras read the live pose.
 
@@ -17,11 +19,13 @@ The browser runs the compiled Veyra simulation at 120 ticks per second. Positive
 | `kit.mjs`, `forms.mjs`, `bake.mjs`, `road.mjs` | Native Veyra geometry, stamps, materials, lane ribbons and moving obstacles |
 | `scenery.vey`, `scenery.mjs`, `habitat.mjs`, `visible.mjs`, `table.mjs`, `square.mjs`, `market.mjs`, `kitchen.mjs`, `pantry.mjs`, `clouds.mjs` | Stage scenery, serving ware, moving clockwork and the sky bakery |
 | `view.mjs`, `lens.mjs`, `weather.mjs` | Directional shadows, depth-aware lighting, focus, indirect colour, dust and confetti |
-| `app.mjs`, `ui.mjs`, `input.mjs`, `wardrobe.mjs`, `swatches.mjs`, `records.mjs`, `foley.mjs` | Page lifecycle, controls, favorites, local records and optional effects |
+| `sailing.vey`, `sailing.mjs`, `archipelago.vey`, `archipelago.mjs`, `passport.mjs` | Islands, navigation, bridge journeys and the travel journal |
+| `foley.mjs`, `foley-bits.mjs`, `foley-profiles.mjs` | Embedded samples, rolling contact on 21 surfaces and sound profiles for all 40 wheels |
+| `app.mjs`, `ui.mjs`, `input.mjs`, `wardrobe.mjs`, `swatches.mjs`, `records.mjs` | Page lifecycle, controls, favorites, local records and the shop |
 
 ## Run
 
-From the engine checkout with dependencies installed, run the following commands.
+In the [project ZIP](https://veyra-lang.github.io/engine/wheel/project.zip), run `npm ci`, `npm test` and `npm run build` from the extracted root. Open `docs/wheel/index.html` to play. The following commands include browser checks from the full engine checkout.
 
 ```sh
 node web/wheel/build.mjs
@@ -32,9 +36,12 @@ node tools/wheel-browser.mjs
 node tools/wheel-shop.mjs
 node tools/wheel-skins-proof.mjs
 node tools/wheel-scenery.mjs
+node tools/wheel-sailing.mjs
+node tools/wheel-sound.mjs
+node tools/wheel-touch.mjs
 ```
 
-`buildWheel()` emits one self-contained `docs/wheel/index.html`. The stage query accepts 1 through 40. Use `?map=1` for the course map or `?shop=1` for the shop. A URL fragment such as `#look=35-17` previews a baker and cheese. The `cover=1` query plays a silent loop using the same ordinary inputs as the route tests.
+`buildWheel()` emits one self-contained `docs/wheel/index.html`. The map opens by default. `?stage=1&play=1` starts a ride on the first island. The stage query accepts 1 through 50, and only open islands can start a scored ride. Try `?stage=48&cover=1` for a silent loop on The Breakwater. The recording uses ordinary commands and never changes progress. `?shop=1#look=35-17` opens the shop with a baker and cheese selected.
 
 ## Wheel contact
 

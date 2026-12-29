@@ -145,8 +145,8 @@ export function makeCoast(scene, vm, seed) {
     mount(road(fixed, vm, open, chapter), 'Sugarwood viaduct')
     water.glow.value.set(tides[chapter][2])
     water.reflection.value
-      .set([0x4acac7, 0xffc15c, 0xff8676, 0x5243b1][chapter])
-      .multiplyScalar([0.361, 0.364, 0.594, 0.42][chapter])
+      .set([0x4acac7, 0xffc15c, 0xff8676, 0x5243b1, 0xff977f][chapter])
+      .multiplyScalar([0.361, 0.364, 0.594, 0.42, 0.52][chapter])
     water.stem.value = chapter * 6.451
     sun.position.set(
       ...[
@@ -154,12 +154,13 @@ export function makeCoast(scene, vm, seed) {
         [47, 74, 26],
         [-64, 46, 16],
         [-58, 63, 38],
+        [-55, 42, -25],
       ][chapter],
     )
     sun.color.set(tides[chapter][5])
     sky.color.set(tides[chapter][6])
-    sun.intensity = [3.09, 2.911, 3.713, 2.678][chapter]
-    fill.intensity = [0.884, 1.128, 1.215, 1.256][chapter]
+    sun.intensity = [3.09, 2.911, 3.713, 2.678, 3.614][chapter]
+    fill.intensity = [0.884, 1.128, 1.215, 1.256, 1.19][chapter]
     const half = 6 + Math.hypot(camera.right, camera.top / Math.sin(vm.s.slope))
     Object.assign(sun.shadow.camera, {
       left: -half,

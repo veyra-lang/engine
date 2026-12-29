@@ -1,5 +1,5 @@
 // A contact sheet records the real camera along recorded control inputs.
-// Example: node tools/wheel-plates.mjs .tmp/rear --levels=31-40 --screen=390x844 --shots=start,rear
+// Example: node tools/wheel-plates.mjs .tmp/rear --levels=41-50 --screen=390x844 --shots=start,rear
 import { parseArgs } from 'node:util'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve, dirname } from 'node:path'
@@ -10,6 +10,7 @@ import { chromium, webkit } from 'playwright-core'
 import { protect } from './policy.mjs'
 import { compileWheel } from '../web/wheel/compile.mjs'
 import { machine } from '../web/wheel/runtime.mjs'
+import { coursesByName } from '../web/wheel/records.mjs'
 import { locations } from '../web/wheel/places.mjs'
 import { delivery } from './wheel-routes.mjs'
 
@@ -35,10 +36,10 @@ const [width, height] = size.slice(1).map(Number)
 const levels = new Set()
 for (const range of options.levels.split(',')) {
   const match = /^(\d+)(?:-(\d+))?$/.exec(range)
-  if (!match) throw Error('Use --levels=1-40 or a comma-separated selection')
+  if (!match) throw Error('Use --levels=1-50 or a comma-separated selection')
   const start = +match[1],
     end = +(match[2] ?? match[1])
-  if (start < 1 || start > end || end > 40) throw Error('Choose levels 1 to 40')
+  if (start < 1 || start > end || end > coursesByName.length) throw Error('Choose levels 1 to 50')
   for (let i = start; i <= end; i++) levels.add(i)
 }
 const shots = [...new Set(options.shots.split(','))]
@@ -145,11 +146,17 @@ try {
       const data = Buffer.from(rgb, 'base64')
       if (data.length < 512) throw Error('Empty frame ' + file)
       await writeFile(resolve(out, file), data, { flag: 'wx' })
-      report.frames.push({ ...frame, file, sha256: hash(data) })
+      report.frames.push({
+        ...frame,
+        course: coursesByName[id - 1],
+        place: locations[frame.theme],
+        file,
+        sha256: hash(data),
+      })
       sheet.push({
         file,
         src: 'data:image/' + (options.png ? 'png' : 'jpeg') + ';base64,' + rgb,
-        title: String(id).padStart(2, '0') + '   ' + locations[frame.theme],
+        title: String(id).padStart(2, '0') + '   ' + coursesByName[id - 1],
         caption: labels[shot] + '   ·   ' + Math.round(frame.distance) + ' m',
         width: frame.width,
         height: frame.height,

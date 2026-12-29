@@ -45,12 +45,46 @@ const COIN = 6
 const WIND = 7
 const FLAG = 8
 const GOAL = 9
+const TAILWIND = 10
+const FEATHER = 11
+const SHELL = 12
+const KEEL = 13
+const BASCULE = 5
+const PONTOON = 6
+
+// The two faces of a swell meet on a horizontal tangent. Each face
+// is a pair of quadratics. They have the same gradient at the splice.
+// One crest can cross material seams without splitting a moving deck.
+fn swell(i: int, from: real, apex: real, end: real, rise: real) {
+    if from >= apex || apex >= end || deck[i].rise != .0 {
+        configError = 6
+        return
+    }
+    deck[i].h0 = from
+    deck[i].hc = apex
+    deck[i].h1 = end
+    deck[i].rise = rise
+    // The brass carriage is wider than its joint. Keep the low edge
+    // of a pitched deck above both the socket and the sliding rail.
+    deck[i].depth = max(deck[i].depth, deck[i].kind == TURNER ? .329 : .217)
+}
+
+fn hill(i: int, s: real, derivative: bool) -> real {
+    let point = clamp(s, deck[i].a, deck[i].b)
+    if point <= deck[i].h0 || point >= deck[i].h1 { return .0 }
+    let peak = deck[i].hc
+    let extent = point < peak ? peak - deck[i].h0 : peak - deck[i].h1
+    let v = (point - peak) / extent
+    if derivative { return 4.0 * deck[i].rise * min(-v, 1.0 + v) / extent }
+    return deck[i].rise * (v < -.5 ? 2.0 * sqr(1.0 + v) : 1.0 - 2.0 * sqr(v))
+}
 
 field deck[PIECES] {
     kind: int, style: int,
     a: real, b: real, x0: real, x1: real, y0: real, y1: real,
     w0: real, w1: real, depth: real,
     roll: real, curve: real, dip: real,
+    h0: real, hc: real, h1: real, rise: real, hinge: real,
     drift: real, lift: real, rate: real, phase: real, rock: real,
     x: real, y: real, tilt: real, lastX: real, lastY: real, lastTilt: real,
     grip: real, drag: real, carry: real, launch: real, pull: real,
@@ -59,7 +93,7 @@ field deck[PIECES] {
 field gate[GATES] {
     kind: int, block: int, x: real, s: real, size: real,
     reach: real, rate: real, phase: real, dx: real, dy: real, side: real,
-    hit: int, id: int,
+    hit: int, id: int, taken: bool,
 }
 field mark[MARKS] { x: real, s: real, id: int, lit: bool }
 field decor[BLOCKS] {
@@ -124,14 +158,16 @@ pub fn heightAt(i: int, x: real, s: real) -> real {
     let t = progress(i, s)
     let bend = 4.0 * t * (1.0 - t)
     let bank = (x - lane(i, s)) * deck[i].tilt
-    return mix(deck[i].y0, deck[i].y1, t) + deck[i].y + bank + deck[i].dip * bend
+    let crown = deck[i].rise != .0 ? hill(i, s, false) : .0
+    return mix(deck[i].y0, deck[i].y1, t) + deck[i].y + bank + deck[i].dip * bend + crown
 }
 
 pub fn grade(i: int, s: real) -> real {
     let f = 4.0 - 8.0 * progress(i, s)
+    let pitch = deck[i].rise != .0 ? hill(i, s, true) : .0
     return (deck[i].y1 - deck[i].y0 + deck[i].dip * f -
             deck[i].tilt * (deck[i].x1 - deck[i].x0 +
-                deck[i].curve * f)) / (deck[i].b - deck[i].a)
+                deck[i].curve * f)) / (deck[i].b - deck[i].a) + pitch
 }
 
 pub fn marginAt(i: int, x: real, s: real) -> real =
@@ -191,6 +227,11 @@ fn plank(kind: int, a: real, b: real, x: real, z: real, y: real,
     deck[i].roll = .0
     deck[i].curve = .0
     deck[i].dip = .0
+    deck[i].rise = .0
+    deck[i].h0 = .0
+    deck[i].hc = .0
+    deck[i].h1 = .0
+    deck[i].hinge = .0
     deck[i].drift = .0
     deck[i].lift = .0
     deck[i].rate = .0
@@ -261,6 +302,7 @@ fn gateAt(kind: int, s: real, x: real, r: real, reach: real =
     gate[i].dy = .0
     gate[i].side = .0
     gate[i].hit = 0
+    gate[i].taken = false
     gate[i].id = 0
     return i
 }
@@ -323,6 +365,24 @@ fn updateMotion(first: bool) {
         deck[i].y = sin(t + .4) * deck[i].lift
         deck[i].tilt = deck[i].roll + sin(t - .27) * deck[i].rock
         let live = support == i && grounded && !first && phase == RUNNING
+        if deck[i].effect == PONTOON {
+            // The bow wave floods the float only while overweight.
+            // Slowing early lets it rise back out of the water.
+            let wet = live && vs > deck[i].pull
+            let change = wet ? 1 : -2
+            deck[i].elapsed = first ? 0 : clamp(deck[i].elapsed + change, 0, 100)
+            let sink = real(deck[i].elapsed) / 58.0
+            deck[i].y = -.52 * sqr(sink)
+        }
+        if deck[i].effect == BASCULE {
+            // Fixed hinge at the first board. At t = 0 the slope is zero
+            // and the live tip follows the working cam below the ramp.
+            let was = deck[i].y1
+            let rise = deck[i].pull * (.5 + .5 * sin(t))
+            deck[i].y1 = deck[i].y0 + rise
+            deck[i].dip = -.25 * rise
+            deck[i].hinge = first ? .0 : deck[i].y1 - was
+        }
         if deck[i].effect == BALANCE {
             let weight = live ? clamp(cx - lane(i, cs), -1.31, 1.31) : .0
             let speed = live ? 4.86 : 3.19

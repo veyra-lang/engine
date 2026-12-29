@@ -45,11 +45,98 @@ fn mailGate(i: int, offset: real, span: real, lift: bool) {
     hoop[i].radius = 1.0
 }
 
+// Stamp Rally. Use the same positions for Studio, collision, local traces
+// and live navigation. Wing and run requirements apply at the instant of
+// each event, independent of the display or input polling interval.
+state rally = 0
+state wind = .0
+state leftOffice = 0
+state wrongLeg = 0
+state runningNow = false
+field waybill[LEGS] { kind: int, side: real, charged: bool }
+
+pub fn openOffice(serial: int, current: real) -> bool {
+    if serial < 1 || serial > 50 || !(abs(current) <= 2.0) {
+        return false
+    }
+    rally = serial
+    wind = current
+    return true
+}
+
+pub fn assignLeg(i: int, kind: int, lane: int, bias: int) -> bool {
+    guard rally > 0 && i == leftOffice && i >= 0 && i < LEGS &&
+        kind >= 0 && kind <= 11 && lane >= -3 && lane <= 3 && bias >= -1 && bias <= 1 else {
+        return false
+    }
+    let offset = real(bias) * (kind == 2 ? .931 : 1.21)
+    let lift = kind == 3 || kind == 4 || kind == 5 || kind == 9 || kind == 10
+    let drop = .946 + real((rally + i) % 3) * .116
+    let span = kind == 5 ? 23.37 : (lift ? 24.44 : 17.31) + .32 * real((rally + 2 * i) % 3)
+    place(i + 1, 1.187 * real(lane), island[i].y - drop, island[i].z - span)
+    let depth = kind == 5 ? 6.58 : 9.18 + real(i) * .146
+    mailGate(i, offset, depth, lift)
+    hoop[i].radius = kind == 2 ? .91 : kind == 5 ? 1.76 : kind == 11 ? 1.11 : 1.291
+    if kind == 5 {
+        hoop[i].y -= .27
+    }
+    if kind == 11 {
+        hoop[i].y += .383
+    }
+    waybill[i].kind = kind
+    waybill[i].side = kind == 8 ? (lane > 0 ? 1.62 : -1.62) : .0
+    waybill[i].charged = false
+    leftOffice += 1
+    return true
+}
+
+pub fn dispatchX(i: int) -> real = island[i].x + (rally > 0 && i < 3 ? waybill[i].side : .0)
+pub fn job(i: int) -> int = rally > 0 && i >= 0 && i < 3 ? waybill[i].kind : 0
+pub fn low(i: int) -> bool = job(i) == 6 || job(i) == 10
+pub fn mandatory(i: int) -> bool = job(i) != 0 && job(i) != 3 && job(i) != 8 && job(i) != 9
+pub fn charged(i: int) -> bool = waybill[i].charged
+pub fn expressRun(run: bool) {
+    runningNow = run
+}
+
+pub fn controlCue(x: real, z: real, flying: bool) -> int {
+    if rally == 0 || finish > 0 {
+        return 0
+    }
+    let i = section()
+    if low(i) && z < island[i].z + 1.92 && z > island[i].z - 2.25 {
+        return 3
+    }
+    if job(i) == 7 && !flying && z > departureZ(i) - .19 {
+        return 2
+    }
+    if flying && job(i) == 5 && z > hoop[i].z && z < hoop[i].z + 6.6 {
+        return 1
+    }
+    return 0
+}
+
+fn validStamp(i: int, wing: bool, airborne: bool) -> bool {
+    if rally == 0 {
+        return wing || oldWing
+    }
+    if job(i) == 5 {
+        return airborne && !wing
+    }
+    if job(i) == 7 && !waybill[i].charged {
+        return false
+    }
+    return wing || oldWing
+}
+
 pub fn configure(id: int) -> bool {
     if id < 0 || id > 3 {
         return false
     }
     line = id
+    rally, wind = 0, .0
+    leftOffice, wrongLeg = 0, 0
+    runningNow = false
     place(0, .0, .0, .0)
     if line == 0 {
         // The original brass hoop on the mountain route.
@@ -110,15 +197,15 @@ pub fn configure(id: int) -> bool {
 pub fn isleX(i: int) -> real = island[i].x
 pub fn isleY(i: int) -> real = island[i].y
 pub fn isleZ(i: int) -> real = island[i].z
-pub fn crosswind() -> real = line == 3 ? 1.05 : .0
+pub fn crosswind() -> real = rally > 0 ? wind : line == 3 ? 1.05 : .0
 pub fn departureZ(i: int) -> real = island[i].z - 4.08
 pub fn ringX(i: int) -> real = hoop[i].x
 pub fn ringY(i: int) -> real = hoop[i].y
 pub fn ringZ(i: int) -> real = hoop[i].z
 pub fn sealWidth(i: int) -> real = hoop[i].radius * 2.0
 pub fn spring(i: int) -> bool = hoop[i].lift
-pub fn ferry(i: int) -> bool = line == 2 && i == 1
-pub fn directX() -> real = island[2].x
+pub fn ferry(i: int) -> bool = rally > 0 ? job(i) == 9 : line == 2 && i == 1
+pub fn directX() -> real = rally > 0 ? hoop[section()].x - 3.74 : island[2].x
 pub fn total() -> int = line == 0 ? 1 : LEGS
 pub fn splitAt(i: int) -> int = splits[i]
 pub fn marked(i: int) -> bool = hoop[i].crossed > 0
@@ -161,7 +248,7 @@ pub fn bearingX(x: real, z: real, flying: bool) -> real {
     if marker == 3 {
         return hoop[section()].x
     }
-    return island[split].x
+    return dispatchX(split)
 }
 
 pub fn bearingZ(x: real, z: real, flying: bool) -> real {
@@ -184,6 +271,10 @@ pub fn demoAxis(x: real, z: real, vx: real) -> real {
     }
     let dest = i < 3 && z < island[i].z - 1.53 ? hoop[i].x : island[i].x
     return clamp((dest - x) * .82 - vx * .12, -1.0, 1.0)
+}
+
+pub fn rallyAxis(x: real, z: real, vx: real, flying: bool) -> real {
+    return clamp((bearingX(x, z, flying) - x) * .82 - vx * .12, -1.0, 1.0)
 }
 
 // The plane crossing is interpolated, not sampled at display frequency.
@@ -217,7 +308,13 @@ pub fn observe(frame: int, x: real, y: real, z: real, wing: bool, onGround: bool
             launchCount += 1
         }
     }
-    if lastTime > 1 && falls == lastReturn && oldZ > z && (wing || oldWing) {
+    if rally > 0 && onGround && runningNow {
+        let i = section()
+        if job(i) == 7 && z < island[i].z - 1.92 {
+            waybill[i].charged = true
+        }
+    }
+    if lastTime > 1 && falls == lastReturn && oldZ > z {
         for i in 0..total() {
             if hoop[i].crossed > 0 || oldZ <= hoop[i].z || z > hoop[i].z {
                 continue
@@ -225,12 +322,14 @@ pub fn observe(frame: int, x: real, y: real, z: real, wing: bool, onGround: bool
             let t = (oldZ - hoop[i].z) / (oldZ - z)
             let dx = mix(oldX, x, t) - hoop[i].x
             let dy = mix(oldY, y, t) + .76 - hoop[i].y
-            if sqr(dx) + sqr(dy) <= sqr(hoop[i].radius) {
+            if validStamp(i, wing, !onGround) && sqr(dx) + sqr(dy) <= sqr(hoop[i].radius) {
                 issued |= 1 << i
                 postmarks += 1
                 lastMark = i
                 hoop[i].crossed = frame
                 lastStamp = elapsed
+            } else if mandatory(i) && wrongLeg == 0 {
+                wrongLeg = i + 1
             }
         }
     }

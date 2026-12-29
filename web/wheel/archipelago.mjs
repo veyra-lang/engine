@@ -60,7 +60,7 @@ export function createArchipelago({ renderer, reduced = false, seed = 29 }) {
   }
 
   function setChapter(next) {
-    within(next, 0, 3)
+    within(next, 0, 4)
     if (chapter === next) return false
     chapter = next
     layout()

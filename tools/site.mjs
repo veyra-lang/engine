@@ -6,6 +6,7 @@ import { buildLighting } from '../web/lighting/build.mjs'
 import { buildWheel } from '../web/wheel/build.mjs'
 import { buildStudio } from '../web/studio/build.mjs'
 import { buildStudioOffline } from '../web/studio/offline/build.mjs'
+import { gameProjects } from './game-projects.mjs'
 import { buildHome } from './pages-home.mjs'
 import { manual } from '../web/manual/build.mjs'
 import { fieldGuide } from '../web/field-guide/build.mjs'
@@ -22,6 +23,7 @@ await buildMurmuration()
 await buildStudio()
 await buildStudioOffline()
 await buildHome()
+gameProjects()
 manual()
 fieldGuide()
 compare()

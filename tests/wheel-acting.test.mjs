@@ -276,11 +276,11 @@ test('all costumes keep the original tuck and open parasol grip, and yield fully
   check(false)
 })
 
-test('all 56 input tapes retain their results and paw contact through live changes of costume', () => {
+test('all 71 input tapes retain their results and paw contact through live changes of costume', () => {
   const vm = setup(),
     reference = setup()
   const routes = tour(reference)
-  assert.equal(routes.length, 56)
+  assert.equal(routes.length, 71)
   let frame = 0
   for (const route of routes) {
     const expected = perform(reference, route)

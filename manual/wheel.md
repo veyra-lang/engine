@@ -1,12 +1,14 @@
 # Mimo & the Moonwheel
 
-Roll a wheel of cheese from one bakery counter to the next. Mimo balances on the rind. A sudden turn, a moving utensil or a crosswind can put the wheel on edge. Slow down, lean against the tilt and give it a moment to settle.
+Mimo rolls on a wheel of cheese. Speed helps on a climb and hurts on a floating bridge. At the red floats, brake until the deck rises. [Watch the crossing on island 48](https://veyra-lang.github.io/engine/wheel/?stage=48&cover=1) before you try it.
 
-[Start a ride](https://veyra-lang.github.io/engine/wheel/) or open the [course source](../web/wheel/courses.vey). The game runs in a browser with WebGL 2. Once built, the HTML file includes the renderer, character models, fonts, game and wardrobe.
+[Open the island map](https://veyra-lang.github.io/engine/wheel/) · [Download the editable project ZIP](https://veyra-lang.github.io/engine/wheel/project.zip) · [Read the course definitions](../web/wheel/journeys.vey)
+
+To play offline, open `docs/wheel/index.html` from the ZIP in a WebGL 2 browser. The page carries its own game, renderer, models, wardrobe, fonts and sounds.
 
 ## First ride
 
-Select **Roll out** for automatic forward motion. A keyboard player can also start by holding **W**. In Morning Market the first orange pad lifts you over a gap. At the second gap, hold Jump as the green flags approach and release at the flags. Turn toward the floating crescents to collect all three crumbs.
+Choose **Morning Market** and select **Roll out** for automatic forward motion. A keyboard player can also start by holding **W**. The first orange pad lifts you over a gap. At the second gap, hold Jump as the turquoise flags approach and release at the flags. Follow the floating crescents to collect all three crumbs.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -27,15 +29,28 @@ An orange pad launches the wheel. The turquoise flags mark a manual leap. Build 
 
 ## Ride with a gamepad
 
-Focus the page and press a controller button. Select a course with the D-pad. Press **A** to roll automatically or hold **RT** for manual speed. The left stick steers and the right stick leans. Squeeze **LT** to brake gradually or press **B** for full braking. Use **LB** and **RB** for short balance corrections. Hold **A**, then release to jump. Press **X** to return to the last flag.
+Press a controller button with the page in focus. On the island map, press left or right to choose a course, down for the next sea or **B** for the newest island you can ride. **LB** opens the journal. **A** starts automatic motion. Hold **RT** for manual speed.
+
+During a ride, the left stick steers and the right stick leans. Squeeze **LT** to brake gradually or press **B** for full braking. Use **LB** and **RB** for short balance corrections. Hold **A**, then release to jump. Press **X** to return to the last flag.
 
 Press **Menu** to pause or continue. Use the D-pad to select an action, **A** to confirm and **B** to go back. Choose **Settings** and raise **Stick dead zone** if the wheel turns while the stick is still. The setting lasts until you close the page. A disconnected controller pauses the ride.
 
 The [gamepad guide](gamepad.md) shows how to reuse the same controls in another project.
 
+## Pick up a charm
+
+Roll through a floating charm. Watch for a short message as you pick it up. A retry clears the effect and puts the charms ahead of the checkpoint back on the road.
+
+| Look for | What happens | When to use it |
+| --- | --- | --- |
+| Orange propeller · Tailwind | Extra speed for 2.5 seconds | Line up for the climb first. A fast entry makes it harder to turn. |
+| Feather | More lift on the next manual jump within 5.5 seconds | Save the jump for the flags. An early hop spends the lift. |
+| Pink shell | Absorbs one hit within six seconds | Use it to risk the inside line past a moving utensil. You can still fall. |
+| Blue anchor · Keel | Extra grip for 3.5 seconds | Steer into a crosswind with small corrections. Ease off as the grip fades. |
+
 ## Gear
 
-Select **Gear** on the title screen, press G or press up on the D-pad. Choose a device before rolling out. All three are free. They work with every wheel, including Alpine Gold. Choose **Classic** to take them off.
+Select **Gear** on the map, press G or press up on the D-pad. Choose a device before rolling out. It stays equipped across rides. All three are free and work with every wheel. Choose **Classic** to take them off.
 
 | Device | Try it in Morning Market | Earn the trick stamp |
 | --- | --- | --- |
@@ -47,7 +62,9 @@ Finish the delivery to keep the stamp. The first stamp for each device on each c
 
 ## Course map
 
-Pick the course name under the title to open the [course map](https://veyra-lang.github.io/engine/wheel/?map=1). Choose any of the 40 tracks. The ribbons show the actual bends, gaps and split routes. Your best time appears after you finish. The next checkpoint shows the time gained or lost against your previous best ride.
+The [island map](https://veyra-lang.github.io/engine/wheel/) has five seas of ten islands each. Finish a delivery to open the next island. Returning players keep their recorded deliveries. A link can show you a locked island or play its silent replay. Watching a replay earns no coins or stamps.
+
+Tap an island or use the left and right arrows. Up and down change seas. Press Enter to ride. Open the **Travel journal** from the chapter name to see a drawing of each route, its forks, your stamps and your best time. Checkpoint times during a ride show what you gained or lost against your previous best.
 
 | Tour | Courses | What changes |
 | --- | --- | --- |
@@ -55,8 +72,11 @@ Pick the course name under the title to open the [course map](https://veyra-lang
 | [Crossings](https://veyra-lang.github.io/engine/wheel/?stage=11) | 11–20 | Try a narrow shortcut. Moving decks and a crosswind can change your landing. |
 | [High wire](https://veyra-lang.github.io/engine/wheel/?stage=21) | 21–30 | Time two landings in a row. A wafer starts to drop when you put weight on it. |
 | [Masters](https://veyra-lang.github.io/engine/wheel/?stage=31) | 31–40 | Faster approaches, narrower supports and less balance assistance. [Last Light](https://veyra-lang.github.io/engine/wheel/?stage=40) ends with two long jumps. |
+| [Dawn Regatta](https://veyra-lang.github.io/engine/wheel/?stage=41) | 41–50 | Jump from lifting bridges, brake on pontoons, then build speed for the last gap in Sunrise Cup. |
 
-Visit the ten locations in order or start at a favourite stop.
+### First lap
+
+Each island in the first sea teaches one move. Return to an open island to improve its time or try a different path.
 
 | Stop | Try this |
 | --- | --- |
@@ -64,12 +84,18 @@ Visit the ten locations in order or start at a favourite stop.
 | [Copper Kitchen](https://veyra-lang.github.io/engine/wheel/?stage=2) | Follow the spoon to the left. After the second flag, a slim knife on the right bypasses a whisk. |
 | [Clockwork Pantry](https://veyra-lang.github.io/engine/wheel/?stage=3) | Keep right at the fork for a wider turn. Jump the gap on the left belt for a faster finish. |
 | [Cloud Crossing](https://veyra-lang.github.io/engine/wheel/?stage=4) | Jump at the turquoise flags. Use short corrections in the wind. |
-| [Strawberry Glasshouse](https://veyra-lang.github.io/engine/wheel/?stage=5) | Roll from one pane to the next before leaping to the flower bed. |
-| [Lantern Harbor](https://veyra-lang.github.io/engine/wheel/?stage=6) | A floating pier carries the wheel sideways. Move with it. |
-| [Taffy Express](https://veyra-lang.github.io/engine/wheel/?stage=7) | Let the belt build up your speed before the spring. |
-| [Pearl Reef](https://veyra-lang.github.io/engine/wheel/?stage=8) | Put weight near the centre of a shell to stop it tilting. |
-| [Paper Festival](https://veyra-lang.github.io/engine/wheel/?stage=9) | Keep moving when the wafer begins to crack. |
-| [Moon Observatory](https://veyra-lang.github.io/engine/wheel/?stage=10) | Take the wide curve or jump from the narrow belt. |
+| [Strawberry Steps](https://veyra-lang.github.io/engine/wheel/?stage=5) | Roll from one pane to the next before leaping to the flower bed. |
+| [Harbor Hops](https://veyra-lang.github.io/engine/wheel/?stage=6) | A floating pier carries the wheel sideways. Move with it. |
+| [Taffy Station](https://veyra-lang.github.io/engine/wheel/?stage=7) | Let the belt build up your speed before the spring. |
+| [Reef Rhythm](https://veyra-lang.github.io/engine/wheel/?stage=8) | Put weight near the centre of a shell to stop it tilting. |
+| [Paper Bridges](https://veyra-lang.github.io/engine/wheel/?stage=9) | Keep moving when the wafer begins to crack. |
+| [Moon Gate](https://veyra-lang.github.io/engine/wheel/?stage=10) | Take the wide curve or jump from the narrow belt. |
+
+### Dawn Regatta
+
+[The Drawbridge](https://veyra-lang.github.io/engine/wheel/?stage=45&cover=1) has three moving takeoffs. Use the green flags to time the release. On [The Breakwater](https://veyra-lang.github.io/engine/wheel/?stage=48&cover=1), watch the speed limit instead. Stay below 5.8 m/s on the first pontoon and 5.4 m/s on the second. If the warning lights come on, brake while there is still time to lift the deck. [Sunrise Cup](https://veyra-lang.github.io/engine/wheel/?stage=50&cover=1) makes you switch from braking to a long jump.
+
+### Stamps
 
 Each course has three stamps. Collect the three crescent crumbs, beat the clock and avoid falls, bumps and retries. You can earn stamps on different visits. A perfect run earns all three in one ride. Returning to a flag adds one second to your time. Fresh start discards this attempt.
 
@@ -79,7 +105,7 @@ Each course has three stamps. Collect the three crescent crumbs, beat the clock 
 
 Open the [shop](https://veyra-lang.github.io/engine/wheel/?shop=1) with the shirt button. Choose **Mimo** for an outfit or **Cheese** for a wheel. Scroll through the shelves with the arrows. Drag the model to turn it or press A and D. With an item focused, use the arrow keys to preview other looks. A heart saves the current pair under Favorites. You can preview and save a pair before you own it.
 
-All 40 outfits fit all 40 wheels. The first four of each are free. The wheel radius, grip and handling stay the same. Prices are 28, 46, 72 or 98 coins per item. Buying a pair only charges for the pieces you still need. **Back** cancels the sale. **Buy & wear** pays and equips the look.
+All 40 outfits fit all 40 wheels. The outfit changes how Mimo runs, jumps and greets you. Each wheel has its own sound. Radius, grip and handling stay the same. The first four of each are free. Other pieces cost 28, 46, 72 or 98 coins. Buying a pair only charges for the pieces you still need. **Back** cancels the sale. **Buy & wear** pays and equips the look.
 
 **Copy link** shares a pairing. [Ginger on Alpine Gold](https://veyra-lang.github.io/engine/wheel/#look=00) uses the original two-digit code. [Pip on Wildberry](https://veyra-lang.github.io/engine/wheel/#look=4-4) separates the outfit and wheel with a dash. A link can preview a locked item. It never grants ownership or spends coins. In an offline file the button copies only the code.
 
@@ -91,7 +117,7 @@ Finish the route to keep what you collected. Going back to a checkpoint keeps th
 
 | Event | Award |
 | --- | ---: |
-| Delivery, from First lap to Masters | 8, 12, 16 or 20 |
+| Delivery, from First lap to Dawn Regatta | 8, 12, 16, 20 or 24 |
 | Pick up a coin | 1 |
 | Pick up a crescent | 4 |
 | Best unbroken coin chain | 1 per three coins, up to 9 |
@@ -104,17 +130,29 @@ Finish the route to keep what you collected. Going back to a checkpoint keeps th
 
 All currency is earned in play. The browser keeps progress in `moonwheel.v2`. It reads old times, stamps, looks, favorites and settings from `moonwheel.v1` on first use and leaves that record intact. The website and a local file can have different saves. With storage blocked, progress lasts until the page closes. Clearing site data removes the save.
 
-## Change a route with an agent
+## Tune a crossing
 
-> Move the green flag jump in Strawberry Steps one metre farther from the moving pane. Keep both landing surfaces level. Rebuild the course map, replay the delivery and check the three stamps.
+Open [journeys.vey](../web/wheel/journeys.vey) and find `theBreakwater()`. The first floating bridge uses this call.
+
+```veyra
+pontoon(-.73, 11.72, 5.8)
+```
+
+The last argument is the speed limit in metres per second. Change only that number to `6.2`, rebuild, and replay island 48. Watch the limit on each deck. At 6 m/s the first crossing should now stay up and the second should still warn you.
+
+## Test a missed brake with an agent
+
+> On island 48, replay the same approach with and without the brake. Show the speed at the red floats and which run reaches the next flag.
 
 ## Picture, motion and sound
 
-Adaptive rendering starts at the display resolution within the device budget. A slower device can trade shadow detail and depth effects for a steadier frame rate. Settings also offers Full resolution and Lightweight. Camera flourishes and Snack chat can be switched off. Browser reduced-motion preferences stop the automatic wardrobe turn and menu orbit. Sound effects are optional and generated from short filtered noise bursts.
+Try the same wheel on wood and stone. The rolling sound follows speed and surface. A sideways slide adds a scrape. Leave the road and the rolling sound drops out until the wheel lands. Try a second rind in the shop to hear the difference. [foley.mjs](../web/wheel/foley.mjs) mixes the rolling sound with short samples stored inside the game. Use **Settings → Sound effects** to turn it off.
+
+Adaptive rendering starts at the display resolution within the device budget. A slower device can trade shadow detail and depth effects for a steadier frame rate. Settings also offers Full resolution and Lightweight. Camera flourishes and Snack chat can be switched off. Browser reduced-motion preferences stop the automatic wardrobe turn and menu orbit.
 
 ## Run and inspect the project
 
-From the engine checkout with its dependencies installed, build the local page.
+In the extracted ZIP, run `npm ci`, `npm test` and `npm run build`. In the full engine checkout with dependencies installed, build just the game with the following command.
 
 ```sh
 node web/wheel/build.mjs
@@ -122,13 +160,13 @@ node web/wheel/build.mjs
 
 Open `docs/wheel/index.html`. The same page works beneath a project subdirectory. Add `?stage=3` for the pantry or `?stage=3&cover=1` for a silent, hands-free replay without controls. The latter uses a compact recording of ordinary commands generated during the build. It pauses in a background tab.
 
-The ten source units assemble in the order exported by [compile.mjs](../web/wheel/compile.mjs). The compiler runs during the build. The shipped page instantiates the result directly.
+The eleven source units assemble in the order exported by [compile.mjs](../web/wheel/compile.mjs). The compiler runs during the build. The shipped page instantiates the result directly.
 
 | Unit | Responsibility |
 | --- | --- |
 | [world.vey](../web/wheel/world.vey) | Surfaces, slopes, moving frames, checkpoint and pickup coordinates |
 | [courses.vey](../web/wheel/courses.vey) | Opening routes, hazards and prop positions |
-| [journeys.vey](../web/wheel/journeys.vey) | Thirty-six additional routes, bridges, forks and takeoffs |
+| [journeys.vey](../web/wheel/journeys.vey) | Routes beyond the first four, bridges, forks and takeoffs |
 | [coins.vey](../web/wheel/coins.vey) | Coin trails, prices and end-of-run awards |
 | [scenery.vey](../web/wheel/scenery.vey) | Bounded scene layout, motion and lights |
 | [motor.vey](../web/wheel/motor.vey) | Contact solver, balance, impulses, jumps, timing and stamps |
@@ -136,21 +174,26 @@ The ten source units assemble in the order exported by [compile.mjs](../web/whee
 | [sculpt.vey](../web/wheel/sculpt.vey) | Smooth paw volumes, continuous limb sections and rolled sleeves |
 | [rind.vey](../web/wheel/rind.vey) | The curved wheel, recessed eyes, wax lip and face colours |
 | [visible.vey](../web/wheel/visible.vey) | Visible instances selected by the camera and size on screen |
+| [sailing.vey](../web/wheel/sailing.vey) | Map navigation and the voyage between islands |
+
+The islands themselves come from [archipelago.vey](../web/wheel/archipelago.vey), a separate program. [passport.mjs](../web/wheel/passport.mjs) combines the route drawings with local records for the journal.
 
 ## Repeat a ride
 
-The simulation runs at 120 ticks per second. A command pairs a tick count with a bit mask. Forward, brake, left, right, lean left, lean right, jump and retry use the consecutive bits 1, 2, 4, 8, 16, 32, 64 and 128.
+The simulation runs at 120 ticks per second. A command pairs a tick count with a bit mask. Forward, brake, left, right, lean left, lean right and jump use the bits 1, 2, 4, 8, 16, 32 and 64. For example, 65 means forward and jump. The live game also accepts retry (128). The replay tool rejects retries.
 
 ```js
 import { motor, delivery, perform } from './tools/wheel-routes.mjs'
 
 const vm = motor()
-const route = delivery(vm, 40)
+const route = delivery(vm, 50)
 const report = perform(vm, route)
-console.log(report.ticks / 120, report.awards)
+console.log(report.won, report.ticks / 120, report.awards)
 ```
 
-The command-line check runs every course and 16 shortcut tapes. Use `--json` to see the complete command tapes. Only controls cross the replay boundary. No position, clock or stamp is injected.
+The Sunrise Cup recording finishes in 5,186 ticks, about 43.22 seconds. The first value is `true` when the rider finishes. The award bits are 1 for crumbs, 2 for time and 4 for a clean ride. A value of 7 means all three.
+
+The command-line check runs 50 deliveries and 21 shortcut recordings. Use `--json` to see each command tape. Replays supply controls only. The game calculates position, time and stamps from the ride. The browser and artwork checks below need the full checkout.
 
 ```sh
 node tools/wheel-routes.mjs
@@ -161,8 +204,11 @@ node tools/wheel-browser.mjs
 node tools/wheel-shop.mjs --webkit
 node tools/wheel-skins-proof.mjs
 node tools/wheel-scenery.mjs
+node tools/wheel-sailing.mjs
+node tools/wheel-sound.mjs
+node tools/wheel-touch.mjs
 ```
 
-The campaign test also plays 56 fixed recordings captured before the wheel contact update. This catches changes that a driver reacting to the new physics might compensate for. The contact check compares the height of the axle against an independent cross-section of the rind on flat surfaces, slopes and platform edges. Cosmetic decorations can press into the surface. The simulation uses one shape across the wardrobe.
+The campaign test also plays 56 earlier recordings with `startClassic`. It adds a charge before old single-button jumps to preserve the intended takeoff. They preserve a separate check on the original tour. The contact check compares the height of the axle against an independent cross-section of the rind on flat surfaces, slopes and platform edges. Cosmetic decorations can press into the surface. The simulation uses one shape across the wardrobe.
 
 The browser check requires a local Chromium executable available to Playwright. It writes local evidence to `.tmp/wheel28/acceptance`. The test build supplies clock ticks for repeatability. The ordinary release omits the test interface. To rebuild the 80 transparent wardrobe previews from the live meshes, run `node tools/wheel-swatches.mjs`.

@@ -131,7 +131,7 @@ function laneGuard(vm, entry) {
 }
 
 // The socket, rail and pier may touch the underside of a deck. Treat the
-// projection conservatively. Height is linear in x and quadratic in s.
+// projection conservatively. Height is linear in x and piecewise quadratic in s.
 // The endpoints plus any stationary point cover its minimum over a box.
 function deckGuard(vm, entry) {
   const {
@@ -151,12 +151,29 @@ function deckGuard(vm, entry) {
       const max = Math.max(d.x0[i], d.x1[i]) + d.x[i] + Math.max(0, d.curve[i]) + w
       if (right < min || left > max) continue
       const x = d.tilt[i] < 0 ? right : left
-      let floor = Math.min(e.heightAt(i, x, lo), e.heightAt(i, x, hi))
-      const q = 4 * (d.dip[i] - d.curve[i] * d.tilt[i])
-      if (q !== 0) {
-        const slope = d.y1[i] - d.y0[i] - (d.x1[i] - d.x0[i]) * d.tilt[i]
-        const mid = d.a[i] + ((d.b[i] - d.a[i]) * (q + slope)) / (2 * q)
-        if (mid > lo && mid < hi) floor = Math.min(floor, e.heightAt(i, x, mid))
+      // Height and slope come from the shipping module. Between two
+      // adjacent crest knots the derivative is linear. Check both ends
+      // and, if its sign changes, the interior stationary point.
+      const cuts = []
+      if (d.rise[i]) {
+        const a = d.h0[i],
+          b = d.hc[i],
+          c = d.h1[i]
+        for (const z of [a, (a + b) / 2, b, (b + c) / 2, c]) if (z > lo && z < hi) cuts.push(z)
+      }
+      cuts.push(hi)
+      let at = lo,
+        slope = e.grade(i, lo),
+        floor = e.heightAt(i, x, lo)
+      for (const z of cuts) {
+        const end = e.grade(i, z)
+        floor = Math.min(floor, e.heightAt(i, x, z))
+        if (slope < 0 && end > 0) {
+          const mid = at + (z - at) * (-slope / (end - slope))
+          floor = Math.min(floor, e.heightAt(i, x, mid))
+        }
+        at = z
+        slope = end
       }
       if (top >= floor - 0.001)
         throw Error(
@@ -304,7 +321,7 @@ function playback(wasm, routes) {
   const fields = Object.keys(plain.s).filter(k => !k.startsWith('scenic'))
   let frames = 0,
     samples = 0
-  assert.equal(new Set(routes.map(r => r.id)).size, 40)
+  assert.equal(new Set(routes.map(r => r.id)).size, 50)
   for (const route of routes) {
     const baseline = perform(plain, route)
     assert.ok(baseline.won, 'The control run did not finish course ' + route.id)
@@ -363,7 +380,7 @@ export function verifyScenery(bytes = compileWheel()) {
     try {
       scenicArt(kit)
       const seen = new Set()
-      for (let id = 1; id <= 40; id++) {
+      for (let id = 1; id <= 50; id++) {
         if (id > 4) {
           const record = cover(vm, kit, id)
           report.push(record)
@@ -405,7 +422,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (process.argv.includes('--json')) console.log(JSON.stringify(result, null, 2))
   else
     console.log(
-      '40 courses, ' +
+      '50 courses, ' +
         result.report.length +
         ' scenery checks, ' +
         result.route.runs +

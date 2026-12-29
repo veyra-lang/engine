@@ -39,15 +39,15 @@ export const tracks = [
       ],
       [
         'character',
-        'Fly a courier',
-        'Glide through a ring, change a movement rule and test the camera in a tight space.',
-        'character/',
+        'Fly the Stamp Rally',
+        'Fly 50 deliveries, change a flight rule and replay the same takeoff.',
+        'character/?campaign=1',
         'character.jpg',
       ],
       [
         'wheel',
         'Balance on a wheel',
-        'Try 40 tracks, earn a new look and see how a moving deck carries the wheel.',
+        'Cross 50 islands, ride a tailwind and tune the speed limit on a floating bridge.',
         'wheel/',
         'wheel.jpg',
       ],
@@ -153,9 +153,9 @@ export const aliases = {
   tiles: 'map editor route pathfinding tilemap floor level design undo collision pilot',
   island: 'undo redo terrain painting village bridge navigation sky modelling world builder',
   character:
-    'gamepad controller joystick animator physics collision gliding controller camera clipping pilot sky glider',
+    'gamepad controller joystick animator physics collision gliding camera clipping pilot sky glider kite post stamp rally seal route crosswind spring touch wing',
   wheel:
-    'gamepad controller joystick balance rolling physics collision jump controller touch skin costume outfit wheel cheese',
+    'gamepad controller joystick balance rolling physics collision jump touch skin costume outfit wheel cheese sound charm tailwind island map bridge brake gear parasol',
   lighting:
     'occlusion ao ssao shadows ambient hdr hdri reflection light shadows metal material roughness maps shaders brass particles image',
   rendering:
@@ -204,12 +204,12 @@ export const companion = {
     'Add soft contact shading under the pedestal in the Sun Room. Leave the sunlit floor alone. Compare both views at 0.5 seconds.',
   ],
   character: [
-    'Keep the courier in view',
-    'Ease the camera forward as the courier backs into a wall. Extend it to 5.2 metres again once the path is clear. Test the low gate.',
+    'Move the last seal',
+    'In Pencil sketch, move the last seal a little to the right. Show me a full stamp and a flight that just misses it.',
   ],
   wheel: [
-    'Create a cheese finish',
-    'Give the wheel a deep red wax rind and a small white flower on the side. Keep the same radius and replay all 40 courses.',
+    'Change the rind',
+    'Give the wheel a red wax rind with a little white flower on one side. Keep the tread the same and replay all 50 courses.',
   ],
   rollback: [
     'Handle a late turn',

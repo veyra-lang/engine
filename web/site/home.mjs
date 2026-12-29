@@ -24,7 +24,27 @@ const examples = {
   },
 }
 
+function editLesson({ title, href, source, instruction, code, prompt }) {
+  return `<details class="trip-edit">
+    <summary>${esc(title)}</summary>
+    <p>${instruction}</p>
+    <div class="trip-editor">
+      <div><a href="${esc(href)}">${esc(source)}</a>
+      <button type="button" data-trip-copy="code" aria-live="polite">Copy code</button></div>
+      <pre tabindex="0"><code>${veyraCode(code)}</code></pre>
+    </div>
+    <div class="trip-request">
+      <button type="button" data-trip-copy="p" aria-live="polite">Copy prompt</button>
+      <p>${esc(prompt)}</p>
+    </div>
+  </details>`
+}
+
 export function home() {
+  const opening = src('wheel/journeys.vey')
+    .split('fn theBreakwater() {')[1]
+    ?.match(/pontoon\([^)]*\)/)?.[0]
+  if (!opening?.endsWith(', 5.8)')) throw Error('Missing opening pontoon in The Breakwater')
   const c = context('')
   const { language, base, internal } = c
   const pause = 'Pause motion'
@@ -115,23 +135,49 @@ export function home() {
       </div>
     </div>
   </section>
-  <section class="rail trips">
-    <div class="headline"><h2>Two ways across a gap</h2></div>
+  <section class="rail trips" id="games" aria-labelledby="trips-title">
+    <div class="headline"><h2 id="trips-title">50 islands, 50 deliveries</h2></div>
     <div class="trip-grid">
       <article>
         <div class="roll-shot">
-         <a class="still" href="${base}wheel/"><video data-control="pause-wheel" playsinline muted loop preload="none" poster="${base}assets/wheel.jpg" data-clip="${base}assets/wheel.mp4" width="960" height="540" aria-label="Mimo &amp; the Moonwheel. Race with candy lights, tip sideways, recover and glide with a parasol."></video><span>Play Mimo &amp; the Moonwheel ↗</span></a>
+         <a class="still" href="${base}wheel/"><video data-control="pause-wheel" playsinline muted loop preload="none" poster="${base}assets/wheel.jpg" data-clip="${base}assets/wheel.mp4" width="960" height="540" aria-label="Mimo rides a wheel of cheese, recovers from a slide and opens a parasol."></video><span>Play Mimo &amp; the Moonwheel ↗</span></a>
          ${clipControl('pause-wheel', 'Mimo')}
         </div>
-        <h3>Balance on the rind</h3>
-        <p>Hold Jump, then release at the flags. Open a parasol on the way down. Race 40 tracks or <a href="${base}wheel/?shop=1#look=0-19">test the candy lights</a> on the wheel.</p>
-        <a class="minor" href="${base}guide/wheel.html">See how the wheel rolls</a>
+        <h3>Race the tide</h3>
+        <p>Catch a tailwind on the climb. Listen for the change from stone to wood. At <a href="${base}wheel/?stage=48&amp;cover=1">The Breakwater</a>, brake before the floating bridge sinks.</p>
+        <div class="trip-links">
+          <a class="minor" href="${base}guide/wheel.html">Rider’s guide</a>
+          <a class="minor" href="${base}wheel/project.zip" download>Download project ZIP</a>
+        </div>
+        ${editLesson({
+          title: 'Change the speed limit',
+          href: github + '/blob/main/web/wheel/journeys.vey',
+          source: 'journeys.vey',
+          instruction:
+            'In theBreakwater(), replace the first pontoon line. This raises the limit from 5.8 to 6.2 m/s.',
+          code: opening.replace(', 5.8)', ', 6.2)'),
+          prompt:
+            'Raise just the first speed limit in The Breakwater to 6.2 m/s. Check that the bridge still sinks if I never brake.',
+        })}
       </article>
       <article>
-        <a class="still" href="${base}character/"><img src="${base}assets/character.jpg" loading="lazy" alt="Kite Post, a mountain glider game" width="1280" height="720"><span>Play Kite Post ↗</span></a>
-        <h3>Fly the last letter home</h3>
-        <p>Open the glider or take the cable car. Switch to a side view to see how the camera retracts when a wall gets in the way.</p>
-        <a class="minor" href="${base}character/?lesson=camera">Watch the camera move</a>
+        <a class="still" href="${base}character/?campaign=1"><img src="${base}assets/character.jpg" loading="lazy" alt="A courier with a red wing flies over the mountains on a postage stamp." width="1280" height="720"><span>Play Kite Post ↗</span></a>
+        <h3>Deliver the last letter</h3>
+        <p>Follow the post bird through five districts. Fold your wing at the striped hoop. Open it over the spring.</p>
+        <div class="trip-links">
+          <a class="minor" href="${base}guide/character.html">Pilot’s guide</a>
+          <a class="minor" href="${base}character/project.zip" download>Download project ZIP</a>
+        </div>
+        ${editLesson({
+          title: 'Change the glide speed',
+          href: base + 'character/?tab=code',
+          source: 'Veyra editor',
+          instruction:
+            'Open the editor and replace onControl() with this rule. Choose Run rules and try the same takeoff again.',
+          code: 'fn onControl() {\n    if wingOpen {\n        wishSpeed = 8.5\n    }\n}',
+          prompt:
+            'Set the glide speed in Kite Post to 8.5 m/s. Keep walking speed and jump height unchanged. Replay the same takeoff and show where I land.',
+        })}
       </article>
     </div>
   </section>

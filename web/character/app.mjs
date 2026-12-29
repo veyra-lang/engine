@@ -38,7 +38,7 @@ import {
 } from './ui.mjs'
 import { icon } from './icons.mjs'
 import {
-  routes,
+  destinations,
   isRoute,
   lineProgram,
   lineProject,
@@ -49,6 +49,7 @@ import {
 } from './routes.mjs'
 import { letterbox, delta } from './book.mjs'
 import { landmarks } from './landmarks.mjs'
+import { circuit, dispatch, guidance } from './circuit.mjs'
 
 const $ = id => document.getElementById(id)
 const query = new URLSearchParams(location.search)
@@ -121,6 +122,11 @@ function main() {
     local = window.localStorage
   } catch {}
   c.book = postBook(airModule, local)
+  if (!cover && c.mode !== 'edit' && c.mode !== 'lesson' && query.get('campaign') === '1') {
+    const opening = circuit[c.book.frontier() - 1]
+    c.route = opening.id
+    c.project = projectFor(c.route)
+  }
   let expedition = null,
     art = null,
     pace = null,
@@ -140,13 +146,19 @@ function main() {
       return
     if (cover && c.route === 'post') return
     expedition = lineProgram(airModule, c.route)
-    ranked = c.mode === 'play' && !cover
+    const card = dispatch(c.route)
+    ranked = c.mode === 'play' && !cover && (!card || card.number <= c.book.frontier())
     if (c.route !== 'post' || pace) art = landmarks(game.view.scene, c.route)
   }
   function onStep(motor, command) {
     if (!expedition) return
     if (!inspectStep(expedition, motor.s, command)) {
       ranked = false
+      return
+    }
+    if (expedition.wrongLeg.value && ranked) {
+      c.miss = expedition.wrongLeg.value
+      modal('stamp')
       return
     }
     if (ranked && expedition.finish.value && !motor.truncated) {
@@ -206,7 +218,7 @@ function main() {
     $('dialog').innerHTML = name ? dialog(c, name) : ''
     if (name)
       $('dialog')
-        .querySelector(name === 'flight' ? '.sheet > div button' : 'button')
+        .querySelector(name === 'flight' || name === 'stamp' ? '.sheet > div button' : 'button')
         ?.focus({ preventScroll: true })
     else if (dialogFocus) {
       ;(c.mode === 'play' ? canvas : dialogFocus).focus({ preventScroll: true })
@@ -331,7 +343,9 @@ function main() {
     updateButtons()
   }
   function course(name, action = '') {
-    if (!courses.includes(name)) return
+    const card = dispatch(name)
+    if (!courses.includes(name) && !card) return
+    if (card && card.number > c.book.frontier()) return
     const project = projectFor(name)
     const record = action === 'watch' || action === 'race' ? c.book.entry(name).fast : null
     if ((action === 'watch' || action === 'race') && !record) return
@@ -386,7 +400,7 @@ function main() {
     // imported program is never compiled or admitted as a personal time.
     c.route =
       (tape &&
-        routes
+        destinations
           .slice(1)
           .find(r => r.title === project.scene.name && authentic(airModule, r.id, project))?.id) ||
       'file'
@@ -446,14 +460,36 @@ function main() {
   function act(action) {
     const [key, id] = action.split('-')
     if (key === 'close') {
-      modal()
+      if (c.modal === 'stamp') act(c.retryLeg ? 'reissue' : 'line-' + c.route)
+      else modal()
       return
     }
-    if (key === 'branch' && c.retryLeg && expedition) {
+    if (key === 'bag' && circuit[id - 1]) {
+      c.packet = +id
+      modal('rally')
+      $('dialog')
+        .querySelector('[data-do="bag-' + c.packet + '"]')
+        ?.focus({ preventScroll: true })
+      return
+    }
+    if (key === 'rally' || key === 'district') {
+      const card = dispatch(c.route) ?? circuit[c.book.frontier() - 1]
+      c.district = key === 'district' && /^[0-4]$/.test(id) ? +id : card.region
+      c.packet = c.district === card.region ? card.number : c.district * 10 + 1
+      modal('rally')
+      if (key === 'district')
+        $('dialog')
+          .querySelector('[data-do="district-' + c.district + '"]')
+          ?.focus({ preventScroll: true })
+      return
+    }
+    if ((key === 'branch' || key === 'reissue') && c.retryLeg && expedition) {
+      const resumed =
+        key === 'reissue' && ranked && expedition.rally.value && expedition.wrongLeg.value
       const take = game.controller.recording()
       let limit = expedition.anchorTick.value
       transition('play')
-      ranked = false
+      ranked = !!resumed
       for (const row of take.segments) {
         if (!limit) break
         const command = unpack(row)
@@ -723,7 +759,7 @@ function main() {
         say(error)
       }
     }
-    if (event.target.classList.contains('shade')) modal()
+    if (event.target.classList.contains('shade')) act('close')
   })
   document.addEventListener('input', event => {
     const el = event.target,
@@ -812,7 +848,7 @@ function main() {
   document.addEventListener('keydown', event => {
     if (event.code === 'Escape') {
       if (c.modal) {
-        modal()
+        act('close')
         return
       }
       if (c.mode !== 'play') transition('play')
@@ -845,6 +881,19 @@ function main() {
     const s = rig.s
     if (s.victory) return null
     if (c.mode === 'demo') {
+      if (expedition?.rally.value) {
+        const e = expedition,
+          cue = e.controlCue(s.px, s.pz, !s.grounded)
+        const glide = !s.grounded && cue !== 1 && cue !== 3
+        return {
+          right: e.rallyAxis(s.px, s.pz, s.vx, !s.grounded),
+          forward: 1,
+          glide,
+          jump: glide,
+          run: cue === 2,
+          crouch: cue === 3,
+        }
+      }
       if (expedition?.line.value)
         return { right: expedition.demoAxis(s.px, s.pz, s.vx), forward: 1, glide: !s.grounded }
       return { forward: 1, crouch: s.pz < 2.1 && s.pz > -0.7, glide: true }
@@ -904,6 +953,11 @@ function main() {
                 : 'Aim for the seal'
       } else if (marker === 4) action = 'Fly to the brass bell'
       else action = s.grounded ? 'Collect the letter' : 'Glide to the letter'
+      if (e.rally.value) {
+        if (c.mode !== 'demo') heading = 'Rally ' + e.rally.value + ' / 50 · ' + label(c, c.route)
+        if (marker !== 6 && s.py >= -4.9)
+          action = guidance(e, s, marker, c.gamepad, touch) || action
+      }
     }
     if ($('marks')) {
       const el = $('marks'),
@@ -1090,8 +1144,8 @@ function main() {
         if (c.mode === 'edit' || (!frame.pressed && !frame.move)) return
         const { pressed } = frame
         if (c.modal) {
-          if (pressed & (Pad.east | Pad.start)) modal()
-          else if (c.modal === 'flight' || c.modal === 'routes') {
+          if (pressed & (Pad.east | Pad.start)) act('close')
+          else if (['flight', 'routes', 'rally', 'stamp'].includes(c.modal)) {
             if (c.modal === 'flight' && pressed & Pad.west) act('reset')
             else navigateGamepad($('dialog').querySelector('.sheet > div'), frame)
           }
@@ -1104,7 +1158,11 @@ function main() {
           } else if (c.mode === 'lesson' && pressed & Pad.start) act('pause')
           return
         }
-        if (pressed & Pad.west || (game.controller.s.victory && pressed & Pad.south)) act('reset')
+        if (game.controller.s.victory && pressed & Pad.south && dispatch(c.route) && receipt) {
+          const next = circuit[dispatch(c.route).number]
+          act(next ? 'line-' + next.id : 'rally')
+        } else if (pressed & Pad.west || (game.controller.s.victory && pressed & Pad.south))
+          act('reset')
         else if (pressed & Pad.start) modal('flight')
       },
     })

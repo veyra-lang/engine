@@ -163,6 +163,10 @@ const wardrobeUI = wardrobe({
   canvas,
   still,
   style: view.style,
+  listen(id) {
+    sound.set(book.settings.sound)
+    sound.audition(id)
+  },
   testRide: () => run(true),
   active: () => screen === 'outfit',
   activate() {
@@ -213,7 +217,7 @@ function pauseClock() {
   e.cancelJump()
   controls.clear(true)
   pad?.consumeButtons()
-  sound.roll(0)
+  sound.stop()
   resetClock()
 }
 function resumeClock() {
@@ -265,6 +269,7 @@ function run(auto = true) {
   }
   e.idle(elapsed)
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  sound.equip(wardrobeUI.value.cheese)
   sound.set(book.settings.sound)
   controls.begin(auto)
   switchTo('ride')
@@ -325,6 +330,7 @@ function step(n) {
     for (let i = 0; i < n; i++) {
       if (done) e.advance(0)
       else controls.step(vm, pad?.using ? pad.read() : null)
+      if (!done && sound.ready) sound.observe(s, a.deck)
       if (!done && s.checkpoint > previousMark) {
         previousMark = s.checkpoint
         splits[s.checkpoint - 1] = s.clock + s.penalty
@@ -338,13 +344,13 @@ function step(n) {
         improved = book.win(vm, { rush, splits })
         wardrobeUI.showWallet()
         recorded = s.result
-        sound.roll(0)
+        sound.stop()
         controls.clear()
       }
     }
     if (screen === 'ride') {
       ui.update()
-      sound.roll(!done && s.grounded ? s.pace : 0)
+      if (!done) sound.mix()
       if (done && s.duration >= (still() ? 5 : 335)) {
         switchTo('finish')
         ui.arrive(improved)
@@ -444,14 +450,16 @@ function shutdown() {
   destroyed = true
   if (frame) cancelAnimationFrame(frame)
   pad?.dispose()
-  sound.roll(0)
+  sound.stop()
+  document.removeEventListener('keydown', unlockRide)
+  document.removeEventListener('pointerdown', unlockRide)
   sound.destroy()
   voyage?.dispose()
   view.dispose()
 }
 function changedVisibility() {
   resetClock()
-  sound.roll(0)
+  sound.stop()
   if (document.hidden && screen === 'ride' && !held) ui.open('pause')
   if (!document.hidden) schedule()
 }
@@ -464,6 +472,11 @@ function resize() {
 window.addEventListener('blur', () => {
   if (!preview && screen === 'ride' && !held) ui.open('pause')
 })
+function unlockRide() {
+  if (screen === 'ride' && !held && !sound.ready && book.settings.sound) sound.prepare()
+}
+document.addEventListener('keydown', unlockRide)
+document.addEventListener('pointerdown', unlockRide)
 document.addEventListener('visibilitychange', changedVisibility)
 window.addEventListener('resize', resize)
 slow.addEventListener('change', () => {
@@ -510,6 +523,13 @@ if (__WHEEL_INSPECT__) {
     screen,
     held,
     look: wardrobeUI.value,
+    sound: {
+      enabled: book.settings.sound,
+      ready: sound.ready,
+      voices: sound.voices,
+      surface: sound.surface,
+      cheese: sound.id,
+    },
     loan: wardrobeUI.loan,
     angle: wardrobeUI.angle,
     touch: controls.touch,

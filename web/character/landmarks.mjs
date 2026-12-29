@@ -1,4 +1,6 @@
 import { geometryLibrary, parts } from '../../packages/engine/character/parts.mjs'
+import { circuit, dispatch } from './circuit.mjs'
+import { frontage, panorama } from './districts.mjs'
 
 const cream = '#fff2ca',
   red = '#d94526',
@@ -190,6 +192,7 @@ function yard(g, e) {
       festival(g, x, y, z - 2.6)
     }
     if (n === 3) planetarium(g, a, y, b)
+    if (e.rally.value) frontage(g, e, circuit[e.rally.value - 1], i)
     for (const dir of sides) {
       for (let j = 0; j < 5; j++) {
         const w = x + dir * 1.64
@@ -317,9 +320,10 @@ function receive(g, e, s, time, delivery) {
   g.pop()
 }
 function spring(g, e, i, t) {
+  const dive = e.job(i) === 5
   const x = e.ringX(i),
-    y = e.isleY(i) - 0.03,
-    z = e.ringZ(i) - 0.96
+    y = e.isleY(i) - (dive ? 2.16 : 0.03),
+    z = e.ringZ(i) - (dive ? 0.835 : 0.96)
   // The spring is a real pad. Rising strips trace the volume it affects.
   for (let k = 0; k < 10; k++) {
     const phase = (k * 0.613 + t * 0.71) % 1
@@ -328,7 +332,7 @@ function spring(g, e, i, t) {
       'bar',
       k % 2 ? blue : cream,
       x + Math.sin(a) * 2.34,
-      y + 0.27 + phase * 2.53,
+      y + 0.27 + phase * (dive ? 3.93 : 2.53),
       z + 0.33 * Math.cos(a),
       0.04,
       0.43 * Math.sin(Math.PI * phase),
@@ -344,6 +348,7 @@ function spring(g, e, i, t) {
 }
 
 export function landmarks(parent, id) {
+  const card = dispatch(id)
   const lib = geometryLibrary(true),
     fixed = parts(parent, lib, true),
     moving = parts(parent, lib)
@@ -374,6 +379,7 @@ export function landmarks(parent, id) {
           x = e.isleX(i) + side * 4.5,
           y = e.isleY(i),
           z = e.isleZ(i) - 0.08
+        if (card && s.pz > z - 14 && s.pz < z + 54) panorama(moving, e, card, i, reduced ? 0 : time)
         if (n === 1) sails(moving, x, y, z, side, i, time)
         if (n === 3) orbit(moving, x, y, z, time, i)
         if (n === 2) {
@@ -412,7 +418,38 @@ export function landmarks(parent, id) {
               true,
             )
           }
-          moving.add('bud', '#e94a29', x, y, z, 0.42, 0.42, 0.14, 0, 0, 0, true)
+          moving.add(
+            'bud',
+            card && !e.mandatory(i) ? mint : '#e94a29',
+            x,
+            y,
+            z,
+            0.42,
+            0.42,
+            0.14,
+            0,
+            0,
+            0,
+            true,
+          )
+          if (card && e.job(i) === 11)
+            for (let j = 0; j < 5; j++) {
+              const a = (j * tau) / 5
+              moving.add(
+                'petal',
+                gold,
+                x + Math.sin(a) * 0.32,
+                y + Math.cos(a) * 0.32,
+                z,
+                0.13,
+                0.35,
+                0.13,
+                0,
+                0,
+                -a,
+                true,
+              )
+            }
           for (const d of sides)
             moving.line(
               cream,

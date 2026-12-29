@@ -114,8 +114,19 @@ test('the axle maintains the contact height and angular displacement through rea
     assert.equal(landed, route.jumps)
   }
   const start = course(1)
-  spin(start, 192, K.forward)
+  let road = 0
+  for (let k = 0; k < 192; k++) {
+    const { e, s } = start
+    const before = s.cs
+    e.advance(K.forward)
+    const gradient = e.grade(s.support, s.cs)
+    road += (s.cs - before) * Math.hypot(1, gradient)
+  }
   close(start.s.rolling * start.s.wheelRadius, start.s.travel, 0.002)
+  close(start.s.travel, road, 0.002)
+  assert.ok(start.s.travel > start.s.cs + 0.1, 'Rolling up the hill costs distance')
+  assert.equal(start.e.startClassic(1), 1)
+  spin(start, 192, K.forward)
   close(start.s.travel, start.s.cs, 0.002)
 })
 test('a late manual leap reaches Cloud Crossing, coasting under its lip does not', () => {
@@ -215,15 +226,21 @@ test('the wheel rotates in midair at rest and the camera preserves the jump arc'
     const vm = course(1)
     spin(vm, 206, speed)
     const { s, e } = vm
-    const base = s.cy,
-      spinStart = s.rolling,
-      cam = s.cameraY
+    const spinStart = s.rolling
     assert.ok(2 * s.wheelRadius > 1.45 && s.halfWidth > 0.29)
-    let top = 0,
+    let base,
+      cam,
+      top = 0,
       bank = 0
     for (let i = 0; i < 168; i++) {
+      // Measure from the release. The camera climbs with the hill
+      // while the player is still charging on the ground.
+      if (i === 32) {
+        base = s.cy
+        cam = s.cameraY
+      }
       e.advance(speed | (i < 32 ? K.jump : 0))
-      if (s.cy > base + top) {
+      if (i >= 32 && s.cy > base + top) {
         top = s.cy - base
         assert.ok(s.cameraY - cam < top * 0.18 + 0.001)
       }
@@ -317,7 +334,8 @@ test('the flag restart keeps collected crumbs and adds one second exactly once',
 })
 test('the rolling pin imparts a bounded impulse and a cooldown prevents repeated hits', () => {
   const vm = course(3)
-  spin(vm, 314, K.forward)
+  for (let i = 0; i < 390 && !vm.s.bumps; i++) vm.e.advance(K.forward)
+  assert.ok(vm.s.cs > 15 && vm.s.cs < 17)
   assert.equal(vm.s.bumps, 1)
   assert.equal(vm.s.clean, false)
   assert.ok(vm.s.stun > 0)
@@ -350,7 +368,7 @@ test('the moving turner carries a stopped player sideways and preserves support'
 test('rejects invalid IDs, malformed controls and tapes without mutating a live pose', () => {
   const vm = course(1),
     { e, s } = vm
-  for (const id of [0, 41, 1.3, NaN]) assert.throws(() => vm.start(id), RangeError)
+  for (const id of [0, 51, 1.3, NaN]) assert.throws(() => vm.start(id), RangeError)
   for (const inputs of [
     [2, 0, 0, 0],
     [1, 1.5, 0, 0],

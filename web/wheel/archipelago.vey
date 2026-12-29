@@ -1,5 +1,5 @@
 // An orthographic tabletop. Coordinates are in metres, with Y up and Z
-// towards the viewer. Keep the four tide charts in CSS pixels until the
+// towards the viewer. Keep the tide charts in CSS pixels until the
 // tilt has been inverted, so a high island never shifts its button.
 const TILT = .666
 const TAU = 6.28318530718

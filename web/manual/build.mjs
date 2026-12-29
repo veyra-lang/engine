@@ -134,8 +134,14 @@ function article(c, i) {
   }
   renderer.code = function ({ text, lang }) {
     const type = lang || 'text'
-    return `<div class="snippet"><div class="snip-head"><span>${esc(type)}</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
-      <pre tabindex="0"><code>${type === 'veyra' ? veyraCode(text) : highlight(text)}</code></pre></div>`
+    const terminal = /^(?:sh|shell|bash|powershell)$/i.test(type)
+    const label = terminal
+      ? type === 'powershell'
+        ? 'PowerShell commands'
+        : 'Terminal commands'
+      : type
+    return `<div class="snippet"><div class="snip-head"><span>${esc(label)}</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>${type === 'veyra' ? veyraCode(text) : terminal ? esc(text) : highlight(text)}</code></pre></div>`
   }
   let authored = new Marked({ renderer, gfm: true }).parse(raw)
   if (agentTitle) throw Error('Missing task for ' + c.id)
@@ -151,6 +157,10 @@ function article(c, i) {
   const listing = sections.map(([key, name]) => `<a href="#${key}">${esc(name)}</a>`).join('')
   const end = chapters[i + 1] ?? chapters[0]
   const nav = `<nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a>${toc(c.id)}</nav>`
+  const game = c.id === 'wheel' || c.id === 'character'
+  const source = game
+    ? github + '/tree/main/web/' + c.id
+    : github + '/blob/main/manual/' + c.id + '.md'
   const actions = c.launch
     ? `<a class="btn" href="../${esc(c.launch)}">Open ${esc(c.id === 'offscreen' ? 'Murmuration' : c.cover ? heading : 'Studio')} ${arrow}</a>`
     : ''
@@ -158,8 +168,8 @@ function article(c, i) {
    <article class="prose">
     <div class="section-label"><a href="index.html">Manual</a> / ${esc(c.section)}</div>
     <h1>${esc(heading)}</h1>
-    <div class="chapter-actions">${actions}${headingLink('View source', github + '/blob/main/manual/' + c.id + '.md')}</div>
-    ${c.cover ? `<img class="chapter-image" alt="" width="1280" height="800" src="../assets/${c.cover}">` : ''}
+    <div class="chapter-actions">${actions}${headingLink(game ? 'Game source' : 'View source', source)}</div>
+    ${c.cover ? `<img class="chapter-image${game ? ' game-cover' : ''}" alt="" width="1280" height="${game ? 720 : 800}" src="../assets/${c.cover}">` : ''}
     <details class="compact outline"><summary>On this page</summary>${listing}</details>
     ${authored}${examples(c.id)}
     <div class="next-article">${headingLink('Next · ' + end.title, end.id + '.html')}</div>
@@ -201,10 +211,10 @@ export function manual() {
   const body = `<div class="rail manual">
     <p class="eyebrow">Veyra Engine · Manual</p>
     <h1>Make a game</h1>
-    <div class="opening"><img alt="A courier gliding through the golden ring above a mountain village" src="../assets/character.jpg" width="1280" height="800">
-      <div><h2>Deliver three letters</h2>
-       <p>Run beneath the gate. Launch from the orange pad and glide across the gorge. Replay the trip and change how the courier moves.</p>
-       <div><a class="btn light" href="../character/">Play Kite Post</a><a href="character.html">Build the flight</a></div>
+    <div class="opening"><img alt="A courier flies over the mountains on a postage stamp" src="../assets/character.jpg" width="1280" height="720">
+      <div><h2>Fly the Stamp Rally</h2>
+       <p>Start with a short glide through the orchard. Over 50 deliveries you’ll learn to ride springs, fold your wing and land in a crosswind.</p>
+       <div><a class="btn light" href="../character/?campaign=1">Play Kite Post</a><a href="character.html">Build the flight</a></div>
       </div>
     </div>
     <div class="filter"><label for="find">Find a guide</label>

@@ -91,18 +91,18 @@ test('old deliveries survive migration while coins, saved pairs and individual b
   assert.deepEqual([...fresh.favorites], [592, 0])
 })
 
-test('forty real finishes open the next island once per first clear across reloads', () => {
+test('fifty real finishes open the next island once per first clear across reloads', () => {
   const store = disk()
   let book = records(store, opts)
-  for (let id = 1; id <= 40; id++) {
+  for (let id = 1; id <= 50; id++) {
     assert.ok(book.canRide(id))
     assert.equal(book.frontier, id)
     assert.ok(!book.canRide(id + 1))
     const result = play(id)
     assert.ok(book.win(vm))
-    const expected = Math.min(id + 1, 40)
+    const expected = Math.min(id + 1, 50)
     assert.equal(book.frontier, expected)
-    assert.equal(book.receipt.opened, id === 40 ? 0 : expected)
+    assert.equal(book.receipt.opened, id === 50 ? 0 : expected)
     assert.equal(book.rows[id - 1].best, result)
     const coins = book.wallet.coins
     assert.ok(!book.win(vm))
@@ -114,7 +114,7 @@ test('forty real finishes open the next island once per first clear across reloa
   play(1)
   book.win(vm)
   assert.equal(book.receipt.opened, 0)
-  assert.equal(book.frontier, 40)
+  assert.equal(book.frontier, 50)
 })
 
 test('a session without storage can still reach and ride a second island', () => {

@@ -764,3 +764,41 @@ fn rindTread(k: int, id: int, phi: real, w: real) {
         rindOchre(k, veil * rindStripe(tooth - .323, .163))
     }
 }
+
+// Bake one strip at a time into the existing wrapping workspace. The
+// medallion and the tread share one texture. The rolling mesh stays small.
+pub fn waxPrint(id: int, start: int, size: int, r0: real, g0: real, b0: real) -> int {
+    guard id >= 4 && id < 40 && size >= 128 && size <= RIND_REPEAT &&
+            start >= 0 && start < size else { return 0 }
+    let count = min(size - start, RIND_ACROSS)
+    let inv = 2.0 / real(size)
+    let red0 = wax[0].red
+    let green0 = wax[0].green
+    let blue0 = wax[0].blue
+    for j in 0..count {
+        let y = (real(start + j) + .5) * inv - 1.0
+        for i in 0..size {
+            let at = j * size + i
+            let x = (real(i) + .5) * inv - 1.0
+            let rr = x * x + y * y
+            if rr > 1.0 {
+                selvedge[at].rgba = 0
+                continue
+            }
+            wax[0].red = r0
+            wax[0].green = g0
+            wax[0].blue = b0
+            let radius = sqrt(rr)
+            let angle = rr > .0 ? atan2(x, y) : .0
+            let cut = rindFaceMold(0, id, x, y, radius, angle)
+            let shade = .946 * (.928 + 2.4 * cut)
+            selvedge[at].rgba = int(.5 + 255.0 * sat(wax[0].red * shade)) |
+                (int(.5 + 255.0 * sat(wax[0].green * shade)) << 8) |
+                (int(.5 + 255.0 * sat(wax[0].blue * shade)) << 16) | (255 << 24)
+        }
+    }
+    wax[0].red = red0
+    wax[0].green = green0
+    wax[0].blue = blue0
+    return count
+}

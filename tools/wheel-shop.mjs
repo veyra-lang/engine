@@ -115,6 +115,12 @@ try {
     await hit('[data-act="stage40"]')
     assert.equal((await snap('forty')).level, 40)
     await hit('#next')
+    assert.equal((await tick()).level, 41)
+    await hit('#courses')
+    await hit('[data-circuit="4"]')
+    await hit('[data-act="stage50"]')
+    assert.equal((await snap('fifty')).level, 50)
+    await hit('#next')
     assert.equal((await tick()).level, 1)
     await p.evaluate(actions => {
       let previous = 0

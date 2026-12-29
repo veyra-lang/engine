@@ -1,6 +1,6 @@
 # Add a gamepad
 
-Try a jump in [Mimo & the Moonwheel](https://veyra-lang.github.io/engine/wheel/). The lower face button starts a ride. Tap it again to jump. Holding it on the menu should never launch a second action when the race starts.
+Try a jump in [Mimo & the Moonwheel](https://veyra-lang.github.io/engine/wheel/). The lower face button starts a ride. Release it first. Hold it again to charge a jump, then let go at the flags. Holding the button across the menu change should never start a second action.
 
 ## Start with one action
 
@@ -36,7 +36,7 @@ Call `startRide()` when the player confirms a selection. Use `readRide()` inside
 
 Open **Settings** in Mimo and release the left stick. If the wheel drifts, increase **Stick dead zone** until it holds a straight line. The [Veyra input rules](../packages/engine/gamepad/gamepad.vey) ignore the central circle and rescale the remaining travel. Pushing diagonally still gives the same top speed as pushing forward.
 
-Try the same stick in [Kite Post](https://veyra-lang.github.io/engine/character/). Push slightly to walk, then add a little more pressure to run with the right trigger. The trigger switches on at 56% of its usable travel. It stays on until you ease below 37%. That gap keeps the courier from switching back and forth when your finger moves slightly.
+Try the same stick in [Kite Post](https://veyra-lang.github.io/engine/character/?campaign=1). Push the left stick slightly to walk, then squeeze the right trigger to run. The trigger switches on at 56% of its usable travel. It stays on until you ease below 37%. That gap keeps the courier from switching back and forth when your finger moves slightly.
 
 ## Recover from a disconnect
 

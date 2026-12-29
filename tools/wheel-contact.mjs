@@ -160,7 +160,7 @@ const result = {
   banked: 0,
   minClearance: Infinity,
 }
-assert.equal(new Set(rides.map(r => r.id)).size, 40)
+assert.equal(new Set(rides.map(r => r.id)).size, 50)
 for (const route of rides) {
   const final = perform(vm, route, ({ s, a, e }) => {
     result.frames++

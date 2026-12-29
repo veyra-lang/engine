@@ -2,7 +2,7 @@ import { coursesByName, delivered, format } from './records.mjs'
 import { locations } from './places.mjs'
 
 const plates = __COURSE_MAPS__
-const labels = ['First lap', 'Crossings', 'High wire', 'Masters']
+const labels = ['First lap', 'Crossings', 'High wire', 'Masters', 'Dawn Regatta']
 const colors = [
   ['#e9b045', '#9a4c13'],
   ['#e78e60', '#89391e'],

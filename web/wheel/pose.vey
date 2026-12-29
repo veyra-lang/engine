@@ -921,9 +921,13 @@ pub fn openingView(aspect: real, progression: real) {
     framing[1].v = mix(base + 1.412 + .087 * cos(time * .33), cameraY, f) +
         .567 * sin(f * TAU * .5)
     framing[2].v = cs - cos(angle) * radius
-    framing[3].v = mix(cx + d * clamp(aspect * .764, .84, 1.48), cameraAimX, f)
+    // Looking down the track midway through a side-on portrait orbit
+    // cuts the near ear off a narrow screen. Turn toward the route as
+    // the camera falls in behind the wheel, with the same end framing.
+    let ahead = mix(sqr(f * f * f), f, d)
+    framing[3].v = mix(cx + d * clamp(aspect * .764, .84, 1.48), cameraAimX, ahead)
     framing[4].v = mix(base + .536 + .174 * d, cameraAimY, f)
-    framing[5].v = mix(cs - .042, cameraAimS, f)
+    framing[5].v = mix(cs - .042, cameraAimS, ahead)
     framing[6].v = mix(59.3 - 20.8 * d, cameraFov + (aspect < .75 ? 11.0 : .0), f)
 }
 

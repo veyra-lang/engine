@@ -4,7 +4,7 @@ export function routeAtlas(vm) {
   const { e, a, s } = vm
   const d = a.deck
   const maps = []
-  for (let id = 1; id <= 40; id++) {
+  for (let id = 1; id <= 50; id++) {
     vm.start(id)
     const decimals = n => Math.round(n * 10) / 10
     const x = m => decimals(4 + (m * 112) / s.finishS)

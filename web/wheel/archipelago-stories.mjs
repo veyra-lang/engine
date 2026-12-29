@@ -3,6 +3,7 @@
 import { TAU } from './kit.mjs'
 import { fairgrounds } from './archipelago-fair.mjs'
 import { harbour } from './archipelago-harbour.mjs'
+import { racer, regatta } from './archipelago-regatta.mjs'
 
 const { sin, cos } = Math
 const leaves = [
@@ -10,6 +11,7 @@ const leaves = [
   [0x09655a, 0x259966, 0xaece39],
   [0x294e53, 0x218687, 0xa8ce65],
   [0x213a64, 0x188388, 0x49d5ba],
+  [0x124b60, 0x13ac82, 0xd9e94c],
 ]
 const gems = [
   0xff8234, 0xff5572, 0xffca33, 0xf5f2e7, 0xff5353, 0xffc15e, 0xfe82a7, 0xffae85, 0xf486b4,
@@ -91,10 +93,10 @@ function copse(g, green, stage, tree, chapter) {
 }
 
 function ledge(g, i, c, rng) {
-  const pale = [0xffdb94, 0xffc87e, 0xe8978a, 0x9274b6][c]
-  const stone = [0xc4704c, 0xba5541, 0x883b52, 0x4c427b][c]
+  const pale = [0xffdb94, 0xffc87e, 0xe8978a, 0x9274b6, 0xffde98][c]
+  const stone = [0xc4704c, 0xba5541, 0x883b52, 0x4c427b, 0xbc4f53][c]
   const green = leaves[c]
-  const snow = i === 3 || i === 9 || (c === 2 && i === 4)
+  const snow = c !== 4 && (i === 3 || i === 9 || (c === 2 && i === 4))
   g.skirt(stone, 0, -0.413, 0, 3.664, 1.063, 2.944)
   for (let j = 0; j < 9; j++) {
     const a = (j * TAU) / 9
@@ -140,7 +142,7 @@ function banks(g, i, c, side, rng, vm) {
   const { dock, beach } = vm.a
   const clear = (x, z) => vm.e.clearance(i, x, z)
   const green = leaves[c]
-  const seaSand = [0xffdb91, 0xf8a969, 0xb7747d, 0x69548e][c]
+  const seaSand = [0xffdb91, 0xf8a969, 0xb7747d, 0x69548e, 0xffc595][c]
   for (let k = 0; k < 36; k += 2) {
     const j = i * 36 + k
     const r = rng() * 0.58 - 0.071
@@ -216,7 +218,7 @@ export function buildStory(g, i, c, side, rng, vm) {
   ledge(g, i, c, rng)
   g.push(0, 0.212, 0, 0, 0, 0, size)
   const scene = i < 5 ? fairgrounds[i] : harbour[i - 5]
-  const animate = scene(g, c, side)
+  const animate = c === 4 ? regatta(g, i) : scene(g, c, side)
   g.pop()
   g.pop()
   if (!animate) return null
@@ -257,6 +259,7 @@ function petal(g, t, j, col) {
 }
 
 function creature(g, t, c) {
+  if (c === 4) return racer(g, t)
   if (c === 0) {
     skiff(g, t)
     return
@@ -328,7 +331,7 @@ export function shoals(g, vm, c, t, pressure) {
       0,
       k * 0.946,
     )
-    if (i === 0 || (c === 3 && i < 3)) creature(g, a, c)
+    if (i === 0 || (c === 3 && i < 3) || (c === 4 && i % 3 === 2)) creature(g, a, c)
     else if (i === 1) {
       for (let j = 0; j < 3; j++) {
         const d = a + j * 0.67

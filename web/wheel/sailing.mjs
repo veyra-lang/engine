@@ -120,7 +120,7 @@ export function sailing({ canvas, view, vm, book, host }) {
     let detail = stats.length + ' m · ' + stats.par + ' s target'
     if (row.best) detail = 'Best ' + format(row.best) + ' s · ' + stats.length + ' m'
     if (finale && arrival >= 0)
-      detail = book.rows.every(delivered) ? 'All 40 delivered' : 'Final delivery'
+      detail = book.rows.every(delivered) ? 'All ' + count + ' delivered' : 'Final delivery'
     else if (opening || arrival >= 0) detail = 'New island · ' + letter(id)
     else if (locked) detail = 'Locked · Finish ' + letter(id - 1)
     else if (by('rush').getAttribute('aria-pressed') === 'true') detail = 'One life · +16 coins'
@@ -296,7 +296,8 @@ export function sailing({ canvas, view, vm, book, host }) {
 
   function changeSea(direction) {
     if (!host.active()) return
-    host.select(((chapter + direction + 4) % 4) * 10 + 1)
+    const seas = Math.ceil(count / 10)
+    host.select(((chapter + direction + seas) % seas) * 10 + 1)
   }
   function keyboard(event) {
     if (!host.active() || event.ctrlKey || event.metaKey || event.altKey || event.isComposing)

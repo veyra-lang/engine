@@ -28,12 +28,14 @@ The [island library](packages/engine/island/) supplies the terrain and building 
 
 > Cut a canal across the square in Cala Luma. Add a crossing and keep the path to the lighthouse open. Make it one undoable edit and test the route before and after undo.
 
-| [Balance on a cheese wheel](https://veyra-lang.github.io/engine/wheel/) | [Fly a delivery route](https://veyra-lang.github.io/engine/character/) | [Light an observatory](https://veyra-lang.github.io/engine/lighting/) |
+| [Balance on a cheese wheel](https://veyra-lang.github.io/engine/wheel/) | [Fly the Stamp Rally](https://veyra-lang.github.io/engine/character/?campaign=1) | [Light an observatory](https://veyra-lang.github.io/engine/lighting/) |
 | --- | --- | --- |
-| [![Mimo & the Moonwheel](web/covers/wheel.jpg)](https://veyra-lang.github.io/engine/wheel/) | [![Kite Post](web/covers/character.jpg)](https://veyra-lang.github.io/engine/character/) | [![Light reflecting off a brass orrery](web/covers/blue.webp)](manual/lighting.md) |
-| [Rolling contact, balance and outfits](manual/wheel.md) | [Gliding and camera collisions](manual/character.md) | [Compare 16 lighting passes](manual/lighting.md) |
+| [![Mimo & the Moonwheel](web/covers/wheel.jpg)](https://veyra-lang.github.io/engine/wheel/) | [![Kite Post](web/covers/character.jpg)](https://veyra-lang.github.io/engine/character/?campaign=1) | [![Light reflecting off a brass orrery](web/covers/blue.webp)](manual/lighting.md) |
+| [Build a moving bridge](manual/wheel.md) | [Change a flight rule](manual/character.md) | [Compare 16 lighting passes](manual/lighting.md) |
 
-[**Race all 40 courses**](https://veyra-lang.github.io/engine/wheel/?map=1) in ten locations, or go straight to [Last Light on one life](https://veyra-lang.github.io/engine/wheel/?stage=40&challenge=clean). [Try a wheel with candy lights](https://veyra-lang.github.io/engine/wheel/?shop=1#look=0-19) for one ride or spend the coins you collect on [outfits and wheels](https://veyra-lang.github.io/engine/wheel/?shop=1). Choose **Gear** to glide with a parasol, collect coins with a magnet or spring back from a slide.
+[**Mimo & the Moonwheel**](https://veyra-lang.github.io/engine/wheel/) crosses 50 islands in five seas. Ride a tailwind uphill, then brake before the pontoons sink. [Watch The Breakwater](https://veyra-lang.github.io/engine/wheel/?stage=48&cover=1), [try a wheel with candy lights](https://veyra-lang.github.io/engine/wheel/?shop=1#look=0-19) or [download the project ZIP](https://veyra-lang.github.io/engine/wheel/project.zip).
+
+[**Kite Post**](https://veyra-lang.github.io/engine/character/?campaign=1) has 50 deliveries. Time a jump off a spring, fold your wing through a hoop and race your best flight. The [four scenic routes](https://veyra-lang.github.io/engine/character/?book=1) are open from the start. [Download the project ZIP](https://veyra-lang.github.io/engine/character/project.zip).
 
 [![A flock of birds turning above a lake at sunset](web/covers/flight.jpg)](https://veyra-lang.github.io/engine/murmuration/)
 

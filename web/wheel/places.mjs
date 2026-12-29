@@ -156,4 +156,44 @@ export const trips = [
     name: 'Last Light',
     help: 'Release Jump at the first gap on the moon dial. Land and charge again for the longer crossing.',
   },
+  {
+    name: 'First Buoy',
+    help: 'Catch the orange propeller on the climb. Steer between the buoys and charge at the foot of the second hill.',
+  },
+  {
+    name: 'Spinnaker',
+    help: 'Take the blue anchor to stay on the windy pier. Let the belt launch you, then hold Jump longer at the last flags.',
+  },
+  {
+    name: 'Twin Swells',
+    help: 'Ride two waves to the first gap. The next pair leads to a drawbridge. Release at the green flags as the tip rises.',
+  },
+  {
+    name: 'Reef Slalom',
+    help: 'The current pushes right, then left. Thread the moored buoys or spend the shell to absorb one knock.',
+  },
+  {
+    name: 'The Drawbridge',
+    help: 'Three bridge tips rise at different speeds. Use the feather before the longest crossing and steer left on landing.',
+  },
+  {
+    name: 'Lighthouse Turn',
+    help: 'Bank left into the long turn, then cut right above the lighthouse. Save a full charge for the last leap.',
+  },
+  {
+    name: 'Whitecaps',
+    help: 'Start with a long jump. The next orange pad fires by itself. After the first flag, release twice in quick succession.',
+  },
+  {
+    name: 'The Breakwater',
+    help: 'Brake at the red floats. Stay below the speed limit until the deck turns to dry boards again. Then sprint.',
+  },
+  {
+    name: 'Two Bells',
+    help: 'Watch the swinging bells on the crests. Pass left of the first, right of the second. Take the short belt for a faster finish.',
+  },
+  {
+    name: 'Sunrise Cup',
+    help: 'Ride the bridge, the wind and the wafer. Brake on the red floats, then take the feather and charge fully for the last gap.',
+  },
 ]

@@ -274,17 +274,18 @@ async function previewAt(width, height, dpr, shots) {
 }
 try {
   const quick = args.includes('--quick')
-  const chapters = [0, 1, 2, 3].map((sea, i) => [
+  const chapters = [0, 1, 2, 3, 4].map((sea, i) => [
     'tide-' + sea,
     {
       sea,
-      selected: [0, 5, 7, 9][i],
-      spotlight: [3, 7, 4, 0][i],
+      selected: [0, 5, 7, 9, 4][i],
+      spotlight: [3, 7, 4, 0, 9][i],
       style: [
         [0, 0],
         [1, 1],
         [2, 2],
         [3, 3],
+        [0, 19],
       ][i],
     },
   ])

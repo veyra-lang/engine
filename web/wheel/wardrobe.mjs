@@ -32,7 +32,18 @@ const saveLock = fn =>
     ? navigator.locks.request('moonwheel-purse', fn)
     : Promise.resolve(fn())
 
-export function wardrobe({ book, style, activate, leave, testRide, paint, canvas, still, active }) {
+export function wardrobe({
+  book,
+  style,
+  listen,
+  activate,
+  leave,
+  testRide,
+  paint,
+  canvas,
+  still,
+  active,
+}) {
   let angle = 0.514,
     playing = false,
     drag = null,
@@ -238,6 +249,7 @@ export function wardrobe({ book, style, activate, leave, testRide, paint, canvas
       if (!itemBank[group][id]) return
       choice[group] = id
     }
+    if (group !== 'baker') listen?.(choice.cheese)
     angle = group === 'cheese' ? 0.893 : 0.453
     refresh()
   }

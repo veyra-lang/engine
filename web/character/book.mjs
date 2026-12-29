@@ -1,4 +1,5 @@
 import { routes, summary } from './routes.mjs'
+import { circuit, dispatch, tip } from './circuit.mjs'
 
 // A stamp for each address, drawn as a one-colour post-office cancellation.
 const stamps = [
@@ -79,9 +80,10 @@ export function passport(book, active, retry = false) {
   )
 }
 export function letterbox(c, e, result) {
+  const card = dispatch(c.route)
   const state = summary(e),
-    r = routes[e.line.value],
-    next = routes[(e.line.value + 1) % routes.length]
+    r = card ?? routes[e.line.value],
+    next = card ? result && circuit[card.number] : routes[(e.line.value + 1) % routes.length]
   const line = state.marks + ' / ' + e.total() + ' seals · ' + timecode(state.air) + ' gliding'
   const note =
     c.mode === 'demo'
@@ -116,10 +118,13 @@ export function letterbox(c, e, result) {
     '<section class="victory airReceipt"><div class="postal">' +
     seal(e.line.value, state.clean) +
     '<div><small>' +
+    (card ? card.number + ' / 50 · ' : '') +
     r.title +
     ' · ' +
     note +
-    '</small><strong>Delivered!</strong><b>' +
+    '</small><strong>' +
+    (card?.number === 50 && result ? 'Rally complete!' : 'Delivered!') +
+    '</strong><b>' +
     timecode(state.ticks) +
     ' · ' +
     saved +
@@ -130,10 +135,114 @@ export function letterbox(c, e, result) {
     (result
       ? '<button data-do="race-' + r.id + '">Race best</button>'
       : '<button data-do="reset">Again</button>') +
-    '<button class="navy" data-do="line-' +
-    next.id +
-    '">' +
-    next.title +
-    ' ›</button></div></section>'
+    (next
+      ? '<button class="navy" data-do="line-' + next.id + '">' + next.title + ' ›</button>'
+      : '<button class="navy" data-do="rally">Stamp Rally ›</button>') +
+    '</div></section>'
+  )
+}
+
+export function rallyBook(c) {
+  const frontier = c.book.frontier()
+  const done = frontier === 50 && c.book.entry(circuit[49].id).fast ? 50 : frontier - 1
+  const spread = circuit.slice(c.district * 10, c.district * 10 + 10)
+  const card = spread.find(r => r.number === c.packet) ?? spread[0]
+  const record = card.number <= frontier ? c.book.entry(card.id) : null
+  const page = Array.from(
+    { length: 5 },
+    (_, i) =>
+      '<button data-do="district-' +
+      i +
+      '" aria-pressed="' +
+      (i === c.district) +
+      '" aria-label="' +
+      circuit[i * 10].place +
+      '">' +
+      (i * 10 + 1) +
+      '–' +
+      (i * 10 + 10) +
+      '</button>',
+  ).join('')
+  const stamps = spread
+    .map(r => {
+      const row = r.number <= frontier ? c.book.entry(r.id) : null
+      const status = !row ? 'Locked' : row.full ? 'Full stamp' : row.fast ? 'Delivered' : 'Next'
+      return (
+        '<button class="bag' +
+        (row?.full ? ' perfect' : row?.fast ? ' done' : !row ? ' future' : '') +
+        '" aria-pressed="' +
+        (r === card) +
+        '" aria-label="' +
+        r.number +
+        ' · ' +
+        r.title +
+        ' · ' +
+        status +
+        '" data-do="bag-' +
+        r.number +
+        '">' +
+        r.number +
+        '</button>'
+      )
+    })
+    .join('')
+  const goal = card.legs.find(l => ![0, 3].includes(l.action)) ?? card.legs[0]
+  const launch = record
+    ? '<button class="navy send" data-do="line-' +
+      card.id +
+      '">' +
+      (record.fast ? 'Fly again' : 'Start delivery') +
+      ' ›</button>'
+    : '<button data-do="line-' +
+      circuit[frontier - 1].id +
+      '">Continue at ' +
+      frontier +
+      ' ›</button>'
+  const challenges = record?.fast
+    ? '<div class="challenge"><b>' +
+      timecode(record.fast.ticks) +
+      '</b><button data-do="race-' +
+      card.id +
+      '">Race best</button><button data-do="watch-' +
+      card.id +
+      '">Watch</button></div>'
+    : ''
+  const note = record?.inMemory
+    ? 'New flights last until this tab closes.'
+    : record?.discarded
+      ? 'A damaged record needs a new flight.'
+      : 'Three seals without a fall fill the stamp.'
+  return (
+    '<div class="shade"><section class="sheet airBook rallyBook" role="dialog" aria-modal="true" aria-labelledby="bookTitle">' +
+    '<header><div><small>CAMPAIGN  ·  ' +
+    done +
+    ' / 50</small><h2 id="bookTitle">Stamp Rally</h2></div><button data-do="close" class="single" aria-label="Close campaign">×</button></header>' +
+    '<div class="routeList"><div class="volumes">' +
+    page +
+    '</div>' +
+    '<h3>' +
+    card.place +
+    '</h3><div class="stamps">' +
+    stamps +
+    '</div><article>' +
+    '<div class="letter">' +
+    seal(card.station, !!record?.full) +
+    '<div><b>' +
+    card.number +
+    ' · ' +
+    card.title +
+    '</b><small>' +
+    card.story +
+    '</small></div></div>' +
+    '<p>' +
+    (record ? tip(goal.action) : 'Deliver bag ' + (card.number - 1) + ' to unlock this flight.') +
+    '</p>' +
+    '<div class="postRow">' +
+    launch +
+    '<button data-do="routes">Air routes</button></div>' +
+    challenges +
+    '</article><p>' +
+    note +
+    '</p></div></section></div>'
   )
 }

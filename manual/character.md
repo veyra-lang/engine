@@ -1,10 +1,34 @@
 # Kite Post
 
-A courier carries three letters from a mountain post office to a brass bell across a gorge. Run the route, edit the pilot, then play the same controls again. The camera, pilot, guide and scenery all read the same Veyra simulation.
+Your first delivery takes three glides through an orchard. By the last, you will duck under an arch, ride a spring, fold your wing through a striped hoop and climb into a high seal in a crosswind.
 
-## Try the route
+[Fly the Stamp Rally](https://veyra-lang.github.io/engine/character/?campaign=1) · [Pick a scenic route](https://veyra-lang.github.io/engine/character/?book=1) · [Download the editable project ZIP](https://veyra-lang.github.io/engine/character/project.zip)
 
-From the engine checkout, install the pinned packages once. Build the page and start the local preview.
+## Start a delivery
+
+The Stamp Rally opens at the next delivery you can fly. On a fresh save, **The milk round** starts in Orchard lifts. Follow the little mechanical bird to the first envelope. Keep moving forward across the orange strip. Once the courier lifts off, hold the wing open until you land. Collect three letters and ring the bell to open **Pencil sketch**.
+
+On a phone, steer with your left thumb. Use your right thumb to hold the wing or drag the view. On a keyboard, steer with **WASD**, hold **Shift** to run and **C** to crouch. **Space** jumps on the ground and opens the wing in flight. **Q** turns towards the next destination and **R** restarts the flight.
+
+Pick **Campaign · Stamp Rally** in the menu to see your progress or return to an earlier delivery. A red seal marks a required pass. Miss one and the game shows which move to practise. Choose **Retry from flag** when available or **Start over**. For a full stamp, collect all three seals and finish without a fall.
+
+| District | Deliveries | One move to practise |
+| --- | --- | --- |
+| Orchard lifts | 1–10 | On Pencil sketch, aim for the first and last seals. The middle one is optional. |
+| Candle quay | 11–20 | On Featherfall, keep the wing closed through the striped hoop. Open it afterwards to catch the blue spring. |
+| Glass peaks | 21–30 | On Running late, hold Run across the orange strip before opening the wing in the air. |
+| Violet switch | 31–40 | On Roof garden, take either spring on the second crossing. The shorter line on the left skips a seal. |
+| Comet fair | 41–50 | On Last dispatch, duck for the first arch, fold at the second hoop and aim high at the last. |
+
+Select **Watch** to study your fastest flight or **Race best** to fly alongside it. The game keeps the fastest recording and a full stamp separately. A quicker flight that misses an optional seal leaves your full stamp intact.
+
+## Fly without unlocking a route
+
+The [Air routes book](https://veyra-lang.github.io/engine/character/?book=1) opens four trips straight away. Try [Windmill row](https://veyra-lang.github.io/engine/character/?scene=mill) for precision, [Lantern sound](https://veyra-lang.github.io/engine/character/?scene=lantern) for a long spring crossing or [Star station](https://veyra-lang.github.io/engine/character/?scene=aurora) for a crosswind. [Mountain post](https://veyra-lang.github.io/engine/character/) is the short route used in the camera and movement examples.
+
+## Run locally
+
+For offline play, unzip the project and open `docs/character/index.html` in a WebGL 2 browser. To edit the game, use `npm ci`, `npm test`, `npm run build` and `npm start` in that folder. From the full engine checkout, the commands below build just Kite Post.
 
 ```sh
 npm ci
@@ -12,14 +36,14 @@ node web/character/build.mjs
 npm start
 ```
 
-Open [the mountain post](https://veyra-lang.github.io/engine/character/) in a WebGL 2 browser. The built file at `docs/character/index.html` also works offline.
+## Cross the gorge on Mountain post
 
 1. Walk forward with **W**. Pick up the first envelope. Hold **C** as you pass under the low crossbar. Try releasing C early. The pilot waits for enough headroom before standing up.
 2. Walk up the sloping deck to the second envelope. The flag marks the last safe place to return to after a fall.
 3. Keep moving forward. Hold **Space** at the orange pad, then glide through the gold ring. The cable car on the left offers another crossing.
 4. Collect the last envelope and reach the bell. Open the menu and choose **Save a copy** to keep the inputs of this flight.
 
-On a touchscreen, use the left thumb to steer and drag on the right to look. The lower buttons run, crouch and open the wing. On a keyboard use **WASD** to move, **Shift** to run, **Space** to jump and hold for flight, **Q** to turn towards the next destination and **R** to restart. The Play icon replays a delivery. **Take control** lets you continue from the current state.
+The Play icon replays a delivery. **Take control** lets you continue from the current state. Changing the movement rules or route layout lets you practise without replacing the original records.
 
 ## Fly with a gamepad
 
@@ -45,7 +69,9 @@ console.log(pilot.camera().distance.toFixed(2), pilot.camera().obstacle) // 1.62
 
 The [camera code](../packages/engine/character/lens.vey) contains both the small input sequence and the test for the first blocking surface. The sequence repeats every 744 ticks, or 6.2 seconds. With reduced motion enabled, the lesson opens paused at the wall.
 
-**Ask an agent** — Keep the camera 5.2 m behind the pilot. Stop it 19 cm before a wall, then ease it back out. Replay the approach and check that the wall never hides the pilot.
+## Test the follow camera with an agent
+
+> Back into the wall and walk out again. Keep the camera 19 cm clear of the wall and show me the closest frame.
 
 ## Reuse the pilot
 
@@ -61,7 +87,9 @@ Pass a Studio document in `{ scene }` to start on your own level. Use `flight.co
 
 The controller accepts camera-relative `right` and `forward` or world-space `x` and `z`. Each axis goes from −1 to 1. The input flags are `jump`, `run`, `crouch`, `glide` and `track`. Angles in the settings panel use degrees. The input deltas `turn` and `pitch` use radians.
 
-**Ask an agent** — Add a third-person pilot to my current Studio scene. Keep the existing floors and parent transforms, then check every moving platform.
+## Add a pilot with an agent
+
+> Put the courier in my Studio scene. Keep the floors where they are and test a landing on each moving platform.
 
 ## Edit one thing at a time
 
@@ -90,7 +118,9 @@ console.log(crossing.pose, flight.state.collected, flight.state.victory) // glid
 
 The bundled route finishes in 883 ticks. Holding the run flag in the same example reduces the trip to 708 ticks. Without the glider the courier falls and returns to the flag. The results describe these specific inputs, on the bundled route.
 
-**Ask an agent** — Replay the delivery at tick 690. Show the pilot's position and camera distance, then repeat with the glider disabled and report the first fall.
+## Check a landing with an agent
+
+> Show where the courier is at tick 690 on Mountain post. Try the same takeoff with a closed wing and tell me when the first fall happens.
 
 ## Change a rule in Veyra
 
@@ -107,7 +137,31 @@ fn onControl() {
 
 Use [characterSource](../packages/engine/character/index.mjs) to append a reviewed function to the kernel and `bindCharacter` to connect its compiled program. See [the package examples](../packages/engine/character/README.md) for a runnable custom program. The default controller is already compiled. The editor includes its own local compiler for testing changes.
 
+## Check a missed delivery
+
+A pilot can reach the bell and still miss a required seal. Run the following example as a JavaScript module from the project root. It flies **Last dispatch** twice. The second pilot keeps the wing open through the striped hoop.
+
+```js
+import { circuit } from './web/character/circuit.mjs'
+import { dispatchFlight } from './tests/character-rally.fixture.mjs'
+
+const last = circuit[49]
+for (const skipFold of [0, 1]) {
+  const { result, e } = dispatchFlight(last, 6, false, skipFold)
+  console.log(result.ticks, result.marks, e.wrongLeg.value)
+}
+```
+
+| Pilot | Ticks | Seals | Missed leg |
+| --- | ---: | ---: | ---: |
+| Folds the wing | 1,713 | 3 | 0 |
+| Keeps it open | 1,684 | 2 | 2 |
+
+The test pilot checks the controls every six ticks and uses keyboard directions. It can fly past a missed hoop to measure the whole trip. In a ranked game the courier stops at the miss. [air.vey](../web/character/air.vey) records the first missed leg and [routes.mjs](../web/character/routes.mjs) rejects that recording before it can replace your best time.
+
 ## Save and reopen
+
+The rally book keeps up to two minutes of input per pace flight in this browser. It replays the commands with the original pilot to check the time. With local storage blocked, records last only for this session. A downloaded input recording can be longer.
 
 | File              | What travels with it                                                                                                                                                       | A short request for an agent                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -123,9 +177,12 @@ The Studio importer accepts a 3D layout with up to 512 scene nodes and 4,096 mot
 
 ```sh
 node tools/character-source.mjs --check
-node --test tests/character-motor.test.mjs tests/render-glb.test.mjs
+node --test tests/character-motor.test.mjs tests/character-routes.test.mjs tests/character-rally.test.mjs
 node tools/character-browser.mjs
 node tools/character-studio.mjs
+node tests/character-rally.browser.mjs
 ```
 
-The first command compares the generated browser module against the Veyra files. Run it without `--check` after editing a source. The browser checks require Playwright Chromium with WebGL 2. They exercise keyboard and touch, project transfer, the camera lesson, the renderer and downloaded programs. The test pages and measurements are local to `.tmp/character28/`. Mobile viewport emulation checks layout and input. Device-specific battery use and GPU limits require physical devices.
+The first command compares the generated browser module against the Veyra files for the pilot. Run it without `--check` after changing those files. Rebuild the page when you change [air.vey](../web/character/air.vey) or the [delivery list](../web/character/circuit.mjs).
+
+The browser checks use the full checkout and Playwright Chromium with WebGL 2. They exercise keyboard and touch, project transfer, the camera lesson, the renderer and downloaded programs. The rally tests check every delivery with control recordings and write local evidence under `.tmp/kite-campaign/`. Mobile viewport emulation checks layout and input. Device-specific battery use and GPU limits require physical devices.

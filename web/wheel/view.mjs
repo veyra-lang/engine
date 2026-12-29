@@ -295,8 +295,14 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
       s.cs + camera.position.z,
     )
     mimo.cheese.frame(time, options)
-    mimo.draw(time, quality.pressure, custom ? Math.min(distance, 4.41) : distance, options)
-    road.draw(time)
+    const portrait = custom && vm.s.lap === 0
+    mimo.draw(
+      time,
+      portrait ? 0 : quality.pressure,
+      custom ? Math.min(distance, 4.41) : distance,
+      options,
+    )
+    road.draw(time, options?.reducedMotion)
     lens.shoot(
       world,
       camera,

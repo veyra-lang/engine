@@ -110,6 +110,14 @@ if (suite === 'release') {
   tool('wheel-shop', '--webkit')
   tool('wheel-skins-proof')
   tool('wheel-scenery')
+  tool('wheel-touch')
+  for (const flags of [[], ['--webkit']]) {
+    tool('wheel-sound', ...flags)
+    tool('wheel-sailing', ...flags)
+    run('tests/wheel-archipelago.browser.mjs', ...flags)
+    run('tests/character-rally.browser.mjs', ...flags)
+    run('tests/character-routes.browser.mjs', ...flags)
+  }
   for (const mode of ['--chromium', '--webkit'])
     tool('gamepad-browser', '--out=' + folder + '/pad', mode)
   for (const browser of ['chromium', 'webkit'])

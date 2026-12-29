@@ -65,7 +65,7 @@ function unpack(src, legacy = false) {
   const rows = Array.from({ length: courses }, (_, j) => record(saved.rows?.[j]))
   const settings = {
     gear: choice(saved.gear, 4) ? saved.gear : 0,
-    sound: saved.sound === true,
+    sound: saved.sound !== false,
     chat: saved.chat !== false,
     quality: ['auto', 'fast', 'sharp'].includes(saved.quality) ? saved.quality : 'auto',
     motion: saved.motion !== false,

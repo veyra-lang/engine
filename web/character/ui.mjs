@@ -1,6 +1,7 @@
 import { icon, mark } from './icons.mjs'
 import { routes, isRoute } from './routes.mjs'
-import { passport } from './book.mjs'
+import { passport, rallyBook } from './book.mjs'
+import { circuit, dispatch, tip, jobs } from './circuit.mjs'
 import { knobs, palettes, poses } from '../../packages/engine/character/index.mjs'
 
 const parameterLabels = {
@@ -52,6 +53,7 @@ const copy = {
   low: 'Crouch',
   post: 'Mountain post',
   ...Object.fromEntries(routes.slice(1).map(r => [r.id, r.title])),
+  ...Object.fromEntries(circuit.map(r => [r.id, r.title])),
   yard: 'Switchyard',
   orchard: 'Orchard run',
   crossing: 'Signal crossing',
@@ -144,6 +146,7 @@ function coursesList(c) {
     name +
     '">' +
     (c.route === 'file' ? option('file', c.project.scene.name, true) : '') +
+    (dispatch(c.route) ? option(c.route, label(c, c.route), true) : '') +
     courses
       .map(id => option(id, label(c, id === 'camera' ? 'lesson' : id), c.route === id))
       .join('') +
@@ -251,7 +254,11 @@ export function hud(c) {
     navigation +
     (isRoute(c.route)
       ? '<div id="airActions">' +
-        button('routes', 'Air routes', 'stamp') +
+        '<div class="flyBar">' +
+        (dispatch(c.route)
+          ? button('rally', 'Stamp Rally', 'stamp')
+          : button('routes', 'Air routes', 'stamp') + button('rally', 'Campaign', '')) +
+        '</div>' +
         '<span id="marks" hidden></span><span id="splitTime" hidden></span></div>'
       : '') +
     '<div id="keys">' +
@@ -467,9 +474,22 @@ export function tools(c) {
 }
 export function dialog(c, name) {
   if (name === 'routes') return passport(c.book, c.route, c.retryLeg)
+  if (name === 'rally') return rallyBook(c)
   let title,
     content = ''
-  if (name === 'lensCode') {
+  if (name === 'stamp') {
+    const leg = dispatch(c.route).legs[c.miss - 1]
+    title = 'Missed seal ' + c.miss
+    content =
+      '<p><b>' +
+      jobs[leg.action] +
+      '</b> · ' +
+      tip(leg.action) +
+      '</p>' +
+      (c.retryLeg ? button('reissue', 'Retry from flag', 'reset', 'accent') : '') +
+      button('line-' + c.route, 'Start over', 'play') +
+      button('rally', 'Stamp Rally', 'stamp')
+  } else if (name === 'lensCode') {
     title = 'Camera control'
     content =
       '<pre class="snippet">orbit(.0, .24435, 5.2, .19, 7.5, false)\nadvance(.0, cameraInput(tick), .0, .0, 0)</pre>' +
@@ -485,6 +505,7 @@ export function dialog(c, name) {
       button('close', 'Continue', 'play', 'accent') +
       button('reset', 'Restart flight', 'reset') +
       button('routes', 'Air routes', 'stamp') +
+      button('rally', 'Campaign · Stamp Rally', 'stamp') +
       '<dl class="pad-map"><dt>Left stick</dt><dd>Move</dd>' +
       '<dt>Right stick</dt><dd>Look around</dd>' +
       '<dt>A · bottom</dt><dd>Jump or hold to glide</dd>' +
@@ -496,6 +517,7 @@ export function dialog(c, name) {
     content =
       coursesList(c) +
       button('routes', 'Air routes', 'stamp') +
+      button('rally', 'Campaign · Stamp Rally', 'stamp') +
       button('guide', 'How to deliver a letter', 'help') +
       button('file', 'Open a scene or take', 'open') +
       button('files', 'Save a copy', 'save') +

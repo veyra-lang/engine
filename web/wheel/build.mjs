@@ -14,7 +14,7 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
   const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
   const bytes = compileWheel()
   const vm = machine(bytes)
-  const plans = Array.from({ length: 40 }, (_, k) => k + 1).map(id => {
+  const plans = Array.from({ length: 50 }, (_, k) => k + 1).map(id => {
     const route = delivery(vm, id)
     if (!route.won || vm.e.awards() !== 7) throw Error('Replay failed on course ' + id)
     return route.actions

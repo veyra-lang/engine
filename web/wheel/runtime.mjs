@@ -39,7 +39,7 @@ export function machine(input) {
       })
   let runId = 0
   function start(id) {
-    if (!Number.isInteger(id) || id < 1 || id > 40) throw RangeError('Choose course 1 to 40')
+    if (!Number.isInteger(id) || id < 1 || id > 50) throw RangeError('Choose course 1 to 50')
     if (!e.start(id)) throw Error('Course ' + id + ' is incomplete: ' + s.configError)
     runId++
   }

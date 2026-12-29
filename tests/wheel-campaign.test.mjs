@@ -23,16 +23,16 @@ function storage(preload) {
   })
 }
 
-test('forty real paths, four visits per location and a reason to steer or jump', () => {
-  assert.equal(new Set(coursesByName).size, 40)
-  assert.equal(new Set(data.map(row => row.path)).size, 40)
-  assert.equal(main.length, 40)
-  assert.equal(paths.length - main.length, 16)
+test('fifty real paths, five visits per location and a reason to steer or jump', () => {
+  assert.equal(new Set(coursesByName).size, 50)
+  assert.equal(new Set(data.map(row => row.path)).size, 50)
+  assert.equal(main.length, 50)
+  assert.equal(paths.length - main.length, 21)
   for (const [k, row] of data.entries()) {
     const n = k + 1
     assert.equal(row.tier, Math.floor(k / 10))
     assert.equal(row.place, k % 10)
-    assert.ok(row.length >= 116 && row.length <= 300)
+    assert.ok(row.length >= 116 && row.length <= (n === 50 ? 340 : 300))
     assert.ok(row.count > 12 && row.count <= 96)
     assert.ok(row.jumps > 0 || n === 3)
     assert.equal(
@@ -59,7 +59,7 @@ test('recorded 0.2.1 takeoffs and steering still clear all routes with charged j
   const replay = machine(compileWheel())
   let frames = 0
   for (const ride of rides) {
-    replay.start(ride.id)
+    assert.equal(replay.e.startClassic(ride.id), 1)
     runs.add(ride.id + '/' + ride.short)
     const original = ride.actions.flatMap(([ticks, buttons]) => {
       assert.ok(Number.isInteger(ticks) && ticks >= 1 && ticks <= 6000)

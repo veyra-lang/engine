@@ -50,6 +50,8 @@ const original = await release(docs)
 const next = await updated()
 assert.notEqual(original.info.revision, next.info.revision)
 
+const observerPath = '/offline-test-observer'
+
 function site() {
   const state = {
     active: original,
@@ -61,6 +63,15 @@ function site() {
   }
   const prefix = '/veyra/studio/'
   const server = createServer((req, res) => {
+    if (state.watch && !state.offline && req.url === observerPath && req.method === 'GET') {
+      state.watch = false
+      return res
+        .writeHead(200, {
+          'Content-Type': 'text/html',
+          'Cache-Control': 'no-store',
+        })
+        .end('<!doctype html><title>Worker observer</title>')
+    }
     if (req.url === '/favicon.ico') return res.writeHead(204).end()
     const name = req.url.slice(prefix.length)
     state.requests.push([req.method, req.url, req.headers['content-length']])
@@ -118,7 +129,8 @@ async function check(browser) {
   const phone = { width: 320, height: 568 },
     desktop = { width: 1440, height: 900 }
   const errors = []
-  let context, page, lastDelivery
+  const observerURL = new URL(observerPath, base).href
+  let context, page, lastDelivery, observer, oldWorker
   async function boot() {
     trace('boot', state.offline)
     await context?.close()
@@ -138,6 +150,7 @@ async function check(browser) {
     context.pages().forEach(watch)
     context.on('page', watch)
     context.on('request', req => {
+      if (req.url() === observerURL && req.frame() === observer?.mainFrame()) return
       if (/^https?:/.test(req.url()) && !req.url().startsWith(base)) errors.push(req.url())
     })
     await context.addInitScript({ content: axe })
@@ -360,6 +373,23 @@ async function check(browser) {
     assert.equal(await page.inputValue('#editor'), draft)
     await act('.brand')
     await page.locator('#view canvas').waitFor()
+    if (browser === webkit) {
+      // Unregister can resolve while a client still owns the worker. Observe
+      // it from the same origin, outside its scope, before closing WebKit.
+      await reconnect()
+      observer = await context.newPage()
+      state.watch = true
+      await observer.goto(observerURL)
+      assert.equal(state.watch, false)
+      assert.equal(state.delivered, lastDelivery)
+      await goOffline()
+      oldWorker = await observer.evaluateHandle(async url => {
+        if (navigator.serviceWorker.controller) throw Error('Observer must be uncontrolled')
+        return (await navigator.serviceWorker.getRegistration(url)).active
+      }, base)
+      assert.equal(await oldWorker.evaluate(worker => worker.state), 'activated')
+      await page.bringToFront()
+    }
     await act('#offline')
     await mode('saved')
     await act('#offline-remove')
@@ -378,9 +408,20 @@ async function check(browser) {
       ),
       false,
     )
+    if (observer) {
+      await page.close()
+      await observer.waitForFunction(worker => worker.state === 'redundant', oldWorker)
+      assert.equal(
+        await observer.evaluate(
+          async () => (await navigator.serviceWorker.getRegistrations()).length,
+        ),
+        0,
+      )
+    }
     await reconnect()
     await boot()
     assert.deepEqual(await regs(), [])
+    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller === null), true)
     await act('#recent')
     await act('#saved a')
     await page.waitForURL(draftUrl)

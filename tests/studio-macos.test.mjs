@@ -17,9 +17,12 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { checkUniversal, macFlags, macOptions } from '../packages/studio/desktop/macos.mjs'
-import { buildDesktop, desktopSources } from '../packages/studio/desktop/index.mjs'
-import { checkExport, exportGame, plan } from '../packages/studio/ports/index.mjs'
 import { example } from '../tools/ports-fixtures.mjs'
+
+// A source checkout may use the local resolver instead of installed packages.
+// Let ports-source register its hooks before linking the application graph.
+const { buildDesktop, desktopSources } = await import('../packages/studio/desktop/index.mjs')
+const { checkExport, exportGame, plan } = await import('../packages/studio/ports/index.mjs')
 
 const cli = resolve('packages/studio/cli.mjs')
 const ports = resolve('packages/studio/ports/cli.mjs')

@@ -68,6 +68,23 @@ The factories return independent sessions. The function disposes both on success
 
 For a custom simulation, implement `step(input)` and supply `observe(session)` in the options. Return a flat object of finite numbers and booleans. Return `false` from `step` when the command was not consumed. At most 64 fields and 36,000 input ticks fit the API. The comparison buffers use `(ticks + 1) × (16 × fields + 1)` bytes, with a 16 MiB ceiling. Each simulation, the input and the host have their own memory costs.
 
+## Check a long replay without a timeline
+
+A test often needs the first mistake and the final score. Keeping every frame for 64 fields across 36,000 commands would take 36,901,025 bytes for the comparison alone. That exceeds the timeline limit.
+
+Use `summarizeRuns` to check every tick in one pass. It stores the first changed pair and the last pair for each field. It also keeps the first different frame and the final frame. The input copy still needs four bytes per tick. The game instances and host objects have separate costs.
+
+```js
+import { summarizeRuns } from '@veyra-lang/engine/compare'
+
+const report = summarizeRuns(inputs, () => new Stage(original), () => new Stage(edited))
+const score = report.tracks.find(row => row.key === 'score')
+console.log(score.first, score.firstValues, score.final)
+// 45 [100, 250] [500, 950]
+```
+
+Use the same `inputs`, `Stage`, `original` and `edited` as in the example above. A field that matches at every tick has `firstValues` set to `null`. A single tick of unintended motion will still appear, even if the player reaches the same destination. A [rule check](agents.md#check-that-only-the-score-changes) with `only` uses this operation to check every exposed field.
+
 ## Scope of the result
 
 An identical score does not prove that the two games are equivalent. A change to an invisible timer may affect the next run. Pin inputs that also cover a loss, a restart and an attempt close to the winning boundary. The platform controller compares the selected state fields exactly. A downloadable comparison test checks the original observations against the edited implementation, including the bit patterns of floating-point positions and velocities.

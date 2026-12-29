@@ -35,14 +35,20 @@ const names = [
   'motion',
   'studio-offline',
 ]
-const start = read('manual/ports.md', 'utf8').match(/\x60{3}sh\n([\s\S]*?)\x60{3}/)?.[1]?.trim()
-assert.deepEqual(start?.split('\n'), [
-  'npm ci',
-  'npm run build:studio',
-  'node tools/ports-fixtures.mjs my-games',
-  'node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs build my-games/sparks.json --target web,source --out my-first-game',
-  'node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs check my-first-game',
-], 'The first web export needs a Studio build in a clean checkout')
+const start = read('manual/ports.md', 'utf8')
+  .match(/\x60{3}sh\n([\s\S]*?)\x60{3}/)?.[1]
+  ?.trim()
+assert.deepEqual(
+  start?.split('\n'),
+  [
+    'npm ci',
+    'npm run build:studio',
+    'node tools/ports-fixtures.mjs my-games',
+    'node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs build my-games/sparks.json --target web,source --out my-first-game',
+    'node --import ./tools/ports-source.mjs packages/studio/ports/cli.mjs check my-first-game',
+  ],
+  'The first web export needs a Studio build in a clean checkout',
+)
 const docs = {},
   blocks = {}
 const engines = JSON.parse(read('packages/engine/package.json', 'utf8')).exports
@@ -146,6 +152,8 @@ try {
       code('game-runtime', 4),
   )
   assert.match(run(code('compare', 1)), /^45\b/)
+  const compact = run(code('compare', 1) + '\n' + code('compare', 2))
+  assert.match(compact.trim(), /45 \[ 100, 250 \] \[ 500, 950 \]$/)
   assert.match(run(code('prefabs', 0)), /^3 1\b/)
   assert.ok(run(code('playtesting', 0)).trim().length > 0)
   write(join(folder, 'skipper.png'), sprite())

@@ -72,6 +72,28 @@ To find the names of the rules, call `game_rule` with just a goal. To discover a
 
 A stale revision, an ambiguous search or a failed assertion stops the comparison. A zero test count means that the recorded comparison carries the evidence for this edit. Add a dedicated rule test when the behaviour must apply to future levels.
 
+## Check that only the score changes
+
+A score can be correct even if the player moves for one tick and returns. Run `node packages/studio/agent/cli.mjs --rules --self-test` to check all 18 observations in Orchard. Only the score should change. Ask for the exact set of observations that should change. Use `only` in place of `fields` in the previous request.
+
+```json
+{ "only": ["score"] }
+```
+
+This checks all exposed observations at tick zero and after every recorded input. The score must change at least once, everything else must match, and both runs must stop at the same tick. The result gives the first change, both values, the number of differing ticks and the final values. On failure, check `missing`, `firstUnexpected` and `stoppedAt`.
+
+Run a second recording where the new reward should have no effect. Pass `"only": []` there. To inspect selected observations without requiring a change, use `fields`. Its default selects the first sixteen fields. The two options cannot be combined.
+
+A rule check covers the scalar state exposed by the recording. It cannot verify an unexposed buffer, an image or an unplayed branch. Assert the intended reward in a test. A different amount can change the same field. Long recordings with many observations may require several passes within the existing worker deadline.
+
+For a rule-only session, launch the bridge with three tools.
+
+```sh
+node packages/studio/agent/cli.mjs --stdio --rules --recording run.json
+```
+
+This profile offers `game_summary`, `game_rule` and `game_compare`. Omit `--rules` to inspect individual ticks, move an input or sweep a timing window. The recording remains read-only in either profile. The editable file is `rules.vey`. Additional board modules participate in compilation and revision checks but cannot be selected as the edit target.
+
 ## Make the edit permanent
 
 Use the approved change in Studio’s code pane or in the source kit. Keep the original recording as a comparison. Save a separate run and check a miss as well as a win. If the change affects art, collisions or camera movement, inspect the scene at the first differing tick.

@@ -59,7 +59,7 @@ Open [the local site](http://127.0.0.1:4173/) or [the project picker](http://127
 node packages/studio/agent/cli.mjs --self-test
 ```
 
-This changes the reward for one light from 100 to 250 in memory. The two recordings first disagree at tick 45. Both players reach the goal, with 500 and 950 points. [Connect six playtest tools](manual/agents.md) to an editor or terminal client, or [compare the two runs visually](manual/compare.md). The [playtest skill](skills/veyra-playtest/) shows how to request only the observations needed for a change.
+This changes the reward for one light from 100 to 250 in memory. The two recordings first disagree at tick 45. Both players reach the goal, with 500 and 950 points. [Connect six playtest tools](manual/agents.md) to an editor or terminal client, or [compare the two runs visually](manual/compare.md). Use `node packages/studio/agent/cli.mjs --rules --self-test` to check all 18 observations in one pass. Even a single tick of unintended motion will fail the check. The [playtest skill](skills/veyra-playtest/) shows how to use this on your own recording.
 
 ## Compare a workflow
 

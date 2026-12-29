@@ -5,7 +5,7 @@ import { sampleScene } from '@veyra-lang/engine/templates'
 import { expandInputs, sceneSources } from '@veyra-lang/engine/scene'
 import { Game, expandCommands, gameSources } from '@veyra-lang/engine/play'
 import { Playtest } from '@veyra-lang/engine/playtest'
-import { compareRuns, comparisonState } from '@veyra-lang/engine/compare'
+import { summarizeRuns } from '@veyra-lang/engine/compare'
 import { focus, patchFunction } from '@veyra-lang/veyra/context'
 
 function orchard() {
@@ -72,6 +72,57 @@ function snapshot(run, tick, fields) {
     copy.dispose()
   }
 }
+// Return a compact receipt even if many fields changed. A caller can
+// request the first unexpected tick to inspect that failure in detail.
+function checkChanges(requested, patch, result) {
+  const { ticks, tracks, stopA, stopB } = result
+  const stoppedAt = [stopA, stopB]
+  const value = n => (Object.is(n, -0) ? '-0' : n)
+  const changed = []
+  let unexpected = 0,
+    firstUnexpected = null
+  for (const row of tracks) {
+    if (row.first === null) continue
+    const diff = {
+      name: row.key,
+      first: row.first,
+      ticks: row.count,
+      before: value(row.firstValues[0]),
+      after: value(row.firstValues[1]),
+      final: row.final.map(value),
+    }
+    if (requested.includes(row.key)) changed.push(diff)
+    else {
+      unexpected++
+      if (!firstUnexpected || row.first < firstUnexpected.first) firstUnexpected = diff
+    }
+  }
+  const missing = requested.filter(key => !changed.some(row => row.name === key))
+  const ok = !missing.length && !unexpected && stoppedAt[0] === stoppedAt[1]
+  return {
+    ok,
+    target: patch.target,
+    checks: patch.checks,
+    changed: patch.changed,
+    fieldsChecked: tracks.length,
+    ticks,
+    changes: changed,
+    stoppedAt,
+    ...(ok
+      ? {}
+      : {
+          diagnostic: {
+            code: 'V_REPLAY_EXPECTATION',
+            message:
+              'A requested change was absent, another observation changed or a run stopped early.',
+          },
+          missing,
+          unexpected,
+          firstUnexpected,
+        }),
+  }
+}
+
 export async function inspect(input, tool, args) {
   const run = unpack(input)
   const { Host, source, commands, state, kind, hz } = run
@@ -90,13 +141,18 @@ export async function inspect(input, tool, args) {
   if (tool === 'game_timing' || tool === 'game_sweep') {
     const lab = new Playtest(source, commands)
     try {
-      if(tool==='game_sweep'){
-        const {work,...result}=lab.sweep(args.action,args.index??0,{first:args.first,last:args.last})
-        return {ok:true,hz,...result,steps:work.steps}
+      if (tool === 'game_sweep') {
+        const { work, ...result } = lab.sweep(args.action, args.index ?? 0, {
+          first: args.first,
+          last: args.last,
+        })
+        return { ok: true, hz, ...result, steps: work.steps }
       }
-      const available=Array.from(new Set([...lab.fields.map(row=>row.id),'won','lost']))
-        .filter(key=>Object.hasOwn(state,key))
-      if (!args.action) return { ok: true, actions: lab.actions, fields:available, ticks: lab.ticks, hz }
+      const available = Array.from(
+        new Set([...lab.fields.map(row => row.id), 'won', 'lost']),
+      ).filter(key => Object.hasOwn(state, key))
+      if (!args.action)
+        return { ok: true, actions: lab.actions, fields: available, ticks: lab.ticks, hz }
       const change = {
         action: args.action,
         index: args.index ?? 0,
@@ -104,17 +160,32 @@ export async function inspect(input, tool, args) {
         releaseBy: args.releaseBy ?? 0,
       }
       const w = lab.window(change.action, change.index)
-      const suggested=['playerX','playerY','playerZ','vx','vy','vz','score','won','lost',...available]
-      const fields=args.fields??Array.from(new Set(suggested.filter(key=>available.includes(key)))).slice(0,16)
-      const result = lab.compare(change,{fields})
+      const suggested = [
+        'playerX',
+        'playerY',
+        'playerZ',
+        'vx',
+        'vy',
+        'vz',
+        'score',
+        'won',
+        'lost',
+        ...available,
+      ]
+      const fields =
+        args.fields ??
+        Array.from(new Set(suggested.filter(key => available.includes(key)))).slice(0, 16)
+      const result = lab.compare(change, { fields })
       return {
         ok: true,
         window: w,
         change,
         fields,
-        firstInput:result.input,
-        firstObservation:result.first,
-        changedFields:result.tracks.filter(t=>t.first!==null).map(t=>({name:t.key,first:t.first,ticks:t.count})),
+        firstInput: result.input,
+        firstObservation: result.first,
+        changedFields: result.tracks
+          .filter(t => t.first !== null)
+          .map(t => ({ name: t.key, first: t.first, ticks: t.count })),
         changedTicks: result.count,
         original: result.before,
         proposed: result.after,
@@ -138,7 +209,9 @@ export async function inspect(input, tool, args) {
     return result
   }
   if (tool !== 'game_compare') throw Error('Unknown replay operation.')
-  const keys = keysOf(state, args.fields)
+  const expected = args.only
+  if (expected?.length) keysOf(state, expected)
+  const keys = expected === undefined ? keysOf(state, args.fields) : Object.keys(state)
   const patch = await patchFunction(script, {
     ...common,
     target: args.target,
@@ -149,27 +222,25 @@ export async function inspect(input, tool, args) {
   })
   if (!patch.ok) return patch
   const edited = { ...source, [stage ? 'script' : 'source']: patch.source }
-  const result = compareRuns(
+  const result = summarizeRuns(
     commands,
     () => new Host(source),
     () => new Host(edited),
     { fields: keys },
   )
-  const at = tick => ({
-    tick,
-    before: comparisonState(result, 'before', tick),
-    after: comparisonState(result, 'after', tick),
-  })
+  if (expected !== undefined) return checkChanges(expected, patch, result)
   return {
     ok: true,
     target: patch.target,
     checks: patch.checks,
     changed: patch.changed,
     fields: keys,
-    changedFields:result.tracks.filter(t=>t.first!==null).map(t=>({name:t.key,first:t.first,ticks:t.count})),
-    first: result.first === null ? null : at(result.first),
+    changedFields: result.tracks
+      .filter(t => t.first !== null)
+      .map(t => ({ name: t.key, first: t.first, ticks: t.count })),
+    first: result.firstFrame,
     changedTicks: result.count,
-    final: at(result.ticks),
+    final: result.finalFrame,
     stoppedAt: [result.stopA, result.stopB],
   }
 }

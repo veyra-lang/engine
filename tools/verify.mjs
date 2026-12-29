@@ -53,6 +53,7 @@ if (suite !== 'browser') {
       .map(f => 'tests/' + f),
   )
   run('packages/studio/agent/cli.mjs', '--self-test')
+  run('packages/studio/agent/cli.mjs', '--rules', '--self-test')
   tool('studio-docs-test')
   tool('wheel-contact')
 }

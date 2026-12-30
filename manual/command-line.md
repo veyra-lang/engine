@@ -92,7 +92,7 @@ npx veyra-engine build
 | Setting | Meaning |
 | --- | --- |
 | `modules` | More `.vey` files, for example `["enemies.vey"]` |
-| `libraries` | Engine kernels, for example `{ "physics3": { "bodies": 160 } }`. See [3D physics](physics3.md) |
+| `libraries` | Engine kernels, for example `{ "physics3": { "bodies": 160 } }`. See [3D physics](physics3.md) and [navigation](nav.md) |
 | `pointer` | `true` records the mouse or a finger on the canvas |
 | `limits.memory` | Memory for the rules in MiB, 16 by default |
 | `limits.fuel` | Work units per tick, 50,000,000 by default. A runaway loop stops with an error |

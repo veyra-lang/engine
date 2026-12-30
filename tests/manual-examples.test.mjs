@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const root = new URL('../', import.meta.url)
-for (const page of ['physics3']) {
+for (const page of ['physics3', 'nav']) {
   const text = readFileSync(new URL('manual/' + page + '.md', root), 'utf8')
   // A program that is followed by a text block, with prose in between.
   const pairs = [...text.matchAll(/```js\n(import [^]*?)```([^`#]*)```text\n([^]*?)```/g)]

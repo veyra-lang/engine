@@ -43,6 +43,7 @@ if (suite !== 'browser') {
     'glass-template',
     'bridge-source',
     'physics3-source',
+    'nav-source',
   ])
     tool(name, '--check')
   run(

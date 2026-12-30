@@ -6,6 +6,7 @@ import { compile } from '@veyra-lang/veyra'
 import { gameLimits, gameSources, readGame } from '../play/index.mjs'
 import { physicsSource } from '../physics/index.mjs'
 import { physics3Source } from '../physics3/index.mjs'
+import { navSource } from '../nav/index.mjs'
 import { Simulation } from '../app/simulation.mjs'
 
 export const format = 'veyra.app.1'
@@ -14,6 +15,7 @@ const MiB = 1048576
 export const libraries = {
   physics: options => physicsSource('', options),
   physics3: options => physics3Source('', options),
+  nav: options => navSource('', options),
 }
 const settings = ['format', 'libraries', 'modules', 'pointer', 'limits', 'replays']
 const projectKeys = [

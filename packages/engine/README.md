@@ -69,6 +69,8 @@ This two-dimensional solver supports bars, ropes and struts. Give a body zero ma
 
 For solid bodies in three dimensions, use `@veyra-lang/engine/physics3`. The [3D physics page](../../manual/physics3.md) has examples, measurements and limits.
 
+`@veyra-lang/engine/nav` plans paths and leads crowds over a grid, a set of boxes or a height field. See [Find a way and lead a crowd](../../manual/nav.md).
+
 ## Update a 3D surface
 
 Use `TerrainView` to transfer changed pieces of a density volume to a Veyra scene. The numeric work lives in [volume.vey](https://github.com/veyra-lang/veyra/blob/main/library/volume.vey). The adapter retains the parts of the scene that an edit did not touch.

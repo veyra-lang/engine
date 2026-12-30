@@ -49,6 +49,11 @@
       "import": "./physics3/index.mjs"
     },
     "./physics3.vey": "./physics3/physics3.vey",
+    "./nav": {
+      "types": "./nav/index.d.mts",
+      "import": "./nav/index.mjs"
+    },
+    "./nav.vey": "./nav/nav.vey",
     "./assets": {
       "types": "./assets/index.d.mts",
       "import": "./assets/index.mjs"
@@ -182,6 +187,7 @@
     "kernels",
     "physics",
     "physics3",
+    "nav",
     "assets",
     "play",
     "paint",

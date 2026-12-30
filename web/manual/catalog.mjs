@@ -90,6 +90,11 @@ export const tracks = [
         'Stack crates and swing a gate',
         'Drop, push and join solid bodies in 3D, from JavaScript or Veyra rules.',
       ],
+      [
+        'nav',
+        'Find a way and lead a crowd',
+        'Plan paths around walls and moving crates, and steer hundreds of walkers with one field.',
+      ],
       ['prefabs', 'Reuse a group', 'Edit a row of linked hills without losing local adjustments.'],
       [
         'game-drawing',
@@ -177,6 +182,7 @@ export const aliases = {
     'motion movement animation animation curve easing physics interpolation timeline keyframe lift platform',
   physics3:
     '3d physics rigid body collision box sphere capsule joint hinge rope spring motor ragdoll stack friction gravity raycast sensor kinematic',
+  nav: 'navigation pathfinding path finding a* astar dijkstra navmesh grid flow field crowd enemy ai obstacle steering waypoint',
   prefabs: 'group inheritance template override undo level design',
   'game-drawing': 'image pixel drawing sprite text paint 2d layers visual ui undo',
   offscreen:

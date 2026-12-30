@@ -23,6 +23,7 @@ packages/engine/gamepad/bytes.mjs linguist-generated=true
 packages/engine/gen/*.mjs linguist-generated=true
 packages/engine/island/source.mjs linguist-generated=true
 packages/engine/lighting/field-bytes.mjs linguist-generated=true
+packages/engine/mesh/*-bytes.mjs linguist-generated=true
 packages/engine/nav/bytes.mjs linguist-generated=true
 packages/engine/nav/source.mjs linguist-generated=true
 packages/engine/paint/gen/*.mjs linguist-generated=true

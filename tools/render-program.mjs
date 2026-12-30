@@ -17,6 +17,7 @@ for (const name of [
   'render/shapes',
   'render/normals',
   'assets/skin',
+  'mesh/pack',
 ]) {
   const path = name + '.vey'
   const source = displaySource(read(new URL(path, root), 'utf8'), path)

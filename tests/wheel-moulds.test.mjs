@@ -6,20 +6,25 @@ import { machine } from '../web/wheel/runtime.mjs'
 import { compileWheel } from '../web/wheel/compile.mjs'
 import { createMimo } from '../web/wheel/mimo.mjs'
 import { loft, pawGeometry } from '../web/wheel/loft.mjs'
+import { library } from '../web/wheel/kit.mjs'
+import { roadway } from '../web/wheel/road.mjs'
+import { threadLight } from '../web/wheel/trail.mjs'
 
-// The digests come from the JavaScript builders that moulds.vey replaced.
+// The digests come from the JavaScript builders that moulds.vey and sparks.vey
+// replaced.
 const code = compileWheel()
-const world = () => {
+const world = (course = 1) => {
   const vm = machine(code)
-  vm.start(1)
+  vm.start(course)
   return vm
 }
+const add = (hash, a) => hash.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength))
+const short = hash => hash.digest('hex').slice(0, 16)
 function digest({ attributes: { position, normal, color }, index }) {
   const hash = createHash('sha256')
-  for (const { array: a } of [position, normal, color])
-    hash.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength))
-  hash.update(new Uint8Array(Uint16Array.from(index?.array ?? []).buffer))
-  return hash.digest('hex').slice(0, 16)
+  for (const { array } of [position, normal, color]) add(hash, array)
+  add(hash, Uint16Array.from(index?.array ?? []))
+  return short(hash)
 }
 
 test('paws keep every vertex, normal, colour and triangle', () => {
@@ -60,5 +65,46 @@ test('the packed parts of Mimo and their fur open unchanged', () => {
       parts++
     })
   assert.equal(parts, 19)
-  assert.equal(hash.digest('hex').slice(0, 16), 'efc5ec864354fc70')
+  assert.equal(short(hash), 'efc5ec864354fc70')
+})
+test('fixed and moving decks keep their road and walls', () => {
+  const vm = world(4),
+    root = new R.Group(),
+    kit = library({ low: true }),
+    road = roadway(root, kit, vm),
+    hash = createHash('sha256')
+  for (let i = 0; i < 200; i++) vm.e.advance(1)
+  road.draw(1.5)
+  let meshes = 0
+  root.traverse(({ name, geometry }) => {
+    if (!geometry || !/^(Ride|Edge)/.test(name)) return
+    meshes++
+    for (const id of ['position', 'normal']) add(hash, geometry.attributes[id].array)
+  })
+  assert.equal(meshes, 34)
+  assert.equal(short(hash), '9b4b6664e0e78b38')
+  road.dispose()
+  kit.dispose()
+})
+test('the thread and its sparks keep their shape and colours', () => {
+  const vm = world(7),
+    root = new R.Group(),
+    thread = threadLight(root, vm),
+    hash = createHash('sha256')
+  thread.reset()
+  vm.e.advance(65)
+  for (let i = 0; i < 360; i++) {
+    vm.e.advance(1)
+    if (i === 300) {
+      thread.burst(24, 8)
+      vm.e.driftSparks(0.01)
+    }
+    if (i % 2) thread.draw(i / 120, false)
+  }
+  for (const { visible, geometry } of root.children) {
+    assert.ok(visible)
+    for (const id of ['position', 'color', 'normal']) add(hash, geometry.attributes[id].array)
+  }
+  assert.equal(short(hash), '83840767a38a9f06')
+  thread.dispose()
 })

@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
+import { readFileSync as read, writeFileSync as write, readdirSync, mkdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { compileWheel } from './compile.mjs'
@@ -12,9 +12,16 @@ import { routeAtlas } from './atlas.mjs'
 const folder = dirname(fileURLToPath(import.meta.url))
 const text = path => read(path, 'utf8')
 const escape = code => code.replace(/<\/script/gi, '<\\/script')
+// The browser checks look at more of the module than the game does.
+const scripts = () =>
+  readdirSync(folder)
+    .filter(name => name.endsWith('.mjs'))
+    .map(name => text(join(folder, name)))
+    .concat(text(fileURLToPath(new URL('../../tools/wheel-routes.mjs', import.meta.url))))
+    .join('\n')
 export async function buildWheel(out = 'docs', { root = process.cwd(), inspect = false } = {}) {
   const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
-  const bytes = directory(compileWheel())
+  const bytes = directory(compileWheel(), inspect ? undefined : scripts())
   const vm = machine(bytes)
   const plans = Array.from({ length: 50 }, (_, k) => k + 1).map(id => {
     const route = delivery(vm, id)

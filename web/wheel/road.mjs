@@ -253,14 +253,13 @@ function coat(kind, length, velocity, seed, time) {
   }
   return paint
 }
-// The vertices are evaluated with the same crossfall, bend, lift and deck
-// edge functions used under the real contact patch, including moving parts.
+// The vertices of a deck come from edgeDeck, also while it moves.
 function surface(root, vm, i, time) {
   const { e, a } = vm,
     d = a.deck,
     kind = d.kind[i],
     length = d.b[i] - d.a[i]
-  const n = Math.max(2, Math.ceil(length * 3.47))
+  const n = Math.min(a.deckTop.length / 6 - 1, Math.max(2, Math.ceil(length * 3.47)))
   const vertices = (n + 1) * 2
   const pos = new Float32Array(vertices * 3),
     uv = new Float32Array(vertices * 2)
@@ -315,36 +314,9 @@ function surface(root, vm, i, time) {
   frame.name = 'Edge ' + i
   root.add(face, frame)
   function sync() {
-    for (let j = 0; j <= n; j++) {
-      const s = d.a[i] + (j * length) / n
-      const x = e.lane(i, s),
-        w = e.widthAt(i, s) * 0.5
-      const l = x - w,
-        r = x + w
-      const y = e.heightAt(i, l, s),
-        h = e.heightAt(i, r, s)
-      const bottom = d.depth[i]
-      const k = j * 6
-      pos[k] = l
-      pos[k + 1] = y
-      pos[k + 2] = -s
-      pos[k + 3] = r
-      pos[k + 4] = h
-      pos[k + 5] = -s
-      const q = j * 12
-      walls[q] = l
-      walls[q + 1] = y - 0.001
-      walls[q + 2] = -s
-      walls[q + 3] = l
-      walls[q + 4] = y - bottom
-      walls[q + 5] = -s
-      walls[q + 6] = r
-      walls[q + 7] = h - bottom
-      walls[q + 8] = -s
-      walls[q + 9] = r
-      walls[q + 10] = h - 0.001
-      walls[q + 11] = -s
-    }
+    e.edgeDeck(i, n)
+    pos.set(a.deckTop.subarray(0, pos.length))
+    walls.set(a.deckWall.subarray(0, walls.length))
     for (const g of [top, skirt]) {
       g.attributes.position.needsUpdate = true
       g.computeVertexNormals()

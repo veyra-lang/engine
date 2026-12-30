@@ -62,3 +62,111 @@ pub fn driftSparks(dt: real) {
     for i in 0..SPARKS { live += int(spark[i].age < spark[i].life) }
     sparksAlive = live
 }
+
+// The thread follows the contact point. Its colour is the multiplier. The
+// renderer reads the strip and the spark quads in place. `threadPaint` holds
+// nine linear colours, and the last one stands for all colours of the moon.
+const THREAD_ROWS = 46
+const SPARK_QUADS = 160
+field chalk[THREAD_ROWS] {
+    x: real, y: real, z: real, tone: int, ax: double, az: double
+}
+buffer threadPaint: double[27]
+buffer threadAt: real[THREAD_ROWS * 6]
+buffer threadTone: real[THREAD_ROWS * 6]
+buffer sparkAt: real[SPARK_QUADS * 12]
+buffer sparkTone: real[SPARK_QUADS * 12]
+buffer sparkSize: real[SPARK_QUADS * 12]
+state threadFade = double(0)
+state threadClock = double(0)
+state threadLaid = false
+state threadHead = 0
+state threadX = .0
+state threadZ = .0
+
+fn threadColor(tone: int, channel: int, t: double) -> double =
+    tone >= 8 ? .62 + .38 * sin(t * 5.0 + 2.1 * double(channel)) :
+        threadPaint[max(0, tone) * 3 + channel]
+
+pub fn cutThread() {
+    threadLaid = false
+    threadFade = double(0)
+    clearSparks()
+}
+
+fn layThread(row: int, y: real, ax: double, az: double) {
+    chalk[row].x = cx
+    chalk[row].y = y
+    chalk[row].z = -cs
+    chalk[row].tone = flow
+    chalk[row].ax = ax
+    chalk[row].az = az
+    threadX = cx
+    threadZ = -cs
+}
+
+// Contact height follows the rim, so the thread also draws the jump.
+pub fn drawThread(time: double) {
+    let dt = clamp(time - threadClock, 0.0, .05)
+    threadClock = time
+    let rolling = phase == 0 && side == 0 && lap > 4
+    let strength = rolling ? clamp((double(pace) - 1.4) / 4.0, 0.0, 1.0) : double(0)
+    let aim = strength * (flow > 1 ? .36 + .09 * double(flow) : .11)
+    threadFade += (aim - threadFade) * min(1.0, dt * 7.0)
+    let height = real(double(cy) - double(wheelRadius) + .045)
+    let dx = double(cx) - double(threadX)
+    let dz = double(-cs) - double(threadZ)
+    let run = sqrt(dx * dx + dz * dz)
+    if !threadLaid || run > 2.4 {
+        for i in 0..THREAD_ROWS { layThread(i, height, double(1), double(0)) }
+        threadLaid = true
+    } else if run > .085 {
+        // The oldest row becomes the newest.
+        threadHead = (threadHead + THREAD_ROWS - 1) % THREAD_ROWS
+        layThread(threadHead, height, -dz / run, dx / run)
+    }
+    if threadFade <= .01 { return }
+    let wide = .085 + .016 * double(flow)
+    for i in 0..THREAD_ROWS {
+        let row = (threadHead + i) % THREAD_ROWS
+        let taper = (1.0 - double(i) / double(THREAD_ROWS)) * wide + .012
+        let x = double(i == 0 ? cx : chalk[row].x)
+        let z = double(i == 0 ? -cs : chalk[row].z)
+        for j in 0..2 {
+            let k = i * 6 + j * 3
+            let across = j == 0 ? -taper : taper
+            threadAt[k] = real(x + chalk[row].ax * across)
+            threadAt[k + 1] = i == 0 ? height : chalk[row].y
+            threadAt[k + 2] = real(z + chalk[row].az * across)
+            for c in 0..3 {
+                threadTone[k + c] =
+                    real(threadColor(chalk[row].tone, c, time - double(i) * .03))
+            }
+        }
+    }
+}
+
+pub fn drawSparks(time: double) {
+    var used = 0
+    for i in 0..SPARKS {
+        if used == SPARK_QUADS { break }
+        let left = 1.0 - double(spark[i].age) / max(.001, double(spark[i].life))
+        if left <= 0.0 { continue }
+        let size = double(spark[i].size) * (.35 + .65 * left) * 2.1
+        let power = min(1.0, left * 2.4)
+        for j in 0..4 {
+            let k = 12 * used + 3 * j
+            sparkAt[k] = spark[i].x
+            sparkAt[k + 1] = spark[i].y
+            sparkAt[k + 2] = spark[i].z
+            for c in 0..3 {
+                sparkTone[k + c] =
+                    real(threadColor(spark[i].tone, c, time + double(i)) * power)
+            }
+            sparkSize[k] = real(size)
+            sparkSize[k + 1] = real(double(i) + double(spark[i].age) * 3.0)
+        }
+        used += 1
+    }
+    for k in used * 12..SPARK_QUADS * 12 { sparkSize[k] = .0 }
+}

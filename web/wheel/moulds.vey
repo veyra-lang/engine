@@ -374,3 +374,38 @@ fn strandPoint(k: int, x: double, y: double, z: double) {
     strandAt[k + 1] = real(y)
     strandAt[k + 2] = real(z)
 }
+
+// A deck is a ribbon of road and the two walls below it. Its edge uses the
+// same lane, width and height as the contact patch, also while it moves.
+const DECK_ROWS = 256
+buffer deckTop: real[DECK_ROWS * 6]
+buffer deckWall: real[DECK_ROWS * 12]
+
+pub fn edgeDeck(i: int, steps: int) {
+    let first = double(deck[i].a)
+    let length = double(deck[i].b) - first
+    let depth = deck[i].depth
+    for j in 0..=steps {
+        let s = first + double(j) * length / double(steps)
+        let at = real(s)
+        let x = lane(i, at)
+        let w = widthAt(i, at) * .5
+        for side in 0..2 {
+            let edge = side == 0 ? x - w : x + w
+            let y = heightAt(i, edge, at)
+            let k = j * 6 + side * 3
+            deckTop[k] = edge
+            deckTop[k + 1] = y
+            deckTop[k + 2] = -at
+            // The wall starts just under the road. Its rows run around it.
+            let lip = j * 12 + side * 9
+            let foot = j * 12 + 3 + side * 3
+            deckWall[lip] = edge
+            deckWall[lip + 1] = real(double(y) - .001)
+            deckWall[lip + 2] = -at
+            deckWall[foot] = edge
+            deckWall[foot + 1] = y - depth
+            deckWall[foot + 2] = -at
+        }
+    }
+}

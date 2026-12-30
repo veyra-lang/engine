@@ -14,6 +14,7 @@ The browser runs the compiled Veyra simulation at 120 ticks per second. Positive
 | `pose.vey`, `sculpt.vey`, `moulds.vey`, `rind.vey`, `visible.vey` | Cameras, limbs, tail, meshes that are shaped while the game loads, sculpted wheels and instance culling |
 | `compile.mjs`, `build.mjs`, `runtime.mjs` | Build-time compiler, bundled standalone page and typed WebAssembly field views |
 | `files/`, `files.mjs`, `pack.mjs` | Packed mesh, sound samples, shop pictures and the compiled island chart. The build writes them into the page |
+| `flair.vey`, `sparks.vey`, `trail.mjs` | Style combos, the thread behind the wheel and loose sparks |
 | `mimo.mjs`, `mimo-data.mjs`, `files/mimo.bin`, `mouse.mjs`, `loft.mjs`, `cast.mjs` | Authored character mesh, garment variants, joints, smooth paw volumes and moving skin |
 | `gear.mjs`, `wheel-effects.mjs`, `wheel-gadgets.mjs`, `wheel-metal.mjs` | Pre-ride equipment, reactive fittings and light on the road |
 | `cheese.mjs`, `relief.mjs` | Cheese materials, cavities, petals, rosemary and crescent ornament |

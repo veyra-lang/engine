@@ -1,0 +1,207 @@
+// Veyra Engine · animated GLB models on the processor. The host copies a slice
+// of a part in, calls `place` and copies the slice out. A skinned vertex has
+// its own matrix from up to eight joints. A rigid part shares one.
+const SLICE = 8192
+const BONES = 128
+
+buffer points: real[SLICE * 3]
+buffer normals: real[SLICE * 3]
+buffer tangents: real[SLICE * 4]
+buffer joints: byte[SLICE * 8]
+buffer weights: real[SLICE * 8]
+buffer bones: real[BONES * 16]
+// The matrix in use, its inverse transpose for normals, and a work table.
+buffer matrix: real[16]
+buffer upright: real[9]
+buffer table: double[18]
+buffer low: double[3]
+buffer high: double[3]
+
+fn unit(x: double, y: double, z: double) -> double {
+    let d = sqrt(x * x + y * y + z * z)
+    return double(1) / (d == double(0) ? double(1) : d)
+}
+
+pub fn empty() {
+    for i in 0..3 {
+        low[i] = double(1.0 / .0)
+        high[i] = double(-1.0 / .0)
+    }
+}
+
+fn include(axis: int, v: double) {
+    low[axis] = min(low[axis], v)
+    high[axis] = max(high[axis], v)
+}
+
+// Invert the upper three by three part by elimination with row pivots.
+// A flat matrix has no inverse and gives zero.
+pub fn orient() {
+    for i in 0..3 {
+        for j in 0..3 {
+            table[6 * i + j] = double(matrix[4 * i + j])
+            table[6 * i + 3 + j] = i == j ? double(1) : double(0)
+        }
+    }
+    for col in 0..3 {
+        var best = col
+        for i in col + 1..3 {
+            if abs(table[6 * i + col]) > abs(table[6 * best + col]) {
+                best = i
+            }
+        }
+        if table[6 * best + col] == double(0) {
+            for i in 0..9 {
+                upright[i] = .0
+            }
+            return
+        }
+        if best != col {
+            for i in 0..6 {
+                let d = table[6 * col + i]
+                table[6 * col + i] = table[6 * best + i]
+                table[6 * best + i] = d
+            }
+        }
+        let scale = double(1) / table[7 * col]
+        for j in col..6 {
+            table[6 * col + j] = table[6 * col + j] * scale
+        }
+        for i in 0..3 {
+            let d = table[6 * i + col]
+            if i != col && d != double(0) {
+                for j in col..6 {
+                    table[6 * i + j] = table[6 * i + j] - table[6 * col + j] * d
+                }
+            }
+        }
+    }
+    for i in 0..3 {
+        for j in 0..3 {
+            upright[3 * j + i] = real(table[6 * i + 3 + j])
+        }
+    }
+}
+
+// Mix the matrices of up to eight joints. A full first weight copies one.
+fn mix4(i: int, influences: int) {
+    let first = i * influences
+    if weights[first] == 1.0 {
+        let k = int(joints[first]) * 16
+        for j in 0..16 {
+            matrix[j] = bones[k + j]
+        }
+        return
+    }
+    for j in 0..15 {
+        matrix[j] = .0
+    }
+    matrix[15] = 1.0
+    for s in first..first + influences {
+        let w = double(weights[s])
+        if w == double(0) {
+            continue
+        }
+        let k = int(joints[s]) * 16
+        for column in 0..4 {
+            let c = 4 * column
+            matrix[c] = real(double(matrix[c]) + w * double(bones[k + c]))
+            matrix[c + 1] = real(double(matrix[c + 1]) + w * double(bones[k + c + 1]))
+            matrix[c + 2] = real(double(matrix[c + 2]) + w * double(bones[k + c + 2]))
+        }
+    }
+}
+
+// Move a slice in place. With influences, every vertex has its own matrix.
+// Otherwise the host sets `matrix` and calls orient once. The extents use
+// the position before it is rounded to single precision.
+pub fn place(n: int, influences: int, shaded: bool, streaked: bool, flip: real) {
+    for i in 0..n {
+        if influences > 0 {
+            mix4(i, influences)
+        }
+        let k = i * 3
+        let x = double(points[k])
+        let y = double(points[k + 1])
+        let z = double(points[k + 2])
+        let w = double(1) / (double(matrix[3]) * x + double(matrix[7]) * y
+            + double(matrix[11]) * z + double(matrix[15]))
+        for axis in 0..3 {
+            let v = (double(matrix[axis]) * x + double(matrix[axis + 4]) * y
+                + double(matrix[axis + 8]) * z + double(matrix[axis + 12])) * w
+            points[k + axis] = real(v)
+            include(axis, v)
+        }
+        if shaded {
+            if influences > 0 {
+                orient()
+            }
+            turn(k)
+        }
+        if streaked {
+            streak(i * 4, flip)
+        }
+    }
+}
+
+fn turn(k: int) {
+    let x = double(normals[k])
+    let y = double(normals[k + 1])
+    let z = double(normals[k + 2])
+    let a = double(upright[0]) * x + double(upright[3]) * y + double(upright[6]) * z
+    let b = double(upright[1]) * x + double(upright[4]) * y + double(upright[7]) * z
+    let c = double(upright[2]) * x + double(upright[5]) * y + double(upright[8]) * z
+    let s = unit(a, b, c)
+    // A normal that collapses to nothing points up.
+    let lost = sqr(a * s) + sqr(b * s) + sqr(c * s) == double(0)
+    normals[k] = lost ? .0 : real(a * s)
+    normals[k + 1] = lost ? 1.0 : real(b * s)
+    normals[k + 2] = lost ? .0 : real(c * s)
+}
+
+fn streak(k: int, flip: real) {
+    let x = double(tangents[k])
+    let y = double(tangents[k + 1])
+    let z = double(tangents[k + 2])
+    let a = double(matrix[0]) * x + double(matrix[4]) * y + double(matrix[8]) * z
+    let b = double(matrix[1]) * x + double(matrix[5]) * y + double(matrix[9]) * z
+    let c = double(matrix[2]) * x + double(matrix[6]) * y + double(matrix[10]) * z
+    let s = unit(a, b, c)
+    tangents[k] = real(a * s)
+    tangents[k + 1] = real(b * s)
+    tangents[k + 2] = real(c * s)
+    tangents[k + 3] = tangents[k + 3] * flip
+}
+
+test "normals use the inverse transpose of a stretched matrix" {
+    matrix[0] = 2.0
+    matrix[5] = 1.0
+    matrix[10] = 1.0
+    matrix[12] = 5.0
+    matrix[15] = 1.0
+    points[0] = 1.0
+    normals[0] = sqrt(.5)
+    normals[1] = sqrt(.5)
+    orient()
+    empty()
+    place(1, 0, true, false, 1.0)
+    assert points[0] == 7.0
+    assert low[0] == double(7)
+    assert high[0] == double(7)
+    assert abs(normals[1] - 2.0 * normals[0]) < .000001
+}
+
+test "two joints with equal weights meet halfway" {
+    for i in 0..2 {
+        for j in 0..4 {
+            bones[16 * i + 5 * j] = 1.0
+        }
+    }
+    bones[16 + 13] = 4.0
+    joints[1] = 1
+    weights[0] = .5
+    weights[1] = .5
+    empty()
+    place(1, 4, false, false, 1.0)
+    assert points[1] == 2.0
+}

@@ -178,7 +178,7 @@ export function floorSurface(n, inv, x, z) {
 // sum of six segments. Each pair of edges supplies a possible separating
 // plane. World axes already form the broad phase. Keep only the other
 // unique directions and bake their support distances once per scene.
-function planes(n, m, side) {
+export function planes(n, m, side) {
   const axes = columns(identity),
     shape = columns(m)
   const edges = [...axes, ...shape]

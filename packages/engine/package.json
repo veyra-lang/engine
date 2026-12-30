@@ -164,6 +164,7 @@
     "scene.d.mts",
     "transforms.mjs",
     "stage-layout.mjs",
+    "stage-data.mjs",
     "audio.mjs",
     "audio.d.mts",
     "audio",

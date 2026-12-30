@@ -13,6 +13,7 @@ import {
   standalone,
   commandList,
   expandInputs,
+  sceneMemory,
 } from './scene.mjs'
 
 const natural = (x, min, max, name) => {
@@ -27,6 +28,10 @@ function fixedLayout(vm) {
   const globals = m.globals.filter(v => !v.name.startsWith('$')).map(v => vm.exports[v.name])
   return { size, globals, width: size + 8 * globals.length }
 }
+// Two MiB hold about five minutes of a small game. A large scene gets room for
+// 32 checkpoints, up to 32 MiB.
+const historyFor = (bytes, width) =>
+  bytes ?? Math.max(2 * 1048576, Math.min(32 * 1048576, 32 * width))
 function checkProgram(vm, init, step, bytes) {
   const fn = vm.manifest.functions.find(f => f.name === step)
   if (fn?.params.length !== 1 || fn.params[0].type !== 'int')
@@ -34,7 +39,7 @@ function checkProgram(vm, init, step, bytes) {
   if (init && !vm.manifest.functions.some(f => f.name === init && !f.params.length))
     throw TypeError('Expected pub fn ' + init + '().')
   const { width } = fixedLayout(vm)
-  if (width < 1 || width * 2 > bytes)
+  if (width < 1 || width * 2 > historyFor(bytes, width))
     throw RangeError('The replay budget needs room for at least two states.')
 }
 class History {
@@ -44,7 +49,10 @@ class History {
     this.memory = size ? new Uint8Array(vm.exports.memory.buffer, 0, size) : null
     this.width = width
     this.interval = interval
-    this.blocks = Math.min(Math.ceil(historyTicks / interval) + 1, Math.floor(maxHistory / width))
+    this.blocks = Math.min(
+      Math.ceil(historyTicks / interval) + 1,
+      Math.floor(historyFor(maxHistory, width) / width),
+    )
     this.slots = new Array(this.blocks)
     this.latest = 0
     this.first = 0
@@ -115,7 +123,7 @@ export class TickLoop {
       step = 'advance',
       hz = 120,
       maxBytes = 1024 * 1024,
-      maxHistory = 2 * 1024 * 1024,
+      maxHistory,
       historyTicks = 3600,
       interval = 30,
       commandLimit = 36000,
@@ -127,7 +135,7 @@ export class TickLoop {
     natural(interval, 1, 600, 'checkpoint interval')
     natural(historyTicks, interval, 1000000, 'retained ticks')
     natural(commandLimit, historyTicks + interval, 2000000, 'recorded commands')
-    natural(maxHistory, 16, 128 * 1024 * 1024, 'history bytes')
+    if (maxHistory !== undefined) natural(maxHistory, 16, 128 * 1024 * 1024, 'history bytes')
     this.#config = {
       init,
       step,
@@ -382,6 +390,7 @@ export class Stage {
     this.#scene = level
     this.#objects = ordered(level)
     this.#loop = new TickLoop(sceneSources(level), {
+      maxBytes: sceneMemory(level),
       ...options,
       byteInputs: true,
       hz: stepRate,

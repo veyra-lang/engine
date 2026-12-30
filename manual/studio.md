@@ -74,7 +74,9 @@ The controller sweeps a fixed upright player box against transformed solids and 
 
 Rotation and scale stay constant through a run. Reparenting keeps the initial world pose when the new local transform can express it. A combination of unequal scales and rotation can produce a shear. The engine renders and tests it, but a single set of angle and scale controls cannot reproduce every shear after reparenting. In that case Studio keeps the old hierarchy and explains which object to move. Keep the parent group together or use equal scale factors.
 
-A scene supports up to 512 nodes and 16 levels of parents. It needs one player. The floor's Y coordinate marks its top surface. Other objects use the centre of their base. **Add** places a new object close to the selection. **Keep group** saves a copy of the selected subtree and rules that refer only to this subtree. Open **Saved groups** to place another copy. Up to twenty groups fit in the list. Large groups can remain available only in the current tab.
+A scene supports up to 4,096 nodes and 16 levels of parents. It needs one player. The floor's Y coordinate marks its top surface. Other objects use the centre of their base. **Add** places a new object close to the selection. **Keep group** saves a copy of the selected subtree and rules that refer only to this subtree. Open **Saved groups** to place another copy. Up to twenty groups fit in the list. Large groups can remain available only in the current tab.
+
+On the 2.1 GHz test server, a scene with 4,096 nodes compiles in 0.1 to 0.3 s and one tick takes about 0.1 ms. Changing a value in the editor takes about 0.7 s, so build very large worlds from smaller scenes or in a file. Solid objects that are tilted around X or Z need extra collision data. The engine refuses a scene with too many different tilted shapes and names the object. Trees, grass and objects turned only around Y are free of this limit. The exports with a native renderer hold 2,048 mesh parts, which is fewer than the largest scenes need. The web export has no such limit.
 
 ## Try the same movement in two dimensions
 

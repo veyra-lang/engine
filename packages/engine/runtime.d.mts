@@ -8,6 +8,7 @@ export interface ClockOptions {
   byteInputs?: boolean
   budget?: number
   maxBytes?: number
+  /** Default: 2 MiB, or 32 checkpoints of a large scene up to 32 MiB. */
   maxHistory?: number
   historyTicks?: number
   commandLimit?: number

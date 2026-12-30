@@ -364,7 +364,7 @@ static MTLSamplerAddressMode address(int mode) {
     NSDictionary *data = VGMetadata(), *camera = data[@"shot"], *info = data[@"geometry"],
                  *palette = info[@"palette"];
     NSArray *nodes = data[@"nodes"];
-    if (!nodes.count || nodes.count > 512)
+    if (!nodes.count || nodes.count > 4096)
         return nil;
     _nodesCount = nodes.count;
     _nodes = calloc(nodes.count, sizeof(Node));

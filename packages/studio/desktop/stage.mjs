@@ -3,7 +3,14 @@
 import { audioBank } from '@veyra-lang/engine/audio'
 import { zlibSync } from 'fflate'
 import { compileC } from '@veyra-lang/veyra/native'
-import { readScene, sceneSources, ordered, expandInputs, stepRate } from '@veyra-lang/engine/scene'
+import {
+  readScene,
+  sceneMemory,
+  sceneSources,
+  ordered,
+  expandInputs,
+  stepRate,
+} from '@veyra-lang/engine/scene'
 import { base64, utf8, verification, symbols } from './bridge.mjs'
 
 const observationNames = [
@@ -133,7 +140,7 @@ export function generateStage(input, options, bakeScene) {
   const { code, header, manifest } = compileC(source, {
     library: true,
     budget: 300000,
-    maxBytes: 1048576,
+    maxBytes: sceneMemory(level),
     optimize: options.size ? 'size' : true,
   })
   if (manifest.growth) throw Error('Use fixed storage for a replayable stage.')

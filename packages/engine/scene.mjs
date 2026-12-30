@@ -5,6 +5,7 @@ import { assetLimits, readAssets, visualFields } from './assets/index.mjs'
 import { readTrack, trackAxes, motionSource, stepRate } from './motion.mjs'
 import { bases, hasDepthTransform, readTransform, transformSource } from './transforms.mjs'
 export { hasDepthTransform, localVector, worldVector } from './transforms.mjs'
+import { stageData } from './stage-data.mjs'
 import { stage, rules } from './gen/source.mjs'
 import { recordedProgram, recordingNames, recordingBuffer } from './play/recording.mjs'
 import { objectBindings } from './play/references.mjs'
@@ -31,7 +32,12 @@ export const controls = Object.freeze({ left: 1, right: 2, up: 4, down: 8, jump:
 export const defaultRules = rules
 export { stepRate }
 export const schema = 'veyra.scene.1'
-export const limit = 512
+export const limit = 4096
+// Up to this size a scene is spelled out as one call for each object. That
+// text decides the bytes of existing exports, so it stays as it was.
+const spelledOut = 512
+// Memory ceiling for the simulation of a scene.
+export const sceneMemory = level => (level.nodes.length > spelledOut ? 4 : 1) * 1048576
 
 // Width, height, depth and tint. The player dimensions match stage.vey.
 const defaults = {
@@ -283,9 +289,6 @@ export function sceneSources(input) {
     moving = new Set()
   if (level.projection === 'xy') projectMotion(nodes)
   const script = { name: 'rules.vey', source: level.script }
-  // Emit the same single-precision coefficients across browser exports
-  // and a later Node rebuild, even if host trig differs in its last bit.
-  const affine = transformSource(nodes, level.mode === '2d', v => r(Math.fround(v)))
   const capacity = Math.max(16, 2 ** Math.ceil(Math.log2(nodes.length)))
   const lines = [
     'fn buildLevel() {',
@@ -295,45 +298,55 @@ export function sceneSources(input) {
     '    jumpSpeed = ' + r(level.jump),
     '    fallLimit = ' + r(level.fall),
   ]
-  for (const [i, n] of nodes.entries()) {
+  const rows = nodes.map((n, i) => {
     const path = n.track && trackAxes(n.track).length > 0
     if (path || n.axis !== 'none' || moving.has(n.parent)) moving.add(n.id)
     ids.set(n.id, i)
-    const coords = [n.x, n.y, level.mode === '2d' ? 0 : n.z, n.width, n.height, n.depth].map(r)
-    lines.push(
-      '    // ' + n.id,
-      ...(affine.lines.get(i) ?? []),
-      '    place(' + [n.kind.toUpperCase(), ids.get(n.parent) ?? -1, n.channel].join(', ') + ',',
-      '          ' + coords.join(', ') + ',',
-      '          ' +
-        [
-          path ? 4 : motion.indexOf(n.axis),
-          r(n.travel),
-          r(n.duration),
-          r(n.phase),
-          moving.has(n.id),
-        ].join(', ') +
-        ')',
-    )
-    if (n.kind === 'pad') lines.push('    item[' + i + '].force = ' + r(n.force))
-  }
+    return {
+      kind: types.indexOf(n.kind),
+      parent: ids.get(n.parent) ?? -1,
+      channel: n.channel,
+      axis: path ? 4 : motion.indexOf(n.axis),
+      moving: moving.has(n.id),
+    }
+  })
+  const flat = level.mode === '2d'
+  const table = nodes.length > spelledOut ? stageData(nodes, rows, flat) : null
+  // Emit the same single-precision coefficients across browser exports
+  // and a later Node rebuild, even if host trig differs in its last bit.
+  const affine = table ?? transformSource(nodes, flat, v => r(Math.fround(v)))
+  const framed = table ? table.framed : affine.lines.size > 0
+  if (table) lines.push(...table.lines)
+  else
+    for (const [i, n] of nodes.entries()) {
+      const row = rows[i]
+      const coords = [n.x, n.y, flat ? 0 : n.z, n.width, n.height, n.depth].map(r)
+      lines.push(
+        '    // ' + n.id,
+        ...(affine.lines.get(i) ?? []),
+        '    place(' + [n.kind.toUpperCase(), row.parent, row.channel].join(', ') + ',',
+        '          ' + coords.join(', ') + ',',
+        '          ' +
+          [row.axis, r(n.travel), r(n.duration), r(n.phase), row.moving].join(', ') +
+          ')',
+      )
+      if (n.kind === 'pad') lines.push('    item[' + i + '].force = ' + r(n.force))
+    }
   lines.push('}')
   return [
     {
       name: 'stage.vey',
       source: stage
         .replace('const CAPACITY = 128', 'const CAPACITY = ' + capacity)
-        .replace('const HAS_BASIS = false', 'const HAS_BASIS = ' + (affine.lines.size > 0))
-        .replace(
-          'const FRAME_COUNT = 1',
-          'const FRAME_COUNT = ' + (affine.lines.size ? capacity : 1),
-        )
+        .replace('const HAS_BASIS = false', 'const HAS_BASIS = ' + framed)
+        .replace('const FRAME_COUNT = 1', 'const FRAME_COUNT = ' + (framed ? capacity : 1))
         .replace('const PLANE_COUNT = 1', 'const PLANE_COUNT = ' + Math.max(1, affine.count)),
     },
     {
       name: 'level.vey',
       source:
         objectBindings(nodes, [script]) +
+        (table?.source ?? '') +
         lines.join('\n') +
         '\n\n' +
         actionSource(level) +

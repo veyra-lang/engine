@@ -11,6 +11,7 @@ export const units = [
   'motor',
   'pose',
   'sculpt',
+  'moulds',
   'rind',
   'visible',
   'scenery',

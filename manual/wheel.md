@@ -172,6 +172,7 @@ The eleven source units assemble in the order exported by [compile.mjs](../web/w
 | [motor.vey](../web/wheel/motor.vey) | Contact solver, balance, impulses, jumps, timing and stamps |
 | [pose.vey](../web/wheel/pose.vey) | Gait, paw placement, head, lifted ears, tail and cameras |
 | [sculpt.vey](../web/wheel/sculpt.vey) | Smooth paw volumes, continuous limb sections and rolled sleeves |
+| [moulds.vey](../web/wheel/moulds.vey) | Paw meshes, sleeve and tail tubes, the packed parts of Mimo and the fur |
 | [rind.vey](../web/wheel/rind.vey) | The curved wheel, recessed eyes, wax lip and face colours |
 | [visible.vey](../web/wheel/visible.vey) | Visible instances selected by the camera and size on screen |
 | [sailing.vey](../web/wheel/sailing.vey) | Map navigation and the voyage between islands |

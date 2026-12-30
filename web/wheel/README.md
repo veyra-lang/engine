@@ -11,10 +11,10 @@ The browser runs the compiled Veyra simulation at 120 ticks per second. Positive
 | Files | Role |
 | --- | --- |
 | `world.vey`, `courses.vey`, `journeys.vey`, `coins.vey`, `motor.vey` | Course fields, contacts, moves, balance, flags and awards |
-| `pose.vey`, `sculpt.vey`, `rind.vey`, `visible.vey` | Cameras, limbs, tail, sculpted wheels and instance culling |
+| `pose.vey`, `sculpt.vey`, `moulds.vey`, `rind.vey`, `visible.vey` | Cameras, limbs, tail, meshes that are shaped while the game loads, sculpted wheels and instance culling |
 | `compile.mjs`, `build.mjs`, `runtime.mjs` | Build-time compiler, bundled standalone page and typed WebAssembly field views |
 | `files/`, `files.mjs`, `pack.mjs` | Packed mesh, sound samples, shop pictures and the compiled island chart. The build writes them into the page |
-| `mimo.mjs`, `mimo-data.mjs`, `files/mimo.bin`, `mouse.mjs`, `loft.mjs` | Authored character mesh, garment variants, joints, smooth paw volumes and moving skin |
+| `mimo.mjs`, `mimo-data.mjs`, `files/mimo.bin`, `mouse.mjs`, `loft.mjs`, `cast.mjs` | Authored character mesh, garment variants, joints, smooth paw volumes and moving skin |
 | `gear.mjs`, `wheel-effects.mjs`, `wheel-gadgets.mjs`, `wheel-metal.mjs` | Pre-ride equipment, reactive fittings and light on the road |
 | `cheese.mjs`, `relief.mjs` | Cheese materials, cavities, petals, rosemary and crescent ornament |
 | `kit.mjs`, `forms.mjs`, `bake.mjs`, `road.mjs` | Native Veyra geometry, stamps, materials, lane ribbons and moving obstacles |

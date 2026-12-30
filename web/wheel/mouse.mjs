@@ -62,7 +62,7 @@ export function mouse(world, kit, vm) {
   wheel.name = 'Moonwheel'
   root.add(wheel, actor)
   world.add(root)
-  const body = createMimo(R)
+  const body = createMimo(R, vm)
   actor.add(body.torso)
   body.torso.add(body.head)
   const legs = limbs(actor, vm, kit, body.fur)

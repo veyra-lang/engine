@@ -3,173 +3,52 @@
 import { unzlibSync } from 'fflate'
 import { joints, bytes } from './mimo-data.mjs'
 import { file } from './files.mjs'
+import { cast } from './cast.mjs'
 import { bakers } from './skins.mjs'
 import { tailored, coatPattern } from './millinery.mjs'
 
-const linear = Float32Array.from({ length: 256 }, (_, i) => {
-  const v = i / 255
-  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-})
-// Static fibre roots are drawn from the actual sculpt. Building a small
-// silhouette fringe once avoids evaluating a fur simulation every frame.
-function nap(R, name, position, normal, color, uv, triangles) {
-  const head = name === 'head',
-    ear = name === 'earL' || name === 'earR'
-  const count = head ? 9600 : ear ? 1720 : name === 'torso' ? 2850 : 0
+const hairs = { head: 9600, earL: 1720, earR: 1720, torso: 2850 }
+const body = { earL: -1, earR: -2, head: -3, torso: -4 }
+// The strands come in batches. Tips and roots differ in the second UV.
+function fringe(R, { a, e }, name) {
+  const count = hairs[name]
   if (!count) return
-  const p = new Float32Array(count * 9),
-    n = new Float32Array(count * 9)
-  const c = new Float32Array(count * 9),
-    ink = new Float32Array(count * 6)
-  let state = 0x6a337142
-  function random() {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    return state / 4294967296
+  const positions = new Float32Array(9 * count),
+    normals = new Float32Array(9 * count),
+    colors = new Float32Array(9 * count)
+  let used = 0,
+    n
+  e.startNap(count)
+  while ((n = e.napStrands(name === 'head', name.startsWith('ear')))) {
+    positions.set(a.strandAt.subarray(0, 9 * n), 9 * used)
+    normals.set(a.strandNormal.subarray(0, 9 * n), 9 * used)
+    colors.set(a.strandTone.subarray(0, 9 * n), 9 * used)
+    used += n
   }
-  let used = 0
-  for (let draw = 0; draw < count * 9 && used < count; draw++) {
-    const k = 3 * Math.floor(random() * (triangles.length / 3))
-    const a = triangles[k],
-      b = triangles[k + 1],
-      d = triangles[k + 2]
-    if (uv[a * 2] !== 0) continue
-    const u = random(),
-      v = (1 - u) * random(),
-      w = 1 - u - v
-    const x = position[a * 3] * u + position[b * 3] * v + position[d * 3] * w
-    const y = position[a * 3 + 1] * u + position[b * 3 + 1] * v + position[d * 3 + 1] * w
-    const z = position[a * 3 + 2] * u + position[b * 3 + 2] * v + position[d * 3 + 2] * w
-    const X = normal[3 * a],
-      Y = normal[3 * a + 1],
-      Z = normal[3 * a + 2]
-    if (
-      head &&
-      z > 0.1 &&
-      ((Math.abs(x) - 0.101) ** 2 + (y - 0.011) ** 2 < 0.00138 ||
-        (Math.abs(x) < 0.062 && y < 0.014 && y > -0.073) ||
-        y > 0.166)
-    )
-      continue
-    if (ear && Z > 0.33) continue
-    if (!head && !ear && z > 0.078 && Math.abs(x) < 0.183 && y > -0.12) continue
-    const r = random(),
-      j = random() - 0.5
-    const s = (ear ? 0.009 : head ? 0.014 : 0.016) * (0.43 + 0.83 * r)
-    let dx = (head ? x * 6.2 : ear ? x * 7 : x * 1.1) + 0.53 * j
-    let dy = (head ? y * 4.25 - 0.18 : ear ? y * 5 : -1) + 0.46 * (random() - 0.5)
-    let dz = (head ? z - 0.32 : ear ? z : -0.27) + 0.56 * (random() - 0.5)
-    const f = 0.35 - (X * dx + Y * dy + Z * dz)
-    dx += X * f
-    dy += Y * f
-    dz += Z * f
-    const t = s / Math.sqrt(dx * dx + dy * dy + dz * dz)
-    const rx = Y * dz - Z * dy,
-      ry = Z * dx - X * dz,
-      rz = X * dy - Y * dx
-    const h = (0.00046 + 0.00084 * random()) / Math.sqrt(0.0001 + rx * rx + ry * ry + rz * rz)
-    const m = used * 9,
-      red = color[a * 3],
-      green = color[a * 3 + 1],
-      blue = color[a * 3 + 2]
-    p[m] = x + rx * h
-    p[m + 1] = y + ry * h
-    p[m + 2] = z + rz * h
-    p[m + 3] = x - rx * h
-    p[m + 4] = y - ry * h
-    p[m + 5] = z - rz * h
-    p[m + 6] = x + dx * t
-    p[m + 7] = y + dy * t
-    p[m + 8] = z + dz * t
-    const tone = 0.79 + random() * 0.44
-    for (let j = 0; j < 3; j++) {
-      const i = m + j * 3
-      n[i] = X
-      n[i + 1] = Y
-      n[i + 2] = Z
-      c[i] = red * tone
-      c[i + 1] = green * tone
-      c[i + 2] = blue * tone
-      ink[used * 6 + 2 * j + 1] = j === 2 ? 2 : 1
-    }
-    used++
-  }
-  return new R.Geometry({ positions: p, normals: n, colors: c, uv: ink }).setDrawRange(0, used * 3)
+  const uv = Float32Array.from({ length: 6 * count }, (_, i) =>
+    i % 2 && i < 6 * used ? (i % 6 === 5 ? 2 : 1) : 0,
+  )
+  return new R.Geometry({ positions, normals, colors, uv }).setDrawRange(0, used * 3)
 }
-function unpack(R) {
+function unpack(R, vm) {
   const src = unzlibSync(file('mimo.bin'))
   if (src.length !== bytes) throw Error('Mimo mesh length mismatch')
+  const { a, e, s } = vm
   let offset = 0
-  const data = new DataView(src.buffer, src.byteOffset, src.byteLength)
   const parts = {}
   for (const [name, x, y, z, n, m, coarse] of joints) {
-    const positions = new Float32Array(3 * n),
-      normals = new Float32Array(3 * n)
-    const colors = new Float32Array(n * 3),
-      uv = new Float32Array(n * 2)
-    const indices = new Uint16Array(m)
-    for (let c = 0; c < 9; c++) {
-      let a = 0
-      for (let i = 0; i < n; i++) {
-        if (c < 3) {
-          a = ((a + data.getInt16(offset, true)) << 16) >> 16
-          offset += 2
-          positions[3 * i + c] = a / 64000
-        } else {
-          a = (a + src[offset++]) & 255
-          if (c < 5) normals[3 * i + c - 3] = ((a << 24) >> 24) / 127
-          else if (c < 8) colors[3 * i + c - 5] = linear[a]
-          else {
-            uv[2 * i] = a
-            uv[2 * i + 1] =
-              name === 'earL'
-                ? -1
-                : name === 'earR'
-                  ? -2
-                  : name === 'head'
-                    ? -3
-                    : name === 'torso'
-                      ? -4
-                      : -5
-          }
-        }
-      }
-    }
-    for (let i = 0; i < normals.length; i += 3) {
-      let a = normals[i],
-        b = normals[i + 1],
-        c = 1 - Math.abs(a) - Math.abs(b)
-      if (c < 0) {
-        const old = a
-        a = (a < 0 ? -1 : 1) * (1 - Math.abs(b))
-        b = (b < 0 ? -1 : 1) * (1 - Math.abs(old))
-      }
-      const scale = 1 / Math.sqrt(a * a + b * b + c * c)
-      normals[i] = a * scale
-      normals[i + 1] = b * scale
-      normals[i + 2] = c * scale
-    }
-    let k = 0
-    for (let i = 0; i < m; i++) {
-      k = (k + data.getUint16(offset, true)) & 65535
-      if (k >= n) throw Error('Mimo vertex out of range')
-      indices[i] = k
-      offset += 2
-    }
-    const geometry = new R.Geometry({ positions, normals, colors, uv, indices })
-    const fringe = nap(R, name, positions, normals, colors, uv, indices)
+    a.parcel.set(src.subarray(offset, offset + 12 * n + 2 * (m + coarse)))
+    if (!e.unpackPart(n, m, body[name] ?? -5)) throw Error('Mimo vertex out of range')
+    const geometry = cast(vm, true)
+    const strands = fringe(R, vm, name)
     let proxy
     if (coarse) {
-      const ids = new Uint16Array(coarse)
-      for (let i = 0; i < coarse; i++) {
-        k = (k + data.getUint16(offset, true)) & 65535
-        if (k >= n) throw Error('Mimo detail index outside mesh')
-        ids[i] = k
-        offset += 2
-      }
-      proxy = new R.Geometry({ indices: ids })
+      if (!e.unpackOrder(coarse)) throw Error('Mimo detail index outside mesh')
+      proxy = new R.Geometry({ indices: new Uint16Array(a.castOrder.subarray(0, coarse)) })
       for (const [key, value] of Object.entries(geometry.attributes)) proxy.setAttribute(key, value)
     }
-    parts[name] = { geometry, proxy, fringe, x, y, z }
+    offset += s.parcelAt
+    parts[name] = { geometry, proxy, fringe: strands, x, y, z }
   }
   if (offset !== src.length) throw Error('Mimo mesh directory mismatch')
   return parts
@@ -304,8 +183,8 @@ function finish(R, shade) {
   return m
 }
 
-export function createMimo(R) {
-  const parts = unpack(R)
+export function createMimo(R, vm) {
+  const parts = unpack(R, vm)
   const shade = { value: 0 },
     paint = finish(R, shade),
     armPaint = finish(R, { value: 0 })

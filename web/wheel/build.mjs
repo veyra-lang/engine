@@ -1,9 +1,10 @@
 import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync as write, readdirSync, mkdirSync } from 'node:fs'
+import { deflateSync } from 'node:zlib'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { compileWheel } from './compile.mjs'
-import { wheelFiles } from './pack.mjs'
+import { packFiles } from './pack.mjs'
 import { machine } from './runtime.mjs'
 import { directory } from '../../tools/directory.mjs'
 import { delivery } from '../../tools/wheel-routes.mjs'
@@ -39,10 +40,9 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
     charset: 'utf8',
     legalComments: 'none',
     metafile: true,
-    plugins: [wheelFiles],
+    plugins: [packFiles({ 'program.bin': deflateSync(bytes, { level: 9 }) })],
     define: {
       __WHEEL_INSPECT__: String(inspect),
-      __WHEEL_WASM__: JSON.stringify(Buffer.from(bytes).toString('base64')),
       __WHEEL_LINES__: JSON.stringify(plans),
       __COURSE_MAPS__: JSON.stringify(routeAtlas(vm)),
     },

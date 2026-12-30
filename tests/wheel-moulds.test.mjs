@@ -6,12 +6,13 @@ import { machine } from '../web/wheel/runtime.mjs'
 import { compileWheel } from '../web/wheel/compile.mjs'
 import { createMimo } from '../web/wheel/mimo.mjs'
 import { loft, pawGeometry } from '../web/wheel/loft.mjs'
+import { tailored } from '../web/wheel/millinery.mjs'
+import { carveRind } from '../web/wheel/relief.mjs'
 import { library } from '../web/wheel/kit.mjs'
 import { roadway } from '../web/wheel/road.mjs'
 import { threadLight } from '../web/wheel/trail.mjs'
 
-// The digests come from the JavaScript builders that moulds.vey, forms.vey,
-// handwork.vey and sparks.vey replaced.
+// The digests come from the JavaScript builders that the .vey files replaced.
 const code = compileWheel()
 const world = (course = 1) => {
   const vm = machine(code)
@@ -20,9 +21,11 @@ const world = (course = 1) => {
 }
 const add = (hash, a) => hash.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength))
 const short = hash => hash.digest('hex').slice(0, 16)
-function digest({ attributes: { position, normal, color }, index }) {
+// With a step, the digest rounds each number to it.
+function digest({ attributes: { position, normal, color }, index }, step) {
   const hash = createHash('sha256')
-  for (const { array } of [position, normal, color]) add(hash, array)
+  for (const { array } of [position, normal, color])
+    add(hash, step ? Int32Array.from(array, v => Math.round(v / step)) : array)
   add(hash, Uint16Array.from(index?.array ?? []))
   return short(hash)
 }
@@ -124,4 +127,27 @@ test('every model in the kit keeps its surface, colours and texture coordinates'
     [64, '324d94a6fc8fa8b5'],
     [64, '331b7e39dd6820c0'],
   ])
+})
+test('all 40 garnishes keep every vertex, normal, colour and triangle', () => {
+  const vm = world(),
+    hash = createHash('sha256')
+  for (let id = 0; id < 40; id++)
+    for (const coarse of [false, true]) hash.update(digest(carveRind(vm, id, coarse)))
+  assert.equal(short(hash), '3d8f5a15325912b5')
+})
+// Some coordinates were a rounding error away from zero, and that error is not
+// the same. They moved by less than 4e-19, so this digest rounds to a billionth.
+test('all 36 costumes keep their hat, moving trim and rosette', () => {
+  const vm = world(),
+    hash = createHash('sha256')
+  for (let id = 4; id < 40; id++)
+    for (const small of [false, true]) {
+      const { hat, detail, badge } = tailored(vm, id, small)
+      for (const piece of [hat, detail, badge])
+        if (piece) {
+          hash.update(digest(piece, 1e-9))
+          add(hash, piece.attributes.uv.array)
+        }
+    }
+  assert.equal(short(hash), 'b78e8ec410051c31')
 })

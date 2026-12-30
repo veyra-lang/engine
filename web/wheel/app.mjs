@@ -1,3 +1,5 @@
+import { unzlibSync } from 'fflate'
+import { file } from './files.mjs'
 import { machine, hz } from './runtime.mjs'
 import { tools } from './gear.mjs'
 import { moonView } from './view.mjs'
@@ -24,7 +26,8 @@ const immediate = params.get('play') === '1' && !preview
 const slow = matchMedia('(prefers-reduced-motion: reduce)')
 const plans = __WHEEL_LINES__
 const canvas = by('game')
-const program = new WebAssembly.Module(Uint8Array.from(atob(__WHEEL_WASM__), s => s.charCodeAt(0)))
+// build.mjs compiles the program and packs it with zlib, like the mesh.
+const program = new WebAssembly.Module(unzlibSync(file('program.bin')))
 const vm = machine(program)
 const { e, a, s } = vm
 const book = records(undefined, { cost: tier => e.itemCost(tier) })

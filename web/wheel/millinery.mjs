@@ -1,5 +1,4 @@
 import { bakers, rounds } from './skins.mjs'
-import { stamp } from './stamps.mjs'
 import { sewingKit, cotton, enamel, brass, stitch } from './stitch.mjs'
 
 const sin = Math.sin,
@@ -22,9 +21,9 @@ const cuts = [
 // Each costume fits one of the original four sleeve and scarf patterns.
 export const coatPattern = id => cuts[id]
 
-function crown(R, id, small) {
+function crown(vm, id, small) {
   const [a, b, c] = bakers[id].colors
-  const form = sewingKit(R, small)
+  const form = sewingKit(vm, small)
   const { puff, lathe, pin, disk, pipe, arc, panel } = form
   let moving = null,
     origin,
@@ -32,7 +31,7 @@ function crown(R, id, small) {
   function hinge(x, y, z, type = 'flutter') {
     origin = [x, y, z]
     motion = type
-    moving = sewingKit(R, small, origin)
+    moving = sewingKit(vm, small, origin, 1)
     return moving
   }
   function brim(r, y, tone, half = 8, extra = 1) {
@@ -1219,8 +1218,8 @@ function crown(R, id, small) {
 
 // The cloth rosette on the back of the apron is legible from the chase view.
 // It belongs to the baker and stays the same when the cheese changes.
-function rosette(R, id, small) {
-  const f = sewingKit(R, small)
+function rosette(vm, id, small) {
+  const f = sewingKit(vm, small)
   const [a, b, c] = bakers[id].colors
   const wax = rounds[id].colors[1]
   luggage(f, id)
@@ -1229,9 +1228,7 @@ function rosette(R, id, small) {
   f.arc(0, 17, -233, 99, 82, 7, c, 0, tau, stitch)
   f.puff(0, 17, -239, 99, 82, 13, wax, 0, cotton, 0.819)
   if (!small) {
-    stamp(id, f.patch, (x, y, h, tone, shade) =>
-      f.point(-68 * x, 17 + 64 * y, -254 + 5 * x * x + 6 * y * y - 6 * h, tone, shade, stitch),
-    )
+    f.seal(id, wax, rounds[id].colors[2])
   } else {
     f.disk(0, 17, -253, 46, 14, a)
     f.pin(0, 17, -261, 22, c)
@@ -1253,8 +1250,8 @@ function rosette(R, id, small) {
   return f.finish()
 }
 
-export function tailored(R, id, small) {
-  return { ...crown(R, id, small), badge: rosette(R, id, small) }
+export function tailored(vm, id, small) {
+  return { ...crown(vm, id, small), badge: rosette(vm, id, small) }
 }
 // Secondary silhouettes belong to the clothing, where they remain visible
 // when the player is steering away from the camera. All pieces join the
@@ -1755,21 +1752,7 @@ function pocket(f, id) {
   const [a, b, c] = bakers[id].colors
   const y = pattern === 0 ? -12 : pattern === 1 ? 2 : pattern === 2 ? -8 : 20
   const z = [191, 192, 198, 181][pattern]
-  if (pattern === 3) {
-    // A silk belt follows the belly rather than intersecting the raised arm.
-    f.patch(f.small ? 14 : 28, 3, (u, v) => {
-      const q = (u - 0.5) * 3.217
-      const r = 195 + 9 * Math.sin(v * pi)
-      f.point(
-        230 * sin(q),
-        -13 + v * 58 + 4 * cos(q * 3.1),
-        r * cos(q) - 18,
-        a,
-        0.831 + 0.163 * v,
-        stitch,
-      )
-    })
-  }
+  if (pattern === 3) f.belt(a)
   f.puff(0, y, z - 8, 34, 32, 14, b, 0, cotton)
   f.arc(0, y, z + 1, 31, 29, 4, c, 0, tau, brass)
   const family = Math.floor((id - 4) / 6)

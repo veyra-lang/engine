@@ -234,7 +234,7 @@ export function createMimo(R, vm) {
   }
   function fit() {
     const key = chosen * 2 + Number(tier === 2)
-    const item = rack.get(key) ?? tailored(R, chosen, tier === 2)
+    const item = rack.get(key) ?? tailored(vm, chosen, tier === 2)
     rack.delete(key)
     rack.set(key, item)
     if (rack.size > 4) {

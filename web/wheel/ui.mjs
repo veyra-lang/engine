@@ -308,6 +308,8 @@ export function interfaceFor(vm, book, host) {
           : ''
       prompt('Checkpoint' + split, 'go')
     } else if (s.signal === 4 && s.noticeAge < 104) prompt('Ouch!', 'fall')
+    else if (s.signal === 6 && s.noticeAge < 210 && s.mercy > 0)
+      prompt('Steady paws · The wheel helps until the next flag', 'go')
     else if (s.signal === 6 && s.noticeAge < 136) prompt(host.auto() ? 'Back on track' : rollHint)
     else if (s.nextPad < 5 && s.nextPad > 0.5 && s.level === 1 && s.cs < 40) prompt('Spring ahead')
     else if (s.vs < 0.1 && s.clock > 86 && !host.auto() && !s.brakeTime) prompt(rollHint)

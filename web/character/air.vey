@@ -76,7 +76,7 @@ pub fn assignLeg(i: int, kind: int, lane: int, bias: int) -> bool {
     place(i + 1, 1.187 * real(lane), island[i].y - drop, island[i].z - span)
     let depth = kind == 5 ? 6.58 : 9.18 + real(i) * .146
     mailGate(i, offset, depth, lift)
-    hoop[i].radius = kind == 2 ? .91 : kind == 5 ? 1.76 : kind == 11 ? 1.11 : 1.291
+    hoop[i].radius = kind == 2 ? 1.02 : kind == 5 ? 1.76 : kind == 11 ? 1.38 : 1.291
     if kind == 5 {
         hoop[i].y -= .27
     }

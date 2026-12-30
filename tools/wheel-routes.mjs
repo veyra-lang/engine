@@ -306,7 +306,7 @@ export function tape(
 export const motor = () => machine(compileWheel())
 
 // Input cadence and chosen lines for the two sides of each fork.
-const runSettings = {
+export const runSettings = {
   7: { period: 12, early: 0.13 },
   17: { lead: 0.33, dodge: 0.24 },
   19: { lead: 0.4, dodge: 0.24 },

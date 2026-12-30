@@ -68,6 +68,11 @@ state launched = 0
 state crumbs = 0
 state found = 0
 state flags = 0
+// Falls since the last flag. After the third the wheel holds its line better,
+// until the next flag. The time penalty and the lost stamp stay.
+state stumbles = 0
+state mercy = .0
+state effort = .0
 state signal = 0
 state sequence = 0
 state marker = -1
@@ -521,6 +526,7 @@ fn resetWheel() {
     shift = .0;
     rider = .0
     stun = 0;
+    effort = .0
     airTime = 0;
     danger = 0;
     held = false
@@ -567,6 +573,10 @@ fn failRun(reason: int) {
     penalty += 120
     clean = false
     snapThread()
+    if !classic {
+        stumbles += 1
+        mercy = sat(real(stumbles - 2) * .34)
+    }
     phase = FALLING
     fallReason = reason
     duration = 0
@@ -643,6 +653,8 @@ fn interact() {
                 checkpoint = next
                 mark[next].lit = true
                 flags += 1
+                stumbles = 0
+                mercy = .0
                 checkpointTime = clock
                 announce(3, j)
             }
@@ -741,6 +753,7 @@ fn nextFeature() {
 
 fn balance(step: real, counter: real, brake: real, bank: real, grip: real) {
     let turn = (yaw - step) / DT
+    let poise = mix(assist, 1.0, mercy)
     let stress = pace * turn
     // Assistance steadies small corrections. A sustained full lean can
     // still put the cheese flat on its face, even on the first course.
@@ -750,15 +763,15 @@ fn balance(step: real, counter: real, brake: real, bank: real, grip: real) {
         leanHold = 0
     }
     let deliberate = ease(real(leanHold), 53.0, 94.0)
-    let control = counter * (.86 + 1.1 * (1.0 - assist) + assist * .78 * deliberate)
+    let control = counter * (.86 + 1.1 * (1.0 - poise) + poise * .78 * deliberate)
     rider = follow(rider, control, 12.0)
     let roll = !grounded && popSpeed > .0 ?
         flightBank * smooth(sat((vy + 3.2) / 5.2)) : .0
     let target = clamp(rider + roll - .058 * stress - .94 * bank +
-            (.13 + (1.0 - assist) * .55) * wind - .074 * slip, -1.33, 1.33)
+            (.13 + (1.0 - poise) * .55) * wind - .074 * slip, -1.33, 1.33)
     let weakness = smooth(sat((abs(lean) - .46) / .6))
-    let servo = (32.0 + 15.0 * assist) * (1.0 - .52 * weakness)
-    let feedback = (1.0 - assist) * 9.6 * sin(lean) + bank * .65
+    let servo = (32.0 + 15.0 * poise) * (1.0 - .52 * weakness)
+    let feedback = (1.0 - poise) * 9.6 * sin(lean) + bank * .65
     // A counter-rotating hub steadies sharp turns. The rider can still
     // deliberately lay the wheel flat by holding a full lean.
     var torque = (target - lean) * servo + feedback - (8.48 + brake * 4.4) * leanV
@@ -860,7 +873,8 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     let oldYaw = yaw
     let forward = throttle * (1.0 - brake)
     let maxTurn = .65 - .25 * sat(pace / 9.9)
-    let aim = steer * maxTurn
+    effort = abs(steer) > .1 ? 1.0 : toward(effort, .0, .7)
+    let aim = steer * maxTurn * (1.0 - .38 * mercy)
     let steering = grounded ? grip : .59
     yaw = toward(yaw, aim, (1.06 + 1.12 * steering) * (abs(aim) < .04 ? 1.13 : 1.0))
     let rate = grounded ? (forward > .0 ? 9.07 : 4.08) * clamp(grip, .42, 1.09) : .38
@@ -880,7 +894,14 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     let sideWind = wind * (grounded ? .61 : 1.22)
     let offAxis = lean * .96 + rider * .61 + sideWind - bank * 4.3 + transverse
     let hold = grounded && powerLeft(KEEL) > 0 ? .43 : 1.0
-    slip = follow(slip, offAxis * hold, grounded ? 4.8 * grip : 2.06)
+    slip = follow(slip, offAxis * hold * (1.0 - .45 * mercy), grounded ? 4.8 * grip : 2.06)
+    if mercy > .0 && grounded && current >= 0 {
+        // The road leans in a little on both sides, most of all on a plank.
+        // It answers steering, so hands off still means a fall.
+        let half = max(.6, widthAt(current, cs) * .5)
+        let off = (lane(current, cs) - cx) / half
+        slip += clamp(off * 1.35, -1.0, 1.0) * mercy * effort * 8.4 * DT
+    }
     let speed = pace + conveyor
     if brake > .5 && pace < .02 && grounded {
         slip = toward(slip, .0, 12.4)
@@ -1036,6 +1057,8 @@ fn prepareRace(number: int) -> bool {
     attachment = 0
     glideBest = 0
     rescues = 0
+    stumbles = 0
+    mercy = .0
     layCoins()
     falls = 0;
     tips = 0

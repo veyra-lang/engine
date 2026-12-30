@@ -1,0 +1,354 @@
+.bench {
+  background: #0d1a2f;
+  color: #f7f3e6;
+  padding: clamp(70px, 8vw, 130px) 0 clamp(60px, 7vw, 110px);
+}
+.bench :focus-visible {
+  outline-color: #fee66e;
+}
+.bench h2 {
+  font-size: clamp(42px, 6.2vw, 112px);
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  max-width: 9.5em;
+}
+.bench-head p {
+  max-width: 38em;
+  margin-top: 1.5em;
+  font-size: clamp(17px, 1.35vw, 22px);
+  line-height: 1.5;
+}
+.steps {
+  margin-top: clamp(40px, 5vw, 80px);
+  display: grid;
+  gap: 26px;
+}
+.step {
+  position: sticky;
+  top: calc(4svh + var(--n, 0) * 14px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  min-height: min(76svh, 760px);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 -18px 50px -20px #0009;
+}
+.step-play {
+  background: #2b1b5e;
+}
+.step-look {
+  background: #ffb3ec;
+  color: #2c0b2a;
+  --n: 1;
+}
+.step-film {
+  background: #ff6a2b;
+  color: #240c02;
+  --n: 2;
+}
+.step-check {
+  background: #0d6b4f;
+  --n: 3;
+}
+.step-ship {
+  background: #ffd23c;
+  color: #221a02;
+  --n: 4;
+}
+.step-copy {
+  padding: clamp(26px, 3vw, 54px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+}
+.step h3 {
+  font-size: clamp(32px, 3.5vw, 66px);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.step-copy > p {
+  font-size: clamp(16px, 1.2vw, 20px);
+  line-height: 1.5;
+  margin: 1.1em 0 0;
+}
+.cmd {
+  margin: 1.7em 0 0;
+  max-width: 100%;
+  background: #0b0f17;
+  color: #f7f3e6;
+  border-radius: 10px;
+  padding: 15px 18px;
+  font:
+    500 clamp(12px, 0.95vw, 15.5px)/1.5 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmd code {
+  font: inherit;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.cmd i {
+  font-style: normal;
+  color: #ffd23c;
+}
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.3em;
+}
+.answer b {
+  font-size: clamp(20px, 1.9vw, 34px);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.step-stage {
+  position: relative;
+  min-height: 260px;
+  background: #0b1020;
+  min-width: 0;
+}
+.step-stage > img,
+.step-stage > video,
+.step-stage > iframe,
+.start-game,
+.start-game img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  display: block;
+}
+.step-stage > [hidden] {
+  display: none;
+}
+.nights {
+  position: absolute;
+  inset: 0;
+}
+.nights img,
+.nights canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nights img {
+  filter: brightness(0.5) saturate(0.8);
+}
+.nights-bar {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #0b1020e6;
+  border-radius: 12px;
+  padding: 8px 16px 8px 8px;
+}
+.nights-bar button {
+  min-width: 78px;
+  min-height: 40px;
+  border-radius: 8px;
+  background: #f7f3e6;
+  color: #15101f;
+  font-weight: 800;
+}
+.nights-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  accent-color: #ffd23c;
+}
+.nights-bar output {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.moments {
+  display: flex;
+  gap: 8px;
+  margin-top: 1.5em;
+}
+.moments button {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 2px solid #2c0b2a;
+  font-weight: 800;
+  font-size: 17px;
+}
+.moments [aria-pressed='true'] {
+  background: #2c0b2a;
+  color: #ffb3ec;
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: clamp(22px, 2.6vw, 46px);
+  min-height: 100%;
+  background: #07412f;
+  color: #eafff4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.checks li {
+  padding: clamp(7px, 1.05svh, 13px) 0;
+  border-bottom: 1px solid #ffffff2b;
+  font-size: clamp(15px, 1.35vw, 23px);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  display: flex;
+  gap: 0.8em;
+  overflow-wrap: anywhere;
+}
+.checks li::before {
+  content: '✓';
+  color: #7dffb8;
+}
+.start-game {
+  cursor: pointer;
+  padding: 0;
+}
+.start-game span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffd23c;
+  color: #221a02;
+  font-weight: 800;
+  font-size: clamp(20px, 2vw, 34px);
+  letter-spacing: -0.04em;
+  padding: 0.7em 1.3em;
+  border-radius: 14px;
+  transition: transform 0.18s;
+}
+.start-game:hover span {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+.step-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+}
+.step-ship .btn {
+  background: #221a02;
+  color: #ffd23c;
+  border-color: #221a02;
+}
+.step-ship .minor {
+  color: inherit;
+}
+.rivals {
+  padding-block: clamp(70px, 7vw, 110px);
+}
+.rivals > p {
+  max-width: 40em;
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.55;
+  margin: 0 0 1.8em;
+}
+.rivals > .fine {
+  font-size: 14px;
+  margin: 1.4em 0 0;
+}
+.rivals-scroll {
+  overflow-x: auto;
+}
+.rivals table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.rivals th,
+.rivals td {
+  text-align: left;
+  vertical-align: top;
+  padding: 15px 18px;
+  border-bottom: 1px solid #1d28302b;
+  width: 26%;
+}
+.rivals tbody th {
+  width: 22%;
+  padding-left: 0;
+}
+.rivals thead th {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+}
+.rivals tr > :nth-child(2) {
+  background: #0d1a2f;
+  color: #f7f3e6;
+  border-color: #ffffff26;
+}
+.rivals .plus {
+  font-weight: 800;
+  color: #0a6147;
+}
+.rivals tr > .plus:nth-child(2) {
+  color: #ffd23c;
+}
+.rivals thead a {
+  color: inherit;
+}
+@media (max-width: 860px) {
+  .step {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    min-height: 0;
+    top: calc(8px + var(--n, 0) * 8px);
+    border-radius: 16px;
+  }
+  .step-stage {
+    order: -1;
+    aspect-ratio: 16/10;
+    min-height: 0;
+  }
+  .step-check .step-stage {
+    aspect-ratio: auto;
+    order: 1;
+  }
+  .step-check {
+    position: relative;
+    top: 0;
+  }
+  .step-copy {
+    padding: 24px 22px 28px;
+  }
+  .nights-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    position: relative;
+    top: 0;
+  }
+}
+.step-stage .clip-btn {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+}

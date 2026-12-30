@@ -26,7 +26,7 @@ function visit(dir) {
       files.add(file)
       if (
         !/^(?:wheel|character)\/project\.zip$/.test(file) &&
-        !/^(?:\.nojekyll|LICENSE\.txt|sitemap\.xml|index\.html|(?:assets|guide|techniques|island|lighting|wheel|character|murmuration|studio|compare)\/[-A-Za-z0-9._/]+\.(?:js|html|txt|css|mp4|svg|webp|png|jpg|woff2|json|vey))$/.test(
+        !/^(?:\.nojekyll|LICENSE\.txt|sitemap\.xml|index\.html|(?:assets|guide|techniques|island|hedgehog|lighting|wheel|character|murmuration|studio|compare)\/[-A-Za-z0-9._/]+\.(?:js|html|txt|css|mp4|svg|webp|png|jpg|woff2|json|vey))$/.test(
           file,
         )
       )

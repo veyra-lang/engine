@@ -1,6 +1,7 @@
 import { recipes } from '../island/recipes.mjs'
 import { jumpChart } from './orchard.mjs'
 import { veyraCode } from '../lab/highlight.mjs'
+import { bench, buildHedgehog, rivals } from './bench.mjs'
 import { context, esc, shell, src, veyra, github } from './shell.mjs'
 
 const examples = {
@@ -85,6 +86,7 @@ export function home() {
       <div class="caption"><span>Cala Luma</span>${clipControl('pause-island', 'Cala Luma')}</div>
     </div>
   </section>
+  ${bench({ base, clipControl })}
   <section class="rail lesson" id="build">
     <div class="headline">
       <h2>Redraw the square</h2>
@@ -144,7 +146,7 @@ export function home() {
          ${clipControl('pause-wheel', 'Mimo')}
         </div>
         <h3>Race the tide</h3>
-        <p>Catch a tailwind on the climb. Listen for the change from stone to wood. At <a href="${base}wheel/?stage=48&amp;cover=1">The Breakwater</a>, brake before the floating bridge sinks.</p>
+        <p>Race your own ghost through 50 islands, or start a Night Shift and pick a new cheese between runs. Catch a tailwind on the climb. Listen for the change from stone to wood. At <a href="${base}wheel/?stage=48&amp;cover=1">The Breakwater</a>, brake before the floating bridge sinks.</p>
         <div class="trip-links">
           <a class="minor" href="${base}guide/wheel.html">Rider’s guide</a>
           <a class="minor" href="${base}wheel/project.zip" download>Download project ZIP</a>
@@ -219,14 +221,16 @@ export function home() {
         <div class="actions"><a class="btn" href="${base}guide/ports.html">Export a game</a><a class="minor" href="${internal}compare/">Compare engines</a></div>
       </div>
     </div>
-  </section>`
+  </section>
+  ${rivals({ base, internal })}`
+  buildHedgehog()
   shell(c, {
     heading: 'Veyra Engine for 2D and 3D games',
     description: summary,
     body,
     cls: 'home',
-    css: src('site/home.css') + src('site/term-help.css') + src('site/jump.css'),
-    scripts: `<script defer src="${base}assets/home.js"></script><script defer src="${base}assets/jump.js"></script><script defer src="${base}assets/help.js"></script>`,
+    css: src('site/home.css') + src('site/term-help.css') + src('site/jump.css') + src('site/bench.css'),
+    scripts: `<script defer src="${base}assets/home.js"></script><script defer src="${base}assets/bench.js"></script><script defer src="${base}assets/jump.js"></script><script defer src="${base}assets/help.js"></script>`,
     frames: true,
   })
 }

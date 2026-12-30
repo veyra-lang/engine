@@ -70,9 +70,19 @@ try {
       })
       await p.locator('[data-language=prompt]').click()
       await take('agent')
+      // The sample game: twenty nights, three pictures and the game itself.
+      await p.locator('#nights').scrollIntoViewIfNeeded()
+      await p.locator('#nights-at').fill('40')
+      assert.equal(await p.locator('#nights-time').textContent(), '0:40')
+      assert.equal(await p.locator('#nights-play').textContent(), 'Play')
+      // Later cards cover this one. Focus brings it back.
+      await p.locator('[data-moment="2"]').focus()
+      await p.locator('[data-moment="2"]').click()
+      assert.ok(await p.locator('[data-shot="2"]').isVisible())
+      assert.ok(await p.locator('[data-shot="0"]').isHidden())
       const films = p.locator('video[data-clip]')
-      assert.equal(await films.count(), 3)
-      for (const id of ['room', 'wheel', 'flight']) {
+      assert.equal(await films.count(), 4)
+      for (const id of ['dawn', 'room', 'wheel', 'flight']) {
         const clip = p.locator('video[data-control="pause-' + id + '"]')
         const control = p.locator('#pause-' + id)
         await clip.evaluate(el => el.scrollIntoView({ block: 'center' }))

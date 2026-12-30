@@ -6,6 +6,7 @@ import { compileWheel } from './compile.mjs'
 import { machine } from './runtime.mjs'
 import { delivery } from '../../tools/wheel-routes.mjs'
 import { routeAtlas } from './atlas.mjs'
+import { VERSION } from './version.mjs'
 
 const folder = dirname(fileURLToPath(import.meta.url))
 const text = path => read(path, 'utf8')
@@ -65,9 +66,12 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
         () =>
           faces.join('\n') +
           text(join(folder, 'style.css')) +
+          text(join(folder, 'opening/opening.css')) +
           text(join(folder, 'sailing.css')) +
           text(join(folder, 'modes.css')),
       )
+      .replace('/*VERSION*/', () => VERSION)
+      .replace('/*RUN*/', () => read(join(folder, 'opening/run.webp')).toString('base64'))
       .replace('/*CREDITS*/', () => escape(notices))
       .replace('/*APP*/', () => escape(result.outputFiles[0].text)),
   )

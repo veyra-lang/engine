@@ -128,7 +128,6 @@ svg.left {
 [hidden] {
   display: none !important;
 }
-#splash,
 #welcome,
 #arrival,
 #hud,
@@ -137,30 +136,9 @@ svg.left {
   inset: 0;
   pointer-events: none;
 }
-#splash {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 14px;
-  background: var(--ink);
-  color: var(--paper);
-  text-align: center;
-  padding: 32px;
-}
-#splash svg {
-  color: var(--gold);
-  width: 48px;
-  height: 48px;
-  animation: bob 1s ease-in-out alternate infinite;
-}
 #fader {
   background: #ffefd6;
   opacity: 0;
-}
-@keyframes bob {
-  to {
-    transform: translateY(-8px) rotate(12deg);
-  }
 }
 #welcome,
 #arrival {

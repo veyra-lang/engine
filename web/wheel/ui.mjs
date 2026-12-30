@@ -115,6 +115,22 @@ export function interfaceFor(vm, book, host) {
     noticeAt = 0,
     firstHelp = true
   let band = 0
+  // The loading screen closes like an iris on the moon once the first picture
+  // of the game stands behind it. Tests and calm settings skip the movement.
+  function leaveOpening() {
+    const opening = by('splash')
+    if (opening.hidden || opening.classList.contains('gone')) return
+    if (__WHEEL_INSPECT__ || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      opening.hidden = true
+      return
+    }
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        opening.classList.add('gone')
+        setTimeout(() => (opening.hidden = true), 700)
+      }),
+    )
+  }
   function display(state) {
     by('welcome').hidden = state !== 'menu'
     by('closet').hidden = state !== 'outfit'
@@ -122,7 +138,7 @@ export function interfaceFor(vm, book, host) {
     by('arrival').hidden = state !== 'finish'
     by('reel').hidden = state !== 'replay'
     by('stage').dataset.page = state
-    by('splash').hidden = true
+    leaveOpening()
   }
   function gamepad(active) {
     document.body.classList.toggle('gamepad', active)

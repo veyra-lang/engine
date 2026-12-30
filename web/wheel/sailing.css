@@ -625,3 +625,21 @@
     font-size: 16px;
   }
 }
+/* The version of the game, small and out of the way: in the corner on a wide screen, above the
+   buttons on an upright phone, where they fill the lower edge. */
+.edition {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(5px, env(safe-area-inset-bottom));
+  font-size: 11px;
+  color: var(--foam);
+  opacity: 0.85;
+  text-shadow: 0 1px 3px #0f3c4a;
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 9/10) {
+  .edition {
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(100% + 5px);
+  }
+}

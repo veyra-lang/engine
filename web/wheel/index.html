@@ -32,7 +32,13 @@
 </defs></svg>
 <main id="stage">
  <canvas tabindex="-1" aria-label="Mimo balancing on an upright cheese wheel" id="game"></canvas>
- <div id="splash"><svg class="moon"><use href="#moonIcon"/></svg><span>Heating the oven…</span></div>
+ <div id="splash" role="status">
+   <i class="night"></i><i class="night"></i><i class="moon"></i><i class="cloud"></i><i class="far"></i><i class="near"></i><i class="road"></i>
+   <p class="openLogo" aria-hidden="true">Mimo <small>&amp; the</small><b>Moonwheel</b></p>
+   <p class="openText"><span>Heating the oven…</span><span aria-hidden="true">Waxing the wheel…</span><span aria-hidden="true">Rolling to the moon…</span></p>
+   <i class="crumb"></i><i class="crumb b"></i><i class="crumb c"></i><i class="shade"></i>
+   <i class="runner"><i><img alt="" src="data:image/webp;base64,/*RUN*/"></i></i>
+ </div>
  <div id="welcome" hidden>
    <div id="voyageHead">
      <h1 id="voyageLogo" aria-label="Mimo and the Moonwheel"><span>Mimo <i>&amp; the</i></span><b>Moonwheel</b></h1>
@@ -51,6 +57,7 @@
    <button class="chip" id="guestChip" hidden><svg><use href="#ghostIcon"/></svg><span>You’ve been challenged</span><small>Race their ghost</small></button>
    <div id="moorings" role="group" aria-label="Islands"></div>
    <div id="voyageBar">
+     <small class="edition">Version /*VERSION*/</small>
      <div id="travelTag">
        <button id="prev" aria-label="Previous course" aria-keyshortcuts="ArrowLeft"><svg class="left"><use href="#rightIcon"/></svg></button>
        <button id="courses"><svg><use href="#mapIcon"/></svg><span><small id="number"></small><b id="course"></b></span></button>

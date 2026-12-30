@@ -54,16 +54,21 @@ export function createView({ canvas, project, capture }) {
   scene.add(...stones.flatMap(island), clouds())
   const lights = lamps.map(o => lantern(o))
   scene.add(...lights.flatMap(l => l.nodes))
-  const ball = marble()
-  scene.add(ball)
-
-  // Two poses of the marble. The picture lies between them.
-  const from = { p: new Vec3(), q: new Quat() },
-    to = { p: new Vec3(), q: new Quat() }
-  const read = (pose, vm) => {
-    const { ballX, ballY, ballZ, turnX, turnY, turnZ, turnW } = vm.exports
-    pose.p.set(ballX.value, ballY.value, ballZ.value)
-    pose.q.set(turnX.value, turnY.value, turnZ.value, turnW.value)
+  // Everything that moves has a body. The picture lies between two poses.
+  const movers = [marble(), ...project.objects.filter(o => o.tag === 3).map(crate)]
+  for (const m of movers) {
+    scene.add(m.mesh)
+    m.from = { p: new Vec3(), q: new Quat() }
+    m.to = { p: new Vec3(), q: new Quat() }
+  }
+  const read = (vm, side) => {
+    const lane = name => vm.arrays['p3Body.' + name]
+    for (const m of movers) {
+      const id = m.index === undefined ? vm.exports.ball.value : vm.arrays['thing.body'][m.index]
+      m.mesh.visible = id > 0
+      m[side].p.set(lane('x')[id], lane('y')[id], lane('z')[id])
+      m[side].q.set(lane('qx')[id], lane('qy')[id], lane('qz')[id], lane('qw')[id])
+    }
   }
   return {
     resize(width, height, ratio) {
@@ -74,20 +79,22 @@ export function createView({ canvas, project, capture }) {
       camera.fov = width < height ? 58 : 42
       camera.updateProjectionMatrix()
     },
-    before: sim => read(from, sim.vm),
+    before: sim => read(sim.vm, 'from'),
     draw({ vm, alpha, time, tick }) {
-      read(to, vm)
-      // A fall teleports the marble. Do not draw the way back.
-      const jump = tick === 0 || from.p.distanceTo(to.p) > 1
-      ball.position.copy(jump ? to.p : from.p).lerp(to.p, alpha)
-      ball.quaternion.copy(jump ? to.q : from.q).slerp(to.q, alpha)
+      read(vm, 'to')
+      for (const { mesh, from, to } of movers) {
+        // A fall teleports the marble. Do not draw the way back.
+        const jump = tick === 0 || from.p.distanceTo(to.p) > 1
+        mesh.position.copy(jump ? to.p : from.p).lerp(to.p, alpha)
+        mesh.quaternion.copy(jump ? to.q : from.q).slerp(to.q, alpha)
+      }
       const { eyeX, eyeY, eyeZ } = vm.exports
       camera.position.set(eyeX.value * 0.92, eyeY.value + 9.2, eyeZ.value + 11.5)
       camera.lookAt(eyeX.value, eyeY.value + 0.2, eyeZ.value - 1.6)
       sun.target.position.set(eyeX.value, 0, eyeZ.value - 3)
       sun.position.set(eyeX.value - 14, 17, eyeZ.value + 5)
       for (const light of lights) {
-        const glow = vm.arrays['lamp.glow'][light.index]
+        const glow = vm.arrays['thing.glow'][light.index]
         light.lamp.intensity = glow * (13 + Math.sin(time * 7 + light.index) * 0.7)
         light.glass.emissiveIntensity = 0.15 + glow * 2.6
       }
@@ -255,6 +262,31 @@ export function createView({ canvas, project, capture }) {
       new Standard({ map, roughness: 0.22, metalness: 0.05 }),
     )
     mesh.castShadow = true
-    return mesh
+    return { mesh }
+  }
+  // A box of planks with a darker frame along its twelve edges.
+  function crate(o) {
+    const s = o.width
+    const wood = new Standard({ color: 0xc08a55, roughness: 0.85 })
+    const frame = new Standard({ color: 0x8f5f3a, roughness: 0.8 })
+    const mesh = new Mesh(roundedBox(s * 0.94, s * 0.94, s * 0.94, 2, 0.02), wood)
+    for (const [x, y, z] of [0, 1, 2, 3].flatMap(k => {
+      const u = k & 1 ? 1 : -1,
+        v = k & 2 ? 1 : -1
+      return [
+        [0, u, v],
+        [u, 0, v],
+        [u, v, 0],
+      ]
+    })) {
+      const t = s * 0.14,
+        at = (s - t) / 2
+      const bar = new Mesh(roundedBox(x ? t : s, y ? t : s, z ? t : s, 1, 0.015), frame)
+      bar.position.set(x * at, y * at, z * at)
+      bar.castShadow = bar.receiveShadow = true
+      mesh.add(bar)
+    }
+    mesh.castShadow = mesh.receiveShadow = true
+    return { mesh, index: project.objects.indexOf(o) }
   }
 }

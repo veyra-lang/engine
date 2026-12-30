@@ -1,5 +1,6 @@
 {
   "format": "veyra.app.1",
+  "libraries": { "physics3": { "bodies": 160 } },
   "name": "__NAME__",
   "goal": "Light every lamp before the sun is gone.",
   "instructions": "Roll with WASD or the arrow keys. Space hops over the gaps. A fall returns you to the last lamp.",
@@ -50,7 +51,16 @@
     { "id": "lamp2", "tag": 2, "x": 9, "y": -15.4, "value": 0.6 },
     { "id": "lamp3", "tag": 2, "x": -7.4, "y": -15.8, "value": 1 },
     { "id": "lamp4", "tag": 2, "x": -8.2, "y": -6, "value": 0.5 },
-    { "id": "lamp5", "tag": 2, "x": -8.4, "y": 1.4, "value": 0 }
+    { "id": "lamp5", "tag": 2, "x": -8.4, "y": 1.4, "value": 0 },
+    { "id": "crate1", "tag": 3, "x": 1.3, "y": -6, "width": 0.7, "height": 0.7, "value": 0 },
+    { "id": "crate2", "tag": 3, "x": 1, "y": -6.9, "width": 0.7, "height": 0.7, "value": 0 },
+    { "id": "crate3", "tag": 3, "x": 1.2, "y": -6.4, "width": 0.7, "height": 0.7, "value": 0.7 },
+    { "id": "crate4", "tag": 3, "x": 8.7, "y": -11.6, "width": 0.8, "height": 0.8, "value": 0.6 },
+    { "id": "crate5", "tag": 3, "x": 7.6, "y": -11.5, "width": 0.8, "height": 0.8, "value": 0.6 },
+    { "id": "crate6", "tag": 3, "x": 8.2, "y": -11.6, "width": 0.8, "height": 0.8, "value": 1.4 },
+    { "id": "crate7", "tag": 3, "x": -4.7, "y": -12.2, "width": 0.9, "height": 0.9, "value": 1 },
+    { "id": "crate8", "tag": 3, "x": -7, "y": -8.8, "width": 0.7, "height": 0.7, "value": 0.5 },
+    { "id": "crate9", "tag": 3, "x": -7.9, "y": -8.6, "width": 0.7, "height": 0.7, "value": 0.5 }
   ],
   "actions": [
     { "id": "left", "label": "Left", "touch": "left", "keys": ["ArrowLeft", "KeyA"] },

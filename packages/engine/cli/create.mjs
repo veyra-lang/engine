@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const engine = resolve(here, '..')
 export const templates = {
   '2d': 'Moth Garden. Collect pollen between the thorns before dawn.',
-  '3d': 'Marble Yard. Roll a marble over floating stones and light the lamps.',
+  '3d': 'Marble Yard. Roll a marble over floating stones, scatter crates, light the lamps.',
 }
 function link(target, path, type) {
   mkdirSync(dirname(path), { recursive: true })

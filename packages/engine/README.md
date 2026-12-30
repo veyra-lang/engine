@@ -67,6 +67,8 @@ console.log(world.point(bob).x, world.point(bob).y, world.link(line).active)
 
 This two-dimensional solver supports bars, ropes and struts. Give a body zero mass to anchor it. An omitted rest length uses the initial distance. The fixed capacities determine the space available for particles, joints and contact records. Check `world.overflow` after a step. See [physics.vey](physics/physics.vey) for the numerical implementation and [the declarations](physics/index.d.mts) for available settings.
 
+For solid bodies in three dimensions, use `@veyra-lang/engine/physics3`. The [3D physics page](../../manual/physics3.md) has examples, measurements and limits.
+
 ## Update a 3D surface
 
 Use `TerrainView` to transfer changed pieces of a density volume to a Veyra scene. The numeric work lives in [volume.vey](https://github.com/veyra-lang/veyra/blob/main/library/volume.vey). The adapter retains the parts of the scene that an edit did not touch.

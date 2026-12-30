@@ -43,7 +43,7 @@ export default function createBot({ project, random, input }) {
     }
     let to = spot(route[goal])
     const lamp = project.objects.findIndex(o => o.id === route[goal][0] && o.tag === 2)
-    const done = lamp < 0 ? Math.hypot(to.x - x, to.z - z) < 0.9 : vm.arrays['lamp.on'][lamp]
+    const done = lamp < 0 ? Math.hypot(to.x - x, to.z - z) < 0.9 : vm.arrays['thing.on'][lamp]
     if (done && goal < route.length - 1) to = spot(route[++goal])
     const vx = vm.exports.speedX.value,
       vz = vm.exports.speedZ.value

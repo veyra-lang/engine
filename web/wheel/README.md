@@ -11,7 +11,7 @@ The browser runs the compiled Veyra simulation at 120 ticks per second. Positive
 | Files | Role |
 | --- | --- |
 | `world.vey`, `courses.vey`, `journeys.vey`, `coins.vey`, `motor.vey` | Course fields, contacts, moves, balance, flags and awards |
-| `pose.vey`, `sculpt.vey`, `moulds.vey`, `forms.vey`, `rind.vey`, `visible.vey` | Cameras, limbs, tail, meshes that are shaped while the game loads, sculpted wheels and instance culling |
+| `pose.vey`, `sculpt.vey`, `moulds.vey`, `forms.vey`, `handwork.vey`, `rind.vey`, `visible.vey` | Cameras, limbs, tail, meshes that are shaped while the game loads, sculpted wheels and instance culling |
 | `compile.mjs`, `build.mjs`, `runtime.mjs` | Build-time compiler, bundled standalone page and typed WebAssembly field views |
 | `files/`, `files.mjs`, `pack.mjs` | Packed mesh, sound samples, shop pictures and the compiled island chart. The build writes them into the page |
 | `flair.vey`, `sparks.vey`, `trail.mjs` | Style combos, the thread behind the wheel and loose sparks |

@@ -1,0 +1,279 @@
+// Leaves, wicker, clouds and dressed wood. These parts are too irregular for
+// the sheets in forms.vey. They fill the same columns.
+const LEAF_FIR = 1
+const LEAF_GRASS = 2
+const LEAF_VINE = 3
+
+fn castFrom(k: int, x: double, y: double, z: double, u: double, v: double) {
+    castAt[3 * k] = real(x)
+    castAt[3 * k + 1] = real(y)
+    castAt[3 * k + 2] = real(z)
+    castUV[2 * k] = real(u)
+    castUV[2 * k + 1] = real(v)
+}
+
+fn castShade(k: int, r: double, g: double, b: double) {
+    castTone[3 * k] = real(r)
+    castTone[3 * k + 1] = real(g)
+    castTone[3 * k + 2] = real(b)
+}
+
+// Fold each blade along its midrib. Whole sprays share one mesh. A tree can
+// cast hundreds of individual leaf shadows in a single instanced draw.
+// The order of the random draws fixes the shape of every plant.
+fn leafBlade(i: int, amount: int, kind: int, low: bool) {
+    let u = (double(i) + .5) / double(amount)
+    let a = double(i) * 2.399963 + napRandom() * .57
+    let px = cos(a)
+    let pz = sin(a)
+    let past = 1.0 - u
+    var branch = double(0)
+    var root = double(0)
+    if kind == LEAF_FIR {
+        branch = .41 * pow(past, .68)
+        root = u * .878 + .066
+    } else if kind == LEAF_GRASS {
+        branch = .313 * sqrt(u)
+    } else if kind == LEAF_VINE {
+        branch = .13 * napRandom()
+        root = -u * .74
+    } else {
+        branch = .39 * sqrt(max(0.0, 1.0 - sqr(2.0 * u - 1.0))) * (.563 +
+                .426 * napRandom())
+        root = (u - .5) * .81
+    }
+    let x = px * branch + (kind == LEAF_VINE ? .13 * sin(u * 11.0) : 0.0)
+    let z = pz * branch
+    let leaf = (low ? 1.38 : 1.0) * (.73 + .42 * napRandom())
+    var reach = double(0)
+    var rise = double(0)
+    var half = double(0)
+    if kind == LEAF_FIR {
+        reach = .148 + .199 * past
+        rise = -.137 + .12 * napRandom() + u * .181
+        half = .143 + .083 * past
+    } else if kind == LEAF_GRASS {
+        reach = .114 + .229 * napRandom()
+        rise = .188 + .442 * napRandom()
+        half = .032 + .042 * napRandom()
+    } else if kind == LEAF_VINE {
+        reach = .182
+        rise = -.181 + .17 * napRandom()
+        half = .104
+    } else {
+        reach = .104 + .092 * napRandom()
+        rise = .117 * napRandom() - .052
+        half = .057 + .051 * napRandom()
+    }
+    reach *= leaf
+    rise *= leaf
+    half *= leaf
+    let twist = (napRandom() - .5) * 1.6
+    let hue = .27 + .43 * napRandom() + .41 * (kind == LEAF_VINE ? past : u)
+    let first = castPoints
+    for j in 0..8 {
+        // Root, two ribs of three points and the tip.
+        let row = (j + 2) / 3
+        let t: double = row == 0 ? .0 : row == 1 ? .347 : row == 2 ? .718 : 1.0
+        let side = double(j == 0 || j == 7 ? 0 : (j - 1) % 3 - 1)
+        let b = side * (row == 1 ? .88 : .81)
+        let offset = b * half * cos(twist)
+        let curve = sin(t * HALF_TURN) * (
+            kind == LEAF_FIR ? .062 : kind == LEAF_GRASS ? .094 : .042)
+        let spread = reach * t
+        let curl = half * (sin(twist) * b + .28 * abs(b))
+        castFrom(castPoints, x + px * spread +
+                pz * offset, root + t * rise + curve + curl,
+            z + pz * spread - px * offset, .5 + .5 * b, t)
+        let c = hue * (.547 + .58 * t + .065 * abs(b))
+        castShade(castPoints, c * (.927 + .29 * u), c, c * .72)
+        castPoints += 1
+    }
+    castTriangle(first, first + 1, first + 2)
+    castTriangle(first, first + 2, first + 3)
+    castTriangle(first + 1, first + 4, first + 2)
+    castTriangle(first + 2, first + 4, first + 5)
+    castTriangle(first + 2, first + 5, first + 3)
+    castTriangle(first + 3, first + 5, first + 6)
+    castTriangle(first + 4, first + 7, first + 5)
+    castTriangle(first + 5, first + 7, first + 6)
+}
+
+pub fn mouldSpray(seed: int, kind: int, low: bool) {
+    let full = kind == LEAF_FIR ? 41 : kind == LEAF_GRASS ?
+        19 : kind == LEAF_VINE ? 32 : 106
+    let amount = low ? int(ceil(double(full) * .46)) : full
+    napSeed = seed
+    castPoints = 0
+    castCorners = 0
+    for i in 0..amount {
+        leafBlade(i, amount, kind, low)
+    }
+}
+
+// A wicker lip and the twine around a jam jar are built from real crossing
+// strands. Silhouette detail remains at grazing angles without alpha cutouts.
+pub fn mouldCoil(low: bool) {
+    let n = low ? 48 : 96
+    let sides = low ? 3 : 4
+    castPoints = 0
+    castCorners = 0
+    for strand in 0..2 {
+        let base = castPoints
+        for i in 0..n {
+            let angle = double(i) * FULL_TURN / double(n)
+            let curl = angle * 20.0 + HALF_TURN * double(strand)
+            for j in 0..sides {
+                let turn = double(j) * FULL_TURN / double(sides)
+                let r = .461 + .024 * cos(curl) + .018 * cos(turn)
+                castFrom(castPoints, sin(angle) * r,
+                    .023 * sin(curl) + .018 * sin(turn),
+                    cos(angle) * r, double(i) / double(n), double(j) / double(sides))
+                castShade(castPoints, .95 + .18 * cos(curl),
+                    .792 + .147 * sin(angle * 5.0), .67)
+                castPoints += 1
+                let a = base + i * sides
+                let b = base + (i + 1) % n * sides
+                let q = (j + 1) % sides
+                castTriangle(a + j, a + q, b + j)
+                castTriangle(b + j, a + q, b + q)
+            }
+        }
+    }
+}
+
+// An irregular bank of cumulus lobes. Compact smooth normals bridge the
+// joins, while each crest still catches light and occludes its neighbours.
+fn cloudLobe(x: double, y: double, z: double, size: double, n: int, m: int) {
+    let start = castPoints
+    for j in 0..=m {
+        let lat = HALF_TURN * (double(j) / double(m) - .5)
+        let across = cos(lat)
+        let ny = sin(lat)
+        for i in 0..n {
+            let angle = double(i) * FULL_TURN / double(n)
+            let nx = across * sin(angle)
+            let nz = across * cos(angle)
+            let reach = size * (1.0 + .063 * sin(angle * 3.1 + lat * 1.3) * across)
+            let px = x + reach * nx
+            let py = y + reach * ny
+            let pz = z + reach * nz
+            let k = castPoints
+            castFrom(k, px, py, pz, double(i) / double(n), double(j) / double(m))
+            let blend = .97 / max(.147, sqrt(px * px + py * py + pz * pz))
+            let ax = .74 * nx + .327 * px * blend
+            let ay = .74 * ny + .327 * py * blend
+            let az = .74 * nz + .327 * pz * blend
+            let one = 1.0 / sqrt(ax * ax + ay * ay + az * az)
+            castNormal[3 * k] = real(ax * one)
+            castNormal[3 * k + 1] = real(ay * one)
+            castNormal[3 * k + 2] = real(az * one)
+            let scatter = .49 + .386 * py + .131 * ny
+            castShade(k, scatter, scatter, scatter)
+            castPoints += 1
+            if j == m {
+                continue
+            }
+            let a = start + j * n + i
+            let b = start + j * n + (i + 1) % n
+            if j > 0 {
+                castTriangle(a, b, a + n)
+            }
+            if j + 1 < m {
+                castTriangle(b, b + n, a + n)
+            }
+        }
+    }
+}
+
+pub fn mouldBillow(low: bool) {
+    castPoints = 0
+    castCorners = 0
+    cloudLobe(.0, -.077, .0, .354, low ? 8 : 12, low ? 5 : 7)
+    let n = low ? 5 : 8
+    for i in 0..n {
+        let a = FULL_TURN * double(i) / double(n)
+        cloudLobe(.235 * sin(a), .079 * sin(a * 3.27) - .017, .206 * cos(a),
+            .217 + .034 * cos(double(i) * 13.9), low ? 6 : 8, low ? 4 : 5)
+    }
+    cloudLobe(.036, .235, .012, .248, low ? 7 : 9, low ? 4 : 5)
+}
+
+// A dressed plank has six planar cuts, twelve rolled edges and eight
+// clipped corners. Sharing the tangent directions keeps highlights round
+// without subdividing a flat face into a grid of narrow triangles.
+fn plankTurned(a: int, b: int, c: int) -> bool {
+    var facing = double(0)
+    for d in 0..3 {
+        let p = (d + 1) % 3
+        let q = (d + 2) % 3
+        facing += double(castAt[3 * a + d]) *
+            (castEdge(a, b, p) * castEdge(a, c, q) -
+                castEdge(a, b, q) * castEdge(a, c, p))
+    }
+    return facing < 0.0
+}
+
+fn castEdge(a: int, b: int, axis: int) -> double =
+    double(castAt[3 * b + axis]) - double(castAt[3 * a + axis])
+
+fn plankFace(a: int, b: int, c: int, d: int) {
+    let last = d < 0 ? c : d
+    if plankTurned(a, b, c) {
+        if d >= 0 {
+            castTriangle(last, c, b)
+        }
+        castTriangle(last, b, a)
+    } else {
+        castTriangle(a, b, c)
+        if d >= 0 {
+            castTriangle(a, c, d)
+        }
+    }
+}
+
+pub fn mouldPlank() {
+    castPoints = 0
+    castCorners = 0
+    for corner in 0..8 {
+        for axis in 0..3 {
+            let k = castPoints
+            for d in 0..3 {
+                let side: double = ((corner >> d) & 1) != 0 ? 1.0 : -1.0
+                castAt[3 * k + d] = real(side * (axis == d ? .5 : .454))
+                castNormal[3 * k + d] = axis == d ? real(side) : .0
+            }
+            for d in 0..2 {
+                let across = (axis + 1 + d) % 3
+                let side: double = ((corner >> across) & 1) != 0 ? 1.0 : -1.0
+                castUV[2 * k + d] = real(side * .454 + .5)
+            }
+            let h = double(castAt[3 * k + 1])
+            let tone = .918 + .151 * h
+            castShade(k, tone, tone, tone + .043 * (.5 - h))
+            castPoints += 1
+        }
+    }
+    for corner in 0..8 {
+        let v = 3 * corner
+        plankFace(v, v + 1, v + 2, -1)
+        for axis in 0..3 {
+            if ((corner >> axis) & 1) != 0 {
+                continue
+            }
+            let a = (axis + 1) % 3
+            let b = (axis + 2) % 3
+            let far = 3 * (corner ^ (1 << axis))
+            plankFace(v + a, v + b, far + b, far + a)
+        }
+    }
+    for axis in 0..3 {
+        let a = 1 << ((axis + 1) % 3)
+        let b = 1 << ((axis + 2) % 3)
+        for side in 0..2 {
+            let i = side << axis
+            plankFace(3 * i + axis, 3 * (i ^ a) + axis, 3 * (i ^ a ^ b) + axis,
+                3 * (i ^ b) + axis)
+        }
+    }
+}

@@ -7,12 +7,11 @@ import { compileWheel } from '../web/wheel/compile.mjs'
 import { createMimo } from '../web/wheel/mimo.mjs'
 import { loft, pawGeometry } from '../web/wheel/loft.mjs'
 import { library } from '../web/wheel/kit.mjs'
-import { carvedModels } from '../web/wheel/forms.mjs'
 import { roadway } from '../web/wheel/road.mjs'
 import { threadLight } from '../web/wheel/trail.mjs'
 
-// The digests come from the JavaScript builders that moulds.vey, forms.vey and
-// sparks.vey replaced.
+// The digests come from the JavaScript builders that moulds.vey, forms.vey,
+// handwork.vey and sparks.vey replaced.
 const code = compileWheel()
 const world = (course = 1) => {
   const vm = machine(code)
@@ -109,17 +108,20 @@ test('the thread and its sparks keep their shape and colours', () => {
   assert.equal(short(hash), '83840767a38a9f06')
   thread.dispose()
 })
-test('food, cloth and rock keep their surface, colours and texture coordinates', () => {
-  const models = carvedModels(world()),
-    hash = createHash('sha256')
-  // The tableware is thrown by the renderer's lathe and has no colours.
-  const names = Object.keys(models)
-    .filter(name => models[name].attributes.color)
-    .sort()
-  for (const name of names) {
-    hash.update(name + digest(models[name]))
-    add(hash, models[name].attributes.uv.array)
-  }
-  assert.equal(names.length, 21)
-  assert.equal(short(hash), 'e7e92f16d5f72027')
+test('every model in the kit keeps its surface, colours and texture coordinates', () => {
+  const kits = [false, true].map(low => {
+    const { models, dispose } = library(world(), { low }),
+      hash = createHash('sha256'),
+      names = Object.keys(models).sort()
+    for (const name of names) {
+      hash.update(name + digest(models[name]))
+      add(hash, models[name].attributes.uv.array)
+    }
+    dispose()
+    return [names.length, short(hash)]
+  })
+  assert.deepEqual(kits, [
+    [64, '324d94a6fc8fa8b5'],
+    [64, '331b7e39dd6820c0'],
+  ])
 })

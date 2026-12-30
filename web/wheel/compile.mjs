@@ -13,6 +13,7 @@ export const units = [
   'sculpt',
   'moulds',
   'forms',
+  'handwork',
   'rind',
   'visible',
   'scenery',

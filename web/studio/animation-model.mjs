@@ -1,3 +1,4 @@
+import { bases, worldVector, envelope } from '../../packages/engine/transforms.mjs'
 import { load } from '@veyra-lang/veyra'
 import { readTrack, trackSource, trackFrame, stepRate } from '../../packages/engine/motion.mjs'
 import { readScene, sceneSources, ordered, defaultRules } from '../../packages/engine/scene.mjs'
@@ -65,6 +66,8 @@ pub fn preview(frame: int, selected: int, dx: real, dy: real, dz: real) {
     { simd: false, fuel: 300000, maxBytes: 1048576 },
   )
   vm.call('start')
+  const frames = bases(objects, level.mode === '2d')
+  const vector = point => worldVector(frames.get(target.parent), point)
   const a = vm.arrays
   const center = () => ({ x: a['item.x'][index], y: a['item.y'][index], z: a['item.z'][index] })
   return {
@@ -74,7 +77,10 @@ pub fn preview(frame: int, selected: int, dx: real, dy: real, dz: real) {
     level,
     center,
     origin: center(),
-    pose(frame, { x, y, z }) {
+    vector,
+    bounds: envelope(target, frames.get(target.id)),
+    pose(frame, point) {
+      const { x, y, z } = vector(point)
       vm.call('preview', frame, index, x, y, z)
     },
   }

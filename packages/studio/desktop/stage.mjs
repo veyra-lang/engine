@@ -1,5 +1,6 @@
 // Native stage target. Keep the simulation interface independent of the
 // renderer. Only the metal host loads scene.zlib or knows about textures.
+import { audioBank } from '@veyra-lang/engine/audio'
 import { zlibSync } from 'fflate'
 import { compileC } from '@veyra-lang/veyra/native'
 import { readScene, sceneSources, ordered, expandInputs, stepRate } from '@veyra-lang/engine/scene'
@@ -60,7 +61,7 @@ function packGeometry(art) {
   }
 }
 
-function metadata(level, nodes, values, details, collect) {
+function metadata(level, nodes, values, details, bases, collect) {
   const { name, shot, mode, camera } = level
   const actions = [
     { keys: ['KeyA', 'ArrowLeft'] },
@@ -75,6 +76,7 @@ function metadata(level, nodes, values, details, collect) {
       : 'Move with WASD or arrows. Hold Space to jump higher.'
   const body = {
     renderer: 'stage',
+    ...(level.sounds ? { audio: audioBank(level, base64) } : {}),
     name,
     shot,
     mode,
@@ -87,7 +89,8 @@ function metadata(level, nodes, values, details, collect) {
     width: 1280,
     height: 720,
     hz: stepRate,
-    nodes: nodes.map(n => ({
+    nodes: nodes.map((n, i) => ({
+      ...(bases?.[i] ? { basis: bases[i] } : {}),
       id: n.id,
       kind: n.kind,
       width: n.width,
@@ -144,8 +147,9 @@ export function generateStage(input, options, bakeScene) {
     unit: '',
   }))
   const status = verifier(tape, values)
-  const { data, details } = packGeometry(bakeScene(level))
-  const meta = metadata(level, nodes, values, details, options.collect)
+  const art = bakeScene(level)
+  const { data, details } = packGeometry(art)
+  const meta = metadata(level, nodes, values, details, art.bases, options.collect)
   const tick = s.access('tick'),
     count = s.access('nodeCount'),
     won = s.access('won')

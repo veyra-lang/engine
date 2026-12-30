@@ -189,9 +189,18 @@ In your own renderer, `vg_verify(frame)` returns the mismatch code. To get the f
 | `game.c` and `game.h` | The compiler's C11 translation of the Veyra rules and generated bindings |
 | `board.c` and `board.h` | Frame data, observations, command packing, metadata and embedded PNGs |
 | `replay.c` | A portable example of creating a game, advancing it and reading the result |
+| `audio.m` and `audio.h` | Optional stereo sound output and offline replay mix |
 | `player.m` and `drawing.m` | The macOS window, input events, text and drawing code |
 
 To embed the game, create one `vg_game` with `vg_create`. Read its initial frame with `vg_read`. Pass one `vg_command` word to `vg_step` for every elapsed simulation tick. The clock comes from `frame->hz`, independent of the display's refresh rate. Use `vg_read` after advancing, render the returned shapes in order and release the game with `vg_free`. Frame pointers belong to the game. Copy any data you need to keep across frames. The exported README describes the data layout and the top-left origin.
+
+## Check a sound recording on macOS
+
+Turn on [event sounds](game-runtime.md#add-sound-to-a-simulation-step) and include a recording. The native player uses Audio Queue Services for playback. The speaker button silences it. Pausing, restarting or dragging the time control clears pending sound. If the device is unavailable the simulation continues.
+
+Run `./game --audio take.wav` in a compiled desktop source folder. For an app, run the executable inside `Contents/MacOS` with the same arguments. This verifies the recorded final state and renders stereo samples to a new WAV file without opening a device. Use a recording up to five minutes long. Each event starts at the nearest sample frame to its tick time. The file includes one second after the last tick for decays. An existing output file is preserved. The report lists the final tick, stereo frames, sample rate and cue count.
+
+The portable C11 replay driver stays silent. Native Windows and Linux players currently deliver event data without a sound device backend.
 
 ## Scope of this target
 

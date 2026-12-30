@@ -35,6 +35,8 @@ export class TickLoop {
   undo(): boolean
   step(input?: number): ReturnValue
   advance(seconds: number, input?: number | ((tick: number) => number)): number
+  /** Present one historical tick, preserving the rest of the recording. */
+  stepRecorded(): boolean
   seek(tick: number): number
   commands(): Int32Array | Uint8Array
   inspect(
@@ -88,6 +90,8 @@ export class Stage {
   }>
   readonly won: boolean
   step(buttons?: number): boolean
+  /** Present one historical tick, preserving the rest of the recording. */
+  stepRecorded(): boolean
   seek(tick: number): number
   script(text: string): void
   undoScript(): boolean

@@ -80,6 +80,10 @@ Paste the result in `rules.vey`. **Test edit** assembles the current bindings an
 
 Choose **Export → Choose platforms**. Select Web or a desktop target. The downloaded project includes a compiler, the current game files and a build command. Follow [the export guide](ports.md) for Android, iOS, Steam staging or Unreal.
 
+## Assign sounds to events
+
+Open Sparks, choose **Game** and set **Event sounds** to **On**. Choose **Click** for the event that changes a light. Press **Play**, activate a light and pause. Rewinding is silent. Resume the recording to hear the click at the original tick. Adjust the volume and stereo width before exporting the HTML player. See [the audio guide](game-runtime.md#add-sound-to-a-simulation-step) for the corresponding project settings.
+
 ## Save a copy
 
 | Choose | Result |

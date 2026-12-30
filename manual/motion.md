@@ -80,6 +80,33 @@ const sample = vm.exports.Daylight_at
 console.log(sample(2), sample(6)) // 1 1
 ```
 
+## Move a child along its parent's axes
+
+Open **Orchard run**. Select **Spring quay** and set its node transform to **Y ° 90** and **X × 2**. Select **Launch pad**. Give the pad an X oscillation of 0.5 metres with a two-second cycle. Its path runs one metre towards negative world Z during the first half-second. Its own inspector still reports a half-metre local range.
+
+This example checks the displacement from a stopped start with the existing scene.
+
+```js
+import { sampleScene, Stage, localVector, worldBases } from '@veyra-lang/engine'
+
+const level = sampleScene('orchard')
+const quay = level.nodes.find(n => n.id === 'quay')
+quay.transform = { rotationY: 90, scaleX: 2 }
+const pad = level.nodes.find(n => n.id === 'launch')
+Object.assign(pad, { axis: 'x', travel: 0.5, duration: 2 })
+const game = new Stage(level)
+const row = game.objects.findIndex(n => n.id === 'launch')
+const depth = () => game.vm.arrays['item.z'][row]
+const start = depth()
+for (let i = 0; i < 60; i++) game.step()
+const dz = depth() - start
+const local = localVector(worldBases(level).get('quay'), { x: 0, y: 0, z: dz })
+console.log(dz.toFixed(2), local.x.toFixed(2))
+game.dispose()
+```
+
+The two readings are `-1.00 0.50`. A transform on the pad itself changes its geometry and the coordinate frame of its children. The pad's motion always uses the axes of its own parent.
+
 ## Cost and limits
 
 The compiler emits one function for the value and one for the velocity. A balanced set of comparisons selects an interval. Constants live in the program, so a curve alone reserves no linear memory. More keys mean a larger executable. In a project with several animated objects you can reuse the same curve with different start times.

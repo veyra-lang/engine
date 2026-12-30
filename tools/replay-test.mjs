@@ -5,7 +5,14 @@ const root = process.argv.find(arg => arg.startsWith('http')) || 'http://127.0.0
 const errors = []
 mkdirSync('.tmp/checks', { recursive: true })
 for (const d of [chromium, webkit]) {
-  const b = await d.launch({ headless: true })
+  // Match the live home page check on macOS. Its WebGL cover shares
+  // a main thread with the timeline. Keep the software path opt-in.
+  const metal =
+    d === chromium && process.platform === 'darwin' && !process.argv.includes('--software')
+  const b = await d.launch({
+    headless: true,
+    ...(metal ? { channel: 'chromium', args: ['--use-angle=metal'] } : {}),
+  })
   try {
     for (const width of [1440, 390, 320]) {
       const page = await b.newPage({

@@ -129,6 +129,7 @@ try {
   check(code('game-editor', 0))
   check(code('motion', 0))
   check(code('motion', 1))
+  assert.equal(run(code('motion', 3)).trim(), '-1.00 0.50')
   assert.equal(run(source(code('motion', 1)) + code('motion', 2)).trim(), '1 1')
   run(
     "import {sampleScene} from '@veyra-lang/engine/templates'\nconst original=sampleScene('orchard')\n" +
@@ -136,6 +137,7 @@ try {
   )
   run(code('studio', 5))
   assert.equal(run(source(code('studio', 6)) + code('studio', 7)).trim(), '4\n2')
+  assert.equal(run(code('game-runtime', 6)).trim(), 'true 48000')
   assert.match(run(code('game-runtime', 0)), /^true 7200 /)
   check(read(join(folder, 'run.vey'), 'utf8'))
   assert.match(run(code('game-runtime', 1)), /boatX/)

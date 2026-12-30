@@ -50,6 +50,14 @@ Local drafts use IndexedDB. A link containing `#draft/` identifies a project in 
 
 Download a copy before clearing site data or working in a private window. If the browser runs out of storage, choose **Export** and **Working copy with draft** to preserve the scene and unfinished code together. Undo retains up to 90 revisions within a size limit. Opening another project starts a fresh undo history. Closing the tab ends a live recording.
 
+## Hear the recorded events
+
+1. Open **Orchard run** and find **Event sounds** in the inspector. Turn **Playback** on. Set **Volume** to 0.4 and leave **Stereo width** at 0.8.
+2. Choose **Show a run**. Listen for a jump, the collection of a light and the landing. Pause and drag the timeline back before the jump. Dragging stays silent. Resume to hear the saved events again.
+3. Stop play, change the jump effect or set just that event to **Off**. Export **Play offline**. Press a movement key or touch the controls to start browser audio. The standalone player also has a mute button.
+
+The settings travel with the scene, recorded project and Mac build. Older scenes keep sound off. See [step-based audio](game-runtime.md#add-sound-to-a-simulation-step) for independent volume, panning and device-free tests.
+
 ## Reuse a group
 
 Select a branch in the scene tree and choose **Components**. A [linked component](prefabs.md) lets you place copies of a hill, update every tree in the group and keep one special tree taller.
@@ -58,7 +66,15 @@ Select a branch in the scene tree and choose **Components**. A [linked component
 
 A node is one entry in the scene. Select a platform and add a light. Give the light the platform as its parent. Its coordinates become relative to the parent. Now change the platform's **Motion** axis to Y. Choose a range of 1 metre and a cycle of 4 seconds. The surface carries the player up and down and the light follows the platform.
 
-Parent transforms are translations. A scene supports up to 512 nodes and 16 levels of parents. It needs one player. The floor's Y coordinate marks its top surface. Other objects use the centre of their base. **Add** places a new object close to the selection. **Keep group** saves a copy of the selected subtree and rules that refer only to this subtree. Open **Saved groups** to place another copy. Up to twenty groups fit in the list. Large groups can remain available only in the current tab.
+The inspector separates **Node transform** from **Artwork transform**. A node transform changes the physics box, the picture and every child. Fitting an imported picture changes only the picture. Old levels keep their original fit and contacts.
+
+Try a parent rotation in 3D. Set the light's local position to **X 1**, **Y 1**, **Z 0**. Set the platform's **Y °** to **90** and **X ×** to **2**. The light moves two metres towards negative world Z and remains one metre above the parent. A child path along X now follows that same world direction at twice its authored distance. Dragging an object in the viewport still follows the pointer. The inspector shows the position in parent coordinates. **Reset transform** keeps the position and removes the rotation and scale.
+
+The controller sweeps a fixed upright player box against transformed solids and sensors. It tests the actual faces and edges, so empty corners around a diagonal wall stay open. Placing the player under a group transforms the spawn position. Gravity, player size and the jump direction stay in world units.
+
+Rotation and scale stay constant through a run. Reparenting keeps the initial world pose when the new local transform can express it. A combination of unequal scales and rotation can produce a shear. The engine renders and tests it, but a single set of angle and scale controls cannot reproduce every shear after reparenting. In that case Studio keeps the old hierarchy and explains which object to move. Keep the parent group together or use equal scale factors.
+
+A scene supports up to 512 nodes and 16 levels of parents. It needs one player. The floor's Y coordinate marks its top surface. Other objects use the centre of their base. **Add** places a new object close to the selection. **Keep group** saves a copy of the selected subtree and rules that refer only to this subtree. Open **Saved groups** to place another copy. Up to twenty groups fit in the list. Large groups can remain available only in the current tab.
 
 ## Try the same movement in two dimensions
 
@@ -75,7 +91,9 @@ const side = withStageView(original, '2d')
 const restored = withStageView(side, '3d')
 ```
 
-A side view with retained depth motion has `projection: 'xy'` in the scene file. A file that declares itself flat without that flag still rejects Z animation.
+The side view uses Z rotation and X and Y scale. It preserves any X and Y rotations and depth scale for the return to 3D. Change tilted parents in 3D so all axes are visible.
+
+A side view with retained depth motion or tilt has `projection: 'xy'` in the scene file. A file that declares itself flat without that flag still rejects Z animation and rotation out of the side plane.
 
 ## Give the player your own artwork
 
@@ -298,4 +316,4 @@ loop.dispose()
 
 The shortest path here is from a recorded input to a source-level test. A single simulation drives the preview, exported game and headless test. In the browser, Veyra draws boards with Canvas 2D and stages through its WebGL 2 renderer. A software view covers a missing WebGL context. It has simpler lighting and no free orbit.
 
-The editor focuses on small scenes, a kinematic character and axis-aligned contacts. Use the terrain adapter for a sculpted landscape and the engine's particle solver for deformable 2D structures. Studio's paths animate object positions. For a Mac with Metal, use [native stage export](desktop.md). The browser supports imported skeletal clips. Choose a [held pose](assets.md#choose-a-model-animation) before baking fixed native geometry.
+The editor focuses on small scenes, a kinematic character and box contacts. The separate Kite Post character motor accepts axis-aligned scenery with its own floor rise controls. Use the terrain adapter for a sculpted landscape and the engine's particle solver for deformable 2D structures. Studio's paths animate object positions. For a Mac with Metal, use [native stage export](desktop.md). The browser supports imported skeletal clips. Choose a [held pose](assets.md#choose-a-model-animation) before baking fixed native geometry.

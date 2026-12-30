@@ -206,6 +206,65 @@ For an offline host, compile `gameSources(project)` with metadata, a 1 MiB memor
 
 To run an exported simulation by name, call `gameTestProgram(project, inputs, state)` from `@veyra-lang/engine/play`. It returns `{ source, entry }`. The generated function resets the game, applies the inputs and returns the final tick. When your own code uses `main`, the generator picks a separate function name for the replay and leaves your declaration intact. Use the actual `entry` in the host or follow the first comment in `playthrough.vey`.
 
+## Add sound to a simulation step
+
+The engine has nine short effects. Projects without `sounds` stay silent. A scene uses event names such as `JUMPED`. A board uses IDs from `project.events`, such as `light` in Sparks. Settings live alongside the project. Changing them preserves the Veyra simulation and the input tape.
+
+Start with a scene and a button in a bundled browser page. A user gesture lets the browser start its audio device.
+
+```js
+import { Stage, sampleScene } from '@veyra-lang/engine'
+import { connectAudio, stageSounds } from '@veyra-lang/engine/audio'
+
+const level = sampleScene('orchard')
+level.sounds = stageSounds
+const game = new Stage(level)
+const sound = connectAudio(game)
+document.querySelector('button').onclick = async () => {
+  await sound.resume()
+  game.reset()
+  game.step()
+  game.step(16)
+}
+```
+
+The first step lands the player. The next one presses Jump. Use `sound.volume = 0.4` to change the gain of future events or `sound.pause()` to mute and stop current voices. Call `sound.resume()` on the next play gesture. `game.dispose()` also releases its sound output. To swap outputs on the same game, call `sound.dispose()` before connecting another.
+
+To set up a board, try `project.sounds = { cues: { light: 'click' } }` before constructing a `Game`. Each cue can also take an object such as `{ effect: 'land', volume: 0.3 }`. Use `effects` from the audio module for the list of names. The built-in sounds are generated locally. A scene file cannot specify a sample URL.
+
+Both `volume` and `stereo` accept 0 through 1. Stereo width zero centres both channels. The listener is at the player for a stage and the centre of the board for a game. The emitter is the event node's current world origin or the event's board coordinates. Positive X pans right. At `distance`, the level falls by half and horizontal panning reaches the selected width. The default distance is six metres on a stage and half a board width on a board. Each effect uses the position at the end of its tick.
+
+### Check the sound without a device
+
+Run this example with Node. The custom output records one cue per event. Each cue has a tick and serial number, an absolute sample frame and two channel gains. The mixer returns interleaved signed 16-bit stereo at 24,000 frames per second.
+
+```js
+import { Stage, sampleScene } from '@veyra-lang/engine'
+import { connectAudio, stageSounds, renderPCM, sampleRate } from '@veyra-lang/engine/audio'
+
+const game = new Stage(sampleScene('orchard'))
+const cues = []
+const sound = connectAudio(game, {
+  sounds: stageSounds,
+  output: { play: cue => { cues.push(cue) } },
+})
+await sound.resume()
+game.step()
+game.step(16)
+const first = JSON.stringify(cues)
+const pcm = renderPCM(cues, sampleRate)
+cues.length = 0
+game.seek(0)
+if (cues.length) throw Error('A seek played an event')
+while (game.stepRecorded()) {}
+console.log(first === JSON.stringify(cues), pcm.length)
+game.dispose()
+```
+
+The output is `true 48000`. Seeking to any tick restores state silently, even when it runs intermediate steps internally. Use `stepRecorded()` to play one saved step with sound while preserving the following commands. Calling `step(input)` instead starts a new branch. Reading the same visual frame many times cannot replay an effect. An event can sound again on an intentional replay or a new branch. Validating a file with `fromReplay` is silent.
+
+The output receives events from the current committed tick, up to the last 32 stage events or 128 board events. Sixteen voices can overlap. A new sound replaces the oldest active voice when all slots are occupied. The output may implement `clear()` to cancel scheduled voices on a seek, pause, edit or reset, plus `resume()` and `dispose()`. A failed callback disables that output and sets `sound.error`. Simulation and export remain available. A custom WebAssembly host can call `createAudio(project)`, then `sync(vm)` at reset or seek and `step(vm)` after each successful live step.
+
 ## Limits
 
 | Resource | Limit |

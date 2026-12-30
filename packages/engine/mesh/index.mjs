@@ -2,6 +2,7 @@ import { Group, Mat3, Mat4, Flat, Standard, Vec2, Vec3 } from '../render/index.m
 import { geometrySet, harbour, makeModel } from '../art.mjs'
 import { MeshAssets, textureUV } from '../render/glb.mjs'
 import { colours } from '../appearance.mjs'
+import { bases } from '../transforms.mjs'
 import { ordered, readScene } from '../scene.mjs'
 
 export const vertexStride = 40
@@ -247,7 +248,14 @@ export function bakeScene(input) {
   try {
     const plan = collect(level, nodes, registry, solid, unlit, assets, table, geometries)
     const { vertices, parts } = pack(plan)
-    return { vertices, parts, textures: table.textures, palette }
+    const frames = bases(nodes, level.mode === '2d')
+    return {
+      vertices,
+      parts,
+      textures: table.textures,
+      palette,
+      ...(frames.size ? { bases: nodes.map(n => frames.get(n.id)?.map(Math.fround) ?? null) } : {}),
+    }
   } finally {
     for (const geometry of geometries) geometry.dispose()
     assets.dispose()

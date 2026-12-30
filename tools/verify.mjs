@@ -87,6 +87,7 @@ if (suite !== 'local') {
     tool('studio-start-test', url, '320', '1440', '--playtest')
     tool('replay-test', url)
     tool('studio-docs-test', '--browser')
+    tool('audio-browser-test', url)
     tool('render-streams-test')
     tool('lighting-resources')
     tool('studio-offline-test')

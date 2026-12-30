@@ -1,6 +1,7 @@
 // Input and state stay independent of frame rate. A strip of snapshots is
 // indexed by the exact simulation tick. A seek never truncates the future.
 // Supplying new input after a seek intentionally creates a new branch.
+import { audioLink } from './audio/link.mjs'
 import { LiveModule } from '@veyra-lang/veyra'
 import { recordTrace } from '@veyra-lang/veyra/trace'
 import {
@@ -96,7 +97,19 @@ export class TickLoop {
   #carry = 0
   #closed = false
   #lostPrefix = false
+  #audio
+  #listen(listener) {
+    this.#require()
+    if (this.#audio) throw Error('This clock already has an audio output.')
+    this.#audio = listener
+    return () => {
+      if (this.#audio === listener) this.#audio = undefined
+    }
+  }
   constructor(source, options = {}) {
+    // Keep the symbolic link off the class declaration. A computed
+    // method would retain the compiler in precompiled board players.
+    this[audioLink] = this.#listen
     const {
       init = 'start',
       step = 'advance',
@@ -206,6 +219,7 @@ export class TickLoop {
     this.#history.dispose()
     this.#history = new History(this.vm, this.#config)
     this.#carry = 0
+    this.#audio?.('sync', this.vm)
   }
   replace(source) {
     this.#require()
@@ -248,7 +262,19 @@ export class TickLoop {
     this.#history.latest = this.#cursor
     if (this.#cursor > this.#keys.length) this.#history.dropBefore(this.#cursor - this.#keys.length)
     this.#history.save(this.#cursor)
+    this.#audio?.('step', this.vm)
     return answer
+  }
+  // Following the next saved input commits one presentable step without
+  // truncating the tape. A random seek only reconstructs simulation state.
+  stepRecorded() {
+    this.#require()
+    if (this.#cursor >= this.#history.latest) return false
+    this.#run(this.#keys[this.#cursor % this.#keys.length])
+    this.#cursor++
+    this.#carry = 0
+    this.#audio?.('step', this.vm)
+    return true
   }
   advance(seconds, input = 0) {
     this.#require()
@@ -273,6 +299,7 @@ export class TickLoop {
       this.#cursor++
     }
     this.#carry = 0
+    this.#audio?.('sync', this.vm)
     return this.tick
   }
   commands() {
@@ -296,6 +323,8 @@ export class TickLoop {
   dispose() {
     if (this.#closed) return
     this.#closed = true
+    this.#audio?.('dispose')
+    this.#audio = undefined
     this.#history.dispose()
     this.#keys = new Int32Array()
     this.#machine = null
@@ -408,6 +437,13 @@ export class Stage {
       this.#failed(error)
     }
     return true
+  }
+  stepRecorded() {
+    try {
+      return this.#loop.stepRecorded()
+    } catch (error) {
+      this.#failed(error)
+    }
   }
   #failed(error) {
     if (error.reverted) {

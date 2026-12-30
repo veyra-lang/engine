@@ -82,6 +82,10 @@
       "types": "./motion.d.mts",
       "import": "./motion.mjs"
     },
+    "./audio": {
+      "types": "./audio.d.mts",
+      "import": "./audio.mjs"
+    },
     "./scene": {
       "types": "./scene.d.mts",
       "import": "./scene.mjs"
@@ -125,6 +129,11 @@
     "runtime.d.mts",
     "scene.mjs",
     "scene.d.mts",
+    "transforms.mjs",
+    "stage-layout.mjs",
+    "audio.mjs",
+    "audio.d.mts",
+    "audio",
     "templates.mjs",
     "templates.d.mts",
     "terrain.mjs",

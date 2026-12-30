@@ -10,7 +10,7 @@ const games = {
     title: 'Mimo & the Moonwheel',
     start:
       'Open web/wheel/journeys.vey and find theBreakwater(). Change one pontoon speed limit and replay the line with node tools/wheel-routes.mjs.',
-    tools: ['wheel-routes', 'wheel-contact', 'wheel-scenery'],
+    tools: ['directory', 'wheel-routes', 'wheel-contact', 'wheel-scenery'],
     tests: ['wheel-campaign', 'wheel-regatta', 'wheel-motor', 'wheel-gear', 'wheel-sound'],
     fixtures: ['tests/fixtures/wheel-tour.json'],
   },
@@ -18,7 +18,7 @@ const games = {
     title: 'Kite Post',
     start:
       'Open web/character/circuit.mjs to see the three legs of each delivery. Change the crosswind on a route, rebuild, and try it with ?campaign=1. The rules for mandatory seals live in web/character/air.vey.',
-    tools: ['character-source'],
+    tools: ['directory', 'character-source'],
     tests: ['character-motor', 'character-routes', 'character-rally'],
     fixtures: ['tests/character-rally.fixture.mjs'],
   },

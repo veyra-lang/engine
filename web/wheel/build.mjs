@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import { compileWheel } from './compile.mjs'
 import { wheelFiles } from './pack.mjs'
 import { machine } from './runtime.mjs'
+import { directory } from '../../tools/directory.mjs'
 import { delivery } from '../../tools/wheel-routes.mjs'
 import { routeAtlas } from './atlas.mjs'
 
@@ -13,7 +14,7 @@ const text = path => read(path, 'utf8')
 const escape = code => code.replace(/<\/script/gi, '<\\/script')
 export async function buildWheel(out = 'docs', { root = process.cwd(), inspect = false } = {}) {
   const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
-  const bytes = compileWheel()
+  const bytes = directory(compileWheel())
   const vm = machine(bytes)
   const plans = Array.from({ length: 50 }, (_, k) => k + 1).map(id => {
     const route = delivery(vm, id)

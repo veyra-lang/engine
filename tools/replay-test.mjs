@@ -21,7 +21,7 @@ for (const d of [chromium, webkit]) {
       })
       page.on('pageerror', err => errors.push(err.message))
       page.setDefaultTimeout(8500)
-      for (const slug of ['', 'guide/agents.html', 'guide/playtesting.html']) {
+      for (const slug of ['guide/agents.html', 'guide/playtesting.html']) {
         await page.goto(root + slug)
         const scope = page.locator('.jump-study')
         await scope.scrollIntoViewIfNeeded()

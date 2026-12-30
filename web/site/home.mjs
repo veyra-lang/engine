@@ -1,5 +1,4 @@
 import { recipes } from '../island/recipes.mjs'
-import { jumpChart } from './orchard.mjs'
 import { veyraCode } from '../lab/highlight.mjs'
 import { bench, buildHedgehog, rivals } from './bench.mjs'
 import { context, esc, shell, src, veyra, github } from './shell.mjs'
@@ -41,6 +40,42 @@ function editLesson({ title, href, source, instruction, code, prompt }) {
   </details>`
 }
 
+/** What the engine contains, each part with the page that explains it. */
+const parts = ({ base, internal }) => [
+  [
+    'Editor',
+    `Place objects, draw levels, animate them, change a rule and press Play. <a href="${base}guide/studio.html">Studio</a> runs in a browser, also offline.`,
+  ],
+  [
+    'Rules',
+    `Write them in Veyra. They run as WebAssembly on the web and as <a href="${base}guide/desktop.html">machine code</a> in an app.`,
+  ],
+  [
+    'Graphics',
+    `2D, side view and 3D. Animated glTF models, shadows, reflections and <a href="${base}guide/lighting.html">16 lighting effects</a>.`,
+  ],
+  [
+    'Physics',
+    `<a href="${base}guide/physics3.html">Solid bodies</a> with joints, ropes, <a href="${base}guide/nav.html">path finding</a> and crowds.`,
+  ],
+  [
+    'Play',
+    `Keyboard, touch and <a href="${base}guide/gamepad.html">gamepad</a>. Sound. <a href="${base}guide/rollback.html">Online rooms</a> for two to four players.`,
+  ],
+  [
+    'Tests',
+    `Every run is a recording that repeats to the last bit. <a href="${base}guide/agents.html">Agents</a> play, look and check from a terminal.`,
+  ],
+  [
+    'Release',
+    `One web page, or projects for Windows, macOS, Linux, iPhone, Android and Steam. <a href="${base}guide/ports.html">Choose a target</a>.`,
+  ],
+  [
+    'Price',
+    `Free, and the <a href="${github}">whole source</a> is on GitHub. The <a href="${github}/blob/main/LICENSE">license</a> says who may use it.`,
+  ],
+]
+
 export function home() {
   const opening = src('wheel/journeys.vey')
     .split('fn theBreakwater() {')[1]
@@ -77,7 +112,7 @@ export function home() {
     <div class="rail sea-inner">
       <div class="hero-copy">
         <h1 id="name">Veyra <br>Engine</h1>
-        <p>Make 2D and 3D games in <a href="${base}studio/start.html">Studio</a>, in Veyra code or with an AI agent. Start with this island.</p>
+        <p>Make 2D and 3D games in <a href="${base}studio/start.html">Studio</a>, in Veyra code or with an AI agent. Play them in a browser or ship them as apps.</p>
         <div class="actions">
           <a class="btn light" href="${base}island/${locale}" data-mode="edit">${action}</a>
           <a class="btn ghost" href="${base}island/${locale}&amp;walk=1" data-mode="walk">${walk}</a>
@@ -85,6 +120,17 @@ export function home() {
       </div>
       <div class="caption"><span>Cala Luma</span>${clipControl('pause-island', 'Cala Luma')}</div>
     </div>
+  </section>
+  <section class="rail studio" id="studio" aria-labelledby="studio-title">
+    <div class="headline"><h2 id="studio-title">Build a whole game in one place</h2>
+      <div class="actions"><a class="btn" href="${base}studio/start.html">Open Studio</a><a class="minor" href="${base}guide/index.html">Make your first game</a></div>
+    </div>
+    <a class="editor-shot" href="${base}studio/index.html#orchard"><img src="${base}assets/studio.webp" loading="lazy" width="2200" height="1314" alt="Studio in a browser. A scene tree on the left, three islands with a small robot in the middle, the robot’s speed, jump and gravity on the right, a timeline below."></a>
+    <dl class="parts">
+      ${parts({ base, internal })
+        .map(([name, words]) => `<div><dt>${name}</dt><dd>${words}</dd></div>`)
+        .join('')}
+    </dl>
   </section>
   ${bench({ base, clipControl })}
   <section class="rail lesson" id="build">
@@ -197,31 +243,6 @@ export function home() {
       <figcaption class="caption"><span>Murmuration</span>${clipControl('pause-flight', 'Murmuration')}</figcaption>
     </figure>
   </section>
-  <section class="rail studio" id="studio">
-    <div class="headline"><h2>One tick can change the landing</h2></div>
-    <div class="try-run">
-      <div>
-        <h3>Move the jump</h3>
-        <p>The player runs to the right for 366 ticks. Move the start of the jump and watch the same level play out with a different takeoff.</p>
-        <p>Try tick 58, then 59. The only change is when the player presses Jump.</p>
-        <div class="actions"><a class="btn" href="${base}guide/agents.html">Check a change with an agent</a></div>
-      </div>
-      ${jumpChart(base)}
-    </div>
-    <div class="two-col">
-      <div>
-        <h3>Try the last jump</h3>
-        <p>Start with a recorded run. Take the controls just before the jump. Move the platform and replay the same inputs to see exactly when the two runs diverge.</p>
-        <div class="actions"><a class="btn" href="${base}studio/start.html${lang}">Open Studio</a>
-        <a class="minor" href="${base}guide/playtesting.html">Test a jump</a></div>
-      </div>
-      <div>
-        <h3>Build beyond the browser</h3>
-        <p>Download a Studio project with its code and recording. Build a desktop player, make a mobile project or stage a Steam depot. Check the same recording on each target.</p>
-        <div class="actions"><a class="btn" href="${base}guide/ports.html">Export a game</a><a class="minor" href="${internal}compare/">Compare engines</a></div>
-      </div>
-    </div>
-  </section>
   ${rivals({ base, internal })}`
   buildHedgehog()
   shell(c, {
@@ -229,8 +250,8 @@ export function home() {
     description: summary,
     body,
     cls: 'home',
-    css: src('site/home.css') + src('site/term-help.css') + src('site/jump.css') + src('site/bench.css'),
-    scripts: `<script defer src="${base}assets/home.js"></script><script defer src="${base}assets/bench.js"></script><script defer src="${base}assets/jump.js"></script><script defer src="${base}assets/help.js"></script>`,
+    css: src('site/home.css') + src('site/term-help.css') + src('site/bench.css'),
+    scripts: `<script defer src="${base}assets/home.js"></script><script defer src="${base}assets/bench.js"></script><script defer src="${base}assets/help.js"></script>`,
     frames: true,
   })
 }

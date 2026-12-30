@@ -6,6 +6,7 @@
 
 The [project chooser](https://veyra-lang.github.io/engine/studio/start.html) runs six original games. `Stage` provides a character controller, collisions and a scene hierarchy. `Game` reads your own input actions, placements, state bindings, outcomes and Veyra source. Both use a fixed simulation step. Their inputs are independent of frame rate.
 
+- [Create, playtest, film and export a game from the terminal](https://veyra-lang.github.io/engine/guide/command-line.html)
 - [Build a project with your own controls](https://veyra-lang.github.io/engine/guide/game-runtime.html)
 - [Add a gamepad to a character or another fixed-step game](gamepad/README.md)
 - [Connect fields to drawing layers](https://veyra-lang.github.io/engine/guide/game-drawing.html)
@@ -65,6 +66,10 @@ console.log(world.point(bob).x, world.point(bob).y, world.link(line).active)
 ```
 
 This two-dimensional solver supports bars, ropes and struts. Give a body zero mass to anchor it. An omitted rest length uses the initial distance. The fixed capacities determine the space available for particles, joints and contact records. Check `world.overflow` after a step. See [physics.vey](physics/physics.vey) for the numerical implementation and [the declarations](physics/index.d.mts) for available settings.
+
+For solid bodies in three dimensions, use `@veyra-lang/engine/physics3`. The [3D physics page](../../manual/physics3.md) has examples, measurements and limits.
+
+`@veyra-lang/engine/nav` plans paths and leads crowds over a grid, a set of boxes or a height field. See [Find a way and lead a crowd](../../manual/nav.md).
 
 ## Update a 3D surface
 

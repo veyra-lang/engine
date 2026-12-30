@@ -1,0 +1,558 @@
+{
+  "format": "veyra.app.1",
+  "libraries": {
+    "physics3": {
+      "bodies": 96
+    },
+    "nav": {
+      "cells": 1900,
+      "fields": 1,
+      "blockers": 24,
+      "points": 16
+    }
+  },
+  "name": "Hedgehog Hour",
+  "goal": "Keep the moonflower alive until dawn.",
+  "instructions": "Roll with WASD or the arrow keys and knock the beetles over. Space dashes. Crates and logs block their way.",
+  "width": 25,
+  "height": 19,
+  "hz": 60,
+  "background": "#0f1c33",
+  "parameters": [
+    {
+      "id": "nightSeconds",
+      "label": "Night (s)",
+      "type": "int",
+      "min": 15,
+      "max": 180,
+      "value": 60
+    },
+    {
+      "id": "petalCount",
+      "label": "Petals",
+      "type": "int",
+      "min": 1,
+      "max": 12,
+      "value": 5
+    },
+    {
+      "id": "beetleSpeed",
+      "label": "Beetle speed",
+      "type": "real",
+      "min": 0.5,
+      "max": 4,
+      "step": 0.1,
+      "value": 2.1
+    },
+    {
+      "id": "slowSpawn",
+      "label": "First beetles every (s)",
+      "type": "real",
+      "min": 0.3,
+      "max": 6,
+      "step": 0.1,
+      "value": 2.2
+    },
+    {
+      "id": "fastSpawn",
+      "label": "Last beetles every (s)",
+      "type": "real",
+      "min": 0.3,
+      "max": 6,
+      "step": 0.1,
+      "value": 0.45
+    },
+    {
+      "id": "push",
+      "label": "Rolling force",
+      "type": "real",
+      "min": 5,
+      "max": 60,
+      "step": 1,
+      "value": 26
+    },
+    {
+      "id": "topSpeed",
+      "label": "Top speed",
+      "type": "real",
+      "min": 3,
+      "max": 12,
+      "step": 0.5,
+      "value": 6.5
+    },
+    {
+      "id": "dashSpeed",
+      "label": "Dash speed",
+      "type": "real",
+      "min": 6,
+      "max": 20,
+      "step": 0.5,
+      "value": 13
+    }
+  ],
+  "objects": [
+    {
+      "id": "walkWest",
+      "tag": 8,
+      "x": -6.5,
+      "y": 0,
+      "width": 11,
+      "height": 2
+    },
+    {
+      "id": "walkEast",
+      "tag": 8,
+      "x": 6.5,
+      "y": 0,
+      "width": 11,
+      "height": 2
+    },
+    {
+      "id": "walkNorth",
+      "tag": 8,
+      "x": 0,
+      "y": -5,
+      "width": 2,
+      "height": 9
+    },
+    {
+      "id": "walkSouth",
+      "tag": 8,
+      "x": 0,
+      "y": 5,
+      "width": 2,
+      "height": 9
+    },
+    {
+      "id": "plaza",
+      "tag": 8,
+      "x": 0,
+      "y": 0,
+      "width": 5,
+      "height": 5
+    },
+    {
+      "id": "bedNW",
+      "tag": 1,
+      "x": -6,
+      "y": -4.2,
+      "width": 6,
+      "height": 2.6,
+      "value": 0.5
+    },
+    {
+      "id": "bedNE",
+      "tag": 1,
+      "x": 5.6,
+      "y": -4.6,
+      "width": 5,
+      "height": 2.4,
+      "value": 0.5
+    },
+    {
+      "id": "bedSW",
+      "tag": 1,
+      "x": -5.4,
+      "y": 4.4,
+      "width": 4.8,
+      "height": 2.4,
+      "value": 0.5
+    },
+    {
+      "id": "bedSE",
+      "tag": 1,
+      "x": 6.2,
+      "y": 4,
+      "width": 5.6,
+      "height": 2.6,
+      "value": 0.5
+    },
+    {
+      "id": "hedgeN1",
+      "tag": 2,
+      "x": -6.6,
+      "y": -9,
+      "width": 11,
+      "height": 1,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeN2",
+      "tag": 2,
+      "x": 6.6,
+      "y": -9,
+      "width": 11,
+      "height": 1,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeN3",
+      "tag": 2,
+      "x": 0,
+      "y": -9.3,
+      "width": 2.4,
+      "height": 0.4,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeW1",
+      "tag": 2,
+      "x": -12,
+      "y": -5,
+      "width": 1,
+      "height": 8,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeW2",
+      "tag": 2,
+      "x": -12,
+      "y": 5,
+      "width": 1,
+      "height": 8,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeW3",
+      "tag": 2,
+      "x": -12.3,
+      "y": 0,
+      "width": 0.4,
+      "height": 2.4,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeE1",
+      "tag": 2,
+      "x": 12,
+      "y": -5,
+      "width": 1,
+      "height": 8,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeE2",
+      "tag": 2,
+      "x": 12,
+      "y": 5,
+      "width": 1,
+      "height": 8,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeE3",
+      "tag": 2,
+      "x": 12.3,
+      "y": 0,
+      "width": 0.4,
+      "height": 2.4,
+      "value": 1.5
+    },
+    {
+      "id": "hedgeS1",
+      "tag": 2,
+      "x": -6.6,
+      "y": 9,
+      "width": 11,
+      "height": 1,
+      "value": 0.9
+    },
+    {
+      "id": "hedgeS2",
+      "tag": 2,
+      "x": 6.6,
+      "y": 9,
+      "width": 11,
+      "height": 1,
+      "value": 0.9
+    },
+    {
+      "id": "hedgeS3",
+      "tag": 2,
+      "x": 0,
+      "y": 9.3,
+      "width": 2.4,
+      "height": 0.4,
+      "value": 0.9
+    },
+    {
+      "id": "burrowN",
+      "tag": 5,
+      "x": 0,
+      "y": -8.2
+    },
+    {
+      "id": "burrowW",
+      "tag": 5,
+      "x": -11.2,
+      "y": 0
+    },
+    {
+      "id": "burrowE",
+      "tag": 5,
+      "x": 11.2,
+      "y": 0
+    },
+    {
+      "id": "burrowNW",
+      "tag": 5,
+      "x": -10.6,
+      "y": -7.6
+    },
+    {
+      "id": "burrowSE",
+      "tag": 5,
+      "x": 10.6,
+      "y": 7.4
+    },
+    {
+      "id": "gateL",
+      "tag": 6,
+      "x": -0.52,
+      "y": -4.4,
+      "width": 0.96,
+      "height": 0.1,
+      "value": 1
+    },
+    {
+      "id": "gateR",
+      "tag": 6,
+      "x": 0.52,
+      "y": -4.4,
+      "width": 0.96,
+      "height": 0.1,
+      "value": -1
+    },
+    {
+      "id": "puddle",
+      "tag": 7,
+      "x": 9.4,
+      "y": -1.9,
+      "width": 2.6,
+      "height": 1.8
+    },
+    {
+      "id": "puddle2",
+      "tag": 7,
+      "x": -2.1,
+      "y": 6.6,
+      "width": 1.8,
+      "height": 2.2
+    },
+    {
+      "id": "crate1",
+      "tag": 3,
+      "x": -4,
+      "y": -1.8,
+      "width": 0.9,
+      "height": 0.9,
+      "value": 0.3
+    },
+    {
+      "id": "crate2",
+      "tag": 3,
+      "x": 3.8,
+      "y": 1.9,
+      "width": 0.9,
+      "height": 0.9,
+      "value": -0.2
+    },
+    {
+      "id": "crate3",
+      "tag": 3,
+      "x": 4.8,
+      "y": 2,
+      "width": 0.9,
+      "height": 0.9,
+      "value": 0.5
+    },
+    {
+      "id": "crate4",
+      "tag": 3,
+      "x": -8.8,
+      "y": 1.9,
+      "width": 1,
+      "height": 1,
+      "value": 0.1
+    },
+    {
+      "id": "crate5",
+      "tag": 3,
+      "x": 1.9,
+      "y": -6.8,
+      "width": 0.9,
+      "height": 0.9,
+      "value": 0.7
+    },
+    {
+      "id": "log1",
+      "tag": 4,
+      "x": -6.4,
+      "y": 1.9,
+      "width": 2.4,
+      "height": 0.6,
+      "value": 0.15
+    },
+    {
+      "id": "log2",
+      "tag": 4,
+      "x": 7.2,
+      "y": -2.2,
+      "width": 2.4,
+      "height": 0.6,
+      "value": -0.1
+    },
+    {
+      "id": "log3",
+      "tag": 4,
+      "x": 2.1,
+      "y": 6.2,
+      "width": 2.2,
+      "height": 0.6,
+      "value": 1.3
+    },
+    {
+      "id": "post1",
+      "tag": 9,
+      "x": -2.6,
+      "y": -2.6
+    },
+    {
+      "id": "post2",
+      "tag": 9,
+      "x": 2.6,
+      "y": -2.6
+    },
+    {
+      "id": "post3",
+      "tag": 9,
+      "x": -2.4,
+      "y": 2.7
+    },
+    {
+      "id": "post4",
+      "tag": 9,
+      "x": 2.4,
+      "y": 2.7
+    }
+  ],
+  "actions": [
+    {
+      "id": "left",
+      "label": "Left",
+      "touch": "left",
+      "keys": ["ArrowLeft", "KeyA"]
+    },
+    {
+      "id": "right",
+      "label": "Right",
+      "touch": "right",
+      "keys": ["ArrowRight", "KeyD"]
+    },
+    {
+      "id": "up",
+      "label": "Away",
+      "touch": "up",
+      "keys": ["ArrowUp", "KeyW"]
+    },
+    {
+      "id": "down",
+      "label": "Back",
+      "touch": "down",
+      "keys": ["ArrowDown", "KeyS"]
+    },
+    {
+      "id": "dash",
+      "label": "Dash",
+      "touch": "button",
+      "keys": ["Space"]
+    }
+  ],
+  "values": [
+    {
+      "id": "petals",
+      "label": "Petals",
+      "read": "petals"
+    },
+    {
+      "id": "left",
+      "label": "Dawn in",
+      "read": "left",
+      "unit": "s"
+    },
+    {
+      "id": "caught",
+      "label": "Beetles",
+      "read": "caught"
+    },
+    {
+      "id": "x",
+      "label": "X",
+      "read": "hogX",
+      "digits": 2,
+      "hidden": true
+    },
+    {
+      "id": "z",
+      "label": "Z",
+      "read": "hogZ",
+      "digits": 2,
+      "hidden": true
+    },
+    {
+      "id": "floods",
+      "label": "Searches",
+      "read": "floods",
+      "hidden": true
+    }
+  ],
+  "outcome": {
+    "read": "outcome",
+    "win": 1,
+    "lose": 2
+  },
+  "events": [
+    {
+      "id": "catch",
+      "label": "Beetle down",
+      "effect": "burst",
+      "color": "#ffe08a",
+      "duration": 0.5
+    },
+    {
+      "id": "bite",
+      "label": "Petal lost",
+      "effect": "ring",
+      "color": "#ff9ad5",
+      "duration": 0.8
+    },
+    {
+      "id": "dash",
+      "label": "Dash",
+      "effect": "ring",
+      "color": "#ffffff",
+      "duration": 0.3
+    },
+    {
+      "id": "dig",
+      "label": "Beetle appears",
+      "effect": "ring",
+      "color": "#b08a5a",
+      "duration": 0.4
+    }
+  ],
+  "sounds": {
+    "cues": {
+      "catch": "spark",
+      "bite": "return",
+      "dash": {
+        "effect": "spring",
+        "volume": 0.5
+      },
+      "dig": {
+        "effect": "land",
+        "volume": 0.35
+      }
+    }
+  }
+}

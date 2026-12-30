@@ -591,7 +591,9 @@ export function panels(api) {
     draw(null, 0)
     if (!count) list.append(element('p', 'No matches', 'muted'))
     list.scrollTop = top
-    $('count').textContent = count + ' / ' + doc.level.nodes.length
+    const total = doc.level.nodes.length
+    // Four digits twice do not fit beside the two buttons.
+    $('count').textContent = count === total && total > 999 ? total : count + ' / ' + total
   }
   return { tree, rules, inspect }
 }

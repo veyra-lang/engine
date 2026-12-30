@@ -16,6 +16,9 @@
   "bugs": {
     "url": "https://github.com/veyra-lang/engine/issues"
   },
+  "bin": {
+    "veyra-engine": "cli/main.mjs"
+  },
   "exports": {
     ".": {
       "types": "./index.d.mts",
@@ -41,6 +44,16 @@
       "types": "./physics/index.d.mts",
       "import": "./physics/index.mjs"
     },
+    "./physics3": {
+      "types": "./physics3/index.d.mts",
+      "import": "./physics3/index.mjs"
+    },
+    "./physics3.vey": "./physics3/physics3.vey",
+    "./nav": {
+      "types": "./nav/index.d.mts",
+      "import": "./nav/index.mjs"
+    },
+    "./nav.vey": "./nav/nav.vey",
     "./assets": {
       "types": "./assets/index.d.mts",
       "import": "./assets/index.mjs"
@@ -116,11 +129,31 @@
       "types": "./gamepad/index.d.mts",
       "import": "./gamepad/index.mjs"
     },
-    "./gamepad.vey": "./gamepad/gamepad.vey"
+    "./gamepad.vey": "./gamepad/gamepad.vey",
+    "./app": {
+      "types": "./app/index.d.mts",
+      "import": "./app/index.mjs"
+    },
+    "./cli": {
+      "types": "./cli/index.d.mts",
+      "import": "./cli/index.mjs"
+    }
   },
   "dependencies": {
     "@veyra-lang/veyra": "0.2.1",
     "fflate": "0.8.4"
+  },
+  "peerDependencies": {
+    "esbuild": ">=0.25",
+    "playwright-core": ">=1.50"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
+    "playwright-core": {
+      "optional": true
+    }
   },
   "files": [
     "index.mjs",
@@ -131,6 +164,7 @@
     "scene.d.mts",
     "transforms.mjs",
     "stage-layout.mjs",
+    "stage-data.mjs",
     "audio.mjs",
     "audio.d.mts",
     "audio",
@@ -148,9 +182,13 @@
     "render2.mjs",
     "art.mjs",
     "appearance.mjs",
+    "app",
+    "cli",
     "gen",
     "kernels",
     "physics",
+    "physics3",
+    "nav",
     "assets",
     "play",
     "paint",

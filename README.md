@@ -55,6 +55,17 @@ npm start
 
 Open [the local site](http://127.0.0.1:4173/) or [the project picker](http://127.0.0.1:4173/studio/start.html). The 3D examples require WebGL 2. Start with **Orchard run**, play the recorded solution, then take control before the jump.
 
+## Start your own game
+
+```sh
+npx veyra-engine new ../my-game --template 3d
+cd ../my-game
+npm test
+npm start
+```
+
+The folder holds a complete small game with rules, tests, a bot and a recorded win. `veyra-engine` also [playtests, films and exports it](manual/command-line.md). Every command takes `--json` for coding agents.
+
 ## Change a rule and check it
 
 ```sh

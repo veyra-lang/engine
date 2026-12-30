@@ -95,7 +95,7 @@ const scene = bakeLevel(project) // veyra.scene.1 with 46 objects
 
 `preview` accepts a place, publish, bind or revert command. It returns a detached candidate level, changes for each copy and the local edits being kept. Pass the original report back to `apply` in the same process. A cloned report or a changed project requires a fresh preview. For direct operations use `place`, `publish`, `bind` and `revert`. The library also exposes `fork`, `detach`, `forget`, `exportPrefab`, `readPrefab` and `importPrefab`.
 
-One placement can add up to 64 copies. The scene still allows 512 objects in total, 128 event rules and 16 channels. The project library allows 48 definitions, 2,048 definition parts, 4,096 part links and 1 MiB of linking data. Individual component files use the format `veyra.prefab.1` and are limited to 6 MiB. A linked project file can be up to 8 MiB. Existing limits for artwork and motion also apply.
+One placement can add up to 64 copies. The scene still allows 4,096 objects in total, 128 event rules and 16 channels. The project library allows 48 definitions, 2,048 definition parts, 4,096 part links and 1 MiB of linking data. Individual component files use the format `veyra.prefab.1` and are limited to 6 MiB. A linked project file can be up to 8 MiB. Existing limits for artwork and motion also apply.
 
 ## Verify the workflow
 

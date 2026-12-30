@@ -1,7 +1,13 @@
 import { bases, worldVector, envelope } from '../../packages/engine/transforms.mjs'
 import { load } from '@veyra-lang/veyra'
 import { readTrack, trackSource, trackFrame, stepRate } from '../../packages/engine/motion.mjs'
-import { readScene, sceneSources, ordered, defaultRules } from '../../packages/engine/scene.mjs'
+import {
+  readScene,
+  sceneMemory,
+  sceneSources,
+  ordered,
+  defaultRules,
+} from '../../packages/engine/scene.mjs'
 
 const k = (frame, x = 0, y = 0, z = 0, ease = 'smooth') => ({ frame, x, y, z, ease })
 export function preset(name, flat = false) {
@@ -63,7 +69,7 @@ pub fn preview(frame: int, selected: int, dx: real, dy: real, dz: real) {
 }`,
       },
     ],
-    { simd: false, fuel: 300000, maxBytes: 1048576 },
+    { simd: false, fuel: 300000, maxBytes: sceneMemory(level) },
   )
   vm.call('start')
   const frames = bases(objects, level.mode === '2d')

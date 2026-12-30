@@ -15,6 +15,11 @@ export const tracks = [
         'studio/play.html#sparks',
       ],
       [
+        'command-line',
+        'Start from a terminal',
+        'Create a game with one command. Playtest, film and export it.',
+      ],
+      [
         'agents',
         'Work with an agent',
         'Give your assistant a recording and find the first tick affected by a change.',
@@ -79,6 +84,16 @@ export const tracks = [
         'motion',
         'Animate a lift',
         'Place keys, shape a curve and check the position at a particular tick.',
+      ],
+      [
+        'physics3',
+        'Stack crates and swing a gate',
+        'Drop, push and join solid bodies in 3D, from JavaScript or Veyra rules.',
+      ],
+      [
+        'nav',
+        'Find a way and lead a crowd',
+        'Plan paths around walls and moving crates, and steer hundreds of walkers with one field.',
       ],
       ['prefabs', 'Reuse a group', 'Edit a row of linked hills without losing local adjustments.'],
       [
@@ -150,6 +165,8 @@ export const aliases = {
     'undo redo levels player movement controller physics collision platform platformer gravity jump orchard',
   'game-editor': 'undo redo gamepad controller keyboard mouse touch inputs 2d board logic template',
   agents: 'replay input timing protocol mcp agent assistant prompts score sweep',
+  'command-line':
+    'cli terminal command new template run playtest verify build record screenshot video mp4 shot headless bot',
   tiles: 'map editor route pathfinding tilemap floor level design undo collision pilot',
   island: 'undo redo terrain painting village bridge navigation sky modelling world builder',
   character:
@@ -163,6 +180,9 @@ export const aliases = {
   assets: 'image png texture mesh animation glb gltf model import texture sprite rig',
   motion:
     'motion movement animation animation curve easing physics interpolation timeline keyframe lift platform',
+  physics3:
+    '3d physics rigid body collision box sphere capsule joint hinge rope spring motor ragdoll stack friction gravity raycast sensor kinematic',
+  nav: 'navigation pathfinding path finding a* astar dijkstra navmesh grid flow field crowd enemy ai obstacle steering waypoint',
   prefabs: 'group inheritance template override undo level design',
   'game-drawing': 'image pixel drawing sprite text paint 2d layers visual ui undo',
   offscreen:

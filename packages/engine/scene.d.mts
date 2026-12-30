@@ -108,7 +108,10 @@ export interface Scene {
   sounds?: import('./audio.mjs').Sounds<StageEvent>
 }
 export const types: readonly Kind[]
-export const limit: 512
+/** Most nodes in one scene. */
+export const limit: 4096
+/** Bytes that the simulation of a scene may declare: 1 MiB, or 4 MiB above 512 nodes. */
+export function sceneMemory(level: Scene): number
 export const events: readonly (StageEvent | '')[]
 export const controls: Readonly<{ left: 1; right: 2; up: 4; down: 8; jump: 16 }>
 export const defaultRules: string

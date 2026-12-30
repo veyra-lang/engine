@@ -5,6 +5,7 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
 import { fileURLToPath } from 'node:url'
 import { compileWheel } from '../web/wheel/compile.mjs'
+import { wheelFiles } from '../web/wheel/pack.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const source = `
@@ -117,6 +118,7 @@ const script = await build({
   platform: 'browser',
   write: false,
   target: 'es2022',
+  plugins: [wheelFiles],
   define: { WHEEL: JSON.stringify(Buffer.from(compileWheel()).toString('base64')) },
 })
 const browser = await chromium.launch({ channel: 'chromium', headless: true })

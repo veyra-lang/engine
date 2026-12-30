@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tracks, rinds } from '../web/wheel/foley-profiles.mjs'
-import { takes } from '../web/wheel/foley-bits.mjs'
 import { rounds } from '../web/wheel/skins.mjs'
 import { foley } from '../web/wheel/foley.mjs'
 import { motor } from '../tools/wheel-routes.mjs'
+
+const takes = readdirSync('web/wheel/files/foley').map(name => name.replace(/\.bin$/, ''))
 
 test('every deck and rind has a separate contact profile and a valid recording', () => {
   const src = readFileSync('web/wheel/world.vey', 'utf8')
@@ -27,12 +28,12 @@ test('every deck and rind has a separate contact profile and a valid recording',
   ]) {
     assert.equal(new Set(table.map(row => JSON.stringify(row))).size, table.length)
     for (const entry of table) {
-      assert.ok(Object.hasOwn(takes, entry[index]), entry[index])
+      assert.ok(takes.includes(entry[index]), entry[index])
       assert.ok(entry.every((v, n) => n === index || (Number.isFinite(v) && v > 0)))
     }
   }
-  for (const [name, data] of Object.entries(takes)) {
-    const bytes = Buffer.from(data, 'base64')
+  for (const name of takes) {
+    const bytes = readFileSync('web/wheel/files/foley/' + name + '.bin')
     assert.ok(bytes.length > 0.09 * 22050 && bytes.length < 0.5 * 22050, name)
     assert.equal(bytes[0], 128, name)
     assert.equal(bytes.at(-1), 128, name)

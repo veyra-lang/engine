@@ -3,6 +3,7 @@ import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { compileWheel } from './compile.mjs'
+import { wheelFiles } from './pack.mjs'
 import { machine } from './runtime.mjs'
 import { delivery } from '../../tools/wheel-routes.mjs'
 import { routeAtlas } from './atlas.mjs'
@@ -30,6 +31,7 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
     charset: 'utf8',
     legalComments: 'none',
     metafile: true,
+    plugins: [wheelFiles],
     define: {
       __WHEEL_INSPECT__: String(inspect),
       __WHEEL_WASM__: JSON.stringify(Buffer.from(bytes).toString('base64')),

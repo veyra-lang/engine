@@ -9,6 +9,7 @@ import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright-core'
 import { protect } from './policy.mjs'
 import { compileWheel } from '../web/wheel/compile.mjs'
+import { wheelFiles } from '../web/wheel/pack.mjs'
 import { machine } from '../web/wheel/runtime.mjs'
 import { coursesByName } from '../web/wheel/records.mjs'
 import { locations } from '../web/wheel/places.mjs'
@@ -80,6 +81,7 @@ const result = await build({
   write: false,
   minify: true,
   target: 'es2022',
+  plugins: [wheelFiles],
   charset: 'utf8',
   legalComments: 'none',
   metafile: true,

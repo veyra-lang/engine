@@ -6,7 +6,6 @@ import { format } from '@veyra-lang/veyra'
 import * as R from '@veyra-lang/engine/render'
 import { machine } from '../web/wheel/runtime.mjs'
 import { createArchipelago } from '../web/wheel/archipelago.mjs'
-import { chart } from '../web/wheel/archipelago-data.mjs'
 import { bakeArchipelago } from '../web/wheel/archipelago-bake.mjs'
 import { buildStory } from '../web/wheel/archipelago-stories.mjs'
 import { paintBox } from '../web/wheel/archipelago-craft.mjs'
@@ -22,7 +21,8 @@ const screens = [
   [1440, 900, 72, 104],
   [1920, 1080, 72, 104],
 ]
-const routeMachine = () => machine(Buffer.from(chart, 'base64'))
+const chart = file(new URL('../web/wheel/files/archipelago.wasm', import.meta.url))
+const routeMachine = () => machine(chart)
 const renderSink = () => ({
   shadowMap: { enabled: false, autoUpdate: false, needsUpdate: true },
   render() {},
@@ -34,10 +34,7 @@ const separation = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 test('the checked-in chart is current standalone Veyra bytecode', () => {
   const text = file(new URL('../web/wheel/archipelago.vey', import.meta.url), 'utf8')
   assert.equal(format(text, { file: 'web/wheel/archipelago.vey' }), text)
-  assert.equal(
-    bakeArchipelago(),
-    file(new URL('../web/wheel/archipelago-data.mjs', import.meta.url), 'utf8'),
-  )
+  assert.ok(chart.equals(bakeArchipelago()))
   assert.ok(routeMachine().bytes <= 131072)
 })
 

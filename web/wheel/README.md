@@ -13,15 +13,16 @@ The browser runs the compiled Veyra simulation at 120 ticks per second. Positive
 | `world.vey`, `courses.vey`, `journeys.vey`, `coins.vey`, `motor.vey` | Course fields, contacts, moves, balance, flags and awards |
 | `pose.vey`, `sculpt.vey`, `rind.vey`, `visible.vey` | Cameras, limbs, tail, sculpted wheels and instance culling |
 | `compile.mjs`, `build.mjs`, `runtime.mjs` | Build-time compiler, bundled standalone page and typed WebAssembly field views |
-| `mimo.mjs`, `mimo-data.mjs`, `mouse.mjs`, `loft.mjs` | Authored character mesh, garment variants, joints, smooth paw volumes and moving skin |
+| `files/`, `files.mjs`, `pack.mjs` | Packed mesh, sound samples, shop pictures and the compiled island chart. The build writes them into the page |
+| `mimo.mjs`, `mimo-data.mjs`, `files/mimo.bin`, `mouse.mjs`, `loft.mjs` | Authored character mesh, garment variants, joints, smooth paw volumes and moving skin |
 | `gear.mjs`, `wheel-effects.mjs`, `wheel-gadgets.mjs`, `wheel-metal.mjs` | Pre-ride equipment, reactive fittings and light on the road |
 | `cheese.mjs`, `relief.mjs` | Cheese materials, cavities, petals, rosemary and crescent ornament |
 | `kit.mjs`, `forms.mjs`, `bake.mjs`, `road.mjs` | Native Veyra geometry, stamps, materials, lane ribbons and moving obstacles |
 | `scenery.vey`, `scenery.mjs`, `habitat.mjs`, `visible.mjs`, `table.mjs`, `square.mjs`, `market.mjs`, `kitchen.mjs`, `pantry.mjs`, `clouds.mjs` | Stage scenery, serving ware, moving clockwork and the sky bakery |
 | `view.mjs`, `lens.mjs`, `weather.mjs` | Directional shadows, depth-aware lighting, focus, indirect colour, dust and confetti |
 | `sailing.vey`, `sailing.mjs`, `archipelago.vey`, `archipelago.mjs`, `passport.mjs` | Islands, navigation, bridge journeys and the travel journal |
-| `foley.mjs`, `foley-bits.mjs`, `foley-profiles.mjs` | Embedded samples, rolling contact on 21 surfaces and sound profiles for all 40 wheels |
-| `app.mjs`, `ui.mjs`, `input.mjs`, `wardrobe.mjs`, `swatches.mjs`, `records.mjs` | Page lifecycle, controls, favorites, local records and the shop |
+| `foley.mjs`, `files/foley`, `foley-profiles.mjs` | Embedded samples, rolling contact on 21 surfaces and sound profiles for all 40 wheels |
+| `app.mjs`, `ui.mjs`, `input.mjs`, `wardrobe.mjs`, `files/portraits`, `records.mjs` | Page lifecycle, controls, favorites, local records and the shop |
 
 ## Run
 

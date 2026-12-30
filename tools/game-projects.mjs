@@ -99,7 +99,7 @@ function collect(files, folder) {
     if (!/^[\w.-]+$/.test(name)) throw Error('Unexpected game filename ' + path)
     if (lstatSync(path).isDirectory()) collect(files, path)
     else if (
-      /\.(?:mjs|mts|vey|wasm|html|css)$/.test(name) ||
+      /\.(?:mjs|mts|vey|wasm|html|css|bin|webp)$/.test(name) ||
       ['LICENSE', 'package.json', 'README.md', 'UNICODE-LICENSE.txt'].includes(name) ||
       // Starter games of the command line.
       (folder.startsWith('packages/engine/cli/templates/') &&

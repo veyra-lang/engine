@@ -1,7 +1,8 @@
 // Articulated Blender model packed by tools/mimo/sculpt.py.
 // Joint surfaces share one material, including the embroidered pocket and eyes.
 import { unzlibSync } from 'fflate'
-import { mesh, joints } from './mimo-data.mjs'
+import { joints, bytes } from './mimo-data.mjs'
+import { file } from './files.mjs'
 import { bakers } from './skins.mjs'
 import { tailored, coatPattern } from './millinery.mjs'
 
@@ -95,12 +96,8 @@ function nap(R, name, position, normal, color, uv, triangles) {
   return new R.Geometry({ positions: p, normals: n, colors: c, uv: ink }).setDrawRange(0, used * 3)
 }
 function unpack(R) {
-  const compressed =
-    typeof Uint8Array.fromBase64 === 'function'
-      ? Uint8Array.fromBase64(mesh.data)
-      : Uint8Array.from(atob(mesh.data), c => c.charCodeAt(0))
-  const src = unzlibSync(compressed)
-  if (src.length !== mesh.bytes) throw Error('Mimo mesh length mismatch')
+  const src = unzlibSync(file('mimo.bin'))
+  if (src.length !== bytes) throw Error('Mimo mesh length mismatch')
   let offset = 0
   const data = new DataView(src.buffer, src.byteOffset, src.byteLength)
   const parts = {}

@@ -1,16 +1,17 @@
-import { takes } from './foley-bits.mjs'
+import { file } from './files.mjs'
 import { tracks, rinds } from './foley-profiles.mjs'
 import { band } from './tune.mjs'
 const tau = Math.PI * 2
 const sat = x => Math.max(0, Math.min(1, x))
 
-// Always decode locally. Sound remains available in exported single-file games.
+// Original dry recordings in files/foley. Mono, 22,050 Hz, logarithmic 8-bit
+// samples. Always decode locally: sound stays available in a single-file game.
 function sample(ctx, name) {
-  const bytes = atob(takes[name])
+  const bytes = file('foley/' + name + '.bin')
   const buffer = ctx.createBuffer(1, bytes.length, 22050)
   const pcm = buffer.getChannelData(0)
   for (let i = 0; i < bytes.length; i++) {
-    const v = bytes.charCodeAt(i) - 128
+    const v = bytes[i] - 128
     pcm[i] = (Math.sign(v) * (256 ** (Math.abs(v) / 127) - 1)) / 255
   }
   return buffer

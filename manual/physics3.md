@@ -129,6 +129,8 @@ A body is an index into `p3Body`. Rules and views read the lanes directly, such 
 
 Without the command line, compile `physics3Source(rules, { bodies: 160 })` and pass the instance to `bindPhysics3`.
 
+The game in [examples/hedgehog](../examples/hedgehog/README.md) uses these functions for a rolling hero, a gate, crates and logs.
+
 ## Rewind and compare
 
 `snapshot()` copies the complete state and `restore(snapshot)` returns to it. The steps after a restore repeat bit for bit. `hash` is a fingerprint of the state. Compare it in a test or between two players.

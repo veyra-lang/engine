@@ -53,6 +53,8 @@ for (const template of Object.keys(templates))
     // No template word survives, also not in the hidden files.
     for (const name of made.data.files)
       assert.doesNotMatch(read(join(dir, name), 'utf8'), /__[A-Z]+__/, name)
+    assert.match(read(join(dir, 'README.md'), 'utf8'), /^# Test Yard\n/)
+    assert.match(read(join(dir, 'AGENTS.md'), 'utf8'), /^# Working on Test Yard\n/)
     assert(made.data.files.includes('.gitignore') && made.data.files.includes('AGENTS.md'))
     // The installed command is the one a person types.
     const bin = join(dir, 'node_modules/.bin/veyra-engine')

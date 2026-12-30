@@ -1,4 +1,4 @@
-# Working on **NAME**
+# Working on __NAME__
 
 This is a Veyra Engine game. The rules are a pure function of the recorded
 buttons, so every run can be repeated, measured and filmed.

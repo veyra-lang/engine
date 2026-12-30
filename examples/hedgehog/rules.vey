@@ -1,0 +1,434 @@
+// Beetles want the moonflower. A hedgehog guards it until dawn. World units
+// are metres, Y points up. The level is in game.json: x and y give the ground
+// plan. Functions with p3 come from physics3, those with nv from nav.
+const BED = 1
+const HEDGE = 2
+const CRATE = 3
+const LOG = 4
+const BURROW = 5
+const GATE = 6
+const PUDDLE = 7
+const PATH = 8
+const POST = 9
+const SWARM = 24
+
+const HOG = 0.55           // radius of the rolled-up hedgehog
+const BUG = 0.32
+const HOG_LAYER = 1
+const BUG_LAYER = 2
+const THING_LAYER = 4
+
+// Bodies of the level. Crates and logs also have an obstacle on the grid.
+field thing[128] { body: int, block: int, joint: int, home: real }
+// 0 free, 1 walks, 2 lies on its back
+field bug[SWARM] {
+    mode: int, body: int, age: int, tint: int,
+    x: real, z: real, face: real, stride: real
+}
+rng night = 7
+
+state hog = 0
+state hogX = 0.0
+state hogZ = 0.0
+state hogY = 0.0
+state speedX = 0.0
+state speedZ = 0.0
+state face = 0.0
+state curl = 0.0           // 0 on its feet, 1 rolled up
+state stride = 0.0
+state rest = 0             // ticks until the next dash
+state held = false
+state eyeX = 0.0
+state eyeZ = 0.0
+state petals = 0
+state caught = 0
+state left = 0
+state dawn = 0.0
+state wait = 0
+state floods = 0
+state outcome = 0
+state bitten = -999      // tick of the last lost petal
+
+fn start() {
+    petals, caught = petalCount, 0
+    left, dawn = nightSeconds, 0.0
+    outcome, wait = 0, 90
+    rest, floods = 0, 0
+    held = false
+    face, curl = 0.0, 0.0
+    bitten = -999
+    stride = 0.0
+    for i in 0..SWARM { bug[i].mode = 0 }
+    p3Reset()
+    p3Configure(PLAY_HZ, 4, 0.0, -18.0, 0.0)
+    let ground = p3Plane(0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+    p3Material(ground, 0.9, 0.1, THING_LAYER, P3_ALL)
+    p3Capsule(0.0, 0.7, 0.0, 0.3, 0.4, 0.0)    // the stem of the flower
+    map()
+    for i in 0..playObjects { build(i) }
+    hog = p3Sphere(0.0, HOG, 2.2, HOG, 6.0)
+    p3Material(hog, 0.9, 0.0, HOG_LAYER, P3_ALL)
+    p3Damping(hog, 0.0, 0.3)
+    look()
+    eyeX, eyeZ = hogX, hogZ
+    nvFieldGoal(0, 0.0, 0.0)
+    nvFieldFlood(0)
+}
+
+// The walkable ground. Beds and hedges are too high to climb. Grass is
+// slower than the paths, a puddle is slower still.
+fn map() {
+    nvReset(50, 38, -12.5, -9.5, 0.5)
+    nvRules(1, true)
+    nvBox(0.0, -0.5, 0.0, 12.5, 0.5, 9.5, 1.0, 0.0, 1.0)
+    for i in 0..playObjects {
+        if playObject[i].tag == BED || playObject[i].tag == HEDGE {
+            nvBox(playObject[i].x, playObject[i].value * 0.5, playObject[i].y,
+                playObject[i].width * 0.5, playObject[i].value * 0.5, playObject[i].height * 0.5,
+                1.0, 0.0, 9.0)
+        }
+    }
+    nvBuild(0.3, BUG)
+    nvWeigh(0.0, 0.0, 99.0, 99.0, 2)
+    for i in 0..playObjects {
+        let w = playObject[i].width * 0.5
+        let h = playObject[i].height * 0.5
+        if playObject[i].tag == PATH { nvWeigh(playObject[i].x, playObject[i].y, w, h, 1) }
+    }
+    for i in 0..playObjects {
+        let w = playObject[i].width * 0.5
+        let h = playObject[i].height * 0.5
+        if playObject[i].tag == PUDDLE { nvWeigh(playObject[i].x, playObject[i].y, w, h, 5) }
+        if playObject[i].tag == GATE { nvWeigh(playObject[i].x, playObject[i].y, 1.2, 0.5, 6) }
+    }
+}
+fn build(i: int) {
+    let x = playObject[i].x
+    let z = playObject[i].y
+    let w = playObject[i].width * 0.5
+    let h = playObject[i].height * 0.5
+    let v = playObject[i].value
+    let tag = playObject[i].tag
+    thing[i].body = 0
+    thing[i].block = -1
+    thing[i].joint = -1
+    if tag == BED || tag == HEDGE { thing[i].body = p3Box(x, v * 0.5, z, w, v * 0.5, h, 0.0) }
+    if tag == POST { thing[i].body = p3Capsule(x, 0.8, z, 0.16, 0.7, 0.0) }
+    if tag == CRATE {
+        // The value turns a crate.
+        thing[i].body = p3Box(x, w, z, w, w, w, 1.6)
+        p3Rotate(thing[i].body, 0.0, 1.0, 0.0, v)
+        thing[i].block = nvBlockBox(x, z, w, w, p3Cos(v), p3Sin(v))
+    }
+    if tag == LOG {
+        // A capsule stands along Y. Lay it down along X, then turn it.
+        let id = p3Capsule(x, h, z, h, w - h, 3.0)
+        p3Rotate(id, 0.0, 0.0, 1.0, pi * 0.5)
+        turn(id, v)
+        p3Damping(id, 0.05, 0.5)
+        thing[i].body = id
+        thing[i].block = nvBlockBox(x, z, w, h, p3Cos(v), p3Sin(v))
+    }
+    if tag == GATE {
+        // One leaf on a post. A motor pulls it shut.
+        let id = p3Box(x, 0.45, z, w, 0.35, 0.05, 1.0)
+        p3Material(id, 0.2, 0.1, THING_LAYER, HOG_LAYER | BUG_LAYER)
+        thing[i].body = id
+        thing[i].joint = p3Hinge(0, id, x - v * w, 0.45, z, 0.0, 1.0, 0.0)
+        p3Limit(thing[i].joint, -1.9, 1.9)
+    }
+    if thing[i].body > 0 && tag != GATE {
+        p3Material(thing[i].body, 0.7, 0.1, THING_LAYER, P3_ALL)
+    }
+}
+// Turn a body around the world's Y axis, after the rotation that it has.
+fn turn(id: int, angle: real) {
+    let s = p3Sin(angle * 0.5)
+    let c = p3Cos(angle * 0.5)
+    p3Turn(id, c * p3Body[id].qx + s * p3Body[id].qz, c * p3Body[id].qy + s * p3Body[id].qw,
+        c * p3Body[id].qz - s * p3Body[id].qx, c * p3Body[id].qw - s * p3Body[id].qy)
+}
+// Copy what the bot, the camera and the page read.
+fn look() {
+    hogX, hogY = p3Body[hog].x, p3Body[hog].y
+    hogZ = p3Body[hog].z
+    speedX, speedZ = p3Body[hog].vx, p3Body[hog].vz
+}
+
+fn roll(command: int) {
+    var x = real(playHeld(command, ACT_right)) - real(playHeld(command, ACT_left))
+    var z = real(playHeld(command, ACT_down)) - real(playHeld(command, ACT_up))
+    let size = sqrt(x * x + z * z)
+    if size > 1.0 { x, z = x / size, z / size }
+    let fast = sqrt(speedX * speedX + speedZ * speedZ)
+    let dashing = rest > DASH_TICKS - 24
+    let top = dashing ? dashSpeed : topSpeed
+    let dx = x * top - speedX
+    let dz = z * top - speedZ
+    let d = sqrt(dx * dx + dz * dz)
+    if d > 0.0001 {
+        let grip = size > 0.0 ? push : push * 0.45
+        let force = p3Body[hog].mass * min(d * real(PLAY_HZ), grip) / d
+        p3Force(hog, dx * force, 0.0, dz * force)
+    }
+    let dash = playHeld(command, ACT_dash)
+    if dash && !held && rest == 0 && size > 0.0 {
+        p3Velocity(hog, x * dashSpeed, p3Body[hog].vy, z * dashSpeed)
+        rest = DASH_TICKS
+        playEmit(EVT_dash, hogX, hogZ, 0.0)
+    }
+    held = dash
+    if rest > 0 { rest -= 1 }
+    if size > 0.0 { face = toward(face, p3Atan2(x, z), 0.2) }
+    curl = mix(curl, fast > 2.6 ? 1.0 : 0.0, 0.16)
+    stride += fast * PLAY_DT
+}
+const DASH_TICKS = 75
+
+fn toward(from: real, to: real, share: real) -> real {
+    var d = to - from
+    if d > pi { d -= pi * 2.0 }
+    if d < -pi { d += pi * 2.0 }
+    let a = from + d * share
+    return a > pi ? a - pi * 2.0 : a < -pi ? a + pi * 2.0 : a
+}
+
+// Crates and logs move their obstacle on the grid. One search then renews
+// the way of every beetle.
+fn obstacles() {
+    for i in 0..playObjects {
+        let id = thing[i].body
+        if playObject[i].tag == GATE {
+            let j = thing[i].joint
+            p3Motor(j, clamp(p3Joint[j].angle * -4.0, -3.0, 3.0), 2.2)
+        }
+        if thing[i].block < 0 || p3Body[id].sleep != 0 { continue }
+        // The long side of a log is its local Y axis.
+        let long = playObject[i].tag == LOG
+        let ax = long ? p3Body[id].yx : p3Body[id].xx
+        let az = long ? p3Body[id].yz : p3Body[id].xz
+        let d = sqrt(ax * ax + az * az)
+        if d > 0.5 { nvMove(thing[i].block, p3Body[id].x, p3Body[id].z, ax / d, -az / d) }
+    }
+    if nvFieldOld(0) {
+        nvFieldFlood(0)
+        floods += 1
+    }
+}
+
+fn spawn() {
+    wait -= 1
+    if wait > 0 { return }
+    // More beetles come as the night grows old.
+    wait = int(mix(slowSpawn, fastSpawn, dawn) * real(PLAY_HZ))
+    var burrows = 0
+    for i in 0..playObjects { if playObject[i].tag == BURROW { burrows += 1 } }
+    var pick = night.int(0, burrows)
+    for i in 0..playObjects {
+        if playObject[i].tag != BURROW { continue }
+        if pick == 0 {
+            appear(playObject[i].x, playObject[i].y)
+            return
+        }
+        pick -= 1
+    }
+}
+fn appear(x: real, z: real) {
+    each b in bug {
+        if b.mode != 0 { continue }
+        let id = p3Sphere(x + night.signed() * 0.2, BUG, z + night.signed() * 0.2, BUG, 0.7)
+        if id < 1 { return }
+        p3Upright(id)
+        p3Material(id, 0.2, 0.0, BUG_LAYER, P3_ALL)
+        b.mode = 1
+        b.body = id
+        b.age = 0
+        b.tint = night.int(0, 4)
+        b.x = x
+        b.z = z
+        b.face = p3Atan2(-x, -z)
+        b.stride = night.real()
+        playEmit(EVT_dig, x, z, 0.0)
+        return
+    }
+}
+
+fn walk(i: int) {
+    let id = bug[i].body
+    let x = p3Body[id].x
+    let z = p3Body[id].z
+    bug[i].x = x
+    bug[i].z = z
+    bug[i].age += 1
+    // Without any way it pushes straight on.
+    let d = max(0.01, sqrt(x * x + z * z))
+    var dx = -x / d
+    var dz = -z / d
+    if d > 1.6 && nvSteer(0, x, z) { dx, dz = nvToX, nvToZ }
+    let cell = nvCell(x, z)
+    let ground = nvOpen(cell) ? real(nvCost[cell]) : 2.0
+    let speed = beetleSpeed * mix(1.0, 1.35, dawn) / (0.75 + 0.25 * min(ground, 5.0))
+    let k = p3Body[id].mass * 9.0
+    p3Force(id, (dx * speed - p3Body[id].vx) * k, 0.0, (dz * speed - p3Body[id].vz) * k)
+    bug[i].face = toward(bug[i].face, p3Atan2(dx, dz), 0.12)
+    bug[i].stride += sqrt(sqr(p3Body[id].vx) + sqr(p3Body[id].vz)) * PLAY_DT
+    if d < 0.95 {
+        p3Remove(id)
+        bug[i].mode = 0
+        petals -= 1
+        bitten = playTick
+        playEmit(EVT_bite, 0.0, 0.0, 0.0)
+    }
+}
+// A beetle that was hit gets a body that can tumble.
+fn flip(i: int, vx: real, vz: real) {
+    let old = bug[i].body
+    let x = p3Body[old].x
+    let z = p3Body[old].z
+    p3Remove(old)
+    let id = p3Sphere(x, BUG + 0.05, z, BUG, 0.5)
+    p3Material(id, 0.5, 0.3, BUG_LAYER, HOG_LAYER | THING_LAYER)
+    p3Damping(id, 0.2, 0.6)
+    p3Velocity(id, vx, 4.5 + night.real() * 1.5, vz)
+    p3Spin(id, vz * 1.6, night.signed() * 5.0, -vx * 1.6)
+    bug[i].mode = 2
+    bug[i].body = id
+    bug[i].age = 0
+    caught += 1
+    playEmit(EVT_catch, x, z, 0.0)
+}
+fn beetleOf(body: int) -> int {
+    for i in 0..SWARM { if bug[i].mode == 1 && bug[i].body == body { return i } }
+    return -1
+}
+fn hits() {
+    let count = p3Events
+    for k in 0..count {
+        let a = p3Event[k].a
+        let b = p3Event[k].b
+        if p3Event[k].speed < 1.8 { continue }
+        let first = beetleOf(a)
+        let i = first >= 0 ? first : beetleOf(b)
+        if i < 0 { continue }
+        let other = first >= 0 ? b : a
+        // The hedgehog and whatever it sends rolling.
+        let vx = other == hog ? speedX : p3Body[other].vx
+        let vz = other == hog ? speedZ : p3Body[other].vz
+        if sqr(vx) + sqr(vz) > 2.2 {
+            let d = max(0.1, sqrt(sqr(bug[i].x - hogX) + sqr(bug[i].z - hogZ)))
+            let out = other == hog ? 3.0 : 0.0
+            flip(i, vx * 0.7 + (bug[i].x - hogX) / d * out, vz * 0.7 + (bug[i].z - hogZ) / d * out)
+        }
+    }
+}
+
+fn advance(command: int) {
+    roll(command)
+    spawn()
+    obstacles()
+    for i in 0..SWARM {
+        if bug[i].mode == 1 { walk(i) }
+        if bug[i].mode == 2 {
+            bug[i].age += 1
+            if bug[i].age > 100 {
+                p3Remove(bug[i].body)
+                bug[i].mode = 0
+            }
+        }
+    }
+    p3Step()
+    hits()
+    look()
+    eyeX = mix(eyeX, hogX + speedX * 0.15, 0.05)
+    eyeZ = mix(eyeZ, hogZ + speedZ * 0.15, 0.05)
+    left = nightSeconds - playTick / PLAY_HZ
+    dawn = clamp(real(playTick) / real(nightSeconds * PLAY_HZ), 0.0, 1.0)
+    if petals <= 0 { outcome = 2 } else if left <= 0 { outcome = 1 }
+}
+
+fn first(tag: int) -> int {
+    for i in 0..playObjects { if playObject[i].tag == tag { return i } }
+    return -1
+}
+
+test "the hedgehog waits on its feet" {
+    playReset()
+    repeat 60 { playStep(0) }
+    assert abs(hogY - HOG) < 0.02
+    assert curl < 0.01
+}
+
+test "it rolls without sliding until a hedge stops it" {
+    playReset()
+    p3Place(hog, 2.0, HOG, 0.0)
+    repeat 45 { playStep(ACT_right) }
+    assert curl > 0.9
+    assert speedX > 5.0
+    assert abs(p3Body[hog].wz * HOG + speedX) < 0.6
+    repeat 200 { playStep(ACT_right) }
+    assert hogX > 11.0 && hogX < 12.1
+}
+
+test "beetles keep to open ground and bite" {
+    playReset()
+    repeat 1500 {
+        playStep(0)
+        for i in 0..SWARM {
+            if bug[i].mode != 1 { continue }
+            for k in 0..playObjects {
+                if playObject[k].tag != BED { continue }
+                assert abs(bug[i].x - playObject[k].x) > playObject[k].width * 0.5 ||
+                    abs(bug[i].z - playObject[k].y) > playObject[k].height * 0.5
+            }
+        }
+    }
+    assert petals < petalCount
+}
+
+test "a log across the path is a detour" {
+    playReset()
+    assert nvSteer(0, -9.0, 0.0)
+    let short = nvLeftCost
+    let i = first(LOG)
+    // The value of a log is its turn. A quarter turn bars the path.
+    turn(thing[i].body, pi * 0.5 - playObject[i].value)
+    p3Place(thing[i].body, -6.5, 0.32, 0.0)
+    p3Wake(thing[i].body)
+    repeat 30 { playStep(0) }
+    assert floods >= 1
+    assert nvSteer(0, -9.0, 0.0)
+    assert nvLeftCost > short
+}
+
+test "the gate opens for the hedgehog and closes" {
+    playReset()
+    let j = thing[first(GATE)].joint
+    p3Place(hog, -0.5, HOG, -2.8)
+    var most = 0.0
+    repeat 45 {
+        playStep(ACT_up)
+        most = max(most, abs(p3Joint[j].angle))
+    }
+    assert most > 0.6
+    assert hogZ < -4.6
+    p3Place(hog, 6.0, HOG, 0.0)
+    repeat 180 { playStep(0) }
+    assert abs(p3Joint[j].angle) < 0.1
+}
+
+test "a dash puts beetles on their backs" {
+    playReset()
+    appear(3.4, 2.2)
+    repeat 4 { playStep(ACT_right) }
+    playStep(ACT_right | ACT_dash)
+    repeat 30 { playStep(ACT_right) }
+    assert caught == 1
+    assert petals == petalCount
+}
+
+test "dawn wins, the last petal loses" {
+    playReset()
+    petals = 0
+    playStep(0)
+    assert outcome == 2
+}

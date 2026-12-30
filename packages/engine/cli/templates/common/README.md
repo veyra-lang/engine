@@ -1,4 +1,4 @@
-# **NAME**
+# __NAME__
 
 ```sh
 npm start        # play in the browser, reloads after each save

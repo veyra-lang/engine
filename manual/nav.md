@@ -137,6 +137,8 @@ fn walk(i: int) {
 
 `nvPath(x0, z0, x1, z1)` returns the number of points and writes them to `nvPoint`. `nvBox`, `nvBuild` and `nvKeep` build the ground. `nvBlockBox`, `nvMove` and `nvUnblock` handle obstacles, `nvFieldOld` tells when to flood again.
 
+The game in [examples/hedgehog](../examples/hedgehog/README.md) leads its beetles this way, around crates that the player pushes.
+
 ## Try it with an agent
 
 > Add six snails that walk from the pond to the lettuce on a flow field. Let me drag two logs, and make the snails walk around them. Grass is slow, the path is fast. Add a rule test that every snail arrives, and show me a picture with the logs in the way.

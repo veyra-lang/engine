@@ -12,3 +12,22 @@
 *.webp binary
 *.jpg binary
 *.png binary
+
+# Written by a tool from the .vey file next to them. A page or a Node program
+# loads this text without a build step, npm packages and the project ZIPs carry
+# it, and CI installs with lifecycle scripts off, so the copies stay in Git.
+# `npm run verify` rebuilds every one and fails on a difference.
+packages/engine/character/source.mjs linguist-generated=true
+packages/engine/gamepad/bytes.mjs linguist-generated=true
+packages/engine/gen/*.mjs linguist-generated=true
+packages/engine/island/source.mjs linguist-generated=true
+packages/engine/lighting/field-bytes.mjs linguist-generated=true
+packages/engine/nav/bytes.mjs linguist-generated=true
+packages/engine/nav/source.mjs linguist-generated=true
+packages/engine/paint/gen/*.mjs linguist-generated=true
+packages/engine/physics/source.mjs linguist-generated=true
+packages/engine/physics3/bytes.mjs linguist-generated=true
+packages/engine/physics3/source.mjs linguist-generated=true
+packages/engine/play/arena-source.mjs linguist-generated=true
+packages/engine/render/*-bytes.mjs linguist-generated=true
+gallery/bridge/sim.vey linguist-generated=true

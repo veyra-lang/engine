@@ -11,14 +11,7 @@ function persist(path, body) {
     throw Error('Refresh ' + path + ' with node tools/render-program.mjs')
   write(file, body)
 }
-for (const name of [
-  'render/space',
-  'render/quality',
-  'render/shapes',
-  'render/normals',
-  'assets/skin',
-  'mesh/pack',
-]) {
+for (const name of ['render/space', 'render/quality', 'render/shapes', 'mesh/pack']) {
   const path = name + '.vey'
   const source = displaySource(read(new URL(path, root), 'utf8'), path)
   const { bytes, manifest } = compile(source, {
@@ -36,8 +29,11 @@ for (const name of [
       throw Error(entry.title + ' at line ' + run.$testLine.value, { cause: e })
     }
   }
+  // The host reads buffers. The columns of a field, named like corner.x, stay inside.
   const slots = Object.fromEntries(
-    manifest.arrays.map(r => [r.name, [r.storage ?? r.ty, r.offset, r.size]]),
+    manifest.arrays
+      .filter(r => !r.name.includes('.'))
+      .map(r => [r.name, [r.storage ?? r.ty, r.offset, r.size]]),
   )
   const release = compile(source, { simd: false, metadata: false, maxBytes }).bytes
   persist(path, source)

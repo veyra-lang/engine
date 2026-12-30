@@ -1,6 +1,5 @@
 import { Vec3, Box3, Sphere, Mat3, Mat4 } from './math.mjs'
 import * as shape from './shapes.mjs'
-import { vertexNormals } from './normals.mjs'
 
 export const DynamicDrawUsage = 35048,
   StreamDrawUsage = 35040
@@ -370,11 +369,38 @@ export class Geometry extends Resource {
     return this.translate(-c.x, -c.y, -c.z)
   }
   computeVertexNormals() {
-    const p = this.attributes.position
+    const p = this.attributes.position,
+      ids = this.index?.array
     if (!p) return this
     let n = this.attributes.normal
     if (!n || n.count !== p.count) n = new Attribute(new Float32Array(3 * p.count), 3)
-    vertexNormals(p, this.index?.array, n.array)
+    n.array.fill(0)
+    const a = new Vec3(),
+      b = new Vec3(),
+      c = new Vec3()
+    const count = ids?.length ?? p.count
+    function accumulate(i) {
+      const k = 3 * i
+      n.array[k] += b.x
+      n.array[k + 1] += b.y
+      n.array[k + 2] += b.z
+    }
+    for (let j = 0; j + 2 < count; j += 3) {
+      const u = ids ? ids[j] : j,
+        v = ids ? ids[j + 1] : j + 1,
+        w = ids ? ids[j + 2] : j + 2
+      a.fromBufferAttribute(p, u)
+      b.fromBufferAttribute(p, v).sub(a)
+      c.fromBufferAttribute(p, w).sub(a)
+      b.cross(c)
+      accumulate(u)
+      accumulate(v)
+      accumulate(w)
+    }
+    for (let j = 0; j < p.count; j++)
+      a.fromBufferAttribute(n, j)
+        .normalize()
+        .toArray(n.array, 3 * j)
     n.needsUpdate = true
     if (n !== this.attributes.normal) this.setAttribute('normal', n)
     return this

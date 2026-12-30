@@ -1,9 +1,8 @@
-import { Mat4, Quat, Vec3 } from '../render/math.mjs'
-import { workspace } from '../render/kernel.mjs'
-import { bytes, layout } from './skin-bytes.mjs'
+import { Mat3, Mat4, Quat, Vec3 } from '../render/math.mjs'
 import { fail } from './bounds.mjs'
 
 const sources = new WeakMap()
+const identity = new Mat4()
 const firstRotation = new Quat(),
   lastRotation = new Quat()
 function exact(target, track, index) {
@@ -102,20 +101,28 @@ function makeTransforms(rig) {
   return { nodes, palettes, update }
 }
 
-const joining = ['JOINTS_0', 'WEIGHTS_0', 'JOINTS_1', 'WEIGHTS_1']
-// Four or eight joints per vertex, side by side. A skin has up to 128.
-function influences({ JOINTS_0: a, WEIGHTS_0: u, JOINTS_1: b, WEIGHTS_1: v }) {
-  if (!a) return null
-  if (!b) return { width: 4, joints: Uint8Array.from(a), weights: u }
-  const joints = new Uint8Array(2 * a.length),
-    weights = new Float32Array(2 * a.length)
-  for (let i = 0; i < a.length; i += 4) {
-    joints.set(a.subarray(i, i + 4), 2 * i)
-    joints.set(b.subarray(i, i + 4), 2 * i + 4)
-    weights.set(u.subarray(i, i + 4), 2 * i)
-    weights.set(v.subarray(i, i + 4), 2 * i + 4)
+function blend(attrs, palette, index, scratch) {
+  const { JOINTS_0: joints, WEIGHTS_0: weights, JOINTS_1: extra, WEIGHTS_1: other } = attrs
+  const first = index * 4
+  if (weights[first] === 1) return palette[joints[first]]
+  const e = scratch.elements
+  e.fill(0)
+  for (let k = 0; k < (extra ? 8 : 4); k++) {
+    const offset = first + (k & 3)
+    const w = (k < 4 ? weights : other)[offset]
+    if (!w) continue
+    const a = palette[(k < 4 ? joints : extra)[offset]].elements
+    for (let j = 0; j < 12; j += 4) {
+      e[j] += w * a[j]
+      e[j + 1] += w * a[j + 1]
+      e[j + 2] += w * a[j + 2]
+    }
+    e[12] += w * a[12]
+    e[13] += w * a[13]
+    e[14] += w * a[14]
   }
-  return { width: 8, joints, weights }
+  e[15] = 1
+  return scratch
 }
 function makePart(part) {
   const attrs = { ...part.attrs }
@@ -127,7 +134,7 @@ function makePart(part) {
     }
   // Joint indices and original weights remain private. A rendered pose
   // needs only regular vertex attributes.
-  for (const key of joining) delete attrs[key]
+  for (const key of ['JOINTS_0', 'WEIGHTS_0', 'JOINTS_1', 'WEIGHTS_1']) delete attrs[key]
   const order = new part.order.constructor(part.order.length)
   return { ...part, attrs, order, bytes }
 }
@@ -140,67 +147,60 @@ function winding(source, order, mirrored) {
       order[j + 2] = source[j + 1]
     }
 }
-const streams = [
-  ['POSITION', 'points', 3],
-  ['NORMAL', 'normals', 3],
-  ['TANGENT', 'tangents', 4],
-]
-let shared
 function projector(rig) {
+  const point = new Vec3(),
+    mixed = new Mat4(),
+    normal = new Mat3()
   const transform = makeTransforms(rig)
   const parts = rig.parts.map(makePart)
   const bounds = { min: new Vec3(), max: new Vec3() }
   const side = []
   function sample(clip, time) {
     transform.update(clip, time)
-    const kernel = (shared ??= workspace(bytes, layout)),
-      { api, bones, joints, weights } = kernel
-    const room = joints.length / 8
-    api.empty()
+    bounds.min.setScalar(Infinity)
+    bounds.max.setScalar(-Infinity)
     for (let i = 0; i < parts.length; i++) {
-      const { node, skin } = rig.bindings[i],
-        joined = rig.joined[i]
+      const { node, skin } = rig.bindings[i]
+      const palette = transform.palettes[skin]
       // glTF skins map straight from mesh-local to scene space. The mesh
       // node's own transform must not be multiplied in a second time.
-      let mirrored = false
-      if (joined) transform.palettes[skin].forEach((m, j) => bones.set(m.elements, 16 * j))
-      else {
-        const fixed = transform.nodes[node].world
-        mirrored = fixed.signedVolume() < 0
-        kernel.matrix.set(fixed.elements)
-        api.orient()
-      }
+      const fixed = palette ? identity : transform.nodes[node].world
+      const mirrored = !palette && fixed.signedVolume() < 0
       const { attrs, order } = parts[i]
       const source = rig.parts[i].attrs
       if (side[i] !== mirrored) {
         winding(rig.parts[i].order, order, mirrored)
         side[i] = mirrored
       }
-      const count = source.POSITION.length / 3,
-        width = joined?.width ?? 0
-      for (let first = 0; first < count; first += room) {
-        const n = Math.min(room, count - first)
-        for (const [name, column, size] of streams)
-          if (attrs[name])
-            kernel[column].set(source[name].subarray(size * first, size * (first + n)))
-        if (joined) {
-          joints.set(joined.joints.subarray(width * first, width * (first + n)))
-          weights.set(joined.weights.subarray(width * first, width * (first + n)))
+      if (attrs.NORMAL && !palette) normal.getNormalMatrix(fixed)
+      for (let j = 0, v = 0; j < source.POSITION.length; j += 3, v++) {
+        const matrix = palette ? blend(source, palette, v, mixed) : fixed
+        point.fromArray(source.POSITION, j).applyMatrix4(matrix)
+        point.toArray(attrs.POSITION, j)
+        bounds.min.min(point)
+        bounds.max.max(point)
+        if (attrs.NORMAL) {
+          if (palette) normal.getNormalMatrix(matrix)
+          point.fromArray(source.NORMAL, j).applyMatrix3(normal).normalize()
+          if (point.lengthSq() === 0) point.set(0, 1, 0)
+          point.toArray(attrs.NORMAL, j)
         }
-        api.place(n, width, !!attrs.NORMAL, !!attrs.TANGENT, mirrored ? -1 : 1)
-        for (const [name, column, size] of streams)
-          attrs[name]?.set(kernel[column].subarray(0, size * n), size * first)
+        if (attrs.TANGENT) {
+          const offset = v * 4
+          point
+            .fromArray(source.TANGENT, offset)
+            .transformDirection(matrix)
+            .toArray(attrs.TANGENT, offset)
+          attrs.TANGENT[offset + 3] = source.TANGENT[offset + 3] * (mirrored ? -1 : 1)
+        }
       }
     }
-    bounds.min.fromArray(kernel.low)
-    bounds.max.fromArray(kernel.high)
   }
   return { sample, parts, bounds }
 }
 
 export function embedRig(model, rig) {
   rig.parts = model.parts
-  rig.joined = rig.parts.map(part => influences(part.attrs))
   const base = projector(rig)
   base.sample(null, 0)
   model.parts = base.parts

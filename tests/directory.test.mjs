@@ -41,13 +41,21 @@ test('a packaged module keeps its code and its names, types and addresses', () =
   assert.equal(e.ticks.value, 3)
 })
 test('a packaged module leaves out the names that no script mentions', () => {
-  const { bytes } = compile(source, { simd: false, metadata: true })
-  const small = directory(bytes, 'const { ticks } = vm.s; draw(vm.a.hens.x, vm.a.scores)')
+  const { bytes, manifest } = compile(source, { simd: false, metadata: true })
+  const small = directory(bytes, {
+    scripts: 'const { ticks } = vm.s; draw(vm.a.hens.x, vm.a.scores)',
+    library: true,
+  })
   const [section] = WebAssembly.Module.customSections(new WebAssembly.Module(small), 'veyra')
-  const { arrays, globals } = JSON.parse(new TextDecoder().decode(section))
+  const { functions, arrays, globals } = JSON.parse(new TextDecoder().decode(section))
+  assert.deepEqual(functions, manifest.functions)
   assert.deepEqual(
     arrays.map(v => v.name),
     ['scores', 'hens.x'],
+  )
+  assert.deepEqual(
+    arrays.map(v => v.bytes),
+    [1600, 16],
   )
   assert.deepEqual(
     globals.map(v => v.name),

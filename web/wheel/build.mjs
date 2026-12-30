@@ -21,7 +21,7 @@ const scripts = () =>
     .join('\n')
 export async function buildWheel(out = 'docs', { root = process.cwd(), inspect = false } = {}) {
   const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
-  const bytes = directory(compileWheel(), inspect ? undefined : scripts())
+  const bytes = directory(compileWheel(), inspect ? {} : { scripts: scripts() })
   const vm = machine(bytes)
   const plans = Array.from({ length: 50 }, (_, k) => k + 1).map(id => {
     const route = delivery(vm, id)

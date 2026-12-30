@@ -3,8 +3,9 @@
 // types and addresses. Keep those and leave the machine code untouched.
 // `scripts` is the text of the scripts that read the module. When it is given,
 // a name that they never mention is left out too. The scripts must not build
-// such names from parts.
-export function directory(bytes, scripts) {
+// such names from parts. `library` keeps what vm.call and snapshots read:
+// function signatures and the byte length of each array.
+export function directory(bytes, { scripts, library = false } = {}) {
   const pieces = [bytes.subarray(0, 8)]
   let at = 8
   const whole = () => {
@@ -29,18 +30,23 @@ export function directory(bytes, scripts) {
     at = end
   }
   const [section] = WebAssembly.Module.customSections(new WebAssembly.Module(bytes), 'veyra')
-  const { version, arrays, globals, growth } = JSON.parse(new TextDecoder().decode(section))
-  if (growth) throw Error('A packaged game uses fixed storage')
+  const { version, functions, arrays, globals, growth } = JSON.parse(
+    new TextDecoder().decode(section),
+  )
+  if (growth || arrays.some(v => v.kind === 'mask'))
+    throw Error('A packaged program uses fixed buffers')
   const words = scripts && new Set(scripts.match(/[A-Za-z_][A-Za-z_0-9]*/g))
   const used = ({ name }) => !words || name.split('.').every(part => words.has(part))
   const text = JSON.stringify({
     version,
-    arrays: arrays.filter(used).map(({ name, ty, storage, offset, size }) => ({
+    ...(library && { functions }),
+    arrays: arrays.filter(used).map(({ name, ty, storage, offset, size, bytes }) => ({
       name,
       ty,
       storage,
       offset,
       size,
+      ...(library && { bytes }),
     })),
     globals: globals.filter(used).map(({ name, ty }) => ({ name, ty })),
   })

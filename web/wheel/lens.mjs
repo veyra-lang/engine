@@ -1,5 +1,6 @@
 import { kitchenSun, windows } from './atmosphere.mjs'
 import * as R from '@veyra-lang/engine/render'
+import { rainfall } from './hours.mjs'
 
 // Recover camera-space positions from the actual depth buffer. Projected
 // hemisphere samples estimate both lost skylight and a little reflected
@@ -12,7 +13,9 @@ uniform float focus,nearPlane,farPlane,aperture,grade;
 uniform float steps,hazeReach;
 uniform vec3 hazeLight;
 uniform mat4 cameraToWorld;
+uniform float exposure,dayShare;
 ${windows}
+${rainfall}
 #ifdef BEAMS
 uniform highp sampler2DShadow direct;
 uniform mat4 rayToShadow;
@@ -61,6 +64,19 @@ void main(){
  nr*=inversesqrt(max(1.e-14,dot(nr,nr)));
  vec3 surface=texture(image,coord).rgb;
  float seed=scatter(gl_FragCoord.xy);
+ if(rushAmount>.01){
+   // Smear only the rim of the frame. The rider and the road ahead stay sharp.
+   vec2 out2=coord-heart;
+   float rim=smoothstep(.12,.62,dot(out2,out2)*2.6)*rushAmount;
+   if(rim>.004){
+     vec3 sum=surface;
+     for(int i=1;i<6;i++){
+       float t=(float(i)-.5+seed)*.0125*rim;
+       sum+=vec3(texture(image,coord-out2*t*1.12).r,texture(image,coord-out2*t).g,texture(image,coord-out2*t*.88).b);
+     }
+     surface=sum/6.;
+   }
+ }
  const mat2 rotor=mat2(-.73737,.67549,-.67549,-.73737);
  vec2 spoke=vec2(cos(seed*6.283),sin(seed*6.283));
  float nearWeight=1.-smoothstep(focus-2.61,focus-1.10,z);
@@ -102,8 +118,8 @@ void main(){
     vec3 hit=(cameraToWorld*vec4(p,1.)).xyz;
     float beam=transmittance(throughGlass(hit));
     float strength=smoothstep(.1,.53,abs(z-focus)/max(.1,focus))*.33+.67;
-    colour*=mix(vec3(1.),vec3(.683,.749,.831)+vec3(.602,.468,.312)*beam,strength);
-    colour+=vec3(.054,.061,.071)*clerestory(p)*smoothstep(max(.0,focus-1.),focus+5.17,z);
+    colour*=mix(vec3(1.),vec3(.683,.749,.831)+dayShare*vec3(.602,.468,.312)*beam,strength);
+    colour+=dayShare*vec3(.054,.061,.071)*clerestory(p)*smoothstep(max(.0,focus-1.),focus+5.17,z);
  }
 
  vec2 ap=coord-.5;
@@ -111,7 +127,7 @@ void main(){
  colour+=(.122/steps)*glow;
 #ifdef BEAMS
  float lightCone=sunlight(p,seed);
- colour+=beamColor*lightCone;
+ colour+=beamColor*lightCone*dayShare;
 #endif
  // The far end of a long room receives a broad pool of light. Carry it
  // over the haze and sky together so the floor has no visible cut line.
@@ -123,8 +139,15 @@ void main(){
    float skylight=.28+.72*pow(front,9.);
    float reach=smoothstep(.42,.956,z/hazeReach);
    vec3 air=colour*(.72+.28*smoothstep(-.19,.079,path.y));
-   air+=hazeLight*airBand*skylight;
+   air+=hazeLight*airBand*skylight*dayShare;
    colour=mix(colour,air,reach);
+ }
+ colour=wet(colour,z);
+ colour*=exposure*(1.+flash*.42);
+ if(glint>.001){
+   float ring=length((coord-heart)*vec2(ray.x/ray.y,1.));
+   float wave=1.-glint;
+   colour+=glintColor*glint*(.16*exp(-6.*ring*ring)+.34*exp(-90.*pow(ring-wave*.62,2.))*glint);
  }
  colour*=1.071-.393*edge;
  float g=dot(colour,vec3(.24,.69,.07));
@@ -165,6 +188,16 @@ export function filmLens(renderer) {
     direct: { value: null },
     density: { value: 0.143 },
     beamColor: { value: new R.Vec3(0.767, 0.531, 0.27) },
+    exposure: { value: 1 },
+    dayShare: { value: 1 },
+    rainAmount: { value: 0 },
+    rainClock: { value: 0 },
+    rainSlant: { value: 0 },
+    flash: { value: 0 },
+    rushAmount: { value: 0 },
+    glint: { value: 0 },
+    glintColor: { value: new R.RGB() },
+    heart: { value: new R.Vec2(0.5, 0.42) },
   }
   const surface = new R.Program({
     uniforms,
@@ -273,8 +306,20 @@ export function filmLens(renderer) {
     quad.material = shafts ? beams : surface
     renderer.render(world, camera)
   }
+  function film({ rush, rain, flash, exposure, dim, clock, slant, glint, tint }) {
+    uniforms.rushAmount.value = rush
+    uniforms.rainAmount.value = rain
+    uniforms.rainClock.value = clock
+    uniforms.rainSlant.value = slant
+    uniforms.flash.value = flash
+    uniforms.exposure.value = exposure
+    uniforms.dayShare.value = dim
+    uniforms.glint.value = glint
+    if (tint !== undefined) uniforms.glintColor.value.set(tint)
+  }
   return {
     shoot,
+    film,
     dispose() {
       buffer?.dispose()
       quad.geometry.dispose()

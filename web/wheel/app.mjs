@@ -1,12 +1,19 @@
 import { machine, hz } from './runtime.mjs'
 import { tools } from './gear.mjs'
 import { moonView } from './view.mjs'
-import { records, coursesByName } from './records.mjs'
+import { records, coursesByName, delivered, dayNumber, format } from './records.mjs'
 import { bindInputs } from './input.mjs'
 import { interfaceFor, by } from './ui.mjs'
 import { foley } from './foley.mjs'
 import { wardrobe } from './wardrobe.mjs'
 import { sailing } from './sailing.mjs'
+import { recorder, encode, decode, player, fromMasks, feed, RETRY, RELEASE } from './tape.mjs'
+import { rivalFor } from './rivals.mjs'
+import { shiftBook, stops, hours } from './shift.mjs'
+import { errandBook } from './quests.mjs'
+import { ledger, rankOf } from './ledger.mjs'
+import { director, clipRecorder } from './showreel.mjs'
+import { styleMeter, shiftHud, cards, menuChips, finishCard } from './modes.mjs'
 import { watchGamepad, navigateGamepad, Pad } from '../../packages/engine/gamepad/index.mjs'
 
 const params = new URLSearchParams(location.search)
@@ -17,7 +24,8 @@ const immediate = params.get('play') === '1' && !preview
 const slow = matchMedia('(prefers-reduced-motion: reduce)')
 const plans = __WHEEL_LINES__
 const canvas = by('game')
-const vm = machine(Uint8Array.from(atob(__WHEEL_WASM__), s => s.charCodeAt(0)))
+const program = new WebAssembly.Module(Uint8Array.from(atob(__WHEEL_WASM__), s => s.charCodeAt(0)))
+const vm = machine(program)
 const { e, a, s } = vm
 const book = records(undefined, { cost: tier => e.itemCost(tier) })
 const sound = foley()
@@ -30,6 +38,30 @@ vm.start(menuId)
 if (!preview) e.equip(book.settings.gear)
 const view = moonView(canvas, vm, { mode: book.settings.quality })
 const { quality } = view
+const styles = ledger()
+const errands = errandBook(undefined, { nights: () => shiftOpen() })
+const shift = shiftBook()
+const tape = recorder()
+const rival = preview ? null : rivalFor(program, view.world, view.kit)
+const reel = director(vm)
+const clip = clipRecorder(canvas, () => sound.stream())
+let guest = preview ? null : challenge()
+let ride = null,
+  lastRide = null,
+  playback = null,
+  rivalKind = '',
+  closing = 0,
+  falls = 0,
+  lastStop = { gain: 0, time: 0 }
+const onShift = () => !!shift.run
+const deliveries = () => book.rows.filter(delivered).length
+const shiftOpen = () => deliveries() >= 3 || shift.best.nights > 0
+// Reaching an hour on a Night Shift opens its sky for every course.
+const openSkies = () => (shift.best.stop > 0 ? Math.min(7, shift.best.stop + 1) : 0)
+function challenge() {
+  const code = /^#ride=([\w-]+)$/.exec(location.hash)?.[1]
+  return code ? decode(code) : null
+}
 let screen = preview ? 'preview' : 'menu',
   held = false,
   beginning = true,
@@ -78,7 +110,61 @@ const ui = interfaceFor(vm, book, {
     voyage?.refresh()
   },
   split: () => splits.at(-1),
+  page: id => pages.page(id),
+  act: action,
+  leaveCard(card) {
+    if (card === 'treat') return true
+    if (card !== 'dawn') return false
+    endShift()
+    return true
+  },
+  skies() {
+    const open = openSkies()
+    if (!open) return ''
+    const option = (value, label) =>
+      '<option value="' +
+      value +
+      '"' +
+      (book.settings.sky === value ? ' selected' : '') +
+      '>' +
+      label +
+      '</option>'
+    return (
+      '<label>Sky<select data-field="sky">' +
+      option(-1, 'Daylight') +
+      hours
+        .slice(0, open)
+        .map((name, i) => option(i, name))
+        .join('') +
+      '</select></label>'
+    )
+  },
 })
+const pages = cards({
+  shift,
+  errands,
+  styles,
+  book,
+  shiftOpen,
+  delivered: deliveries,
+  tonight: dayNumber,
+  guest: () => guest,
+  lastStop: () => lastStop,
+  newSky: reached => (reached > skyBefore ? hours[Math.min(6, reached)] : ''),
+})
+let skyBefore = shift.best.stop
+const meter = styleMeter(vm, {
+  cheer(kind, worth, flow) {
+    if (!still()) view.cheer(worth, flow)
+    sound.tune()?.flourish(Math.min(9, flow + (kind === 10 ? 1 : 0)), Math.min(1, worth / 420))
+  },
+  gap: () =>
+    rival?.active && screen === 'ride' && !done && s.lap > 90 ? rival.gap(s.cs, tape.ticks) : null,
+})
+function skyFor() {
+  if (onShift()) return shift.run.stop
+  return book.settings.sky >= 0 && book.settings.sky < openSkies() ? book.settings.sky : null
+}
 const controls = bindInputs({
   stage: by('stage'),
   steer: by('steer'),
@@ -153,6 +239,11 @@ const pad = preview
           pad.consumeButtons()
           return
         }
+        if (screen === 'replay') {
+          if (pressed & (Pad.south | Pad.east | Pad.start)) closeReplay()
+          pad.consumeButtons()
+          return
+        }
         if (screen !== 'ride' || done) return
         if (pressed & Pad.start) ui.open('pause')
         else if (pressed & Pad.west) retry()
@@ -214,7 +305,9 @@ function resetClock() {
 }
 function pauseClock() {
   held = true
-  e.cancelJump()
+  if (screen === 'ride' && !done) order(RELEASE)
+  else e.cancelJump()
+  sound.tune()?.hush()
   controls.clear(true)
   pad?.consumeButtons()
   sound.stop()
@@ -226,11 +319,20 @@ function resumeClock() {
   if (held && screen === 'ride') canvas.focus({ preventScroll: true })
   if (held && screen === 'menu') voyage?.refresh()
   held = false
+  sound.tune()?.wake()
   resetClock()
   schedule()
 }
+// Commands that act outside a tick also belong to the tape.
+function order(code) {
+  feed(e, code)
+  tape.push(code)
+}
 function settings() {
   quality.setMode(book.settings.quality)
+  sound.setMusic(book.settings.music)
+  view.setHour(skyFor())
+  if (!book.settings.rival && rivalKind !== 'guest') rival?.load(null)
   resetClock()
   draw()
 }
@@ -248,37 +350,84 @@ function prepare(id) {
   clipIntro = 0
   clipIndex = 0
   clipTick = 0
+  closing = 0
+  falls = 0
+  playback = null
+  tape.clear()
+  view.setHour(preview ? null : skyFor())
   e.idle(elapsed)
   controls.clear()
   ui.select()
 }
+function chooseRival(id) {
+  rivalKind = ''
+  if (!rival) return
+  let next = null
+  if (!onShift()) {
+    if (guest?.level === id) {
+      next = guest
+      rivalKind = 'guest'
+    } else if (book.settings.rival && delivered(book.rows[id - 1])) {
+      next = styles.tapeFor(id)
+      rivalKind = next ? 'self' : 'house'
+      next ??= fromMasks(id, plans[id - 1], 0)
+    }
+  }
+  if (!rival.load(next)) rivalKind = ''
+}
 function select(id, options) {
+  if (onShift()) leaveShift()
   if (preview || !Number.isInteger(id) || id < 1 || id > coursesByName.length) return
   prepare(id)
   switchTo('menu')
   voyage.enter(options)
   beginning = true
+  sound.tune()?.end()
+  chips()
   resumeClock()
   draw()
 }
+function chips() {
+  if (!preview) menuChips({ shift, errands, open: shiftOpen(), guest })
+}
 function run(auto = true) {
   if (preview || screen !== 'menu' || ui.modal()) return
-  if (!book.canRide(s.level)) {
+  if (!book.canRide(s.level) && guest?.level !== s.level) {
     select(book.frontier)
     return
   }
+  launch(auto)
+}
+function launch(auto) {
   e.idle(elapsed)
+  ride = {
+    level: s.level,
+    gear: s.attachment,
+    rule: s.twist,
+    perks: s.perks,
+    baker: book.style.baker,
+    cheese: book.style.cheese,
+  }
+  tape.clear()
+  chooseRival(s.level)
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   sound.equip(wardrobeUI.value.cheese)
   sound.set(book.settings.sound)
   controls.begin(auto)
   switchTo('ride')
   ui.reset()
+  meter.reset()
   ui.update()
+  meter.update()
+  shiftHud(shift.run, shift.here())
+  sound.setMusic(book.settings.music)
+  const hour = skyFor()
+  sound.tune()?.begin(s.theme, s.level, hour !== null && hour < 6)
   resumeClock()
 }
 function restart() {
-  if (preview || !book.canRide(s.level)) return
+  if (onShift()) return
+  if (preview || (!book.canRide(s.level) && guest?.level !== s.level)) return
   prepare(s.level)
   beginning = false
   switchTo('menu')
@@ -286,11 +435,11 @@ function restart() {
 }
 function retry() {
   if (screen !== 'ride') return
-  if (rush) {
+  if (rush && !onShift()) {
     restart()
     return
   }
-  e.retry()
+  order(RETRY)
   controls.begin(controls.auto)
   beginning = false
   ui.update()
@@ -317,6 +466,271 @@ function teaserStep() {
     clipIndex++
   }
 }
+// A Night Shift stop uses the same motor with house rules set before the
+// first tick. Falls take a heart. The course itself stays unchanged.
+function nextStop() {
+  const stop = shift.here()
+  prepare(stop.level)
+  e.houseRules(stop.rule, shift.run.perks)
+  if (screen === 'finish' || screen === 'replay') switchTo('menu')
+  if (screen === 'menu') voyage?.park()
+  beginning = true
+  launch(true)
+}
+function startShift(seed) {
+  wardrobeUI.returnLoan()
+  rush = false
+  skyBefore = shift.best.stop
+  shift.begin(seed, pages.heat)
+  nextStop()
+}
+function leaveShift() {
+  const run = shift.leave()
+  if (!run) return
+  book.deposit(run.coins)
+  const cards = styles.note({ stop: run.stop + Number(run.won), dawns: Number(run.won) })
+  const paid = errands.finish({ ...nothing, stop: run.stop + Number(run.won) })
+  book.deposit(paid.coins + cards.reduce((n, c) => n + c.coins, 0))
+  wardrobeUI.showWallet()
+  shiftHud(null)
+  view.setHour(skyFor())
+}
+function endShift() {
+  ui.exit(false)
+  const last = s.level
+  leaveShift()
+  select(book.canRide(last) ? last : book.frontier)
+}
+const nothing = {
+  coins: 0,
+  won: 0,
+  count: Array(11).fill(0),
+  crumbs: 0,
+  flow: 0,
+  flair: 0,
+  clean: false,
+}
+function nightResult() {
+  const run = shift.run
+  const reached = run.stop + Number(run.won)
+  return (
+    'Mimo Night Shift · ' +
+    new Date(dayNumber() * 86400000).toISOString().slice(0, 10) +
+    '\n' +
+    Array.from({ length: stops }, (_, i) =>
+      i < reached ? '🌕' : i === reached ? '🌘' : '🌑',
+    ).join('') +
+    ' ' +
+    reached +
+    '/' +
+    stops +
+    ' · ' +
+    run.score.toLocaleString('en-US') +
+    ' style'
+  )
+}
+async function copy(text, button, done) {
+  const old = button.textContent
+  try {
+    await navigator.clipboard.writeText(text)
+    button.textContent = done
+  } catch {
+    button.textContent = 'Copy blocked'
+  }
+  setTimeout(() => {
+    button.textContent = old
+  }, 1800)
+}
+// Buttons inside the cards. Returns true when the card is finished with.
+function action(data, card) {
+  if (data.heat !== undefined) {
+    pages.setHeat(Number(data.heat))
+    ui.open('shift', false)
+    return true
+  }
+  if (data.treat !== undefined) {
+    if (shift.take(data.treat)) {
+      ui.exit(false)
+      nextStop()
+    }
+    return true
+  }
+  switch (data.act) {
+    case 'nightGo':
+    case 'nightAny':
+      ui.exit(false)
+      startShift(data.act === 'nightGo' ? dayNumber() : Math.floor(Math.random() * 2 ** 31))
+      return true
+    case 'nightAgain':
+      ui.exit(false)
+      leaveShift()
+      select(book.last)
+      ui.open('shift')
+      return true
+    case 'nightEnd':
+    case 'nightHome':
+      endShift()
+      return true
+    case 'nightShare':
+      copy(nightResult(), by('content').querySelector('[data-act=nightShare]'), 'Copied')
+      return true
+    case 'guestGo':
+      ui.exit(false)
+      select(guest.level)
+      run(true)
+      return true
+    case 'retry':
+      if (!onShift()) return false
+      ui.exit(false)
+      retry()
+      return true
+  }
+  return false
+}
+function finishRide() {
+  const count = meter.count()
+  const base = {
+    count,
+    coins: s.pocket,
+    crumbs: s.crumbs,
+    flow: s.flowBest,
+    flair: s.flair,
+    clean: s.clean,
+    won: 1,
+  }
+  lastRide = { ...ride, result: s.result, runs: tape.runs.map(run => [...run]) }
+  if (onShift()) {
+    lastStop = shift.deliver({
+      flair: s.flair,
+      coins: s.pocket,
+      seconds: s.result / 120,
+      par: s.par / 120,
+    })
+    const paid = errands.finish({ ...base, stop: shift.run.stop + 1 })
+    const { fresh } = styles.ride({ ...base, level: s.level, won: false })
+    shift.run.coins += paid.coins + fresh.reduce((n, c) => n + c.coins, 0)
+    return
+  }
+  const row = book.rows[s.level - 1]
+  const faster = !row.best || s.result < row.best
+  const own = book.canRide(s.level)
+  improved = book.win(vm, { rush, splits })
+  const beat = !!rival?.active && s.result < rival.ride.result
+  const rank = rankOf(vm, s.flair)
+  if (own && (faster || !styles.rows[s.level - 1].tape)) {
+    const text = encode(lastRide)
+    if (text.length < 48000) styles.keep(s.level, text)
+  }
+  const { record, fresh } = styles.ride({
+    ...base,
+    level: s.level,
+    won: own,
+    rank,
+    beat,
+    guest: rivalKind === 'guest',
+  })
+  const paid = errands.finish({ ...base, beat, stop: 0 })
+  const more = styles.note({ streak: paid.streak })
+  const cardsFound = fresh.concat(more)
+  book.deposit(paid.coins + cardsFound.reduce((n, c) => n + c.coins, 0))
+  finishCard({
+    s,
+    record,
+    result: rank,
+    beat,
+    errands: paid,
+    cardsFound,
+    rival: rival?.active
+      ? {
+          name: { guest: 'their ghost', self: 'your best', house: 'Mimo’s line' }[rivalKind],
+          result: rival.ride.result,
+        }
+      : null,
+  })
+}
+function startReplay() {
+  if (!lastRide || screen !== 'finish') return
+  playback = player(vm, lastRide)
+  rival?.hide()
+  done = false
+  beginning = false
+  reel.reset()
+  by('reelName').textContent = coursesByName[lastRide.level - 1]
+  by('reelNote').textContent = format(lastRide.result) + ' s'
+  by('reelClip').hidden = !clip.supported
+  switchTo('replay')
+  sound.equip(wardrobeUI.value.cheese)
+  sound.set(book.settings.sound)
+  sound.tune()?.begin(s.theme, s.level)
+  resumeClock()
+}
+function closeReplay() {
+  if (screen !== 'replay') return
+  finishClip()
+  // Finish the same tape without painting. The award card needs its state.
+  while (playback && !playback.done && s.phase !== 2) playback.step()
+  for (let i = 0; i < 335; i++) e.advance(0)
+  playback = null
+  done = true
+  sound.stop()
+  sound.tune()?.end()
+  switchTo('finish')
+  measureFinish()
+  resumeClock()
+}
+function finishClip(save = false) {
+  by('reelClip').setAttribute('aria-pressed', 'false')
+  by('reelClip').textContent = 'Save clip'
+  if (clip.busy) clip.stop(save ? 'mimo-' + String(s.level).padStart(2, '0') : '')
+}
+function photo() {
+  draw()
+  canvas.toBlob(blob => {
+    if (!blob) return
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = 'mimo-' + String(s.level).padStart(2, '0') + '.png'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 9000)
+  }, 'image/png')
+}
+if (!preview) {
+  by('nightChip').onclick = () => ui.open('shift')
+  by('errandChip').onclick = () => ui.open('errands')
+  by('guestChip').onclick = () => ui.open('guest')
+  by('replay').onclick = startReplay
+  by('reelClose').onclick = closeReplay
+  by('reelPhoto').onclick = photo
+  by('reelClip').onclick = () => {
+    if (clip.busy) return finishClip(true)
+    // Start again from the first tick so the clip holds the whole ride.
+    playback = player(vm, lastRide)
+    reel.reset()
+    if (!clip.start()) return
+    by('reelClip').setAttribute('aria-pressed', 'true')
+    by('reelClip').textContent = 'Stop and save'
+  }
+  by('dare').onclick = event => {
+    if (!lastRide) return
+    const link = location.href.split(/[?#]/)[0] + '#ride=' + encode(lastRide)
+    copy(link, event.currentTarget, 'Link copied')
+  }
+  window.addEventListener('keydown', event => {
+    if (screen !== 'replay' || ui.modal()) return
+    if (['Escape', 'KeyP', 'Enter', 'NumpadEnter'].includes(event.code)) {
+      if (event.target.closest?.('#reelBar button') && event.code !== 'Escape') return
+      event.preventDefault()
+      closeReplay()
+    }
+  })
+  window.addEventListener('hashchange', () => {
+    const next = challenge()
+    if (!next) return
+    guest = next
+    chips()
+    if (screen === 'menu' && !ui.modal()) ui.open('guest')
+  })
+}
 function step(n) {
   if (held || destroyed || n < 1) return
   if (screen === 'menu' || screen === 'outfit') {
@@ -326,10 +740,32 @@ function step(n) {
     e.idle(elapsed)
   } else if (screen === 'preview') {
     for (let i = 0; i < n; i++) teaserStep()
+  } else if (screen === 'replay') {
+    for (let i = 0; i < n; i++) {
+      playback.step()
+      if (sound.ready && s.phase !== 2) sound.observe(s, a.deck)
+      if (s.phase === 2 && !done) {
+        done = true
+        sound.stop()
+        sound.tune()?.cadence(true)
+      }
+    }
+    if (!done) {
+      sound.mix()
+      follow(n)
+    }
+    if (done && s.duration > 420) {
+      const save = clip.busy
+      if (save) finishClip(true)
+      closeReplay()
+    }
   } else {
     for (let i = 0; i < n; i++) {
       if (done) e.advance(0)
-      else controls.step(vm, pad?.using ? pad.read() : null)
+      else {
+        tape.push(controls.step(vm, pad?.using ? pad.read() : null))
+        rival?.step()
+      }
       if (!done && sound.ready) sound.observe(s, a.deck)
       if (!done && s.checkpoint > previousMark) {
         previousMark = s.checkpoint
@@ -339,9 +775,24 @@ function step(n) {
         ui.open('lost')
         return
       }
-      if (s.phase === 2 && !done) {
+      if (!done && s.falls > falls) {
+        falls = s.falls
+        sound.tune()?.fall()
+        if (onShift()) {
+          if (!shift.fall()) closing = 74
+          shiftHud(shift.run, shift.here())
+        }
+      }
+      if (closing > 0 && --closing === 0) {
+        sound.stop()
+        sound.tune()?.end()
+        ui.open('dawn')
+        return
+      }
+      if (s.phase === 2 && !done && !closing) {
         done = true
-        improved = book.win(vm, { rush, splits })
+        finishRide()
+        sound.tune()?.cadence(true)
         wardrobeUI.showWallet()
         recorded = s.result
         sound.stop()
@@ -350,14 +801,27 @@ function step(n) {
     }
     if (screen === 'ride') {
       ui.update()
-      if (!done) sound.mix()
-      if (done && s.duration >= (still() ? 5 : 335)) {
+      meter.update()
+      if (!done) {
+        sound.mix()
+        follow(n)
+      }
+      if (done && onShift()) {
+        if (s.duration < (still() ? 5 : 190)) return
+        ui.open(shift.run.over ? 'dawn' : 'treat')
+      } else if (done && s.duration >= (still() ? 5 : 335)) {
         switchTo('finish')
         ui.arrive(improved)
         measureFinish()
       }
     }
   }
+}
+// The band listens to the thread first and to the speed second.
+function follow(ticks) {
+  const lift = Math.min(1, Math.max(0, (s.flow - 1) / 6)) * 0.72
+  const roll = Math.min(1, s.pace / 8) * 0.24
+  sound.tune()?.follow(s.phase === 0 ? 0.06 + lift + roll : 0.05, ticks / hz)
 }
 // The celebratory view uses the free part of the window, including on
 // very short landscape displays. Off-axis projection keeps Mimo upright.
@@ -399,6 +863,9 @@ function draw() {
     e.openingView(aspect, s.lap / 96)
     framing = a.framing.v
   }
+  if (screen === 'replay' && !done) framing = reel.frame()
+  if (screen === 'ride' && rival?.active) rival.draw(s, s.time, quality.pressure)
+  else rival?.hide()
   if (screen === 'finish') {
     e.fitWardrobe(0.531, free)
     finishCrop.set(a.framing.v)
@@ -419,7 +886,10 @@ function animate() {
     !destroyed &&
     !held &&
     !document.hidden &&
-    (!still() || screen === 'ride' || (screen === 'outfit' && wardrobeUI.rotating))
+    (!still() ||
+      screen === 'ride' ||
+      screen === 'replay' ||
+      (screen === 'outfit' && wardrobeUI.rotating))
   )
 }
 function tick(time) {
@@ -455,12 +925,15 @@ function shutdown() {
   document.removeEventListener('pointerdown', unlockRide)
   sound.destroy()
   voyage?.dispose()
+  rival?.dispose()
   view.dispose()
 }
 function changedVisibility() {
   resetClock()
   sound.stop()
-  if (document.hidden && screen === 'ride' && !held) ui.open('pause')
+  if (document.hidden) sound.tune()?.hush()
+  else if (!held) sound.tune()?.wake()
+  if (document.hidden && screen === 'ride' && !held && !done) ui.open('pause')
   if (!document.hidden) schedule()
 }
 function resize() {
@@ -470,10 +943,12 @@ function resize() {
   else schedule()
 }
 window.addEventListener('blur', () => {
-  if (!preview && screen === 'ride' && !held) ui.open('pause')
+  if (!preview && screen === 'ride' && !held && !done) ui.open('pause')
 })
 function unlockRide() {
-  if (screen === 'ride' && !held && !sound.ready && book.settings.sound) sound.prepare()
+  if (screen !== 'ride' || held) return
+  if (!sound.ready && book.settings.sound) sound.prepare()
+  sound.tune()
 }
 document.addEventListener('keydown', unlockRide)
 document.addEventListener('pointerdown', unlockRide)
@@ -507,8 +982,15 @@ canvas.addEventListener('webglcontextrestored', () => {
 ui.select()
 e.idle(elapsed)
 switchTo(screen)
-if (!preview) voyage.enter()
+if (!preview) {
+  voyage.enter()
+  chips()
+}
 if (!preview && !skipIntro && (wardrobeUI.preview || params.get('shop') === '1')) wardrobeUI.open()
+if (guest && !skipIntro) {
+  select(guest.level)
+  ui.open('guest')
+}
 if (skipIntro) {
   beginning = false
   run(true)
@@ -550,6 +1032,14 @@ if (__WHEEL_INSPECT__) {
     owned: book.total,
     rush,
     splits: splits.slice(),
+    rival: rival?.active
+      ? { kind: rivalKind, result: rival.ride.result, cs: rival.s.cs, clock: rival.clock }
+      : null,
+    shift: shift.run ? { ...shift.run, route: shift.run.route } : null,
+    errands: errands.today(),
+    tape: lastRide ? encode(lastRide) : '',
+    hour: view.hour,
+    shot: reel.shot,
     resources: { ...view.renderer.info.memory },
     draws: view.renderer.info.render.calls,
     triangles: view.renderer.info.render.triangles,

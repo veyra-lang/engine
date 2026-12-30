@@ -120,6 +120,7 @@ export function interfaceFor(vm, book, host) {
     by('closet').hidden = state !== 'outfit'
     by('hud').hidden = state !== 'ride'
     by('arrival').hidden = state !== 'finish'
+    by('reel').hidden = state !== 'replay'
     by('stage').dataset.page = state
     by('splash').hidden = true
   }
@@ -399,7 +400,11 @@ export function interfaceFor(vm, book, host) {
     panel.dataset.card = id
     let body = '',
       heading = ''
-    if (id === 'equipment' && menu) {
+    const extra = host.page?.(id)
+    if (extra) {
+      heading = extra.heading
+      body = extra.body
+    } else if (id === 'equipment' && menu) {
       heading = 'Gear'
       body = equipment(book, s.level, format)
     } else if (id === 'lost') {
@@ -497,6 +502,9 @@ export function interfaceFor(vm, book, host) {
         '</select></label>'
       body +=
         toggle('Sound effects', 'sound', settings.sound) +
+        toggle('Music', 'music', settings.music) +
+        toggle('Race a ghost', 'rival', settings.rival) +
+        (host.skies?.() ?? '') +
         toggle('Snack chat', 'chat', settings.chat) +
         toggle('Camera flourishes', 'motion', settings.motion)
       if (host.pad()?.connected) {
@@ -554,6 +562,7 @@ export function interfaceFor(vm, book, host) {
     if (resume) host.resumeClock()
   }
   function dismiss() {
+    if (host.leaveCard?.(card)) return
     if (card === 'lost') {
       exit(false)
       host.select(s.level)
@@ -574,7 +583,8 @@ export function interfaceFor(vm, book, host) {
     }
     const f = ev.target.dataset.field
     if (!f || !(f in settings)) return
-    settings[f] = f === 'quality' ? ev.target.value : ev.target.checked
+    settings[f] =
+      f === 'quality' ? ev.target.value : f === 'sky' ? Number(ev.target.value) : ev.target.checked
     if (f === 'sound') {
       host.sound.set(settings.sound)
       host.sound.fire(3)
@@ -601,6 +611,7 @@ export function interfaceFor(vm, book, host) {
       host.select(value)
       return
     }
+    if (button && host.act?.(button.dataset, card)) return
     const id = button?.dataset.act
     if (!id) return
     if (id.startsWith('stage')) {
@@ -682,5 +693,8 @@ export function interfaceFor(vm, book, host) {
     exit,
     dismiss,
     modal: () => panel.open,
+    get card() {
+      return card
+    },
   }
 }

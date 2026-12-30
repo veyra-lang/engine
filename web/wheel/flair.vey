@@ -1,0 +1,191 @@
+// Style is a reading of the ride. Nothing in this file touches the wheel, so
+// a recorded tape gives the same score and the same road as the live run.
+const PERFECT = 1
+const FLIGHT = 2
+const CLOSE = 3
+const EDGE = 4
+const COINS = 5
+const DASH = 6
+const CRUMB = 7
+const SAVE = 8
+const BLOCK = 9
+const RHYTHM = 10
+const FLAIRS = 11
+// Ticks the multiplier rests before the thread starts to unwind.
+const PATIENCE = 264
+const TOP_FLOW = 8
+
+state flair = 0
+state flow = 1
+state thread = .0
+state flowBest = 1
+state flairKind = 0
+state flairWorth = 0
+state flairSerial = 0
+state flairAge = 9999
+state idleThread = 0
+state unwind = 1.0
+state edgeRun = 0
+state dashRun = 0
+state flightFrom = .0
+state flightLive = false
+state wasTipped = false
+state seenHits = 0
+state seenCrumbs = 0
+state seenBlocks = 0
+state seenChain = 0
+state seenLandings = 0
+state lastLanding = 0
+buffer flairCount: int[FLAIRS]
+buffer passed: int[GATES]
+
+fn clearFlair() {
+    flair = 0
+    flow = 1
+    thread = .0
+    flowBest = 1
+    flairKind = 0
+    flairWorth = 0
+    flairSerial = 0
+    flairAge = 9999
+    idleThread = 0
+    for i in 0..FLAIRS { flairCount[i] = 0 }
+    settleFlair()
+}
+
+// A retry keeps the score earned on the road behind the flag.
+fn settleFlair() {
+    edgeRun = 0
+    dashRun = 0
+    flightLive = false
+    wasTipped = false
+    seenHits = bumps
+    seenCrumbs = crumbs
+    seenBlocks = deflections
+    seenChain = 0
+    seenLandings = cleanLandings
+    lastLanding = -9999
+    for i in 0..GATES { passed[i] = i < gates && gate[i].s < cs ? 1 : 0 }
+}
+
+fn show(kind: int, worth: int, pull: real) {
+    let value = worth * flow
+    flair += value
+    flairKind = kind
+    flairWorth = value
+    flairSerial += 1
+    flairAge = 0
+    flairCount[kind] += 1
+    idleThread = 0
+    thread += pull
+    while thread >= 1.0 && flow < TOP_FLOW {
+        thread -= 1.0
+        flow += 1
+    }
+    if flow == TOP_FLOW { thread = min(thread, 1.0) }
+    flowBest = max(flowBest, flow)
+}
+
+fn snapThread() {
+    flow = max(1, flow / 2)
+    thread = .0
+    idleThread = 0
+}
+
+fn watchGates() {
+    for i in 0..gates {
+        if passed[i] != 0 || gate[i].s - cs > .0 { continue }
+        passed[i] = 1
+        let kind = gate[i].kind
+        if kind < OLIVE || kind > CHIME || gate[i].hit > 0 || stun > 0 { continue }
+        let radius = gate[i].size
+        let reachOut = RIM + radius * (kind == ROLLER ? 2.36 : 1.0)
+        let gap = abs(cx - gateX(i)) - reachOut
+        let over = cy - R - gateY(i) - (kind == WHISK ? 1.17 : radius * 1.91)
+        let beside = gap > .0 && gap < .46
+        let above = abs(cx - gateX(i)) < reachOut && over > .0 && over < .5
+        if beside || above { show(CLOSE, gap < .2 ? 60 : 40, .5) }
+    }
+}
+
+pub fn watchRide() {
+    if flairAge < 9999 { flairAge += 1 }
+    if phase != RUNNING { return }
+    if bumps != seenHits {
+        seenHits = bumps
+        snapThread()
+    }
+    watchGates()
+    if crumbs != seenCrumbs {
+        seenCrumbs = crumbs
+        show(CRUMB, 80, .7)
+    }
+    if deflections != seenBlocks {
+        seenBlocks = deflections
+        show(BLOCK, 50, .3)
+    }
+    if chain < seenChain { seenChain = 0 }
+    if chain >= seenChain + 5 {
+        seenChain += 5
+        show(COINS, 10 + 5 * min(6, seenChain / 5), .28)
+    }
+    if side != 0 {
+        if !wasTipped { snapThread() }
+        wasTipped = true
+    } else if wasTipped {
+        wasTipped = false
+        show(SAVE, 30, .0)
+    }
+    if !grounded && airTime == 1 && popSpeed > .0 {
+        flightLive = true
+        flightFrom = cs
+    }
+    if grounded && flightLive {
+        flightLive = false
+        let span = cs - flightFrom
+        if cleanLandings != seenLandings {
+            let quick = lap - lastLanding < 300
+            lastLanding = lap
+            show(quick ? RHYTHM : PERFECT, quick ? 70 : 45, quick ? .75 : .5)
+        }
+        if span > 4.6 { show(FLIGHT, 10 * int(span), .4) }
+    }
+    seenLandings = cleanLandings
+    if grounded && side == 0 && edgeGap < .24 && edgeGap > -.07 && pace > 3.2 {
+        edgeRun += 1
+        if edgeRun == 42 { show(EDGE, 35, .4) }
+    } else {
+        edgeRun = 0
+    }
+    if grounded && pace > baseSpeed * 1.16 {
+        dashRun += 1
+        if dashRun % 96 == 0 { show(DASH, 30, .4) }
+    } else {
+        dashRun = 0
+    }
+    idleThread += 1
+    if real(idleThread) > real(PATIENCE) * unwind {
+        thread -= DT * .55 / unwind
+        if thread < .0 {
+            if flow > 1 {
+                flow -= 1
+                thread = .84
+                idleThread = PATIENCE / 2
+            } else {
+                thread = .0
+            }
+        }
+    }
+}
+
+// Medal lines scale with the road. A tidy ride with a few flourishes earns
+// silver. Moonlight asks for a long unbroken thread.
+pub fn flairLine(rank: int) -> int {
+    return int(finishS * match rank { 1 => 4.0, 2 => 9.0, 3 => 16.0, _ => 26.0 } / 10.0) * 10
+}
+
+pub fn flairRank() -> int {
+    var rank = 0
+    for i in 1..5 { if flair >= flairLine(i) { rank = i } }
+    return rank
+}

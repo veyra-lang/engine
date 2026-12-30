@@ -7,6 +7,8 @@ import { filmLens } from './lens.mjs'
 import { weather } from './weather.mjs'
 import { kitchenSun, weatherSky } from './atmosphere.mjs'
 import { scenicLight, scenicSky } from './scenic-light.mjs'
+import { skies, nightSky } from './hours.mjs'
+import { threadLight, threadColors } from './trail.mjs'
 
 const morning = [[-12, 16, -9], kitchenSun, [-11, 12, -9], [-12, 17, -8]]
 const moods = [
@@ -79,6 +81,15 @@ function sunlit(world) {
     worldID: { value: -1 },
     distanceTint: { value: mist.color },
     visit: { value: 0 },
+    hourOn: { value: 0 },
+    zenith: { value: new R.RGB() },
+    rimLight: { value: new R.RGB() },
+    moonTint: { value: new R.RGB() },
+    starlight: { value: 0 },
+    auroraGlow: { value: 0 },
+    storm: { value: 0 },
+    moonUp: { value: 0 },
+    flash: { value: 0 },
   }
   const sky = new R.Mesh(
     R.sphere(143, 38, 26),
@@ -98,10 +109,12 @@ function sunlit(world) {
     float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
     ${scenicSky}
     ${weatherSky}
+    ${nightSky}
     void main(){
        vec3 d=normalize(direction);
        vec3 c=mix(horizon,light,smoothstep(-.093,.218,d.y));
-       if(worldID>-.5)c=specialSky(d,c);
+       if(hourOn>.5)c=hourSky(d);
+       else if(worldID>-.5)c=specialSky(d,c);
        else if(outdoors>.5)c=daylight(d,c);
        gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
@@ -112,8 +125,10 @@ function sunlit(world) {
   sky.frustumCulled = false
   sky.renderOrder = -111
   world.add(sky, hemi, sun, sun.target, fill, bounce)
-  let reach = 0
-  function mood(theme, level) {
+  let reach = 0,
+    night = null
+  function mood(theme, level, hour = null) {
+    night = hour === null ? null : skies[hour]
     const c = level <= 4 ? moods[theme] : scenicLight(theme, level)
     reach = c.far ?? 0
     const indoor = theme === 1 || theme === 2
@@ -132,6 +147,24 @@ function sunlit(world) {
     if (level <= 4) fill.position.set(-0.42, 1.09, 1.54)
     else fill.position.set(-0.7, 1, -1.7)
     fill.color.set(c.fill ?? (theme === 2 ? 0x7d94ff : 0x9dd1fb))
+    hemi.color.set(night ? night.sky : 0xd4e7fc)
+    bounce.color.set(night ? night.lampColor : 0xffe5c4)
+    bounce.distance = night ? 11 : 5.4
+    u.hourOn.value = Number(!!night)
+    if (!night) return
+    u.zenith.value.set(night.zenith)
+    u.rimLight.value.set(night.horizon)
+    u.moonTint.value.set(night.sun)
+    u.starlight.value = night.stars
+    u.auroraGlow.value = night.aurora
+    u.storm.value = night.rain
+    u.moonUp.value = night.moon
+    sun.color.set(night.sun)
+    sun.intensity = night.power * (indoor && level <= 4 ? 0.62 : 1)
+    hemi.groundColor.set(night.ground)
+    hemi.intensity = night.h
+    fill.color.set(night.sky)
+    mist.color.set(night.mist)
   }
   function update(camera, s, t, q) {
     sky.position.copy(camera.position)
@@ -164,13 +197,26 @@ function sunlit(world) {
       s.cy + 1.977,
       -s.cs + 0.1845 + 2.4315 * Math.cos(Math.PI * blend),
     )
-    const back = s.theme === 2 ? 3.77 : s.level <= 4 ? 2.67 : 1.75
-    bounce.intensity = back + (5.281 - back) * blend
+    // Two strokes of lightning, then a long wait. The clock is the only seed.
+    const beat = t % 9.7
+    u.flash.value =
+      night?.rain && !q.calm
+        ? 1.6 * Math.exp(-beat * 9) + (beat > 0.21 ? 1.1 * Math.exp(-(beat - 0.21) * 6) : 0)
+        : 0
+    const back = night ? night.lamp : s.theme === 2 ? 3.77 : s.level <= 4 ? 2.67 : 1.75
+    if (night) bounce.position.z -= 1.1 * (1 - blend)
+    bounce.intensity = back + ((night ? Math.max(5.281, back * 0.7) : 5.281) - back) * blend
   }
   return {
     mood,
     update,
     shadow: sun.shadow,
+    get hour() {
+      return night
+    },
+    get flash() {
+      return u.flash.value
+    },
     dispose() {
       sun.shadow.dispose()
       sky.geometry.dispose()
@@ -247,15 +293,21 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
   const sun = sunlit(world),
     mimo = mouse(world, kit, vm),
     shadow = silhouette(world),
-    motes = weather(world, kit, vm)
+    motes = weather(world, kit, vm),
+    thread = threadLight(world, vm)
   let road,
     room,
-    builtFor = 0
+    builtFor = 0,
+    hour = null,
+    pulse = null,
+    speed = 0,
+    stamp = 0
   function reset() {
     builtFor = vm.s.level
     road?.dispose()
     room?.dispose()
-    sun.mood(vm.s.theme, vm.s.level)
+    sun.mood(vm.s.theme, vm.s.level, hour)
+    thread.reset()
     road = roadway(world, kit, vm, mimo.cheese.pools)
     room = habitat(world, kit, vm)
   }
@@ -268,7 +320,17 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     const s = vm.s,
       aspect = canvas.clientWidth / canvas.clientHeight
     camera.aspect = aspect
-    camera.fov = s.cameraFov + (aspect < 0.75 ? 11 : 0)
+    const calm = !!options?.reducedMotion
+    quality.calm = calm
+    // The lens opens up as the wheel runs hot. A still picture stays still.
+    const span = Math.min(0.1, Math.max(0, time - stamp))
+    stamp = time
+    const heat =
+      calm || custom || s.phase !== 0
+        ? 0
+        : clamp((s.pace - 5.7) / 3.4, 0, 1) * 0.8 + clamp((s.flow - 3) / 5, 0, 1) * 0.3
+    speed += (heat - speed) * Math.min(1, span * 3.4)
+    camera.fov = s.cameraFov + (aspect < 0.75 ? 11 : 0) + 4.6 * speed
     if (custom) {
       camera.position.set(custom[0], custom[1], -custom[2])
       camera.lookAt(custom[3], custom[4], -custom[5])
@@ -289,6 +351,7 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     room.draw(time, camera, quality)
     shadow.update(vm)
     motes.draw(time, quality)
+    thread.draw(time, options?.reducedMotion)
     const distance = Math.hypot(
       s.cx - camera.position.x,
       s.cy + 0.56 - camera.position.y,
@@ -303,6 +366,18 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
       options,
     )
     road.draw(time, options?.reducedMotion)
+    const beat = pulse ? (time - pulse.at) / 0.42 : 1
+    lens.film({
+      rush: custom ? 0 : speed,
+      rain: sun.hour?.rain ?? 0,
+      flash: sun.flash,
+      exposure: sun.hour?.exposure ?? 1,
+      dim: sun.hour ? 0.45 : 1,
+      clock: calm ? 1 : time,
+      slant: clamp(s.slip * 0.06 + s.wind * 0.05, -0.3, 0.3),
+      glint: calm || beat >= 1 || beat < 0 ? 0 : (1 - beat) * (1 - beat) * pulse.power,
+      tint: pulse?.tint,
+    })
     lens.shoot(
       world,
       camera,
@@ -319,6 +394,7 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     lens.dispose()
     mimo.dispose()
     motes.dispose()
+    thread.dispose()
     shadow.dispose()
     room?.dispose()
     road?.dispose()
@@ -326,5 +402,32 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
     sun.dispose()
     renderer.dispose()
   }
-  return { renderer, quality, world, camera, draw, reset, dispose, style: mimo.style, rider: mimo }
+  return {
+    renderer,
+    quality,
+    world,
+    camera,
+    kit,
+    draw,
+    reset,
+    dispose,
+    style: mimo.style,
+    rider: mimo,
+    get hour() {
+      return hour
+    },
+    setHour(next) {
+      if (hour === next) return
+      hour = next
+      if (builtFor) sun.mood(vm.s.theme, vm.s.level, hour)
+    },
+    // A flourish throws light forward in the colour of the current thread.
+    cheer(worth, flow) {
+      const power = clamp(worth / 420, 0.3, 1)
+      thread.burst(Math.round(12 + 44 * power), flow, 0.8 + 0.6 * power)
+      pulse = { at: vm.s.time, power, tint: threadColors[Math.min(8, flow)] }
+    },
+    // Tests and still plates step the thread between painted frames.
+    trace: time => thread.draw(time, false),
+  }
 }

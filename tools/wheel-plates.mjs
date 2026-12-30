@@ -13,6 +13,7 @@ import { machine } from '../web/wheel/runtime.mjs'
 import { coursesByName } from '../web/wheel/records.mjs'
 import { locations } from '../web/wheel/places.mjs'
 import { delivery } from './wheel-routes.mjs'
+import { skies } from '../web/wheel/hours.mjs'
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
@@ -24,6 +25,7 @@ const { values: options, positionals } = parseArgs({
     shots: { type: 'string', default: 'start,rear' },
     png: { type: 'boolean', default: false },
     scale: { type: 'string', default: '1' },
+    hours: { type: 'string', default: '' },
   },
 })
 const size = /^([0-9]{3,4})x([0-9]{3,4})$/.exec(options.screen)
@@ -43,6 +45,8 @@ for (const range of options.levels.split(',')) {
   for (let i = start; i <= end; i++) levels.add(i)
 }
 const shots = [...new Set(options.shots.split(','))]
+if (options.hours && !/^[0-6](,[0-6])*$/.test(options.hours)) throw Error('Use --hours=0,3,6')
+const hours = options.hours ? options.hours.split(',').map(Number) : [null]
 const labels = {
   opening: 'Opening view',
   start: 'Starting line',
@@ -136,13 +140,18 @@ try {
     sheet.length = 0
   }
   for (const id of levels) {
-    for (const shot of shots) {
+    for (const [shot, hour] of shots.flatMap(shot => hours.map(hour => [shot, hour]))) {
       const { rgb, ...frame } = await page.evaluate(
         args => globalThis.plateCamera.frame(...args),
-        [id, shot, options.png],
+        [id, shot, options.png, hour],
       )
       if (problems.length) throw Error(problems[0])
-      const file = String(id).padStart(2, '0') + '-' + shot + (options.png ? '.png' : '.jpg')
+      const file =
+        String(id).padStart(2, '0') +
+        '-' +
+        shot +
+        (hour === null ? '' : '-h' + hour) +
+        (options.png ? '.png' : '.jpg')
       const data = Buffer.from(rgb, 'base64')
       if (data.length < 512) throw Error('Empty frame ' + file)
       await writeFile(resolve(out, file), data, { flag: 'wx' })
@@ -157,7 +166,11 @@ try {
         file,
         src: 'data:image/' + (options.png ? 'png' : 'jpeg') + ';base64,' + rgb,
         title: String(id).padStart(2, '0') + '   ' + coursesByName[id - 1],
-        caption: labels[shot] + '   ·   ' + Math.round(frame.distance) + ' m',
+        caption:
+          (hour === null ? labels[shot] : skies[hour].name) +
+          '   ·   ' +
+          Math.round(frame.distance) +
+          ' m',
         width: frame.width,
         height: frame.height,
         mode: frame.mode,

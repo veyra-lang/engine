@@ -63,7 +63,10 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
       .replace(
         '/*STYLE*/',
         () =>
-          faces.join('\n') + text(join(folder, 'style.css')) + text(join(folder, 'sailing.css')),
+          faces.join('\n') +
+          text(join(folder, 'style.css')) +
+          text(join(folder, 'sailing.css')) +
+          text(join(folder, 'modes.css')),
       )
       .replace('/*CREDITS*/', () => escape(notices))
       .replace('/*APP*/', () => escape(result.outputFiles[0].text)),

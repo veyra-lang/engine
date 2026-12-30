@@ -6,6 +6,8 @@ export const units = [
   'courses',
   'journeys',
   'coins',
+  'flair',
+  'twists',
   'motor',
   'pose',
   'sculpt',
@@ -13,6 +15,7 @@ export const units = [
   'visible',
   'scenery',
   'sailing',
+  'sparks',
 ]
 export function wheelSource(extra = '') {
   return (

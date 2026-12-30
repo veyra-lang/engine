@@ -10,7 +10,7 @@ const routes = __FRAME_ROUTES__
 const mode = __FRAME_QUALITY__
 let view
 
-function frame(id, name, lossless) {
+function frame(id, name, lossless, hour = null) {
   const route = routes[id]
   if (!route) throw Error('Missing course ' + id)
   vm.start(id)
@@ -19,6 +19,7 @@ function frame(id, name, lossless) {
     view.renderer.info.autoReset = false
   } else if (view.loaded !== id) view.reset()
   view.loaded = id
+  view.setHour(hour)
   const stop = {
     opening: 0,
     start: 0,
@@ -37,6 +38,7 @@ function frame(id, name, lossless) {
     for (let i = 0; i < count && ticks < stop; i++) {
       e.advance(mask)
       ticks++
+      if (stop - ticks < 140 && ticks % 4 === 0) view.trace(s.time)
     }
   }
   for (; ticks < stop; ticks++) e.advance(0)

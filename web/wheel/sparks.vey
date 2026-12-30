@@ -1,0 +1,64 @@
+// Loose light for style events. It lives beside the race and has no way to
+// reach the wheel, the score or a recorded tape.
+const SPARKS = 256
+field spark[SPARKS] {
+    x: real, y: real, z: real,
+    vx: real, vy: real, vz: real,
+    age: real, life: real, size: real, tone: int
+}
+state sparkNext = 0
+state sparkSeed = 40693
+state sparksAlive = 0
+
+fn chance() -> real {
+    sparkSeed = (sparkSeed * 1103515245 + 12345) & 0x7fffffff
+    return real((sparkSeed >> 8) & 0xffff) / 65536.0
+}
+
+pub fn clearSparks() {
+    sparksAlive = 0
+    for i in 0..SPARKS {
+        spark[i].life = .0
+        spark[i].age = 1.0
+    }
+}
+
+pub fn throwSparks(count: int, x: real, y: real, z: real, drive: real, spread: real, tone: int) {
+    for n in 0..min(count, 96) {
+        let i = sparkNext
+        sparkNext = (sparkNext + 1) % SPARKS
+        let angle = chance() * 6.2831853
+        let force = (.35 + .65 * chance()) * spread
+        spark[i].x = x + .2 * cos(angle)
+        spark[i].y = y + .1 * chance()
+        spark[i].z = z + .12 * (chance() - .5)
+        spark[i].vx = cos(angle) * force
+        spark[i].vy = (.5 + chance()) * spread * .92
+        spark[i].vz = sin(angle) * force * .7 - drive * (.45 + .35 * chance())
+        spark[i].age = .0
+        spark[i].life = .5 + .7 * chance()
+        spark[i].size = .05 + .09 * chance() * chance()
+        spark[i].tone = tone
+    }
+}
+
+kernel fn driftSpark(h: real) {
+    each p in spark {
+        let live = h * sat((p.life - p.age) * 400.0)
+        let drag = 1.0 - 1.7 * h
+        p.age += h
+        p.x += p.vx * live
+        p.y += p.vy * live
+        p.z += p.vz * live
+        p.vx *= drag
+        p.vz *= drag
+        p.vy = p.vy * drag - 5.4 * h
+    }
+}
+
+pub fn driftSparks(dt: real) {
+    driftSpark(min(.05, max(.0, dt)))
+    var live = 0
+    for i in 0..SPARKS { live += int(spark[i].age < spark[i].life) }
+    sparksAlive = live
+}

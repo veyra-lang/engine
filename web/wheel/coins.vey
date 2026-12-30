@@ -23,7 +23,7 @@ fn releaseCoins() {
 }
 
 pub fn pullCoin(i: int) -> real {
-    if i < 0 || i >= moneyCount || attachment != MAGNET { return .0 }
+    if i < 0 || i >= moneyCount || (attachment != MAGNET && pullReach == .0) { return .0 }
     return smooth(real(attraction[i]) / 19.0)
 }
 
@@ -110,7 +110,7 @@ fn collectCoins() {
     for i in 0..moneyCount {
         let dz = penny[i].s - cs
         if penny[i].taken { continue }
-        let magnet = attachment == MAGNET
+        let magnet = attachment == MAGNET || pullReach > .0
         if abs(dz) > (magnet ? 3.25 : .84) {
             if magnet { attraction[i] = 0 }
             continue
@@ -120,10 +120,11 @@ fn collectCoins() {
         let distance = sqr(dx) + sqr(dz)
         let caught = distance < .582 && dh >= -.82 && dh <= 1.45
         if magnet {
-            let outer = attraction[i] > 0 ? 10.56 : 5.76
+            let outer = attachment != MAGNET ? sqr(pullReach) * (attraction[i] > 0 ? 1.8 : 1.0) :
+                attraction[i] > 0 ? 10.56 : 5.76
             if distance + sqr(dh - .32) < outer {
                 attraction[i] = min(19, attraction[i] + 1)
-                gearActive = true
+                if attachment == MAGNET { gearActive = true }
             } else {
                 attraction[i] = max(0, attraction[i] - 2)
             }
@@ -132,7 +133,7 @@ fn collectCoins() {
         if caught || pulled {
             if pulled && !caught { attracted += 1 }
             penny[i].taken = true
-            pocket += 1
+            pocket += coinWorth
             if !grounded { airPickups += 1 }
             lastPickup = i
             chain += 1

@@ -1,5 +1,6 @@
 import { takes } from './foley-bits.mjs'
 import { tracks, rinds } from './foley-profiles.mjs'
+import { band } from './tune.mjs'
 const tau = Math.PI * 2
 const sat = x => Math.max(0, Math.min(1, x))
 
@@ -58,6 +59,10 @@ export function foley(make = () => new AudioContext()) {
     lastTrim = -1,
     impulse = 0,
     weight = 0
+  let noise,
+    players = null,
+    musicOn = false,
+    tap = null
   const samples = new Map(),
     alive = new Set()
   const voices = []
@@ -67,7 +72,7 @@ export function foley(make = () => new AudioContext()) {
     !!ctx &&
     (ctx.state === 'running' || (!!ctx.startRendering && ctx.state === 'suspended'))
   function prepare() {
-    if (!enabled || closed) return
+    if ((!enabled && !musicOn) || closed) return
     if (!ctx) {
       try {
         ctx = make()
@@ -81,6 +86,7 @@ export function foley(make = () => new AudioContext()) {
         bus.gain.value = 0.796
         bus.connect(output)
         const bed = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.829), ctx.sampleRate)
+        noise = bed
         const pcm = bed.getChannelData(0)
         let seed = 33974
         for (let i = 0; i < pcm.length; i++) {
@@ -293,6 +299,28 @@ export function foley(make = () => new AudioContext()) {
       if (!enabled) for (const part of alive) part.stop(ctx.currentTime + 0.042)
     }
   }
+  // Music has its own switch and shares one limiter with the effects.
+  function tune() {
+    if (!musicOn || closed) return null
+    prepare()
+    if (!ctx) return null
+    players ??= band(ctx, output, noise)
+    return players
+  }
+  function setMusic(on) {
+    musicOn = !!on
+    if (musicOn) tune()?.set(true)
+    else players?.set(false)
+  }
+  // The clip recorder listens after the limiter.
+  function stream() {
+    if (!ctx?.createMediaStreamDestination) return null
+    if (!tap) {
+      tap = ctx.createMediaStreamDestination()
+      output.connect(tap)
+    }
+    return tap.stream
+  }
   function equip(id) {
     stop()
     wheel = rinds[id] ? id : 0
@@ -326,6 +354,9 @@ export function foley(make = () => new AudioContext()) {
     equip,
     audition,
     destroy,
+    tune,
+    setMusic,
+    stream,
     get ready() {
       return playing()
     },

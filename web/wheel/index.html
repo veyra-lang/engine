@@ -25,6 +25,9 @@
  <symbol id="kitIcon" viewBox="0 0 24 24"><path d="m8 3-6 4 3 6 3-2v10h8V11l3 2 3-6-6-4a4 4 0 0 1-8 0Z"/></symbol>
  <symbol id="okIcon" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
  <symbol id="lockIcon" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2"/></symbol>
+ <symbol id="nightIcon" viewBox="0 0 24 24"><path fill="currentColor" d="M20 14.6A8.8 8.8 0 1 1 10.4 3a7.3 7.3 0 0 0 9.6 11.6Z"/><path d="M17 3v4m-2-2h4"/></symbol>
+ <symbol id="listIcon" viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M3 13l2 2 3-4M3 20l2 2 3-4M12 6h9M12 13h9M12 20h9"/></symbol>
+ <symbol id="ghostIcon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 2a8 8 0 0 0-8 8v11l3-2 2.5 2 2.5-2 2.5 2 2.5-2 3 2V10a8 8 0 0 0-8-8ZM7.4 10a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 0 0-3.2 0Zm6 0a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 0 0-3.2 0Z"/></symbol>
  <symbol id="helpIcon" viewBox="0 0 24 24"><path d="M7 7a5 5 0 1 1 8 4l-3 2.4V15M12 19v.6"/></symbol>
 </defs></svg>
 <main id="stage">
@@ -33,16 +36,19 @@
  <div id="welcome" hidden>
    <div id="voyageHead">
      <h1 id="voyageLogo" aria-label="Mimo and the Moonwheel"><span>Mimo <i>&amp; the</i></span><b>Moonwheel</b></h1>
+     <button class="chip" id="nightChip"><svg><use href="#nightIcon"/></svg><span id="nightText">Night Shift</span><small id="nightNote"></small></button>
      <div id="seaChoice" role="group" aria-label="Chapter">
        <button id="previousSea" aria-label="Previous chapter" aria-keyshortcuts="PageUp"><svg class="left"><use href="#rightIcon"/></svg></button>
        <button id="journal" title="Travel journal"><b id="seaTitle"></b><small id="seaCount"></small></button>
        <button id="nextSea" aria-label="Next chapter" aria-keyshortcuts="PageDown"><svg><use href="#rightIcon"/></svg></button>
      </div>
+     <button class="chip" id="errandChip"><svg><use href="#listIcon"/></svg><span id="errandText">Errands</span><small id="errandNote"></small></button>
      <div id="voyageKit">
        <button id="outfit" aria-label="Wheel shop"><svg><use href="#kitIcon"/></svg><span class="shopName">Shop</span><span class="purse"><i class="money"></i><b id="shopMoney">0</b></span></button>
        <button class="disc" id="prefs" aria-label="Settings"><svg><use href="#gearIcon"/></svg></button>
      </div>
    </div>
+   <button class="chip" id="guestChip" hidden><svg><use href="#ghostIcon"/></svg><span>You’ve been challenged</span><small>Race their ghost</small></button>
    <div id="moorings" role="group" aria-label="Islands"></div>
    <div id="voyageBar">
      <div id="travelTag">
@@ -113,8 +119,12 @@
     </div>
     <div class="haul">
         <span class="purse"><i class="money" aria-hidden="true"></i><b id="pocket" aria-label="Coins picked up">0</b></span>
+        <span id="lives" hidden></span>
         <span id="oneLife" hidden>One life</span><span id="combo" hidden></span>
     </div>
+    <div id="flow" aria-hidden="true"><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle id="flowArc" cx="22" cy="22" r="18" pathLength="1"/></svg><b id="flowX">×1</b></div><span><b id="style">0</b><small>Style</small></span></div>
+    <div id="gap" hidden title="Gap to the ghost"><svg><use href="#ghostIcon"/></svg><b></b></div>
+    <div id="pop" aria-hidden="true"></div>
     <div id="hint" hidden role="status"></div>
     <meter id="power" min="0" max="100" value="0" aria-label="Jump power" hidden></meter>
     <div id="chat" hidden><b id="name"></b> <span id="quip"></span></div>
@@ -140,10 +150,16 @@
        <h2 id="story"></h2>
        <div class="timeTaken"><strong id="elapsed"></strong> <span id="record"></span></div>
        <ul id="ribbons"></ul>
+       <div id="styleCard"><div id="styleMoons" role="img"></div><b id="finalStyle"></b><small id="styleNote"></small></div>
+       <ul id="gotCards"></ul>
        <button id="winnings" aria-label="Open wheel shop"><span><i class="money"></i><b id="pay"></b><small id="payslip"></small></span>Shop <svg><use href="#rightIcon"/></svg></button>
        <button class="mainAction" id="continue"><svg><use href="#playIcon"/></svg><b>Next course</b></button>
-       <div class="linkrow"><button id="again">One more run</button><button id="back">Courses</button></div>
+       <div class="linkrow"><button id="again">One more run</button><button id="replay">Replay</button><button id="dare">Challenge a friend</button><button id="back">Courses</button></div>
     </div>
+ </div>
+ <div id="reel" hidden>
+    <div id="reelTitle"><b id="reelName"></b><small id="reelNote"></small></div>
+    <div id="reelBar"><button id="reelClip" aria-pressed="false">Save clip</button><button id="reelPhoto">Photo</button><button id="reelClose">Close</button></div>
  </div>
  <div id="fader" hidden></div>
  <dialog id="dialog" aria-labelledby="heading">

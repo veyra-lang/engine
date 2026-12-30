@@ -1,0 +1,78 @@
+// House rules for a voyage. The neutral values reproduce the original road
+// bit for bit. Every rule changes how the wheel is ridden, not the course.
+const GRAVITY = 17.15
+const STILL = 0
+const LOW_MOON = 1
+const BUTTER = 2
+const FULL_BOIL = 3
+const BIG_BREEZE = 4
+const HEAVY = 5
+const TWISTS = 6
+
+state gravity = GRAVITY
+state liftScale = 1.0
+state gripScale = 1.0
+state speedScale = 1.0
+state breeze = .0
+state charmScale = 1.0
+state windupRate = 1
+state coinWorth = 1
+state pullReach = .0
+state twist = 0
+state perks = 0
+
+const SPRING_HEELS = 1
+const HONEY_PAWS = 2
+const TAIL_BREEZE = 4
+const LONG_FUSE = 8
+const QUICK_WICK = 16
+const GOLD_RIND = 32
+const MOON_PULL = 64
+const SLOW_THREAD = 128
+
+pub fn neutral() {
+    gravity = GRAVITY
+    liftScale = 1.0
+    gripScale = 1.0
+    speedScale = 1.0
+    breeze = .0
+    charmScale = 1.0
+    windupRate = 1
+    coinWorth = 1
+    pullReach = .0
+    unwind = 1.0
+    twist = 0
+    perks = 0
+}
+
+// Call after start and before the first step. Returns false once rolling.
+pub fn houseRules(rule: int, carried: int) -> bool {
+    if rule < 0 || rule >= TWISTS || carried < 0 || carried > 255 || lap != 0 { return false }
+    neutral()
+    twist = rule
+    perks = carried
+    if rule == LOW_MOON {
+        gravity = GRAVITY * .56
+        liftScale = .94
+    } else if rule == BUTTER {
+        gripScale = .46
+    } else if rule == FULL_BOIL {
+        speedScale = 1.22
+    } else if rule == BIG_BREEZE {
+        breeze = 1.5
+    } else if rule == HEAVY {
+        gravity = GRAVITY * 1.3
+        liftScale = 1.15
+        speedScale = 1.08
+    }
+    if (carried & SPRING_HEELS) != 0 { liftScale *= 1.05 }
+    if (carried & HONEY_PAWS) != 0 { gripScale *= 1.24 }
+    if (carried & TAIL_BREEZE) != 0 { speedScale *= 1.05 }
+    if (carried & LONG_FUSE) != 0 { charmScale = 1.75 }
+    if (carried & QUICK_WICK) != 0 { windupRate = 2 }
+    if (carried & GOLD_RIND) != 0 { coinWorth = 2 }
+    if (carried & MOON_PULL) != 0 { pullReach = 1.7 }
+    if (carried & SLOW_THREAD) != 0 { unwind = 1.8 }
+    baseSpeed *= speedScale
+    return true
+}

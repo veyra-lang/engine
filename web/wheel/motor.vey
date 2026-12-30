@@ -100,7 +100,6 @@ const WINDUP = 72
 const REST_ANGLE = 1.5707963
 const MIN_LIFT = 4.12
 const MAX_LIFT = 8.82
-const GRAVITY = 17.15
 
 // Equipment is free and independent of a cosmetic recipe. A run uses one
 // mechanism from the start to the finish, including any flag retries.
@@ -138,7 +137,7 @@ fn windfall(i: int) {
         SHELL => 720,
         _ => 420
     }
-    boost[kind - TAILWIND] = hold
+    boost[kind - TAILWIND] = charmScale == 1.0 ? hold : int(real(hold) * charmScale)
     sailAge = 0
     lastPower = kind
     powerCount += 1
@@ -203,7 +202,7 @@ fn chargeStep(jump: bool) {
         // Staying on a spring cannot preload the next jump. A deliberate
         // new press in flight can be buffered just before touching down.
         if !held || powerTicks > 0 {
-            powerTicks = min(WINDUP, powerTicks + 1)
+            powerTicks = min(WINDUP, powerTicks + windupRate)
             charge = real(powerTicks) / real(WINDUP)
         }
     } else if held && powerTicks > 0 {
@@ -567,6 +566,7 @@ fn failRun(reason: int) {
     falls += 1
     penalty += 120
     clean = false
+    snapThread()
     phase = FALLING
     fallReason = reason
     duration = 0
@@ -583,6 +583,7 @@ pub fn retry() {
         penalty += 120
     }
     resetWheel()
+    settleFlair()
     startPose()
     setCamera(true)
     announce(6)
@@ -825,7 +826,7 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
         if deck[current].effect == BASCULE {
             cy += sqr(progress(current, cs)) * deck[current].hinge
         }
-        grip = powerLeft(KEEL) > 0 ? 1.19 : deck[current].grip
+        grip = powerLeft(KEEL) > 0 ? 1.19 : deck[current].grip * gripScale
         drag = deck[current].drag
         slope = grade(current, classic ? cs : contactS)
         bank = deck[current].tilt
@@ -855,6 +856,7 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     let inWind = ease(cs, windFrom, windFrom + 3.0) * (1.0 -
             ease(cs, windUntil - 3.0, windUntil))
     wind = windForce * sin(time * windRate + .21) * inWind
+    if breeze > .0 { wind += breeze * .92 * sin(time * 1.13 + .4) * ease(cs, 6.0, 13.0) }
     let oldYaw = yaw
     let forward = throttle * (1.0 - brake)
     let maxTurn = .65 - .25 * sat(pace / 9.9)
@@ -915,7 +917,7 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
             let feather = powerLeft(FEATHER) > 0
             let springUp = current >= 0 && deck[current].effect == BASCULE ?
                 max(.0, slope * vs * .52) : .0
-            launch(pendingLift + springUp + (feather ? 1.36 : .0), -1)
+            launch(pendingLift * liftScale + springUp + (feather ? 1.36 : .0), -1)
             if feather {
                 boost[FEATHER - TAILWIND] = 0
                 boostedJumps += 1
@@ -930,7 +932,7 @@ fn activeStep(throttle: real, steer: real, counter: real, brake: real, jump: boo
     if !grounded {
         // Deploy on descent only. A gentle terminal velocity keeps a
         // glide finite, and letting go folds the canopy immediately.
-        vy = max(-24.0, vy - GRAVITY * DT)
+        vy = max(-24.0, vy - gravity * DT)
         if attachment == PARASOL && vy < .0 && brake > .34 && side == 0 && popSpeed > .0 {
             gearActive = true
             vy = min(.0, vy + min(-vy * 5.1, 41.0) * DT)
@@ -1030,6 +1032,7 @@ fn prepareRace(number: int) -> bool {
     clock = 0;
     time = .0
     loadCourse(number)
+    neutral()
     attachment = 0
     glideBest = 0
     rescues = 0
@@ -1056,6 +1059,7 @@ fn prepareRace(number: int) -> bool {
     airMax = .0;
     skipPath = false
     resetWheel()
+    clearFlair()
     startPose()
     pose()
     nextFeature()
@@ -1075,6 +1079,7 @@ pub fn drive(throttle: real, steer: real, counter: real, brake: real, jump: bool
     if phase == RUNNING {
         clock += 1
         activeStep(throttle, steer, counter, brake, jump)
+        watchRide()
     } else if phase == FALLING {
         duration += 1
         cx += vx * DT;

@@ -66,6 +66,9 @@ function unpack(src, legacy = false) {
   const settings = {
     gear: choice(saved.gear, 4) ? saved.gear : 0,
     sound: saved.sound !== false,
+    music: saved.music !== false,
+    rival: saved.rival !== false,
+    sky: choice(saved.sky, 7) ? saved.sky : -1,
     chat: saved.chat !== false,
     quality: ['auto', 'fast', 'sharp'].includes(saved.quality) ? saved.quality : 'auto',
     motion: saved.motion !== false,
@@ -284,6 +287,15 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     persist()
     return better
   }
+  // Errands, postcards and night shifts pay into the same purse.
+  function deposit(amount) {
+    if (!safe(amount, 100000)) return 0
+    reloadWallet()
+    wallet.coins = Math.min(storageLimit, wallet.coins + amount)
+    wallet.earned = Math.min(storageLimit, wallet.earned + amount)
+    persist()
+    return amount
+  }
   function travel(n) {
     if (canRide(n)) state.last = n
   }
@@ -324,6 +336,7 @@ export function records(storage = () => localStorage, { cost, day = dayNumber } 
     wear,
     save,
     win,
+    deposit,
     reloadWallet,
     travel,
   }

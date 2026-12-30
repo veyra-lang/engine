@@ -1,5 +1,6 @@
 import { controls as K } from './runtime.mjs'
 import { Pad } from '../../packages/engine/gamepad/index.mjs'
+import { analog, feed } from './tape.mjs'
 const map = new Map([
   ['KeyW', K.forward],
   ['ArrowUp', K.forward],
@@ -20,21 +21,26 @@ const map = new Map([
 ])
 const clip = x => Math.max(-1, Math.min(1, x))
 const horizontal = mask => Number(!!(mask & K.right)) - Number(!!(mask & K.left))
+// Returns the command it gave to the motor, ready for a tape.
 export function driveWheel(engine, mask, angle = 0, pad = null) {
-  if ((!pad && angle === 0) || mask & K.retry) return engine.advance(mask)
-  const buttons = pad ? pad.down | pad.pressed : 0
-  const lean =
-    Number(!!(mask & K.leanRight)) -
-    Number(!!(mask & K.leanLeft)) +
-    Number(!!(buttons & Pad.rightShoulder)) -
-    Number(!!(buttons & Pad.leftShoulder))
-  engine.drive(
-    mask & K.forward ? 1 : (pad?.rightTrigger ?? 0),
-    clip(angle + horizontal(mask) + (pad?.leftX ?? 0)),
-    clip(lean + (pad?.rightX ?? 0)),
-    mask & K.brake || buttons & Pad.east ? 1 : (pad?.leftTrigger ?? 0),
-    !!(mask & K.jump || buttons & Pad.south),
-  )
+  let code = mask
+  if ((pad || angle !== 0) && !(mask & K.retry)) {
+    const buttons = pad ? pad.down | pad.pressed : 0
+    const lean =
+      Number(!!(mask & K.leanRight)) -
+      Number(!!(mask & K.leanLeft)) +
+      Number(!!(buttons & Pad.rightShoulder)) -
+      Number(!!(buttons & Pad.leftShoulder))
+    code = analog(
+      mask & K.forward ? 1 : (pad?.rightTrigger ?? 0),
+      clip(angle + horizontal(mask) + (pad?.leftX ?? 0)),
+      clip(lean + (pad?.rightX ?? 0)),
+      mask & K.brake || buttons & Pad.east ? 1 : (pad?.leftTrigger ?? 0),
+      !!(mask & K.jump || buttons & Pad.south),
+    )
+  }
+  feed(engine, code)
+  return code
 }
 export function bindInputs({
   stage,
@@ -129,7 +135,7 @@ export function bindInputs({
     if (pad && pad.rightTrigger > 0.1) cruise = false
     const mask = keys() | pulse
     pulse = 0
-    driveWheel(vm.e, mask, angle, pad)
+    return driveWheel(vm.e, mask, angle, pad)
   }
   function setPointer(event) {
     if (event.pointerType === 'touch' || event.pointerType === 'pen') {

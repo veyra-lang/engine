@@ -6,6 +6,7 @@
 
 The [project chooser](https://veyra-lang.github.io/engine/studio/start.html) runs six original games. `Stage` provides a character controller, collisions and a scene hierarchy. `Game` reads your own input actions, placements, state bindings, outcomes and Veyra source. Both use a fixed simulation step. Their inputs are independent of frame rate.
 
+- [Create, playtest, film and export a game from the terminal](https://veyra-lang.github.io/engine/guide/command-line.html)
 - [Build a project with your own controls](https://veyra-lang.github.io/engine/guide/game-runtime.html)
 - [Add a gamepad to a character or another fixed-step game](gamepad/README.md)
 - [Connect fields to drawing layers](https://veyra-lang.github.io/engine/guide/game-drawing.html)

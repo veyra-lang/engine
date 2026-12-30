@@ -16,6 +16,9 @@
   "bugs": {
     "url": "https://github.com/veyra-lang/engine/issues"
   },
+  "bin": {
+    "veyra-engine": "cli/main.mjs"
+  },
   "exports": {
     ".": {
       "types": "./index.d.mts",
@@ -116,11 +119,31 @@
       "types": "./gamepad/index.d.mts",
       "import": "./gamepad/index.mjs"
     },
-    "./gamepad.vey": "./gamepad/gamepad.vey"
+    "./gamepad.vey": "./gamepad/gamepad.vey",
+    "./app": {
+      "types": "./app/index.d.mts",
+      "import": "./app/index.mjs"
+    },
+    "./cli": {
+      "types": "./cli/index.d.mts",
+      "import": "./cli/index.mjs"
+    }
   },
   "dependencies": {
     "@veyra-lang/veyra": "0.2.1",
     "fflate": "0.8.4"
+  },
+  "peerDependencies": {
+    "esbuild": ">=0.25",
+    "playwright-core": ">=1.50"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
+    "playwright-core": {
+      "optional": true
+    }
   },
   "files": [
     "index.mjs",
@@ -148,6 +171,8 @@
     "render2.mjs",
     "art.mjs",
     "appearance.mjs",
+    "app",
+    "cli",
     "gen",
     "kernels",
     "physics",

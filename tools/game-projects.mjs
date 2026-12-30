@@ -100,7 +100,10 @@ function collect(files, folder) {
     if (lstatSync(path).isDirectory()) collect(files, path)
     else if (
       /\.(?:mjs|mts|vey|wasm|html|css)$/.test(name) ||
-      ['LICENSE', 'package.json', 'README.md', 'UNICODE-LICENSE.txt'].includes(name)
+      ['LICENSE', 'package.json', 'README.md', 'UNICODE-LICENSE.txt'].includes(name) ||
+      // Starter games of the command line.
+      (folder.startsWith('packages/engine/cli/templates/') &&
+        /\.(?:json|md)$|^gitignore$/.test(name))
     ) {
       files[path] = source(path)
     } else throw Error('Review new source asset ' + path)

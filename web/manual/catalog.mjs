@@ -15,6 +15,11 @@ export const tracks = [
         'studio/play.html#sparks',
       ],
       [
+        'command-line',
+        'Start from a terminal',
+        'Create a game with one command. Playtest, film and export it.',
+      ],
+      [
         'agents',
         'Work with an agent',
         'Give your assistant a recording and find the first tick affected by a change.',
@@ -150,6 +155,8 @@ export const aliases = {
     'undo redo levels player movement controller physics collision platform platformer gravity jump orchard',
   'game-editor': 'undo redo gamepad controller keyboard mouse touch inputs 2d board logic template',
   agents: 'replay input timing protocol mcp agent assistant prompts score sweep',
+  'command-line':
+    'cli terminal command new template run playtest verify build record screenshot video mp4 shot headless bot',
   tiles: 'map editor route pathfinding tilemap floor level design undo collision pilot',
   island: 'undo redo terrain painting village bridge navigation sky modelling world builder',
   character:

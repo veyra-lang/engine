@@ -289,7 +289,7 @@ export function moonView(canvas, vm, { mode = 'auto' } = {}) {
   const lens = filmLens(renderer)
   const world = new R.Scene(),
     camera = new R.Perspective(48, 1, 0.05, 182),
-    kit = library({ low: mode === 'fast' })
+    kit = library(vm, { low: mode === 'fast' })
   const sun = sunlit(world),
     mimo = mouse(world, kit, vm),
     shadow = silhouette(world),

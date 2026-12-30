@@ -169,7 +169,7 @@ test('the arm bend is continuous through every gesture including the rocket back
 test('no hat, paw or held object crosses an eye in the moving storefront', () => {
   const vm = setup(),
     { s, e } = vm
-  const kit = library(),
+  const kit = library(vm),
     scene = new R.Scene(),
     model = mouse(scene, kit, vm)
   const get = label => model.root.getObjectByName('Mimo · ' + label)

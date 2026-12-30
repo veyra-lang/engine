@@ -15,7 +15,7 @@ function setup() {
   vm.start(1)
   vm.e.idle(0.72)
   const scene = new R.Scene(),
-    kit = library(),
+    kit = library(vm),
     rig = mouse(scene, kit, vm)
   const get = name => {
     const node = rig.root.getObjectByName(name)

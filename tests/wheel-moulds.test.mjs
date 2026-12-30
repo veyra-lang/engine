@@ -7,11 +7,12 @@ import { compileWheel } from '../web/wheel/compile.mjs'
 import { createMimo } from '../web/wheel/mimo.mjs'
 import { loft, pawGeometry } from '../web/wheel/loft.mjs'
 import { library } from '../web/wheel/kit.mjs'
+import { carvedModels } from '../web/wheel/forms.mjs'
 import { roadway } from '../web/wheel/road.mjs'
 import { threadLight } from '../web/wheel/trail.mjs'
 
-// The digests come from the JavaScript builders that moulds.vey and sparks.vey
-// replaced.
+// The digests come from the JavaScript builders that moulds.vey, forms.vey and
+// sparks.vey replaced.
 const code = compileWheel()
 const world = (course = 1) => {
   const vm = machine(code)
@@ -70,7 +71,7 @@ test('the packed parts of Mimo and their fur open unchanged', () => {
 test('fixed and moving decks keep their road and walls', () => {
   const vm = world(4),
     root = new R.Group(),
-    kit = library({ low: true }),
+    kit = library(vm, { low: true }),
     road = roadway(root, kit, vm),
     hash = createHash('sha256')
   for (let i = 0; i < 200; i++) vm.e.advance(1)
@@ -107,4 +108,18 @@ test('the thread and its sparks keep their shape and colours', () => {
   }
   assert.equal(short(hash), '83840767a38a9f06')
   thread.dispose()
+})
+test('food, cloth and rock keep their surface, colours and texture coordinates', () => {
+  const models = carvedModels(world()),
+    hash = createHash('sha256')
+  // The tableware is thrown by the renderer's lathe and has no colours.
+  const names = Object.keys(models)
+    .filter(name => models[name].attributes.color)
+    .sort()
+  for (const name of names) {
+    hash.update(name + digest(models[name]))
+    add(hash, models[name].attributes.uv.array)
+  }
+  assert.equal(names.length, 21)
+  assert.equal(short(hash), 'e7e92f16d5f72027')
 })

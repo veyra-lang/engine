@@ -18,7 +18,7 @@ import {bakers,rounds} from './web/wheel/skins.mjs'
 const vm=machine(Uint8Array.from(atob(WHEEL),v=>v.charCodeAt(0)))
 vm.start(1)
 vm.e.idle(.72)
-const scene=new R.Scene(),kit=library()
+const scene=new R.Scene(),kit=library(vm)
 const model=mouse(scene,kit,vm)
 const key=new R.Sun(0xffefd7,3.54),back=new R.Sun(0xffc079,1.307)
 key.position.set(-3,4,-3)

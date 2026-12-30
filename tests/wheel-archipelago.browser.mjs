@@ -23,7 +23,7 @@ const renderer = new R.Renderer({
   alpha: false,
 })
 const map = createArchipelago({ renderer })
-const kit = library({ low: true })
+const kit = library(vm, { low: true })
 const group = new R.Group()
 map.scene.add(group)
 const hero = mouse(group, kit, vm)

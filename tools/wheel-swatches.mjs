@@ -18,7 +18,7 @@ import {library} from './web/wheel/kit.mjs'
 import {bakers,rounds} from './web/wheel/skins.mjs'
 const vm=machine(Uint8Array.from(atob(WHEEL),v=>v.charCodeAt(0)))
 vm.start(1);vm.e.idle(.72)
-const scene=new R.Scene(),kit=library()
+const scene=new R.Scene(),kit=library(vm)
 const model=mouse(scene,kit,vm)
 const light=new R.Sun(0xffefd7,3.54)
 const back=new R.Sun(0xffc079,1.307)

@@ -93,9 +93,9 @@ function tintBase(g) {
   g.setAttribute('color', new R.Attribute(c, 3))
   return g
 }
-export function library({ low = false } = {}) {
+export function library(vm, { low = false } = {}) {
   const models = {
-    ...carvedModels(low),
+    ...carvedModels(vm, low),
     ...handwork(low),
     box: R.box(),
     felt: R.plane(),

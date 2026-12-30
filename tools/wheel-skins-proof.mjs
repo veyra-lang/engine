@@ -5,6 +5,7 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
 import { fileURLToPath } from 'node:url'
 import { compileWheel } from '../web/wheel/compile.mjs'
+import { wheelFiles } from '../web/wheel/pack.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const source = `
@@ -17,7 +18,7 @@ import {bakers,rounds} from './web/wheel/skins.mjs'
 const vm=machine(Uint8Array.from(atob(WHEEL),v=>v.charCodeAt(0)))
 vm.start(1)
 vm.e.idle(.72)
-const scene=new R.Scene(),kit=library()
+const scene=new R.Scene(),kit=library(vm)
 const model=mouse(scene,kit,vm)
 const key=new R.Sun(0xffefd7,3.54),back=new R.Sun(0xffc079,1.307)
 key.position.set(-3,4,-3)
@@ -117,6 +118,7 @@ const script = await build({
   platform: 'browser',
   write: false,
   target: 'es2022',
+  plugins: [wheelFiles],
   define: { WHEEL: JSON.stringify(Buffer.from(compileWheel()).toString('base64')) },
 })
 const browser = await chromium.launch({ channel: 'chromium', headless: true })

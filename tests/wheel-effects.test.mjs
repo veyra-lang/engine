@@ -352,7 +352,7 @@ test('the first coin follows the live magnet pull while other gadgets leave it o
     { s, e, a } = vm
   vm.start(1)
   const scene = new R.Scene(),
-    kit = library({ low: true })
+    kit = library(vm, { low: true })
   const wheel = new R.Group(),
     actor = new R.Group()
   scene.add(wheel, actor)

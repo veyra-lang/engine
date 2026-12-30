@@ -1,6 +1,7 @@
 import { chromium, webkit } from 'playwright-core'
 import { build } from 'esbuild'
 import { buildWheel } from '../web/wheel/build.mjs'
+import { wheelFiles } from '../web/wheel/pack.mjs'
 import { motor, delivery } from './wheel-routes.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
@@ -16,6 +17,7 @@ const bundle = await build({
   format: 'iife',
   globalName: 'ink',
   write: false,
+  plugins: [wheelFiles],
 })
 const browser = await engine.launch({ headless: true })
 try {

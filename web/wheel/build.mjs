@@ -1,9 +1,12 @@
 import { build } from 'esbuild'
-import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
+import { readFileSync as read, writeFileSync as write, readdirSync, mkdirSync } from 'node:fs'
+import { deflateSync } from 'node:zlib'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { compileWheel } from './compile.mjs'
+import { packFiles } from './pack.mjs'
 import { machine } from './runtime.mjs'
+import { directory } from '../../tools/directory.mjs'
 import { delivery } from '../../tools/wheel-routes.mjs'
 import { routeAtlas } from './atlas.mjs'
 import { VERSION } from './version.mjs'
@@ -11,9 +14,16 @@ import { VERSION } from './version.mjs'
 const folder = dirname(fileURLToPath(import.meta.url))
 const text = path => read(path, 'utf8')
 const escape = code => code.replace(/<\/script/gi, '<\\/script')
+// The browser checks look at more of the module than the game does.
+const scripts = () =>
+  readdirSync(folder)
+    .filter(name => name.endsWith('.mjs'))
+    .map(name => text(join(folder, name)))
+    .concat(text(fileURLToPath(new URL('../../tools/wheel-routes.mjs', import.meta.url))))
+    .join('\n')
 export async function buildWheel(out = 'docs', { root = process.cwd(), inspect = false } = {}) {
   const { protect } = await import(pathToFileURL(resolve(root, 'tools/policy.mjs')).href)
-  const bytes = compileWheel()
+  const bytes = directory(compileWheel(), inspect ? {} : { scripts: scripts() })
   const vm = machine(bytes)
   const plans = Array.from({ length: 50 }, (_, k) => k + 1).map(id => {
     const route = delivery(vm, id)
@@ -31,9 +41,9 @@ export async function buildWheel(out = 'docs', { root = process.cwd(), inspect =
     charset: 'utf8',
     legalComments: 'none',
     metafile: true,
+    plugins: [packFiles({ 'program.bin': deflateSync(bytes, { level: 9 }) })],
     define: {
       __WHEEL_INSPECT__: String(inspect),
-      __WHEEL_WASM__: JSON.stringify(Buffer.from(bytes).toString('base64')),
       __WHEEL_LINES__: JSON.stringify(plans),
       __COURSE_MAPS__: JSON.stringify(routeAtlas(vm)),
     },

@@ -1,0 +1,723 @@
+// Raised stamps are drawn in a flat work space of one unit around the origin.
+// A curved mould bends them onto the rind of a wheel or the rosette of an apron.
+const DIE_MILK = 0xfff4cd
+const DIE_GOLD = 0xffb52e
+const DIE_SCARLET = 0xec372b
+const DIE_INK = 0x442139
+const DIE_LEAF = 0x659739
+const DIE_SKY = 0x6bd6ec
+const DIE_CORAL = 0xff734d
+// Rind measures: the garnish was drawn on a mould of this half width and radius.
+const RIND_SHAFT: double = .153
+const RIND_ARC: double = .378
+
+state dieCloth = false
+state dieCoarse = false
+state dieLayer = 0
+state rindTurn = double(0)
+state inkKey = -1
+
+buffer ink: double[3]
+
+// A colour such as 0xffb52e in linear light. Neighbours often share one.
+fn inkSet(tone: int) {
+    if tone == inkKey {
+        return
+    }
+    inkKey = tone
+    for c in 0..3 {
+        let v = double((tone >> (16 - 8 * c)) & 255) / 255.0
+        ink[c] = v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4)
+    }
+}
+
+fn inkShade(k: int, tone: int, shade: double) {
+    inkSet(tone)
+    castShade(k, ink[0] * shade, ink[1] * shade, ink[2] * shade)
+}
+
+fn rindVertex(x: double, y: double, h: double, tone: int, shade: double) {
+    let phi = rindTurn - y / RIND_ARC
+    // Ease down the highest legacy petals under Mimo's paws. A hard clamp
+    // would leave a flat area on the old crescent and flowers.
+    let rise: double = h <= .003 ? h : .003 + .00115 * (1.0 - exp(-((h - .003) / .004)))
+    let r = double(wheelRadius) * (1.0 + rise / RIND_ARC)
+    let k = castPoints
+    castAt[3 * k] = real(x * double(halfWidth) / RIND_SHAFT)
+    castAt[3 * k + 1] = real(r * cos(phi))
+    castAt[3 * k + 2] = real(r * sin(phi))
+    inkShade(k, tone, shade)
+    castPoints += 1
+}
+
+fn dieVertex(x: double, y: double, h: double, tone: int, shade: double) {
+    if dieCloth {
+        sewPoint(-68.0 * x, 17.0 + 64.0 * y, -254.0 +
+                5.0 * x * x + 6.0 * y * y - 6.0 * h,
+            tone, shade, SEW_STITCH)
+    } else {
+        rindVertex(.096 * x, .115 * y, .00137 + .0021 * h, tone, shade)
+    }
+}
+
+// A distant wheel takes fewer steps. Short polygon edges, for example of a
+// honey cell, retain every corner.
+fn dieColumns(n: int) -> int = dieCoarse ? max(2, (n + 1) / 2) : n
+
+fn dieRows(n: int) -> int =
+    dieCoarse && n > 6 ? max(5, int(ceil(double(n) * .6))) : n
+
+// Two triangles for the cell that starts at row i and column j.
+fn dieCell(start: int, i: int, j: int, columns: int, rows: int) {
+    if i == rows || j == columns {
+        return
+    }
+    let step = columns + 1
+    let k = start + i * step + j
+    castTriangle(k, k + 1, k + step)
+    if dieCloth {
+        castTriangle(k + 1, k + step + 1, k + step)
+    }
+    else {
+        castTriangle(k + step, k + 1, k + step + 1)
+    }
+}
+
+// Small overlaps are intentional. The last row of one stroke tucks under
+// the next. Radial relief stays under one percent of the wheel radius.
+fn dieBead(x: double, y: double, w: double, h: double, tone: int, angle: double = .0,
+    point: double = .51, tip: double = .0) {
+    let sx = sin(angle)
+    let cx = cos(angle)
+    let lift = .076 * double(dieLayer)
+    dieLayer += 1
+    let length = abs(h * cx) + abs(w * sx)
+    let columns = dieColumns(w < .15 ? 4 : 7)
+    let rows = dieRows(max(h < .18 ? 5 : 8, int(ceil(length * 21.0))))
+    let start = castPoints
+    for i in 0..=rows {
+        for j in 0..=columns {
+            let t = double(j) / double(columns) * 2.0 - 1.0
+            let l = double(i) / double(rows) * 2.0 - 1.0
+            let q = pow(max(.002, 1.0 - l * l), point)
+            let a = w * t * q * (1.0 + l * tip)
+            let b = h * l
+            let r = (1.0 - t * t) * q
+            dieVertex(x + cx * a + sx * b, y - sx * a + cx * b, lift + .049 * r, tone,
+                .8 + .26 * r)
+            dieCell(start, i, j, columns, rows)
+        }
+    }
+}
+
+fn dieDot(x: double, y: double, w: double, tone: int) {
+    dieBead(x, y, w, w, tone)
+}
+
+// A stroke follows one of these curves from t = 0 to 1. The free curves
+// carry the number of their recipe.
+const CURVE_LINE = 0
+const CURVE_ARC = 1
+
+buffer curve: double[8]
+buffer curveAt: double[2]
+
+fn curvePoint(kind: int, t: double) {
+    let i = curve[0]
+    if kind == CURVE_LINE {
+        curveAt[0] = curve[0] + curve[1] * t
+        curveAt[1] = curve[2] + curve[3] * t
+    } else if kind == CURVE_ARC {
+        let a = t * curve[7] + curve[6]
+        curveAt[0] = curve[0] + (curve[2] + curve[4] * t) * sin(a)
+        curveAt[1] = curve[1] + (curve[3] + curve[5] * t) * cos(a)
+    } else if kind == 26 {
+        curveAt[0] = .374 * i + .098 * sin(7.0 * t)
+        curveAt[1] = .03 - t * (i != 0.0 ? .717 : .947)
+    } else if kind == 27 {
+        curveAt[0] = i * (.071 + .54 * t)
+        curveAt[1] = -.789 + .938 * t * t
+    } else if kind == 31 {
+        curveAt[0] = .229 * sin(t * 4.7)
+        curveAt[1] = -.35 - .601 * t
+    } else if kind == 33 {
+        curveAt[0] = .422 * sin(6.6 * t)
+        curveAt[1] = .617 - 1.44 * t
+    } else if kind == 35 {
+        curveAt[0] = sin(t * FULL_TURN)
+        curveAt[1] = .32 * sin(t * FULL_TURN) + .216 * cos(t * FULL_TURN)
+    } else if kind == 37 {
+        curveAt[0] = .266 - .956 * t + .136 * i
+        curveAt[1] = .25 - .939 * sqrt(max(0.0, t)) - .112 * i
+    }
+}
+
+fn dieSweep(tone: int, width: double, n: int, kind: int, taper: double = .0) {
+    let lift = .076 * double(dieLayer)
+    dieLayer += 1
+    let columns = dieColumns(4)
+    let rows = dieRows(n)
+    let start = castPoints
+    for i in 0..=rows {
+        let t = double(i) / double(rows)
+        curvePoint(kind, t - .0001)
+        let a = curveAt[0]
+        let b = curveAt[1]
+        curvePoint(kind, t + .0001)
+        let c = curveAt[0]
+        let d = curveAt[1]
+        curvePoint(kind, t)
+        let q = 1.0 - taper + taper * sin(HALF_TURN * t)
+        let run = max(.0000001, sqrt((a - c) * (a - c) + (b - d) * (b - d)))
+        for j in 0..=columns {
+            let l = double(j) / double(columns) * 2.0 - 1.0
+            let across = l * width * q / run
+            dieVertex(curveAt[0] + across * (d - b), curveAt[1] + across * (a - c),
+                lift + .049 * q * (1.0 - l * l), tone, 1.02 - .2 * l * l)
+            dieCell(start, i, j, columns, rows)
+        }
+    }
+}
+
+fn dieLine(x: double, y: double, a: double, b: double, width: double, tone: int) {
+    curve[0] = x
+    curve[1] = a - x
+    curve[2] = y
+    curve[3] = b - y
+    dieSweep(tone, width, 4, CURVE_LINE)
+}
+
+// An arc around x and y. The last two numbers let its radii grow.
+fn dieArc(tone: int, width: double, n: int, x: double, y: double, w: double, h: double,
+    from: double = .0, span: double = FULL_TURN, growW: double = .0, growH: double = .0,
+    taper: double = .0) {
+    curve[0] = x
+    curve[1] = y
+    curve[2] = w
+    curve[3] = h
+    curve[4] = growW
+    curve[5] = growH
+    curve[6] = from
+    curve[7] = span
+    dieSweep(tone, width, n, CURVE_ARC, taper)
+}
+
+fn dieRing(x: double, y: double, r: double, width: double, tone: int) {
+    dieArc(tone, width, 20, x, y, r, r)
+}
+
+fn diePetals(x: double, y: double, count: int, r: double,
+    w: double, h: double, a: int, b: int) {
+    for i in 0..count {
+        let f = double(i) * FULL_TURN / double(count)
+        dieBead(x + r * sin(f), y + r * cos(f), w, h, i % 2 != 0 ? a : b, f, .81, -.12)
+    }
+}
+
+fn dieStar(x: double, y: double, size: double, tone: int) {
+    diePetals(x, y, 5, size * .39, size * .28, size * .63, tone, tone)
+    dieDot(x, y, size * .31, tone)
+}
+
+fn dieBeads(r: double, count: int, size: double, tone: int) {
+    for i in 0..count {
+        let a = double(i) * FULL_TURN / double(count)
+        dieDot(r * sin(a), r * cos(a), size, tone)
+    }
+}
+
+// -1 for the first of two, 1 for the second.
+fn twin(k: int) -> double = double(2 * k - 1)
+
+// The recipes below give lengths and angles in thousandths. Division restores
+// the decimal exactly, and a whole number takes a third of the space in the page.
+fn milli(n: int) -> double = double(n) / 1000.0
+
+fn dieOval(x: int, y: int, w: int, h: int, tone: int, angle: int = 0, point: int = 510,
+    tip: int = 0) {
+    dieBead(milli(x), milli(y), milli(w), milli(h), tone,
+        milli(angle), milli(point), milli(tip))
+}
+
+fn dieSpot(x: int, y: int, w: int, tone: int) {
+    dieOval(x, y, w, w, tone)
+}
+
+fn dieBar(x: int, y: int, a: int, b: int, width: int, tone: int) {
+    dieLine(milli(x), milli(y), milli(a), milli(b), milli(width), tone)
+}
+
+fn dieBow(tone: int, width: int, n: int, x: int, y: int, w: int, h: int, from: int = 0,
+    span: double = FULL_TURN) {
+    dieArc(tone, milli(width), n, milli(x), milli(y),
+        milli(w), milli(h), milli(from), span)
+}
+
+fn dieHoop(x: int, y: int, r: int, width: int, tone: int) {
+    dieBow(tone, width, 20, x, y, r, r)
+}
+
+fn dieBloom(count: int, r: int, w: int, h: int, a: int, b: int) {
+    diePetals(.0, .0, count, milli(r), milli(w), milli(h), a, b)
+}
+
+fn dieSun(x: int, y: int, size: int, tone: int) {
+    dieStar(milli(x), milli(y), milli(size), tone)
+}
+
+fn dieFree(tone: int, width: int, n: int, id: int, i: int = 0, taper: double = .0) {
+    curve[0] = double(i)
+    dieSweep(tone, milli(width), n, id, taper)
+}
+
+// One picture for every wheel but the three with a garnish carved by hand.
+fn dieStamp(id: int, wax: int, accent: int) {
+    dieLayer = 0
+    if id < 13 {
+        dieFirst(id, accent)
+    }
+    else if id < 26 {
+        dieSecond(id, wax, accent)
+    }
+    else {
+        dieThird(id, accent)
+    }
+}
+
+fn dieFirst(id: int, accent: int) {
+    if id == 0 {
+        dieBloom(10, 630, 125, 320, 0xcf3923, accent)
+        dieSpot(0, 0, 540, accent)
+        dieSpot(0, 0, 423, DIE_MILK)
+        dieSpot(0, 0, 276, 0xf37216)
+        dieSpot(-84, 81, 74, DIE_MILK)
+    } else if id == 4 {
+        dieOval(0, -110, 595, 760, 0xff6151, 90, 610, 440)
+        for k in -1..=1 {
+            dieOval(290 * k, k == 0 ? 570 : 632, 167, 334, 0x95ce50, 910 * k, 880)
+            dieOval(285 * k, 94, 46, 105, accent, 180 * k)
+        }
+        for side in 0..2 {
+            let x = side * 280 - 140
+            dieOval(x, -290, 46, 106, accent, x)
+        }
+    } else if id == 5 {
+        dieOval(20, 0, 428, 1030, 0x7eca3b, 563, 830)
+        dieOval(27, 0, 330, 780, 0x35522a, 580)
+        for k in -1..=1 {
+            dieSpot(k * 262, k * 381, 195, accent)
+        }
+        dieOval(492, 613, 185, 360, DIE_LEAF, 1420, 930)
+        dieOval(492, 613, 35, 335, 0xbddc48, 1420)
+    } else if id == 6 {
+        dieBloom(7, 510, 280, 425, 0xf97996, accent)
+        dieArc(DIE_MILK, .07, 32, .0, .0, .056, .056, .0, 3.2 * HALF_TURN, .494, .494)
+        dieSpot(0, 0, 122, DIE_GOLD)
+    } else if id == 7 {
+        dieBow(accent, 76, 22, 0, -497, 815, 315)
+        dieBow(DIE_MILK, 60, 16, 0, -441, 480, 171)
+        dieOval(0, 320, 360, 630, accent, 0, 630, -650)
+        dieOval(-180, 273, 62, 183, DIE_MILK, 183)
+    } else if id == 8 {
+        for k in 0..3 {
+            let x = k == 2 ? 0 : 762 * k - 381
+            let y = k == 2 ? 476 : -200
+            dieBow(accent, 71, 6, x, y, 439, 439)
+            dieSpot(x, y, 203, 0xf87313)
+            dieSpot(x - 61, y + 82, 71, DIE_MILK)
+        }
+    } else if id == 9 {
+        for side in 0..2 {
+            let x: double = side == 0 ? -.34 : .42
+            let y: double = side == 0 ? .06 : -.3
+            let w: double = side == 0 ? .65 : .419
+            let lean: double = side == 0 ? -.3 : .27
+            dieBead(x - lean * .35, y - .27, w * .334, w * .769, DIE_MILK, lean)
+            dieBead(x, y + .177, w, w * .725, accent, lean, .62, -.36)
+            for k in -1..=1 {
+                let i = w * double(k)
+                dieDot(x + i * .564, y + .24 - i * lean * .54, w * .138, DIE_MILK)
+            }
+        }
+    } else if id == 10 {
+        dieHoop(0, 636, 208, 82, DIE_GOLD)
+        dieBar(0, 460, 0, -713, 97, accent)
+        dieBar(-480, 216, 480, 216, 83, accent)
+        dieBow(accent, 92, 14, 0, 10, 842, 723, 1808, 2.67)
+        for side in 0..2 {
+            let k = 2 * side - 1
+            dieOval(k * 740, -228, 190, 228, accent, k * 580, 920)
+        }
+    } else if id == 11 {
+        dieHoop(0, 0, 620, 262, DIE_MILK)
+        for k in 0..4 {
+            dieArc(accent, .274, 5, .0, .0, .624,
+                .624, -.255 + double(k) * HALF_TURN / 2.0,
+                .61)
+        }
+        dieHoop(0, 0, 852, 44, DIE_GOLD)
+    } else {
+        for side in 0..2 {
+            let k = double(2 * side - 1)
+            dieBead(k * .52, .345, .136, .525, accent, k * HALF_TURN / 2.0, .11, .725)
+        }
+        dieBar(0, -714, 0, 300, 252, DIE_MILK)
+        dieBar(-270, -309, 270, -111, 133, DIE_SCARLET)
+        dieSpot(0, 377, 255, accent)
+        dieOval(0, 735, 370, 231, DIE_CORAL, 0, 823, -571)
+        dieBar(-551, -720, 570, -720, 92, DIE_SKY)
+    }
+}
+
+fn dieSecond(id: int, wax: int, accent: int) {
+    if id == 13 {
+        dieOval(-115, 90, 466, 772, accent, -588, 600, 390)
+        dieOval(480, -549, 196, 371, DIE_GOLD, 170, 860)
+        dieOval(480, -549, 196, 371, DIE_GOLD, -1339, 860)
+        dieOval(-96, 333, 328, 250, DIE_MILK)
+        dieSpot(-287, 429, 107, DIE_INK)
+    } else if id == 14 {
+        for k in -1..=1 {
+            dieSpot(500 * k, k == 0 ? 445 : 233, k == 0 ? 479 : 377, DIE_MILK)
+        }
+        dieBar(180, 211, -183, -373, 129, accent)
+        dieBar(-263, -293, 278, -293, 107, accent)
+        dieBar(216, -229, -159, -863, 128, accent)
+    } else if id == 15 {
+        dieBar(0, 889, 0, -949, 56, accent)
+        dieSpot(0, 27, 683, DIE_SCARLET)
+        for k in -1..=1 {
+            dieOval(k * 323, 10, 91, k == 0 ? 656 : 529, accent)
+        }
+        for side in 0..2 {
+            let y = 1210 * side - 605
+            dieBar(-340, y, 340, y, 76, DIE_GOLD)
+        }
+    } else if id == 16 {
+        dieHoop(0, 0, 763, 124, accent)
+        for k in 0..4 {
+            let a = HALF_TURN * double(k) / 4.0
+            dieLine(-.71 * sin(a), -.71 * cos(a),
+                .71 * sin(a), .71 * cos(a), .071, DIE_GOLD)
+        }
+        dieSpot(0, 0, 260, DIE_MILK)
+        dieSpot(0, 0, 159, DIE_CORAL)
+    } else if id == 17 {
+        for side in 0..2 {
+            let k = 2 * side - 1
+            dieOval(k * 642, k * -236, 366, 327, accent, k * 1953, 214, 871)
+        }
+        dieSpot(0, 0, 530, 0xf26aa2)
+        for k in -1..=1 {
+            dieOval(k * 254, k * -70, 92, k == 0 ? 510 : 387, accent, 430)
+        }
+    } else if id == 18 {
+        for k in 0..4 {
+            let x = 800 * (k >> 1) - 400
+            let y = 800 * (k & 1) - 400
+            dieOval(x, y, 360, 360, accent, 0, 106)
+            dieOval(x, y - 31, 286, 257, 0x7a382d, 0, 110)
+            dieOval(x - 18, y - 24, 193, 179, 0xa25633, 0, 136)
+        }
+    } else if id == 19 {
+        dieSpot(0, 0, 899, DIE_MILK)
+        for k in 0..7 {
+            dieArc(k % 2 != 0 ? wax : DIE_SCARLET, .117, 11, .0, .0, .0, .0,
+                double(k) * FULL_TURN / 7.0, .876, .84, .84, .375)
+        }
+        dieSpot(0, 0, 153, DIE_MILK)
+    } else if id == 20 {
+        dieOval(0, -410, 353, 549, DIE_GOLD, 0, 368, 686)
+        dieSpot(-266, 253, 331, accent)
+        dieSpot(266, 253, 331, accent)
+        dieSpot(0, 490, 393, 0xff9b82)
+        dieSpot(0, 826, 159, DIE_SCARLET)
+    } else if id == 21 {
+        dieBar(-815, -212, 790, -212, 239, accent)
+        dieBar(-512, 0, -512, 497, 243, DIE_SCARLET)
+        dieBar(-840, 526, -180, 526, 85, accent)
+        dieBar(480, -80, 480, 365, 118, DIE_SCARLET)
+        for k in -1..=1 {
+            dieSpot(k * 510, -513, 207, DIE_MILK)
+        }
+        dieSpot(480, 649, 157, DIE_MILK)
+    } else if id == 22 {
+        for k in -3..=3 {
+            let a = double(k) * .31
+            dieBead(.55 * sin(a), -.53 + .55 * cos(a), .174, .761,
+                k % 2 != 0 ? 0xf4947b : accent, a, .563, .51)
+        }
+        dieSpot(0, -560, 280, DIE_MILK)
+    } else if id == 23 {
+        dieArc(accent, .166, 25, .09, .079, .145,
+            .103, -.53, FULL_TURN * 1.05, .677, .646)
+        for k in -1..=1 {
+            dieSpot(k * 491, -680, 196, DIE_MILK)
+        }
+        dieSpot(-628, 500, 127, DIE_MILK)
+    } else if id == 24 {
+        dieSun(0, 0, 947, accent)
+        dieBeads(.509, 5, .074, DIE_MILK)
+        dieSpot(0, 0, 158, DIE_GOLD)
+    } else {
+        dieSpot(0, 0, 844, DIE_GOLD)
+        dieSpot(0, 0, 638, DIE_INK)
+        dieSpot(0, 0, 530, accent)
+        dieBeads(.749, 10, .066, DIE_MILK)
+        dieOval(-201, 160, 63, 224, DIE_MILK, 570)
+    }
+}
+
+fn dieThird(id: int, accent: int) {
+    if id == 26 {
+        for k in -1..=1 {
+            dieFree(k == 0 ? DIE_MILK : accent, 77, 9, id, k)
+        }
+        dieOval(0, 348, 767, 558, accent, 0, 547, -354)
+        dieSpot(-356, 513, 125, DIE_MILK)
+    } else if id == 27 {
+        for side in 0..2 {
+            let x = 1160 * side - 580
+            dieFree(accent, 113, 9, id, 2 * side - 1)
+            dieBar(x, 14, x, 524, 106, accent)
+            dieSpot(x, 525, 135, DIE_MILK)
+        }
+        dieBar(0, -860, 0, 760, 130, accent)
+        dieBar(-344, 434, 50, -130, 86, accent)
+        dieSpot(0, 765, 149, DIE_MILK)
+    } else if id == 28 {
+        for k in 0..4 {
+            let a = HALF_TURN * double(k) / 2.0
+            dieBead(.471 * sin(a), .471 * cos(a), .269,
+                .492, k % 2 != 0 ? accent : DIE_MILK,
+                a + .443, .739, .483)
+        }
+        dieSpot(0, 0, 182, DIE_GOLD)
+    } else if id == 29 {
+        for k in -3..=3 {
+            let a = double(k) * .349
+            dieBead(.538 * sin(a), -.49 + .54 * cos(a), .177, .726,
+                k % 2 != 0 ? DIE_GOLD : accent, a, .15, .899)
+        }
+        dieSpot(0, -491, 171, DIE_MILK)
+    } else if id == 30 {
+        dieOval(-469, 190, 227, 707, accent, -740, 981)
+        dieOval(469, 190, 227, 707, accent, 740, 981)
+        dieBar(0, -412, -312, 674, 104, DIE_MILK)
+        dieOval(-527, 622, 124, 315, DIE_GOLD, 1190, 772)
+        dieOval(140, -412, 266, 546, DIE_MILK, 1218, 947)
+    } else if id == 31 {
+        dieFree(DIE_CORAL, 53, 11, id)
+        dieOval(10, 226, 608, 734, accent, -224, 1500)
+        dieBar(-551, 127, 577, 351, 50, DIE_SCARLET)
+        dieBar(-118, 855, 121, -398, 48, DIE_SCARLET)
+    } else if id == 32 {
+        dieBar(-602, 0, 602, 0, 552, accent)
+        for side in 0..2 {
+            let k = 2 * side - 1
+            dieBar(-686, k * 471, 686, k * 471, 92, DIE_GOLD)
+            dieBar(k * 561, 771, k * 249, 546, 59, DIE_MILK)
+            dieBar(k * 455, -430, 0, 434, 63, DIE_MILK)
+        }
+    } else if id == 33 {
+        dieFree(accent, 180, 19, id)
+        for side in 0..2 {
+            let k = 2 * side - 1
+            dieBar(191 * k, 551, 409 * k, 933, 92, DIE_CORAL)
+            dieOval(k * 380, 103, 91, 518, DIE_MILK, k * 517)
+        }
+        dieOval(0, 412, 481, 409, accent)
+        dieSpot(-184, 456, 72, DIE_INK)
+        dieSpot(184, 456, 72, DIE_INK)
+    } else if id == 34 {
+        dieBar(-561, -771, 0, 217, 75, DIE_GOLD)
+        dieBar(561, -771, 0, 217, 75, DIE_GOLD)
+        dieBar(-737, -156, 667, 553, 151, accent)
+        dieOval(651, 506, 191, 392, DIE_SKY, -498, 249)
+        dieSun(-586, 627, 279, DIE_MILK)
+    } else if id == 35 {
+        dieSpot(0, 0, 623, accent)
+        dieFree(DIE_GOLD, 114, 22, id)
+        dieSpot(661, 653, 138, DIE_MILK)
+    } else if id == 36 {
+        dieOval(78, 142, 335, 808, DIE_MILK, 580, 728)
+        dieOval(369, 607, 207, 333, accent, 580, 824)
+        dieSpot(82, 162, 153, DIE_SKY)
+        dieOval(-518, -8, 139, 329, accent, 1175)
+        dieOval(64, -414, 139, 329, accent, -5)
+        dieOval(-406, -571, 117, 394, DIE_GOLD, 570, 810)
+    } else if id == 37 {
+        for k in -1..=1 {
+            dieFree(k == 0 ? DIE_GOLD : DIE_CORAL, 73, 11, id, k, .219)
+        }
+        dieSun(256, 219, 706, accent)
+    } else if id == 38 {
+        dieSpot(0, 0, 795, accent)
+        dieSpot(126, 163, 708, DIE_INK)
+        dieHoop(92, 124, 718, 45, DIE_MILK)
+        dieSun(-532, 477, 339, DIE_MILK)
+    } else {
+        dieBloom(12, 633, 138, 391, accent, DIE_SKY)
+        dieSpot(0, 0, 559, DIE_GOLD)
+        dieSpot(0, 0, 413, accent)
+        dieSun(0, 0, 369, DIE_MILK)
+    }
+}
+
+// The garnish of the first wheels is measured in metres on the rind itself.
+fn rindLobe(x: double, y: double, width: double,
+    height: double, angle: double, tone: int,
+    depth: double = .009, pointed: bool = false) {
+    let sn = sin(angle)
+    let cs = cos(angle)
+    let columns = dieColumns(10)
+    let rows = dieRows(8)
+    let start = castPoints
+    for i in 0..=rows {
+        for j in 0..=columns {
+            let v = double(i) / double(rows)
+            let f = double(j) / double(columns) * 2.0 - 1.0
+            let wave = pow(max(.0001, sin(v * HALF_TURN)), pointed ? .966 : .556)
+            let dx = width * f * wave
+            let dy = (v - .5) * height
+            let relief = pow(max(0.0, 1.0 - f * f), .694) * wave
+            rindVertex(x + cs * dx - sn * dy, y +
+                    sn * dx + cs * dy, -.0017 + depth * relief,
+                tone, .781 + .243 * relief)
+            dieCell(start, i, j, columns, rows)
+        }
+    }
+}
+
+fn rindTwist(x: double, y: double, w: double, h: double, tone: int) {
+    let columns = dieColumns(8)
+    let rows = dieRows(21)
+    let start = castPoints
+    for i in 0..=rows {
+        for j in 0..=columns {
+            let f = double(j) / double(columns) * 2.0 - 1.0
+            let t = double(i) / double(rows) - .5
+            rindVertex(x + w * .5 * sin(2.07 * t) + .0027 * f, y + h * t,
+                .0017 + .0031 * (1.0 - f * f), tone, 1.0)
+            dieCell(start, i, j, columns, rows)
+        }
+    }
+}
+
+fn rindStar(x: double, y: double, r: double, turn: double) {
+    let columns = dieColumns(32)
+    let rows = dieRows(5)
+    let start = castPoints
+    for i in 0..=rows {
+        for j in 0..=columns {
+            let a = double(j) / double(columns) * FULL_TURN + turn
+            let v = double(i) / double(rows)
+            let d = r * max(.001, v) * (.379 + .621 * pow(abs(cos(a * 2.0)), 4.57))
+            rindVertex(x + d * sin(a), y + d * cos(a), .011 - .012 * v, 0xffb535,
+                1.04 + .36 * sin(4.0 * a))
+            dieCell(start, i, j, columns, rows)
+        }
+    }
+}
+
+fn rindMoon() {
+    let columns = dieColumns(11)
+    let rows = dieRows(30)
+    let start = castPoints
+    for i in 0..=rows {
+        for j in 0..=columns {
+            let u = double(j) / double(columns)
+            let v = double(i) / double(rows)
+            let a = (v - .5) * HALF_TURN * 1.521
+            let t = max(.001, sin(v * HALF_TURN))
+            let r = .064 + .034 * t * (1.0 - 2.0 * u)
+            rindVertex(.029 - r * cos(a), r * sin(a),
+                -.001 + .013 * sqrt(max(0.0, 4.0 * u * (1.0 - u) * t)), 0xefac36,
+                .872 + .164 * t)
+            dieCell(start, i, j, columns, rows)
+        }
+    }
+}
+
+fn rindHerbs() {
+    rindLobe(.013, .019, .049, .172, -.397, 0x92ac22, .012, true)
+    rindTwist(.008, .015, .081, .153, 0xb4c740)
+    for k in 0..2 {
+        let side = twin(k)
+        let y = side * .209
+        rindTwist(-.012, y, .133 * side, .211, 0xd9b752)
+        for n in 0..6 {
+            let f = double(n) / 5.0 - .5
+            let odd = n % 2 != 0
+            rindLobe(f * .111 + (odd ? .021 : -.021), y + side * f * .149, .011, .106,
+                side * (odd ? -.877 : .256), 0xabb63e, .009, true)
+        }
+    }
+}
+
+// A pair of guide lines makes roll visible from the chase camera, even in a
+// small viewport or on an unmarked stretch of wax.
+fn rindGuide(side: double, recipe: int) {
+    let columns = dieColumns(4)
+    let rows = dieRows(115)
+    let start = castPoints
+    for i in 0..=rows {
+        for j in 0..=columns {
+            let f = 2.0 * (double(j) / double(columns)) - 1.0
+            let v = double(i) / double(rows)
+            let sway = recipe > 3 ?
+                .002 * sin(v * FULL_TURN * double(recipe % 6 + 4)) : 0.0
+            rindVertex(side * (.111 + sway) + f * .0047, v * FULL_TURN * RIND_ARC,
+                .0011 + .0012 * (1.0 - f * f), recipe == 0 ? 0xaf481d : 0xffe4ad, 1.0)
+            dieCell(start, i, j, columns, rows)
+        }
+    }
+}
+
+// All raised parts of one wheel, twice around the rind.
+pub fn carveGarnish(recipe: int, coarse: bool, wax: int, accent: int) {
+    castPoints = 0
+    castCorners = 0
+    dieCloth = false
+    dieCoarse = coarse
+    for k in 0..2 {
+        rindTurn = (double(k) + .5) * HALF_TURN
+        if recipe == 0 || recipe > 3 {
+            dieStamp(recipe, wax, accent)
+        }
+        else if recipe == 1 {
+            for n in 0..8 {
+                let a = FULL_TURN * double(n) / 8.0 + .17
+                rindLobe(-.04 * sin(a), .04 * cos(a), .017, .062, a, 0xfff0c1, .012)
+            }
+            rindLobe(.0, .0, .019, .041, .0, 0xe5791c, .015)
+        } else if recipe == 2 {
+            rindHerbs()
+        }
+        else {
+            rindMoon()
+            rindStar(.019, .186, .051, .157)
+            rindStar(-.052, -.155, .044, .436)
+            rindStar(.042, -.247, .054, .243)
+        }
+    }
+    rindTurn = double(0)
+    if recipe != 2 {
+        rindGuide(-1.0, recipe)
+        rindGuide(1.0, recipe)
+    }
+    // Trailing dashes point against the roll.
+    for turn in 0..2 {
+        rindTurn = double(turn) * HALF_TURN
+        for k in 0..2 {
+            let side = twin(k)
+            rindLobe(.039 * side, .0, .013, .106, side * .989, accent, .0056, true)
+            rindLobe(.032 * side, -.055, .011, .082, side * .989, 0xfff0b8, .0052, true)
+        }
+        for k in 0..3 {
+            let j = double(k)
+            rindLobe(.0, .157 + j * .083, .024 - j * .005, .05 - j * .009, .0,
+                k == 1 ? 0xfff1be : accent, .0056)
+        }
+    }
+}

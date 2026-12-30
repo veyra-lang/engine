@@ -6,8 +6,9 @@ import { library } from '../web/wheel/kit.mjs'
 import { scenicShapes, scenicFinishes } from '../web/wheel/scenery.mjs'
 
 const bytes = compileWheel()
+const vm = machine(bytes)
 test('the planed edge has a watertight winding and outward normals', () => {
-  const kit = library()
+  const kit = library(vm)
   try {
     const { index, attributes } = kit.models.block
     const p = attributes.position.array
@@ -37,8 +38,8 @@ test('the planed edge has a watertight winding and outward normals', () => {
 })
 
 test('normal and lightweight sets share every shape and preserve the camera depth buffer', () => {
-  const rich = library(),
-    compact = library({ low: true })
+  const rich = library(vm),
+    compact = library(vm, { low: true })
   try {
     for (const key of [
       'canopy',

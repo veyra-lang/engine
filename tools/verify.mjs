@@ -34,7 +34,6 @@ if (suite !== 'browser') {
   for (const name of [
     'engine-kernels',
     'render-program',
-    'render-shapes',
     'gamepad-source',
     'character-source',
     'lighting-kernel',

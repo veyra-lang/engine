@@ -371,7 +371,7 @@ export function verifyScenery(bytes = compileWheel()) {
   )
   assert.ok(payload <= 120 * 1024)
   for (const low of [false, true]) {
-    const kit = library({ low }),
+    const kit = library(vm, { low }),
       world = new R.Scene()
     const camera = new R.Perspective(49, 0.462, 0.05, 182)
     camera.position.set(1, 3, 5)

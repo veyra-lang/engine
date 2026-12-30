@@ -1,6 +1,5 @@
 import { addFirelight } from './firelight.mjs'
 import {
-  joinery,
   handwork,
   timber,
   leafFace,
@@ -93,13 +92,12 @@ function tintBase(g) {
   g.setAttribute('color', new R.Attribute(c, 3))
   return g
 }
-export function library({ low = false } = {}) {
+export function library(vm, { low = false } = {}) {
   const models = {
-    ...carvedModels(low),
-    ...handwork(low),
+    ...carvedModels(vm, low),
+    ...handwork(vm, low),
     box: R.box(),
     felt: R.plane(),
-    block: joinery(),
     pillow: R.roundedBox(1, 1, 1, 2, 0.19),
     puff: R.sphere(0.5, low ? 13 : 23, low ? 10 : 17),
     bead: R.sphere(0.5, 9, 7),

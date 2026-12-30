@@ -1,6 +1,6 @@
 import * as R from '@veyra-lang/engine/render'
 import { machine } from './runtime.mjs'
-import { chart } from './archipelago-data.mjs'
+import { file } from './files.mjs'
 import { makeCoast } from './archipelago-coast.mjs'
 
 const within = (value, low, high) => {
@@ -16,7 +16,7 @@ const bounded = (n, low, high) => (Number.isFinite(n) ? Math.min(high, Math.max(
 export function createArchipelago({ renderer, reduced = false, seed = 29 }) {
   const scene = new R.Scene()
   const camera = new R.Orthographic()
-  const map = machine(Uint8Array.from(atob(chart), c => c.charCodeAt(0)))
+  const map = machine(file('archipelago.wasm'))
   const { e, s } = map
   const screen = new R.Vec3()
   let width = 1280,

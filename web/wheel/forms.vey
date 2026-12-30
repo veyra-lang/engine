@@ -1,0 +1,250 @@
+// Fruit, bread, cloth and rock for the tables. Every form is a sheet: u runs
+// around it, v runs along it, and a rule gives the point and the colour. The
+// page copies the finished sheet out and closes the seam of a round form.
+const FULL_TURN: double = 6.283185307179586
+const HALF_TURN: double = 3.141592653589793
+const FORM_APPLE = 0
+const FORM_PEAR = 1
+const FORM_ORANGE = 2
+const FORM_STEM = 3
+const FORM_RASPBERRY = 4
+const FORM_TOWEL = 5
+const FORM_LEAF = 6
+const FORM_PETAL = 7
+const FORM_RUFFLE = 8
+const FORM_LOAF = 9
+const FORM_DOUGH = 10
+const FORM_CRUMB = 11
+const FORM_PASTRY = 12
+const FORM_PLACEMAT = 13
+const FORM_AWNING = 14
+const FORM_PEAK = 15
+const FORM_LUG = 16
+const FORM_PUFF = 17
+const FORM_OUTCROP = 18
+const FORM_SPILL = 19
+// Three coordinates, the shade and one factor per colour channel.
+buffer spot: double[7]
+
+fn spotAt(x: double, y: double, z: double, shade: double) {
+    spot[0] = x
+    spot[1] = y
+    spot[2] = z
+    spot[3] = shade
+}
+
+fn spotTint(r: double, g: double, b: double) {
+    spot[4] = r
+    spot[5] = g
+    spot[6] = b
+}
+
+fn fruitForm(kind: int, u: double, v: double) {
+    let p = v * HALF_TURN
+    let a = u * FULL_TURN
+    let lobe = sin(a * 5.0 + p * .29) * .022 + cos(3.0 * a + .26) * .013
+    let bulge: double = kind == FORM_PEAR ? .328 : kind == FORM_ORANGE ? .0 : -.119
+    let radius = .496 * sin(p) * (1.0 + cos(p) * bulge + lobe)
+    let top = clamp(v * 4.0 - 3.0, 0.0, 1.0)
+    var h = .49 - .48 * cos(p)
+    if kind != FORM_ORANGE {
+        h -= pow(top, 4.0) * (kind == FORM_PEAR ? .021 : .116)
+    }
+    h += lobe * sin(p) * .96 * (kind == FORM_PEAR ? .33 : 1.0)
+    let c = .686 + .211 * v + .122 * sin(2.0 * a + .13) + lobe
+    spotAt(sin(a) * radius + (kind == FORM_PEAR ? .107 * v * v : 0.0),
+        h, cos(a) * radius, c)
+    spotTint(1.108, .88 + .37 * v, .77 + .28 * v)
+}
+
+fn berryForm(u: double, v: double) {
+    let a = FULL_TURN * u
+    let t = v * HALF_TURN
+    let row = v * 7.31 - floor(v * 7.31)
+    let turn = u * 12.0 + .47 * sin(22.93 * v)
+    // The remainder keeps the sign of a negative turn.
+    let x = turn - trunc(turn)
+    let d = min(1.0, sqrt(sqr((x - .5) * 2.0) + sqr((row - .5) * 2.0)))
+    let mound = sqrt(max(0.0, 1.0 - d * d))
+    let r = (.431 + .08 * mound) * pow(max(.0001, sin(t)), .73) * (1.0 - .172 * cos(t))
+    spotAt(r * sin(a), .483 - .49 * cos(t), r * cos(a), .613 + .411 * mound)
+    spotTint(1.0, .91, .89)
+}
+
+fn towelForm(u: double, t: double) {
+    let fold = .013 * sin(17.86 * u + .45 * sin(t * 7.93)) + .007 * sin(u * 32.0)
+    let drop = max(0.0, t - .454) / .546
+    let turn = min(1.0, drop * 8.14)
+    spotAt((u - .5) * (1.0 + .051 * drop),
+        .017 + fold - .928 * drop + .057 * sin(turn * 1.56),
+        -.553 + min(t, .454) * 1.116 +
+            .089 * sin(turn * 1.57) + drop * .046 + fold, 1.0)
+}
+
+fn petalForm(u: double, t: double, fold: double, droop: double, fan: double) {
+    let a = u * 2.0 - 1.0
+    let span = pow(max(.0001, sin(t * HALF_TURN)), .831) * .498
+    let blade = span * fan * (.771 + t * .361) * (1.0 + .026 * sin(52.0 * t))
+    let y = .18 * sin(t * 3.1) + fold * abs(a) * sin(t * 2.7) - t * t * droop
+    spotAt(a * blade, y, -t, (.738 + .31 * t + .28 * exp(-32.0 * abs(a))) *
+            (1.0 - .078 * sin((t - .186 * abs(a)) * 37.0)))
+}
+
+fn loafForm(u: double, t: double) {
+    let a = u * FULL_TURN
+    let width = pow(max(.000001, sin(t * HALF_TURN)), .361)
+    let across = sin(a) * .5 * width
+    let high = cos(a)
+    let notch = pow(max(0.0, sin(31.0 * t + across * 2.9)),
+        7.0) * pow(max(0.0, high), 3.0)
+    let h = (.394 + high * .412) * width - .053 * notch
+    spotAt(across, max(h, .007), t - .5,
+        (.89 + .084 * high) * (.98 + .029 * sin(16.0 * a + 7.0 * t)))
+    spotTint(1.12 - .255 * notch, .91 - .35 * notch, .85 - .34 * notch)
+}
+
+// A cut loaf has two different surfaces. The same profile builds both
+// the scored top and the freshly exposed crumb so their edges meet.
+fn doughForm(u: double, t: double) {
+    let a = FULL_TURN * u
+    let lobe = pow(max(.000001, sin(.768 * t * HALF_TURN)), .323)
+    let across = .491 * sin(a) * lobe
+    let crest = cos(a)
+    let knife = pow(max(0.0, sin((t - .026) * 13.17 + across * 3.13)), 9.0)
+    let split = knife * pow(max(0.0, crest), 2.0) * .074
+    let y = lobe * (.442 + .444 * crest) - split
+    spotAt(across, y, t - .5, .676 + .43 * y + .28 * knife)
+    spotTint(1.0, 1.0 - .142 * (1.0 - y), .672 + .187 * y)
+}
+
+fn crumbForm(u: double, t: double) {
+    doughForm(1.0 - u, double(1))
+    spotAt(spot[0] * t, .349 + (spot[1] - .349) * t, spot[2] + .009 * (1.0 - t * t),
+        .98 - .26 * t * t)
+    spotTint(1.0, 1.0, 1.0)
+}
+
+fn pastryForm(u: double, v: double) {
+    let a = u * FULL_TURN
+    let q = (v - .5) * HALF_TURN * 1.52
+    let layer = abs(sin(v * FULL_TURN * 5.0))
+    let r = (.138 + .052 * layer) * pow(max(.0001, sin(v * HALF_TURN)), .47)
+    let radius = .317 + sin(a) * r
+    spotAt(radius * sin(q), .174 + cos(a) * r, -radius * cos(q), .71 + layer * .25)
+    spotTint(1.1, 1.0, .85)
+}
+
+fn peakForm(u: double, v: double) {
+    let a = u * FULL_TURN
+    let f = sin(a * 3.0 + v * .63) + .5 * sin(8.0 * a + v * 1.47)
+    let r = pow(1.0 - v, .77) * .51 * (1.0 + .12 * f)
+    let snow = clamp((v - .7 + .045 * f) * 7.0, 0.0, 1.0)
+    spotAt(r * sin(a) + .082 * v, v, r * cos(a), .65 + .37 * v)
+    spotTint(1.0 + .69 * snow, 1.0 + .591 * snow, 1.0 + .4 * snow)
+}
+
+fn outcropForm(u: double, t: double) {
+    let a = FULL_TURN * u
+    let strata = .029 * sin(12.0 * a + t * .74) + .031 * cos(8.0 * a + sin(t * 2.7)) +
+        .024 * cos(5.0 * a)
+    let terrace = .043 * sin(6.0 * t + 1.12 * a) + .021 * cos(28.0 * t + 4.0 * a)
+    let r = (.476 + strata + terrace) * pow(t, .382)
+    spotAt(r * sin(a), t - 1.0, r * cos(a), .521 + .513 * t + strata)
+}
+
+fn plainForm(kind: int, u: double, v: double) {
+    let a = u * FULL_TURN
+    if kind == FORM_STEM {
+        let r = .5 - v * .216 + .082 * cos(3.1 * v)
+        spotAt(r * sin(a) + v * v * .98, v, r * cos(a) - v * .326, .73 + .27 * v)
+    } else if kind == FORM_RUFFLE {
+        let bend = .027 * sin(a * 12.0) + .018 * cos(9.0 * a)
+        let r = .445 - v * .088 + bend * (1.0 - v)
+        spotAt(r * sin(a), v * .175 + bend * .42 * (1.0 - v), r * cos(a),
+            .918 + .069 * sin(a * 12.0))
+    } else if kind == FORM_PLACEMAT {
+        spotAt(u - .5, .031 * sin(u * 29.0 + v * 1.5) * cos(13.4 * v) +
+                .06 * sin(u * 9.0) * cos(v * 5.2), .5 - v, 1.0)
+    } else if kind == FORM_AWNING {
+        let r = v * HALF_TURN * .5
+        spotAt(u - .5, .49 * sin(r) - .045 * sin(HALF_TURN * u), .51 * (cos(r) - 1.0),
+            .821 + v * .197)
+    } else if kind == FORM_LUG {
+        let p = v * HALF_TURN * 1.187 - .094 * HALF_TURN
+        let size = .064 + .013 * cos(p * 4.0)
+        let reach = .45 + size * sin(a)
+        spotAt(reach * sin(p), -reach * cos(p), cos(a) * size, 1.0)
+    } else if kind == FORM_PUFF {
+        let p = HALF_TURN * (v - .5)
+        let g = .023 * sin(3.1 * p + 5.0 * a) + .011 * cos(a * 8.0 - p * 3.0) +
+            .012 * sin(6.0 * p)
+        let r = cos(p) * (.48 + g)
+        spotAt(r * sin(a), sin(p) * .461 + g * cos(p), r * cos(a), .72 + .29 * v)
+    } else if kind == FORM_SPILL {
+        spotAt((u - .5) * (.87 + .22 * sin(v * 4.0) + .153 * cos(u * 6.28)),
+            1.0 - v * .981 + .012 * sin(u * 19.0),
+            .39 * sqrt(v) + .032 * sin(13.0 * u + v * 3.1),
+            .77 + .23 * sin(u * 19.0 + v * .63))
+    }
+}
+
+pub fn mouldForm(kind: int, nx: int, ny: int) {
+    castPoints = 0
+    castCorners = 0
+    let width = nx + 1
+    for j in 0..=ny {
+        for i in 0..=nx {
+            let u = double(i) / double(nx)
+            let v = double(j) / double(ny)
+            spotTint(1.0, 1.0, 1.0)
+            if kind <= FORM_ORANGE {
+                fruitForm(kind, u, v)
+            }
+            else if kind == FORM_RASPBERRY {
+                berryForm(u, v)
+            }
+            else if kind == FORM_TOWEL {
+                towelForm(u, v)
+            }
+            else if kind == FORM_LEAF {
+                petalForm(u, v, .085, .03, 1.0)
+            }
+            else if kind == FORM_PETAL {
+                petalForm(u, v, .2, -.18, 1.14)
+            }
+            else if kind == FORM_LOAF {
+                loafForm(u, v)
+            }
+            else if kind == FORM_DOUGH {
+                doughForm(u, v)
+            }
+            else if kind == FORM_CRUMB {
+                crumbForm(u, v)
+            }
+            else if kind == FORM_PASTRY {
+                pastryForm(u, v)
+            }
+            else if kind == FORM_PEAK {
+                peakForm(u, v)
+            }
+            else if kind == FORM_OUTCROP {
+                outcropForm(u, v)
+            }
+            else {
+                plainForm(kind, u, v)
+            }
+            let k = castPoints
+            for c in 0..3 {
+                castAt[3 * k + c] = real(spot[c])
+                castTone[3 * k + c] = real(spot[3] * spot[4 + c])
+            }
+            castUV[2 * k] = real(u)
+            castUV[2 * k + 1] = real(v)
+            if i < nx && j < ny {
+                castTriangle(k, k + 1, k + width)
+                castTriangle(k + width, k + 1, k + width + 1)
+            }
+            castPoints += 1
+        }
+    }
+}

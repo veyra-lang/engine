@@ -45,6 +45,8 @@ The [island library](packages/engine/island/) supplies the terrain and building 
 
 Use Node.js 22.18 or newer and npm. The workspace includes a pinned Veyra compiler. The browser build needs no separate compiler installation.
 
+[Which parts are Veyra, which are JavaScript, and why](manual/languages.md).
+
 ```sh
 git clone https://github.com/veyra-lang/engine.git
 cd engine

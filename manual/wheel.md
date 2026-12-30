@@ -172,6 +172,12 @@ The eleven source units assemble in the order exported by [compile.mjs](../web/w
 | [motor.vey](../web/wheel/motor.vey) | Contact solver, balance, impulses, jumps, timing and stamps |
 | [pose.vey](../web/wheel/pose.vey) | Gait, paw placement, head, lifted ears, tail and cameras |
 | [sculpt.vey](../web/wheel/sculpt.vey) | Smooth paw volumes, continuous limb sections and rolled sleeves |
+| [moulds.vey](../web/wheel/moulds.vey) | Paw meshes, sleeve and tail tubes, the packed parts of Mimo, the fur and the road decks |
+| [forms.vey](../web/wheel/forms.vey) | Fruit, bread, cloth, clouds and rock |
+| [handwork.vey](../web/wheel/handwork.vey) | Leaves, grass, wicker, cloud banks and planks |
+| [dies.vey](../web/wheel/dies.vey) | The raised garnish of all 40 wheels |
+| [stitch.vey](../web/wheel/stitch.vey) | Cushions, cords, turned pieces and panels of the costumes |
+| [sparks.vey](../web/wheel/sparks.vey) | The thread behind the wheel and loose sparks |
 | [rind.vey](../web/wheel/rind.vey) | The curved wheel, recessed eyes, wax lip and face colours |
 | [visible.vey](../web/wheel/visible.vey) | Visible instances selected by the camera and size on screen |
 | [sailing.vey](../web/wheel/sailing.vey) | Map navigation and the voyage between islands |

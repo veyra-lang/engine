@@ -1,6 +1,7 @@
 import { readFileSync as read, writeFileSync as write, existsSync } from 'node:fs'
 import { createCompiler } from '@veyra-lang/veyra/compiler'
 import { fileURLToPath } from 'node:url'
+import { directory } from './directory.mjs'
 const compiler = createCompiler(
   read(fileURLToPath(import.meta.resolve('@veyra-lang/veyra/veyrac.wasm'))),
 )
@@ -16,6 +17,7 @@ try {
   console.error(error.message, error.line, error.column, program.split('\n')[error.line - 1])
   throw error
 }
+const packed = directory(artifact.bytes)
 const source =
   '// Generated from ' +
   names.join(', ') +
@@ -27,17 +29,11 @@ const source =
   JSON.stringify(logic) +
   '\n' +
   'export const bytecode = ' +
-  JSON.stringify(Buffer.from(artifact.bytes).toString('base64')) +
+  JSON.stringify(Buffer.from(packed).toString('base64')) +
   '\n'
 const target = new URL('source.mjs', root)
 if (process.argv.includes('--check')) {
   if (!existsSync(target) || read(target, 'utf8') !== source)
     throw Error('Refresh ' + fileURLToPath(target))
 } else write(target, source)
-console.log(
-  'Kite Post ·',
-  program.length,
-  'source bytes ·',
-  artifact.bytes.length,
-  'compiled bytes',
-)
+console.log('Kite Post ·', program.length, 'source bytes ·', packed.length, 'compiled bytes')

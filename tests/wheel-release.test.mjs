@@ -7,15 +7,16 @@ import { createHash } from 'node:crypto'
 import { buildWheel } from '../web/wheel/build.mjs'
 import { records, format } from '../web/wheel/records.mjs'
 import { bakers, rounds, readLook, lookCode } from '../web/wheel/wardrobe.mjs'
-import { portraits } from '../web/wheel/swatches.mjs'
+import { portrait } from '../web/wheel/files.mjs'
 import { motor, perform, tape, shortcut } from '../tools/wheel-routes.mjs'
 
 test('all pairs have exact portable codes and each kit part has a different in-engine view', () => {
   assert.equal(rounds.length, 40)
   assert.equal(bakers.length, 40)
-  assert.equal(new Set(portraits).size, 80)
-  for (const portrait of portraits)
-    assert.match(portrait, /^data:image\/(?:webp|png);base64,[\w+/=]+$/)
+  const pictures = ['baker', 'cheese'].flatMap(type => bakers.map((_, n) => portrait(type, n)))
+  assert.equal(new Set(pictures).size, 80)
+  for (const picture of pictures)
+    assert.match(picture, /^data:image\/(?:webp|png);base64,[\w+/=]+$/)
   for (let baker = 0; baker < 4; baker++)
     for (let cheese = 0; cheese < 4; cheese++) {
       assert.deepEqual(readLook(lookCode(baker, cheese)), { baker, cheese })

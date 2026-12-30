@@ -1,0 +1,303 @@
+// Small costume pieces for one garment share a single draw. Patterns are
+// expressed in thousandths of the model. Two garments can be open at once,
+// the hat and its moving trim: the second fills the upper half of the columns.
+const SEW_SECOND = CAST / 2
+const SEW_CORNERS = CAST_CORNERS / 2
+const SEW_STITCH: double = 4.0
+const SEW_PATH = 192
+
+buffer sewPoints: int[2]
+buffer sewCorners: int[2]
+buffer sewLean: int[2]
+buffer sewPivot: double[6]
+// Four numbers for each point of a profile, a cord or a panel.
+buffer sewPath: double[SEW_PATH * 4]
+
+state seam = 0
+
+pub fn sewTake(slot: int) {
+    if slot == seam {
+        return
+    }
+    sewPoints[seam] = castPoints
+    sewCorners[seam] = castCorners
+    seam = slot
+    castPoints = sewPoints[slot]
+    castCorners = sewCorners[slot]
+}
+
+pub fn sewStart(slot: int, lean: bool, x: double, y: double, z: double) {
+    sewTake(slot)
+    castPoints = slot * SEW_SECOND
+    castCorners = slot * SEW_CORNERS
+    sewLean[slot] = int(lean)
+    sewPivot[3 * slot] = x
+    sewPivot[3 * slot + 1] = y
+    sewPivot[3 * slot + 2] = z
+}
+
+fn sewPoint(x: double, y: double, z: double, tone: int,
+    shade: double, material: double) {
+    let k = castPoints
+    castFrom(k, (x - sewPivot[3 * seam]) * .001, (y - sewPivot[3 * seam + 1]) * .001,
+        (z - sewPivot[3 * seam + 2]) * .001, material, -6.0)
+    inkShade(k, tone, shade)
+    castPoints += 1
+}
+
+fn sewSquare(a: int, b: int, c: int, d: int) {
+    castTriangle(a, b, c)
+    castTriangle(b, d, c)
+}
+
+// Keep the sign, bend the size.
+fn sewBulge(v: double, p: double) -> double = v < 0.0 ? -pow(-v, p) : pow(v, p)
+
+// A round piece is either a cushion or a turned profile.
+const CUT_PUFF = 0
+const CUT_LATHE = 1
+// Size, bulge, tip and the number of folds of the current piece.
+buffer cut: double[6]
+buffer cutAt: double[4]
+
+fn cutPuff(a: double, v: double) {
+    let t = (v - .5) * HALF_TURN
+    let p = cut[3]
+    let offset = sewBulge(sin(t), p)
+    let crease = cut[5] != 0.0 ? .046 * cos(cut[5] * a) : 0.0
+    let r = v == 0.0 || v == 1.0 ? 0.0 :
+    pow(cos(t), p) * (1.0 + crease) * (1.0 + cut[4] * offset)
+    cutAt[0] = cut[0] * r * sewBulge(sin(a), p)
+    cutAt[1] = cut[1] * offset
+    cutAt[2] = cut[2] * r * sewBulge(cos(a), p)
+    cutAt[3] = .879 + .134 * v + crease * 1.8
+}
+
+fn cutLathe(a: double, v: double, j: int) {
+    let pleat = cut[5] != 0.0 ? .045 * sin(cut[5] * a) : 0.0
+    let r = sewPath[4 * j] * (1.0 + pleat)
+    cutAt[0] = r * sin(a)
+    cutAt[1] = sewPath[4 * j + 1]
+    cutAt[2] = r * cos(a) * cut[4]
+    cutAt[3] = sewPath[4 * j + 2] * (.876 + .161 * v + 1.611 * pleat)
+}
+
+// Every true pole has just one vertex. A fan closes the surface without
+// leaving the ends of flat cushions open or emitting degenerate triangles.
+fn sewRound(kind: int, x: double, y: double, z: double, angle: double, pitch: double,
+    tone: int, material: double, n: int, rows: int, bottom: bool, top: bool) {
+    let sn = sin(angle)
+    let cs = cos(angle)
+    let sp = sin(pitch)
+    let cp = cos(pitch)
+    var before = 0
+    var beforeCount = 0
+    for j in 0..=rows {
+        let count = j == 0 && bottom || j == rows && top ? 1 : n
+        let row = castPoints
+        for i in 0..count {
+            let a = FULL_TURN * double(i) / double(n)
+            let v = double(j) / double(rows)
+            if kind == CUT_PUFF {
+                cutPuff(a, v)
+            } else {
+                cutLathe(a, v, j)
+            }
+            let l = cutAt[1] * cp - cutAt[2] * sp
+            sewPoint(x + cs * cutAt[0] + sn * l, y + cs * l - sn * cutAt[0],
+                z + cutAt[2] * cp + cutAt[1] * sp, tone, cutAt[3], material)
+        }
+        if j > 0 {
+            for i in 0..n {
+                let next = (i + 1) % n
+                let p = before + next % beforeCount
+                let q = row + i % count
+                if beforeCount > 1 {
+                    castTriangle(before + i, p, q)
+                }
+                if count > 1 {
+                    castTriangle(p, row + next, q)
+                }
+            }
+        }
+        before = row
+        beforeCount = count
+    }
+}
+
+// An eased superellipse makes a stuffed cushion, a polished bead or a
+// tapered leaf. Folds follow the entire surface, including its underside.
+pub fn sewPuff(slot: int, x: double, y: double,
+    z: double, w: double, h: double, d: double,
+    tone: int, angle: double, material: double, p: double, tip: double, pitch: double,
+    folds: double) {
+    sewTake(slot)
+    let lean = sewLean[slot] != 0
+    let fine = max(w, max(h, d)) > 46.0 && min(w, min(h, d)) > 16.0
+    cut[0] = w
+    cut[1] = h
+    cut[2] = d
+    cut[3] = p
+    cut[4] = tip
+    cut[5] = folds
+    sewRound(CUT_PUFF, x, y, z, angle, pitch, tone, material,
+        fine ? (lean ? 13 : 22) : lean ? 7 : 10, fine ? (lean ? 7 : 11) : lean ? 4 : 7,
+        true, true)
+}
+
+// `sewPath` holds the radius, the rise and the shade of each step.
+pub fn sewLathe(slot: int, x: double, y: double, z: double, steps: int, tone: int,
+    material: double, angle: double, stretch: double, pitch: double, folds: int) {
+    sewTake(slot)
+    cut[4] = stretch
+    cut[5] = double(folds)
+    sewRound(CUT_LATHE, x, y, z, angle, pitch, tone, material,
+        max(2 * folds + 2, sewLean[slot] != 0 ? 14 : 27), steps - 1, sewPath[0] == 0.0,
+        sewPath[4 * steps - 4] == 0.0)
+}
+
+fn sewSpan(i: int, j: int, axis: int) -> double =
+    sewPath[4 * j + axis] - sewPath[4 * i + axis]
+
+fn sewLength(x: double, y: double, z: double) -> double = sqrt(x * x + y * y + z * z)
+
+// A parallel frame keeps the cross section circular along a scarf or cord.
+fn sewCord(points: int, radius: double, tone: int, material: double, taper: double) {
+    let n = sewLean[seam] != 0 ? 5 : 8
+    let last = points - 1
+    let start = castPoints
+    let closed = sewLength(sewSpan(last, 0, 0),
+        sewSpan(last, 0, 1), sewSpan(last, 0, 2)) < .0001
+    var ux = double(0)
+    var uy = double(0)
+    var uz = double(1)
+    for j in 0..(closed ? last : points) {
+        let from = j == 0 && closed ? points - 2 : max(0, j - 1)
+        let to = min(last, j + 1)
+        let tx = sewSpan(from, to, 0)
+        let ty = sewSpan(from, to, 1)
+        let tz = sewSpan(from, to, 2)
+        let length = max(.001, sewLength(tx, ty, tz))
+        let v = double(j) / double(last)
+        let r = radius * (1.0 - taper * v)
+        for i in 0..n {
+            var vx = ty * uz - tz * uy
+            var vy = tz * ux - tx * uz
+            var vz = tx * uy - ty * ux
+            if sewLength(vx, vy, vz) < .001 {
+                vx = tz
+                vy = double(0)
+                vz = -tx
+            }
+            let one = 1.0 / max(.001, sewLength(vx, vy, vz))
+            vx *= one
+            vy *= one
+            vz *= one
+            ux = (vy * tz - vz * ty) / length
+            uy = (vz * tx - vx * tz) / length
+            uz = (vx * ty - vy * tx) / length
+            let u = double(i) / double(n)
+            let p = r * cos(FULL_TURN * u)
+            let q = r * sin(FULL_TURN * u)
+            sewPoint(sewPath[4 * j] + p * ux + q * vx,
+                sewPath[4 * j + 1] + p * uy + q * vy,
+                sewPath[4 * j + 2] + p * uz + q * vz, tone, 1.0, material)
+            if j < last {
+                let here = start + j * n + i
+                let next = here + 1 - (i + 1 == n ? n : 0)
+                let step = closed && j + 1 == last ? n * (1 - last) : n
+                sewSquare(here, next, here + step, next + step)
+            }
+        }
+    }
+    if closed {
+        return
+    }
+    for side in 0..2 {
+        let end = side * last
+        let center = castPoints
+        sewPoint(sewPath[4 * end], sewPath[4 * end + 1],
+            sewPath[4 * end + 2], tone, .898, material)
+        for i in 0..n {
+            let rim = 3 * (start + end * n + i)
+            let k = castPoints
+            castFrom(k, double(castAt[rim]),
+                double(castAt[rim + 1]), double(castAt[rim + 2]),
+                material, -6.0)
+            inkShade(k, tone, .898)
+            castPoints += 1
+            let a = center + 1 + i
+            let b = center + 1 + (i + 1) % n
+            if end != 0 {
+                castTriangle(center, a, b)
+            } else {
+                castTriangle(center, b, a)
+            }
+        }
+    }
+}
+
+pub fn sewPipe(slot: int, points: int, radius: double, tone: int, material: double,
+    taper: double) {
+    sewTake(slot)
+    sewCord(points, radius, tone, material, taper)
+}
+
+pub fn sewArc(slot: int, x: double, y: double, z: double, rx: double, ry: double,
+    radius: double, tone: int, from: double,
+    length: double, material: double, tilt: double,
+    dz: double) {
+    sewTake(slot)
+    let n = max(5, int(ceil(length * (sewLean[slot] != 0 ? 2.0 : 4.1))))
+    for j in 0..=n {
+        let a = from + length * double(j) / double(n)
+        let w = rx * sin(a)
+        let h = ry * cos(a)
+        sewPath[4 * j] = x + w * cos(tilt) + h * sin(tilt)
+        sewPath[4 * j + 1] = y + h * cos(tilt) - w * sin(tilt)
+        sewPath[4 * j + 2] = z + dz * cos(a)
+    }
+    sewCord(n + 1, radius, tone, material, 0.0)
+}
+
+pub fn sewPanel(slot: int, corners: int, tone: int, material: double) {
+    sewTake(slot)
+    let start = castPoints
+    for i in 0..corners {
+        sewPoint(sewPath[4 * i], sewPath[4 * i + 1], sewPath[4 * i + 2], tone,
+            sewPath[4 * i + 3], material)
+        if i > 1 {
+            castTriangle(start, start + i - 1, start + i)
+        }
+    }
+}
+
+// A silk belt follows the belly rather than intersecting the raised arm.
+pub fn sewBelt(slot: int, tone: int) {
+    sewTake(slot)
+    let columns = sewLean[slot] != 0 ? 14 : 28
+    let start = castPoints
+    for j in 0..4 {
+        for i in 0..=columns {
+            let v = double(j) / 3.0
+            let q = (double(i) / double(columns) - .5) * 3.217
+            let r = 195.0 + 9.0 * sin(v * HALF_TURN)
+            sewPoint(230.0 * sin(q), -13.0 + v * 58.0 +
+                    4.0 * cos(q * 3.1), r * cos(q) - 18.0,
+                tone, .831 + .163 * v, SEW_STITCH)
+            if j < 3 && i < columns {
+                let k = start + j * (columns + 1) + i
+                sewSquare(k, k + 1, k + columns + 1, k + columns + 2)
+            }
+        }
+    }
+}
+
+// The picture of a wheel, pressed into the rosette of an apron.
+pub fn sewSeal(slot: int, id: int, wax: int, accent: int) {
+    sewTake(slot)
+    dieCloth = true
+    dieCoarse = false
+    dieStamp(id, wax, accent)
+    dieCloth = false
+}

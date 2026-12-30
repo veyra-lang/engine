@@ -97,7 +97,7 @@ test('both hands and feet are single closed solids at full and reduced detail', 
 })
 test('the exporter sees the entire live rig across skins, blinking and three quality tiers', () => {
   const vm = world(),
-    kit = library(),
+    kit = library(vm),
     scene = new R.Scene()
   const rig = mouse(scene, kit, vm)
   const assets = new Set()
@@ -170,7 +170,7 @@ test('the tail frame remains orthonormal, tapered and clear of the rolling path'
 })
 test('camera-relative culling reduces static geometry on every course', () => {
   const vm = world(),
-    kit = library()
+    kit = library(vm)
   for (let level = 1; level <= 4; level++) {
     vm.start(level)
     const scene = new R.Scene()

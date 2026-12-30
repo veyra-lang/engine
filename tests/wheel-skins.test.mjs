@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import * as R from '@veyra-lang/engine/render'
 import { bakers, rounds } from '../web/wheel/skins.mjs'
-import { portraits } from '../web/wheel/swatches.mjs'
+import { portrait } from '../web/wheel/files.mjs'
 import { mouse } from '../web/wheel/mouse.mjs'
 import { library } from '../web/wheel/kit.mjs'
 import { machine } from '../web/wheel/runtime.mjs'
@@ -15,7 +15,7 @@ function setup() {
   vm.start(1)
   vm.e.idle(0.72)
   const scene = new R.Scene(),
-    kit = library(),
+    kit = library(vm),
     rig = mouse(scene, kit, vm)
   const get = name => {
     const node = rig.root.getObjectByName(name)
@@ -88,7 +88,10 @@ test('the first four slots remain stable and all previews are distinct WebP rend
       assert.ok(entry.colors.length >= 3 && entry.colors.every(c => /^#[0-9a-f]{6}$/i.test(c)))
     }
   }
-  assert.equal(portraits.length, bakers.length + rounds.length)
+  const portraits = [
+    ...bakers.map((_, n) => portrait('baker', n)),
+    ...rounds.map((_, n) => portrait('cheese', n)),
+  ]
   assert.equal(new Set(portraits).size, portraits.length)
   for (const url of portraits) {
     assert.match(url, /^data:image\/webp;base64,[\w+/=]+$/)

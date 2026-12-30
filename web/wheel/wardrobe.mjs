@@ -1,4 +1,4 @@
-import { portraits } from './swatches.mjs'
+import { portrait } from './files.mjs'
 import { bakers, rounds } from './skins.mjs'
 import { lookId, lookFromId } from './records.mjs'
 const by = id => document.getElementById(id)
@@ -19,9 +19,7 @@ export function lookCode(baker, cheese) {
 }
 const tokens = '<i class="money" aria-hidden="true"></i>'
 const swatch = (type, n) =>
-  '<img src="' +
-  portraits[(type === 'cheese' ? bakers.length : 0) + n] +
-  '" width="80" height="80" alt="" draggable="false">'
+  '<img src="' + portrait(type, n) + '" width="80" height="80" alt="" draggable="false">'
 const nice = n => n.toLocaleString('en-US')
 const itemBank = { baker: bakers, cheese: rounds }
 const names = { baker: 'Mimo', cheese: 'Cheese', favorites: 'Favorites' }

@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { compileWheel } from '../web/wheel/compile.mjs'
+import { wheelFiles } from '../web/wheel/pack.mjs'
 
 const preview = `
 import * as R from '@veyra-lang/engine/render'
@@ -22,7 +23,7 @@ const renderer = new R.Renderer({
   alpha: false,
 })
 const map = createArchipelago({ renderer })
-const kit = library({ low: true })
+const kit = library(vm, { low: true })
 const group = new R.Group()
 map.scene.add(group)
 const hero = mouse(group, kit, vm)
@@ -194,6 +195,7 @@ const artifact = await build({
   write: false,
   minify: true,
   target: 'es2022',
+  plugins: [wheelFiles],
   define: { __WHEEL_WASM__: JSON.stringify(Buffer.from(compileWheel()).toString('base64')) },
 })
 const html = resolve(out, 'scene.html')

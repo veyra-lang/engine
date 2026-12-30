@@ -1,0 +1,411 @@
+// Meshes that a program shapes once while the game loads. Every mould fills
+// the same five columns, and the page copies the finished part out.
+const CAST = 32768
+const CAST_CORNERS = 65536
+buffer castAt: real[CAST * 3]
+buffer castNormal: real[CAST * 3]
+buffer castTone: real[CAST * 3]
+buffer castUV: real[CAST * 2]
+buffer castOrder: int[CAST_CORNERS]
+state castPoints = 0
+state castCorners = 0
+
+fn castTriangle(a: int, b: int, c: int) {
+    castOrder[castCorners] = a
+    castOrder[castCorners + 1] = b
+    castOrder[castCorners + 2] = c
+    castCorners += 3
+}
+
+// A paw is the zero surface of pawField. Every grid cell that the surface
+// crosses gets one vertex, and four cells around a crossed edge make a face.
+// A last step onto the surface keeps the creases between the toes. Only two
+// layers of the grid are in memory.
+const PAW_GRID = 40
+const PAW_LAYERS = 2 * PAW_GRID * PAW_GRID
+buffer pawSample: real[PAW_LAYERS]
+buffer pawPoint: int[PAW_LAYERS]
+
+state pawHand = false
+fn pawAt(x: double, y: double, z: double) -> double =
+    double(pawField(pawHand, real(x), real(y), real(z)))
+
+fn pawLayer(n: int, k: int, x: double, y: double, z: double,
+    dx: double, dy: double) {
+    let first = (k & 1) * n * n
+    for j in 0..n {
+        for i in 0..n {
+            pawSample[first + j * n + i] =
+                real(pawAt(x + double(i) * dx, y + double(j) * dy, z))
+        }
+    }
+}
+
+pub fn mouldPaw(hand: bool, n: int) {
+    let m = n * n
+    let lowX: double = hand ? -.078 : -.08
+    let lowY: double = hand ? -.063 : -.058
+    let lowZ: double = hand ? -.057 : -.104
+    let steps = double(n - 1)
+    let dx: double = (hand ? .183 : .16) / steps
+    let dy: double = (hand ? .137 : .145) / steps
+    let dz: double = (hand ? .129 : .263) / steps
+    pawHand = hand
+    castPoints = 0
+    castCorners = 0
+    pawLayer(n, 0, lowX, lowY, lowZ, dx, dy)
+    for k in 0..n - 1 {
+        pawLayer(n, k + 1, lowX, lowY, lowZ + double(k + 1) * dz, dx, dy)
+        // The layer above takes the other half of the two columns.
+        let half = (k & 1) * m
+        let up = m - 2 * half
+        for j in 0..n - 1 {
+            for i in 0..n - 1 {
+                let h = half + j * n + i
+                let inside = pawSample[h] < .0
+                var x = double(0)
+                var y = double(0)
+                var z = double(0)
+                var count = 0
+                for p in 0..7 {
+                    let px = p & 1
+                    let py = (p >> 1) & 1
+                    let pz = p >> 2
+                    let corner = h + px + py * n + pz * up
+                    let a = double(pawSample[corner])
+                    for dir in 0..3 {
+                        if ((p >> dir) & 1) != 0 { continue }
+                        let jump = dir == 0 ? 1 : dir == 1 ? n : up
+                        let b = double(pawSample[corner + jump])
+                        if a < double(0) == b < double(0) { continue }
+                        let t = a / (a - b)
+                        x += double(px) + (dir == 0 ? t : double(0))
+                        y += double(py) + (dir == 1 ? t : double(0))
+                        z += double(pz) + (dir == 2 ? t : double(0))
+                        count += 1
+                    }
+                }
+                if count == 0 { continue }
+                x = lowX + (x / double(count) + double(i)) * dx
+                y = lowY + (y / double(count) + double(j)) * dy
+                z = lowZ + (z / double(count) + double(k)) * dz
+                pawVertex(x, y, z)
+                pawPoint[h] = castPoints
+                castPoints += 1
+                for r in 0..3 {
+                    let across = r == 0 ? 1 : r == 1 ? n : up
+                    if inside == pawSample[h + across] < .0 { continue }
+                    let u = r == 0 ? -n : r == 1 ? up : -1
+                    let v = r == 0 ? up : r == 1 ? -1 : -n
+                    let q = castPoints - 1
+                    let b = pawPoint[h + u]
+                    let c = pawPoint[h + u + v]
+                    let e = pawPoint[h + v]
+                    castTriangle(q, inside ? b : e, c)
+                    castTriangle(q, c, inside ? e : b)
+                }
+            }
+        }
+    }
+}
+
+fn pawVertex(x: double, y: double, z: double) {
+    let d: double = .00024
+    let nx = pawAt(x + d, y, z) - pawAt(x - d, y, z)
+    let ny = pawAt(x, y + d, z) - pawAt(x, y - d, z)
+    let nz = pawAt(x, y, z + d) - pawAt(x, y, z - d)
+    let l = double(1) / max(.00000001, sqrt(nx * nx + ny * ny + nz * nz))
+    let shift = pawAt(x, y, z) * l
+    let k = castPoints * 3
+    castAt[k] = real(x - shift * nx)
+    castAt[k + 1] = real(y - shift * ny)
+    castAt[k + 2] = real(z - shift * nz)
+    castNormal[k] = real(nx * l)
+    castNormal[k + 1] = real(ny * l)
+    castNormal[k + 2] = real(nz * l)
+    let tan = pawHand ? double(0) : clamp((y * 1.07 - .66 * z + .012) * 14.0, 0.0, 1.0)
+    let pink = clamp(pawHand ? x * 10.4 : z * 7.0, 0.0, 1.0)
+    let a = .87 + .13 * ny * l
+    castTone[k] = real(a * (.934 - .111 * tan))
+    castTone[k + 1] = real(a * (.346 + .146 * pink + .213 * tan))
+    castTone[k + 2] = real(a * (.234 + .078 * pink + .072 * tan))
+}
+
+// The sleeves, legs and tail are tubes around the rig of the current step.
+// Rings are shared between the limb sections, without separate joint caps.
+// The renderer reads these columns in place.
+const LIMB_SIDES = 21
+const TAIL_SIDES = 16
+buffer limbAt: real[skin.len * LIMB_SIDES * 3]
+buffer limbTone: real[skin.len * LIMB_SIDES * 3]
+buffer limbUV: real[skin.len * LIMB_SIDES * 2]
+buffer tailAt: real[spline.len * TAIL_SIDES * 3]
+buffer tailTone: real[spline.len * TAIL_SIDES * 3]
+
+pub fn tubeLimbs() {
+    for j in 0..LIMB_SIDES {
+        let a = double(j) * 6.283185307179586 / double(LIMB_SIDES)
+        let cs = cos(a)
+        let sn = sin(a)
+        for i in 0..skin.len {
+            let k = (i * LIMB_SIDES + j) * 3
+            let u = double(skin[i].w) * cs
+            let v = double(skin[i].d) * sn
+            limbAt[k] = real(double(skin[i].x) + double(skin[i].ux) * u + double(skin[i].vx) * v)
+            limbAt[k + 1] = real(double(skin[i].y) + double(skin[i].uy) * u + double(skin[i].vy) * v)
+            limbAt[k + 2] = real(double(skin[i].z) + double(skin[i].uz) * u + double(skin[i].vz) * v)
+        }
+    }
+}
+
+pub fn tubeTail() {
+    for j in 0..TAIL_SIDES {
+        let a = double(j) * 6.283185307179586 / double(TAIL_SIDES)
+        let cs = cos(a)
+        let sn = sin(a)
+        for i in 0..spline.len {
+            let k = (i * TAIL_SIDES + j) * 3
+            let u = double(spline[i].radius) * cs
+            let v = double(spline[i].radius) * sn
+            tailAt[k] = real(double(spline[i].x) + double(spline[i].ux) * u + double(spline[i].vx) * v)
+            tailAt[k + 1] = real(double(spline[i].y) + double(spline[i].uy) * u + double(spline[i].vy) * v)
+            tailAt[k + 2] = real(double(spline[i].z) + double(spline[i].uz) * u + double(spline[i].vz) * v)
+        }
+    }
+}
+
+// The sleeves change with the coat.
+pub fn dyeLimbs() {
+    for i in 0..skin.len {
+        for j in 0..LIMB_SIDES {
+            let k = i * LIMB_SIDES + j
+            limbTone[3 * k] = skin[i].red
+            limbTone[3 * k + 1] = skin[i].green
+            limbTone[3 * k + 2] = skin[i].blue
+            limbUV[2 * k] = skin[i].cloth
+        }
+    }
+}
+
+// Colour the tail and list the triangles of both meshes.
+pub fn mouldTube(tail: bool) {
+    let n = tail ? TAIL_SIDES : LIMB_SIDES
+    let rows = tail ? spline.len : skin.len
+    let height = tail ? rows : rows / 4
+    castCorners = 0
+    for i in 0..rows {
+        let row = i % height
+        for j in 0..n {
+            let p = i * n + j
+            let q = i * n + (j + 1) % n
+            if row != height - 1 {
+                castTriangle(p, q, p + n)
+                castTriangle(p + n, q, q + n)
+            }
+            if j > 0 && j < n - 1 {
+                if row == height - 1 { castTriangle(i * n, p, p + 1) }
+                if row == 0 { castTriangle(i * n, p + 1, p) }
+            }
+            if tail {
+                let f = double(i) / double(height - 1)
+                let kink = .996 + .039 * cos(f * 130.0)
+                tailTone[3 * p] = real((.768 + .174 * f) * kink)
+                tailTone[3 * p + 1] = real((.228 + .224 * f) * kink)
+                tailTone[3 * p + 2] = real((.166 + .182 * f) * kink)
+            }
+        }
+    }
+}
+
+// The sculpted parts of Mimo arrive as differences between neighbours, one
+// plane per component. `parcel` holds one part, `parcelAt` the next byte.
+buffer parcel: byte[294912]
+buffer paint: real[256]
+state parcelAt = 0
+state parcelVertex = 0
+
+fn word() -> int {
+    let v = int(parcel[parcelAt]) | (int(parcel[parcelAt + 1]) << 8)
+    parcelAt += 2
+    return v
+}
+
+fn openParcel(n: int) {
+    parcelAt = 0
+    parcelVertex = 0
+    castPoints = n
+    for i in 0..256 {
+        let v = double(i) / 255.0
+        paint[i] = real(v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4))
+    }
+}
+
+pub fn unpackPart(n: int, corners: int, body: real) -> bool {
+    openParcel(n)
+    for c in 0..3 {
+        var a = 0
+        for i in 0..n {
+            a = ((a + word()) << 16) >> 16
+            castAt[3 * i + c] = real(double(a) / 64000.0)
+        }
+    }
+    for c in 0..6 {
+        var a = 0
+        for i in 0..n {
+            a = (a + int(parcel[parcelAt])) & 255
+            parcelAt += 1
+            if c < 2 { castNormal[3 * i + c] = real(double((a << 24) >> 24) / 127.0) }
+            else if c < 5 { castTone[3 * i + c - 2] = paint[a] }
+            else {
+                castUV[2 * i] = real(a)
+                castUV[2 * i + 1] = body
+            }
+        }
+    }
+    // Two numbers name a direction on an unfolded octahedron.
+    for i in 0..n {
+        var a = double(castNormal[3 * i])
+        var b = double(castNormal[3 * i + 1])
+        let c = 1.0 - abs(a) - abs(b)
+        if c < 0.0 {
+            let old = a
+            a = (a < 0.0 ? -1.0 : 1.0) * (1.0 - abs(b))
+            b = (b < 0.0 ? -1.0 : 1.0) * (1.0 - abs(old))
+        }
+        let scale = 1.0 / sqrt(a * a + b * b + c * c)
+        castNormal[3 * i] = real(a * scale)
+        castNormal[3 * i + 1] = real(b * scale)
+        castNormal[3 * i + 2] = real(c * scale)
+    }
+    return unpackOrder(corners)
+}
+
+// The coarse triangles follow the fine ones and share their vertices.
+pub fn unpackOrder(corners: int) -> bool {
+    castCorners = corners
+    for i in 0..corners {
+        parcelVertex = (parcelVertex + word()) & 65535
+        if parcelVertex >= castPoints { return false }
+        castOrder[i] = parcelVertex
+    }
+    return true
+}
+
+// Static fibre roots are drawn from the actual sculpt. Building a small
+// silhouette fringe once avoids evaluating a fur simulation every frame.
+// The strands leave in batches.
+const STRANDS = 1024
+buffer strandAt: real[STRANDS * 9]
+buffer strandNormal: real[STRANDS * 9]
+buffer strandTone: real[STRANDS * 9]
+state napSeed = 0
+state napDraws = 0
+state napLeft = 0
+
+fn napRandom() -> double {
+    napSeed = napSeed * 1664525 + 1013904223
+    return (double(napSeed) + (napSeed < 0 ? 4294967296.0 : 0.0)) / 4294967296.0
+}
+
+pub fn startNap(count: int) {
+    napSeed = 0x6a337142
+    napDraws = count * 9
+    napLeft = count
+}
+
+// `head` and `ear` choose the direction and the bald places of a strand.
+pub fn napStrands(head: bool, ear: bool) -> int {
+    var used = 0
+    while used < STRANDS && used < napLeft && napDraws > 0 {
+        napDraws -= 1
+        if strand(used * 9, head, ear) { used += 1 }
+    }
+    napLeft -= used
+    return used
+}
+
+fn strand(m: int, head: bool, ear: bool) -> bool {
+    let k = 3 * int(floor(napRandom() * double(castCorners / 3)))
+    let a = 3 * castOrder[k]
+    let b = 3 * castOrder[k + 1]
+    let d = 3 * castOrder[k + 2]
+    if castUV[a / 3 * 2] != .0 { return false }
+    let u = napRandom()
+    let v = (1.0 - u) * napRandom()
+    let w = 1.0 - u - v
+    let x = double(castAt[a]) * u + double(castAt[b]) * v + double(castAt[d]) * w
+    let y = double(castAt[a + 1]) * u + double(castAt[b + 1]) * v + double(castAt[d + 1]) * w
+    let z = double(castAt[a + 2]) * u + double(castAt[b + 2]) * v + double(castAt[d + 2]) * w
+    let nx = double(castNormal[a])
+    let ny = double(castNormal[a + 1])
+    let nz = double(castNormal[a + 2])
+    if head && z > .1 && (sqr(abs(x) - .101) + sqr(y - .011) < .00138 ||
+        abs(x) < .062 && y < .014 && y > -.073 || y > .166) { return false }
+    if ear && nz > .33 { return false }
+    if !head && !ear && z > .078 && abs(x) < .183 && y > -.12 { return false }
+    let r = napRandom()
+    let j = napRandom() - .5
+    let s = (ear ? .009 : head ? .014 : .016) * (.43 + .83 * r)
+    var dx = (head ? x * 6.2 : ear ? x * 7.0 : x * 1.1) + .53 * j
+    var dy = (head ? y * 4.25 - .18 : ear ? y * 5.0 : -1.0) + .46 * (napRandom() - .5)
+    var dz = (head ? z - .32 : ear ? z : -.27) + .56 * (napRandom() - .5)
+    let f = .35 - (nx * dx + ny * dy + nz * dz)
+    dx += nx * f
+    dy += ny * f
+    dz += nz * f
+    let t = s / sqrt(dx * dx + dy * dy + dz * dz)
+    let rx = ny * dz - nz * dy
+    let ry = nz * dx - nx * dz
+    let rz = nx * dy - ny * dx
+    let h = (.00046 + .00084 * napRandom()) / sqrt(.0001 + rx * rx + ry * ry + rz * rz)
+    strandPoint(m, x + rx * h, y + ry * h, z + rz * h)
+    strandPoint(m + 3, x - rx * h, y - ry * h, z - rz * h)
+    strandPoint(m + 6, x + dx * t, y + dy * t, z + dz * t)
+    let tone = .79 + napRandom() * .44
+    for i in 0..9 {
+        strandNormal[m + i] = castNormal[a + i % 3]
+        strandTone[m + i] = real(double(castTone[a + i % 3]) * tone)
+    }
+    return true
+}
+
+fn strandPoint(k: int, x: double, y: double, z: double) {
+    strandAt[k] = real(x)
+    strandAt[k + 1] = real(y)
+    strandAt[k + 2] = real(z)
+}
+
+// A deck is a ribbon of road and the two walls below it. Its edge uses the
+// same lane, width and height as the contact patch, also while it moves.
+const DECK_ROWS = 256
+buffer deckTop: real[DECK_ROWS * 6]
+buffer deckWall: real[DECK_ROWS * 12]
+
+pub fn edgeDeck(i: int, steps: int) {
+    let first = double(deck[i].a)
+    let length = double(deck[i].b) - first
+    let depth = deck[i].depth
+    for j in 0..=steps {
+        let s = first + double(j) * length / double(steps)
+        let at = real(s)
+        let x = lane(i, at)
+        let w = widthAt(i, at) * .5
+        for side in 0..2 {
+            let edge = side == 0 ? x - w : x + w
+            let y = heightAt(i, edge, at)
+            let k = j * 6 + side * 3
+            deckTop[k] = edge
+            deckTop[k + 1] = y
+            deckTop[k + 2] = -at
+            // The wall starts just under the road. Its rows run around it.
+            let lip = j * 12 + side * 9
+            let foot = j * 12 + 3 + side * 3
+            deckWall[lip] = edge
+            deckWall[lip + 1] = real(double(y) - .001)
+            deckWall[lip + 2] = -at
+            deckWall[foot] = edge
+            deckWall[foot + 1] = y - depth
+            deckWall[foot + 2] = -at
+        }
+    }
+}

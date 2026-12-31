@@ -154,6 +154,8 @@ export async function openStage(game, { width, height, ui = true, browser: choic
         const { data } = await session.send('Page.captureScreenshot', {
           format: 'png',
           optimizeForSpeed: fast,
+          // Chrome on macOS keeps its window at least 500 pixels wide.
+          clip: { x: 0, y: 0, width, height, scale: 1 },
         })
         return { ...at, png: Buffer.from(data, 'base64') }
       },

@@ -2,7 +2,7 @@
 
 Your first delivery takes three glides through an orchard. By the last, you will duck under an arch, ride a spring, fold your wing through a striped hoop and climb into a high seal in a crosswind.
 
-[Fly the Stamp Rally](https://veyra-lang.github.io/engine/character/?campaign=1) · [Pick a scenic route](https://veyra-lang.github.io/engine/character/?book=1) · [Download the editable project ZIP](https://veyra-lang.github.io/engine/character/project.zip)
+[Fly the Stamp Rally](https://veyra-lang.github.io/veyra/games/kite-post/) · [Pick a scenic route](https://veyra-lang.github.io/veyra/games/kite-post/?book=1) · [Download the editable project ZIP](https://veyra-lang.github.io/veyra/games/kite-post/project.zip)
 
 ## Start a delivery
 
@@ -12,19 +12,19 @@ On a phone, steer with your left thumb. Use your right thumb to hold the wing or
 
 Pick **Campaign · Stamp Rally** in the menu to see your progress or return to an earlier delivery. A red seal marks a required pass. Miss one and the game shows which move to practise. Choose **Retry from flag** when available or **Start over**. For a full stamp, collect all three seals and finish without a fall.
 
-| District | Deliveries | One move to practise |
-| --- | --- | --- |
-| Orchard lifts | 1–10 | On Pencil sketch, aim for the first and last seals. The middle one is optional. |
-| Candle quay | 11–20 | On Featherfall, keep the wing closed through the striped hoop. Open it afterwards to catch the blue spring. |
-| Glass peaks | 21–30 | On Running late, hold Run across the orange strip before opening the wing in the air. |
-| Violet switch | 31–40 | On Roof garden, take either spring on the second crossing. The shorter line on the left skips a seal. |
-| Comet fair | 41–50 | On Last dispatch, duck for the first arch, fold at the second hoop and aim high at the last. |
+| District      | Deliveries | One move to practise                                                                                        |
+| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| Orchard lifts | 1–10       | On Pencil sketch, aim for the first and last seals. The middle one is optional.                             |
+| Candle quay   | 11–20      | On Featherfall, keep the wing closed through the striped hoop. Open it afterwards to catch the blue spring. |
+| Glass peaks   | 21–30      | On Running late, hold Run across the orange strip before opening the wing in the air.                       |
+| Violet switch | 31–40      | On Roof garden, take either spring on the second crossing. The shorter line on the left skips a seal.       |
+| Comet fair    | 41–50      | On Last dispatch, duck for the first arch, fold at the second hoop and aim high at the last.                |
 
 Select **Watch** to study your fastest flight or **Race best** to fly alongside it. The game keeps the fastest recording and a full stamp separately. A quicker flight that misses an optional seal leaves your full stamp intact.
 
 ## Fly without unlocking a route
 
-The [Air routes book](https://veyra-lang.github.io/engine/character/?book=1) opens four trips straight away. Try [Windmill row](https://veyra-lang.github.io/engine/character/?scene=mill) for precision, [Lantern sound](https://veyra-lang.github.io/engine/character/?scene=lantern) for a long spring crossing or [Star station](https://veyra-lang.github.io/engine/character/?scene=aurora) for a crosswind. [Mountain post](https://veyra-lang.github.io/engine/character/) is the short route used in the camera and movement examples.
+The [Air routes book](https://veyra-lang.github.io/veyra/games/kite-post/?book=1) opens four trips straight away. Try [Windmill row](https://veyra-lang.github.io/veyra/games/kite-post/?scene=mill) for precision, [Lantern sound](https://veyra-lang.github.io/veyra/games/kite-post/?scene=lantern) for a long spring crossing or [Star station](https://veyra-lang.github.io/veyra/games/kite-post/?scene=aurora) for a crosswind. [Mountain post](https://veyra-lang.github.io/veyra/games/kite-post/) is the short route used in the camera and movement examples.
 
 ## Run locally
 
@@ -53,7 +53,7 @@ A saved flight contains movement and camera commands. You can replay it without 
 
 ## Watch a camera avoid a wall
 
-Open [the camera lesson](https://veyra-lang.github.io/engine/character/?lesson=camera). The pilot steps backwards, stops at the wall and walks away. The orange segment shows the requested camera position. The green segment ends at the actual camera. Switch between **Side view** and **Behind pilot**. Pause at the wall, open **View code**, then replay or take control.
+Open [the camera lesson](https://veyra-lang.github.io/veyra/games/kite-post/?lesson=camera). The pilot steps backwards, stops at the wall and walks away. The orange segment shows the requested camera position. The green segment ends at the actual camera. Switch between **Side view** and **Behind pilot**. Pause at the wall, open **View code**, then replay or take control.
 
 The desired distance is 5.2 metres. The camera checks a straight segment from the pilot to the desired position, reserving 19 centimetres around its centre. At the nearest point the arm is about 1.62 metres long. On the way out it gradually extends. The fixed-angle lesson keeps both positions on one line. The main course also tests alternative angles near corners.
 
@@ -93,13 +93,13 @@ The controller accepts camera-relative `right` and `forward` or world-space `x` 
 
 ## Edit one thing at a time
 
-| Open                                                  | What to try                                                                                                                                | A short request for an agent                                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| [Pilot](https://veyra-lang.github.io/engine/character/?tab=pilot)   | Choose a cap and colours, rotate the model, then switch from Idle to Run or Glide. Adjust body height, collision radius and crouch height. | Give the pilot a teal coat and amber helmet. Keep the standing height at 1.36 m and the crouch at 0.81 m. Test the low gate. |
-| [Move](https://veyra-lang.github.io/engine/character/?tab=motion)   | Read the preview of the next 1.8 seconds and try a stronger jump or lower descent rate. The preview uses a separate simulation.            | Set glide speed to 6.83 m/s and descent to 1.59 m/s. Check that the courier crosses the gap and lands on the far ridge.      |
-| [Camera](https://veyra-lang.github.io/engine/character/?tab=camera) | Put a wall behind the pilot. Toggle the corner option and watch the two camera positions.                                                  | Compare camera clearance with corner avoidance on and off. Save a frame showing the difference.                              |
-| [Route](https://veyra-lang.github.io/engine/character/?tab=route)   | Drag an obstacle or letter. Use the sliders to adjust its local coordinates. The guide searches for a route as the level changes.          | Move the first letter two metres left and verify that the bird still leads the courier to it.                                |
-| [Veyra](https://veyra-lang.github.io/engine/character/?tab=code)    | Pick an example, change its values and use **Run rules**. A compiler error leaves the editor open.                                         | Raise the jump impulse to 10.8 m/s. Compare the same jump before and after the edit, then export the updated .vey file.      |
+| Open                                                                     | What to try                                                                                                                                | A short request for an agent                                                                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| [Pilot](https://veyra-lang.github.io/veyra/games/kite-post/?tab=pilot)   | Choose a cap and colours, rotate the model, then switch from Idle to Run or Glide. Adjust body height, collision radius and crouch height. | Give the pilot a teal coat and amber helmet. Keep the standing height at 1.36 m and the crouch at 0.81 m. Test the low gate. |
+| [Move](https://veyra-lang.github.io/veyra/games/kite-post/?tab=motion)   | Read the preview of the next 1.8 seconds and try a stronger jump or lower descent rate. The preview uses a separate simulation.            | Set glide speed to 6.83 m/s and descent to 1.59 m/s. Check that the courier crosses the gap and lands on the far ridge.      |
+| [Camera](https://veyra-lang.github.io/veyra/games/kite-post/?tab=camera) | Put a wall behind the pilot. Toggle the corner option and watch the two camera positions.                                                  | Compare camera clearance with corner avoidance on and off. Save a frame showing the difference.                              |
+| [Route](https://veyra-lang.github.io/veyra/games/kite-post/?tab=route)   | Drag an obstacle or letter. Use the sliders to adjust its local coordinates. The guide searches for a route as the level changes.          | Move the first letter two metres left and verify that the bird still leads the courier to it.                                |
+| [Veyra](https://veyra-lang.github.io/veyra/games/kite-post/?tab=code)    | Pick an example, change its values and use **Run rules**. A compiler error leaves the editor open.                                         | Raise the jump impulse to 10.8 m/s. Compare the same jump before and after the edit, then export the updated .vey file.      |
 
 ## Run the same route without a window
 
@@ -152,10 +152,10 @@ for (const skipFold of [0, 1]) {
 }
 ```
 
-| Pilot | Ticks | Seals | Missed leg |
-| --- | ---: | ---: | ---: |
-| Folds the wing | 1,713 | 3 | 0 |
-| Keeps it open | 1,684 | 2 | 2 |
+| Pilot          | Ticks | Seals | Missed leg |
+| -------------- | ----: | ----: | ---------: |
+| Folds the wing | 1,713 |     3 |          0 |
+| Keeps it open  | 1,684 |     2 |          2 |
 
 The test pilot checks the controls every six ticks and uses keyboard directions. It can fly past a missed hoop to measure the whole trip. In a ranked game the courier stops at the miss. [air.vey](../web/character/air.vey) records the first missed leg and [routes.mjs](../web/character/routes.mjs) rejects that recording before it can replace your best time.
 

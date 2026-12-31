@@ -1,6 +1,6 @@
 # Kite Post
 
-[Fly the Stamp Rally](https://veyra-lang.github.io/engine/character/?campaign=1) · [Air routes](https://veyra-lang.github.io/engine/character/?book=1) · [Pilot’s guide](../../manual/character.md) · [Project ZIP](https://veyra-lang.github.io/engine/character/project.zip)
+[Fly the Stamp Rally](https://veyra-lang.github.io/veyra/games/kite-post/) · [Air routes](https://veyra-lang.github.io/veyra/games/kite-post/?book=1) · [Pilot’s guide](../../manual/character.md) · [Project ZIP](https://veyra-lang.github.io/veyra/games/kite-post/project.zip)
 
 ## Edit a delivery
 
@@ -12,13 +12,13 @@ The 50 campaign flights have three legs each. In [circuit.mjs](./circuit.mjs), l
 
 The first and last hoops require a postmark. The middle hoop is optional. In `p4=`, `p` selects Stamp, `4` puts the destination in the centre lane and `=` centres the seal. Change just the last sign to `+` to move the final seal right. Rebuild and fly **Pencil sketch** again. The last number outside the pattern controls the crosswind.
 
-| Source | Try here |
-| --- | --- |
-| [air.vey](./air.vey) | Check which hoops require a seal and which moves count. |
-| [routes.mjs](./routes.mjs) | Rebuild a route and replay recorded controls before accepting a time. |
-| [book.mjs](./book.mjs) | Compare a fast flight with a full stamp and choose a district. |
-| [districts.mjs](./districts.mjs) and [landmarks.mjs](./landmarks.mjs) | Find the scenery and flight markers. |
-| [Pilot controller](../../packages/engine/character/README.md) | Reuse the movement and camera in a different scene. |
+| Source                                                                | Try here                                                              |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [air.vey](./air.vey)                                                  | Check which hoops require a seal and which moves count.               |
+| [routes.mjs](./routes.mjs)                                            | Rebuild a route and replay recorded controls before accepting a time. |
+| [book.mjs](./book.mjs)                                                | Compare a fast flight with a full stamp and choose a district.        |
+| [districts.mjs](./districts.mjs) and [landmarks.mjs](./landmarks.mjs) | Find the scenery and flight markers.                                  |
+| [Pilot controller](../../packages/engine/character/README.md)         | Reuse the movement and camera in a different scene.                   |
 
 ## Run the checks
 

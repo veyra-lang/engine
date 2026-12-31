@@ -1,6 +1,6 @@
 # Mimo & the Moonwheel
 
-[Island map](https://veyra-lang.github.io/engine/wheel/) · [Watch the final race](https://veyra-lang.github.io/engine/wheel/?stage=50&cover=1) · [Player guide and replay format](../../manual/wheel.md) · [Edit a route](./journeys.vey)
+[Island map](https://veyra-lang.github.io/veyra/games/mimo/) · [Watch the final race](https://veyra-lang.github.io/veyra/games/mimo/?stage=50&cover=1) · [Player guide and replay format](../../manual/wheel.md) · [Edit a route](./journeys.vey)
 
 Finish a ride to open the next of 50 islands. In the first sea, learn to charge jumps. In the fifth, time three moving bridges on The Drawbridge and brake across both pontoons on The Breakwater. Choose **Gear** before riding. Charms on the road give brief bursts of speed, lift, protection or grip.
 
@@ -8,26 +8,26 @@ The browser runs the compiled Veyra simulation at 120 ticks per second. Positive
 
 ## Project layout
 
-| Files | Role |
-| --- | --- |
-| `world.vey`, `courses.vey`, `journeys.vey`, `coins.vey`, `motor.vey` | Course fields, contacts, moves, balance, flags and awards |
-| `pose.vey`, `sculpt.vey`, `moulds.vey`, `forms.vey`, `handwork.vey`, `dies.vey`, `stitch.vey`, `rind.vey`, `visible.vey` | Cameras, limbs, tail, meshes that are shaped while the game loads, sculpted wheels and instance culling |
-| `compile.mjs`, `build.mjs`, `runtime.mjs` | Build-time compiler, bundled standalone page and typed WebAssembly field views |
-| `files/`, `files.mjs`, `pack.mjs` | Packed mesh, sound samples, shop pictures and the compiled island chart. The build writes them into the page |
-| `flair.vey`, `sparks.vey`, `trail.mjs` | Style combos, the thread behind the wheel and loose sparks |
-| `mimo.mjs`, `mimo-data.mjs`, `files/mimo.bin`, `mouse.mjs`, `loft.mjs`, `cast.mjs` | Authored character mesh, garment variants, joints, smooth paw volumes and moving skin |
-| `gear.mjs`, `wheel-effects.mjs`, `wheel-gadgets.mjs`, `wheel-metal.mjs` | Pre-ride equipment, reactive fittings and light on the road |
-| `cheese.mjs`, `relief.mjs` | Cheese materials, cavities, petals, rosemary and crescent ornament |
-| `kit.mjs`, `forms.mjs`, `bake.mjs`, `road.mjs` | Native Veyra geometry, stamps, materials, lane ribbons and moving obstacles |
-| `scenery.vey`, `scenery.mjs`, `habitat.mjs`, `visible.mjs`, `table.mjs`, `square.mjs`, `market.mjs`, `kitchen.mjs`, `pantry.mjs`, `clouds.mjs` | Stage scenery, serving ware, moving clockwork and the sky bakery |
-| `view.mjs`, `lens.mjs`, `weather.mjs` | Directional shadows, depth-aware lighting, focus, indirect colour, dust and confetti |
-| `sailing.vey`, `sailing.mjs`, `archipelago.vey`, `archipelago.mjs`, `passport.mjs` | Islands, navigation, bridge journeys and the travel journal |
-| `foley.mjs`, `files/foley`, `foley-profiles.mjs` | Embedded samples, rolling contact on 21 surfaces and sound profiles for all 40 wheels |
-| `app.mjs`, `ui.mjs`, `input.mjs`, `wardrobe.mjs`, `files/portraits`, `records.mjs` | Page lifecycle, controls, favorites, local records and the shop |
+| Files                                                                                                                                          | Role                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `world.vey`, `courses.vey`, `journeys.vey`, `coins.vey`, `motor.vey`                                                                           | Course fields, contacts, moves, balance, flags and awards                                                    |
+| `pose.vey`, `sculpt.vey`, `moulds.vey`, `forms.vey`, `handwork.vey`, `dies.vey`, `stitch.vey`, `rind.vey`, `visible.vey`                       | Cameras, limbs, tail, meshes that are shaped while the game loads, sculpted wheels and instance culling      |
+| `compile.mjs`, `build.mjs`, `runtime.mjs`                                                                                                      | Build-time compiler, bundled standalone page and typed WebAssembly field views                               |
+| `files/`, `files.mjs`, `pack.mjs`                                                                                                              | Packed mesh, sound samples, shop pictures and the compiled island chart. The build writes them into the page |
+| `flair.vey`, `sparks.vey`, `trail.mjs`                                                                                                         | Style combos, the thread behind the wheel and loose sparks                                                   |
+| `mimo.mjs`, `mimo-data.mjs`, `files/mimo.bin`, `mouse.mjs`, `loft.mjs`, `cast.mjs`                                                             | Authored character mesh, garment variants, joints, smooth paw volumes and moving skin                        |
+| `gear.mjs`, `wheel-effects.mjs`, `wheel-gadgets.mjs`, `wheel-metal.mjs`                                                                        | Pre-ride equipment, reactive fittings and light on the road                                                  |
+| `cheese.mjs`, `relief.mjs`                                                                                                                     | Cheese materials, cavities, petals, rosemary and crescent ornament                                           |
+| `kit.mjs`, `forms.mjs`, `bake.mjs`, `road.mjs`                                                                                                 | Native Veyra geometry, stamps, materials, lane ribbons and moving obstacles                                  |
+| `scenery.vey`, `scenery.mjs`, `habitat.mjs`, `visible.mjs`, `table.mjs`, `square.mjs`, `market.mjs`, `kitchen.mjs`, `pantry.mjs`, `clouds.mjs` | Stage scenery, serving ware, moving clockwork and the sky bakery                                             |
+| `view.mjs`, `lens.mjs`, `weather.mjs`                                                                                                          | Directional shadows, depth-aware lighting, focus, indirect colour, dust and confetti                         |
+| `sailing.vey`, `sailing.mjs`, `archipelago.vey`, `archipelago.mjs`, `passport.mjs`                                                             | Islands, navigation, bridge journeys and the travel journal                                                  |
+| `foley.mjs`, `files/foley`, `foley-profiles.mjs`                                                                                               | Embedded samples, rolling contact on 21 surfaces and sound profiles for all 40 wheels                        |
+| `app.mjs`, `ui.mjs`, `input.mjs`, `wardrobe.mjs`, `files/portraits`, `records.mjs`                                                             | Page lifecycle, controls, favorites, local records and the shop                                              |
 
 ## Run
 
-In the [project ZIP](https://veyra-lang.github.io/engine/wheel/project.zip), run `npm ci`, `npm test` and `npm run build` from the extracted root. Open `docs/wheel/index.html` to play. The following commands include browser checks from the full engine checkout.
+In the [project ZIP](https://veyra-lang.github.io/veyra/games/mimo/project.zip), run `npm ci`, `npm test` and `npm run build` from the extracted root. Open `docs/wheel/index.html` to play. The following commands include browser checks from the full engine checkout.
 
 ```sh
 node web/wheel/build.mjs

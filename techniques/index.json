@@ -654,7 +654,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -696,7 +696,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -718,7 +718,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -945,7 +945,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -1303,7 +1303,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -1387,7 +1387,7 @@
       "link": {
         "kind": "scene",
         "title": "Play Mimo & the Moonwheel",
-        "path": "../wheel/",
+        "path": "https://veyra-lang.github.io/veyra/games/mimo/",
         "picture": ""
       }
     },
@@ -1429,7 +1429,7 @@
       "link": {
         "kind": "scene",
         "title": "Skyloam",
-        "path": "https://veyra-lang.github.io/veyra/d/islands/",
+        "path": "https://veyra-lang.github.io/veyra/games/skyloam/",
         "picture": ""
       }
     },
@@ -1844,7 +1844,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -1908,7 +1908,7 @@
       "link": {
         "kind": "scene",
         "title": "Try the camera in Kite Post",
-        "path": "../character/?lesson=camera",
+        "path": "https://veyra-lang.github.io/veyra/games/kite-post/?lesson=camera",
         "picture": ""
       }
     },
@@ -2059,7 +2059,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -2538,7 +2538,7 @@
       "link": {
         "kind": "scene",
         "title": "Paper Bridge",
-        "path": "https://veyra-lang.github.io/veyra/d/bridge/",
+        "path": "https://veyra-lang.github.io/veyra/games/paper-bridge/",
         "picture": ""
       }
     },
@@ -2560,7 +2560,7 @@
       "link": {
         "kind": "scene",
         "title": "Paper Bridge",
-        "path": "https://veyra-lang.github.io/veyra/d/bridge/",
+        "path": "https://veyra-lang.github.io/veyra/games/paper-bridge/",
         "picture": ""
       }
     },
@@ -2849,7 +2849,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -2872,7 +2872,7 @@
       "link": {
         "kind": "scene",
         "title": "Floor Minus One",
-        "path": "https://veyra-lang.github.io/veyra/d/maze/",
+        "path": "https://veyra-lang.github.io/veyra/games/backstage/",
         "picture": ""
       }
     },
@@ -3118,7 +3118,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },
@@ -3140,7 +3140,7 @@
       "link": {
         "kind": "scene",
         "title": "Play Mimo & the Moonwheel",
-        "path": "../wheel/",
+        "path": "https://veyra-lang.github.io/veyra/games/mimo/",
         "picture": ""
       }
     },
@@ -3208,7 +3208,7 @@
       "link": {
         "kind": "scene",
         "title": "Fizz Riot",
-        "path": "https://veyra-lang.github.io/veyra/arcade/?map=5",
+        "path": "https://veyra-lang.github.io/veyra/games/fizz-riot/?map=5",
         "picture": ""
       }
     },

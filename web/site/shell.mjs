@@ -83,7 +83,7 @@ ${wordmark}
 <a href="${internal}techniques/">Reference</a>
 <a href="${base}guide/ports.html">Export</a>
 <a href="${github}/blob/main/CONTRIBUTING.md">Contribute</a>
-<a href="${base}LICENSE.txt">MITNC-1.0</a>
+<a href="${base}LICENSE.txt">MIT</a>
 </nav>
 </div></footer>`:''}
 ${scripts}

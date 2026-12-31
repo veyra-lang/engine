@@ -6,7 +6,7 @@
   "engines": {
     "node": ">=22.18"
   },
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "workspaces": [
     "vendor/veyra",
     "packages/engine",

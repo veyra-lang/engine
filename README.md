@@ -100,4 +100,4 @@ See the [full workflow table and measured physics costs](https://veyra-lang.gith
 | [tests](tests/) and [tools](tools/) | Regression tests, builders and release checks                                                                                                                                                    |
 | [vendor/veyra](vendor/veyra/)       | Pinned WebAssembly compiler and browser and Node adapters. See the [compiler source](https://github.com/veyra-lang/veyra) and [Labs](https://github.com/veyra-lang/labs).                        |
 
-The engine and Studio are a preview. The [license](LICENSE) is MITNC-1.0, with exclusions in Section 2. See [component notices](THIRD_PARTY.md), [release checks](RELEASING.md) and [security reporting](SECURITY.md).
+The engine and Studio are a preview. They are open source under the [MIT License](LICENSE). See [component notices](THIRD_PARTY.md), [release checks](RELEASING.md) and [security reporting](SECURITY.md).

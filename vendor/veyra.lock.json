@@ -106,8 +106,8 @@
     "compiler/browser.mjs": "f71d08d0282ddd886fe356681e528499236c62c85a641e437591bf3aa4a2091d",
     "compiler/browser.d.mts": "ec645c164990d4fd1699d245cfc612452abc90964da2578f18840e4ee831e240",
     "compiler/veyrac.wasm": "4d7d1a381d488b0ed7ad2fdd9e02bd1439357fb0665816ccf9169124b8840f21",
-    "LICENSE": "8c8cb24eace357303c0a95086dcacc574c07ed73dc24cffdeb5a2e9f4dd8db0d",
+    "LICENSE": "2e6fd84eab58eb3d195a139aa7993cffa9bbfc9f707a1b74a3e55f4ebfa780ac",
     "compiler/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
-    "package.json": "ae4366d09c1c5c5ce72697f45930c31729b587e9379b70ca5a3f0362faea3e4f"
+    "package.json": "35e25c980ed475f44298d23cf1f0519e2d28743a7051058e7c473d72684c4344"
   }
 }

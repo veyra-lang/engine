@@ -143,7 +143,7 @@ export function rivals({ base, internal }) {
       '+Jolt in 3D, own engine in 2D',
     ],
     ['Online play', 'Rollback for two to four', '+Multiplayer server', '+High-level networking'],
-    ['Source', 'Open to read, MITNC-1.0', 'Closed, sign-in needed', '+Open, MIT'],
+    ['Source', '+Open, MIT', 'Closed, sign-in needed', '+Open, MIT'],
     ['Community', 'Small', 'New', '+Very large'],
   ]
   const names = [

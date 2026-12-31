@@ -33,4 +33,4 @@ Add a targeted regression test with a fix. Edit the Veyra sources of generated k
 
 ## Send a pull request
 
-Explain the visible change in a few sentences and include a reproduction and the checks you ran. Replace private assets, identifiers and recordings with examples you can share. Include the source and redistribution terms for any new art, fonts or libraries. Submit only material you can contribute under [MITNC-1.0](LICENSE).
+Explain the visible change in a few sentences and include a reproduction and the checks you ran. Replace private assets, identifiers and recordings with examples you can share. Include the source and redistribution terms for any new art, fonts or libraries. Submit only material you can contribute under [MIT](LICENSE).

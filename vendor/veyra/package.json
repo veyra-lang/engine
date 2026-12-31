@@ -50,7 +50,7 @@
   "engines": {
     "node": ">=22.18"
   },
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/veyra-lang/labs.git"

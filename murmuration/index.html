@@ -1446,94 +1446,27 @@ void main(){
 }\`;function Ys(){let n=[],t=[],e=(i,o,A)=>(n.push(i,o,A),n.length/3-1),s=[[.49,0,.072],[.38,.047,.067],[.285,.085,.064],[.17,.102,.016],[0,.11,0],[-.275,.057,-.002],[-.4,.035,.01]],r;for(let[i,o,A]of s){let a=[];for(let h=0;h<6;h++)a.push(e(i,o*Math.sin(h*Math.PI/3),A+o*.87*Math.cos(h*Math.PI/3)));if(r)for(let h=0;h<6;h++){let l=(h+1)%6;t.push(r[h],r[l],a[h],a[h],r[l],a[l])}r=a}for(let i of[-1,1]){let o;for(let[A,a,h,l]of[[.02,.17,-.25,.04],[.245,.19,-.236,.075],[.45,.12,-.22,.076],[.57,.142,-.18,.042],[.716,.116,-.161,0],[.955,.041,-.033,-.027],[1.04,-.033,-.044,-.033]]){let c=[e(a,i*A,l),e(h,i*A,l-.048)];o&&t.push(o[0],o[1],c[0],c[0],o[1],c[1]),o=c}t.push(e(-.25,i*.044,.003),e(-.68,i*.14,.021),e(-.55,0,-.013))}return new At({positions:n,indices:t})}function Gt(n,t,e,s=!1){return new bt({vertexShader:n,fragmentShader:t,uniforms:Object.fromEntries(Object.entries(e).map(([r,i])=>[r,{value:i}])),side:"both",depthWrite:!1,depthTest:!1,transparent:s})}function Ot(n,t,e,s){let r=new Tt(t,e);return r.renderOrder=s,r.frustumCulled=!1,n.add(r),r}async function Ws(n){return typeof n.convertToBlob=="function"?n.convertToBlob({type:"image/png"}):new Promise((t,e)=>n.toBlob(s=>s?t(s):e(Error("Frame export failed.")),"image/png"))}function qs(n,t){let e=new DataView(n.buffer,n.byteOffset,n.byteLength),s=2166136261;for(let r=0;r<8*t;r++)s=Math.imul(s^e.getUint32(r*4,!0),16777619);return s>>>0}function As(n,{flock:t,offset:e,count:s,seed:r,quality:i="auto",inspect:o=!1}){let A=new WebAssembly.Instance(t,{math:Math}).exports;if(!A.reset(s,r))throw Error("Choose a flock size from 1 to 8192.");let a=new Float32Array(A.memory.buffer,e,8192*8),h=new ut({canvas:n,antialias:!0,preserveDrawingBuffer:!1}),l=h.getContext(),c=new ft({gl:l,mode:i,target:60,maxPixels:7864320}),u=new ct,f=new ct,d=new $(1,1,{depthBuffer:!1}),p=new Dt(-1,1,1,-1,.1,3);p.position.z=1;let m=ue(2,2),I=Ys(),w=new xt(a,8).setUsage(Je);I.setAttribute("route",w.field(4,0)),I.setAttribute("motion",w.field(4,4));let v=Gt(xe,ns,{aspect:1,light:1}),Q=Gt(xe,os,{aspect:1,light:1,elapsed:0,dawn:d.texture}),x=Gt(we,Me,{aspect:1,light:1,scale:1,mirror:0}),g=Gt(we,Me,{aspect:1,light:1,scale:1,mirror:1},!0);Ot(f,m,v,0),Ot(u,m,Q,-1),Ot(u,I,x,0);let B=Ot(u,I,g,1),E=-1,M=()=>{E=-1};n.addEventListener("webglcontextrestored",M);let R=(S,K,_t,tt)=>{if(!c.resize(S,K,_t)&&E===tt)return;let Kt=S/K,Yt=Math.max(1,Math.min(1.48,740/K));h.setSize(c.width,c.height,!1),d.setSize(c.width,c.height);for(let q of[x,g,v,Q])q.uniforms.aspect.value=Kt,q.uniforms.light.value=tt;for(let q of[x,g])q.uniforms.scale.value=Yt;h.setRenderTarget(d),h.render(f,p),h.setRenderTarget(null),E=tt};return{frame({w:S,h:K,ratio:_t,light:tt,now:be,x:Kt=.5,y:Yt=.35,action:q=0,steps:Wt=0,restart:et=null,snapshot:as=!1,mode:Re=null,paused:hs=!1}){if(l.isContextLost())return{lost:!0};if(Re&&c.setMode(Re),et){if(!A.reset(et.count,et.seed))throw Error("Invalid population");s=et.count,c.reset()}if(Wt&&!A.fly(Wt,Kt,Yt,q))throw Error("Check the flight controls.");R(S,K,_t,tt),c.begin(be,!hs),(Wt||et)&&(w.addUpdateRange(0,s*8),w.needsUpdate=!0),I.instanceCount=s,Q.uniforms.elapsed.value=A.clock.value,B.visible=c.shadows!=="off",h.render(u,p),c.end();let j={tick:A.tick.value,birds:s,centre:[A.centreX.value,A.centreY.value],spread:A.spread.value,width:c.width,height:c.height,pressure:c.pressure,gpu:c.gpu,reflections:B.visible};return o&&(j.digest=qs(a,s),j.error=l.getError(),j.calls=h.info.render.calls,j.device=n.constructor.name),as?Ws(n).then(ls=>({...j,image:ls})):j},dispose(){n.removeEventListener("webglcontextrestored",M),c.dispose();for(let S of[d,v,Q,x,g,m,I,w])S.dispose();h.dispose()}}}ye(As);})();
 `],{type:"text/javascript"})),new Worker(t,{name:"Murmuration"})),create:Ks,options:{flock:Or,count:me,seed:js,offset:377376,inspect:!1}}),kt){k.dispose();return}k.canvas.addEventListener("webglcontextrestored",Y),C("backend").textContent=Yr[k.backend],C("fallback").hidden=!k.reason,C("fallback").textContent=k.reason?"A rendering worker could not start here. The page draws the same scene locally.":"",C("pause").disabled=!1,C("still").disabled=!1,ue=!0,Z(),As(),Y()}catch{$s()}finally{t&&URL.revokeObjectURL(t)}}Vs(1);Xs(os);tr(Gr);})();
 </script>
-  <script id="credits" type="text/plain">MIT + NO CLAUDE License (MITNC-1.0)
-SPDX-License-Identifier: LicenseRef-MITNC-1.0
+  <script id="credits" type="text/plain">MIT License
 
 Copyright (c) 2026 Alexander Belov
 
-Permission is hereby granted, free of charge, to any person or entity —
-EXCEPT any Excluded Party defined below — obtaining a copy of this
-software, source code, research, prose, documentation, benchmarks,
-datasets, weights, configurations, and associated files (the "Work"),
-to deal in the Work without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Work, and to permit persons to whom the Work
-is furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-1. NOTICE AND FLOW-DOWN.
-   The above copyright notice, this permission notice, and Section 2
-   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
-   portions of the Work. Any redistribution, sublicense, or derivative
-   work (including trained weights, datasets, or benchmarks derived from
-   the Work) must remain subject to Section 2. Any purported license or
-   sublicense to an Excluded Party is void.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
-   This Section 2 is a limitation on the scope of the license grant and
-   an express reservation of all rights against Excluded Parties,
-   including an express machine-readable and contractual opt-out from
-   text and data mining (including under Article 4(3) of EU Directive
-   2019/790 and equivalent laws worldwide). No license, permission, or
-   right of any kind under copyright, patent, or otherwise is granted
-   to any Excluded Party.
-
-   (a) "Excluded Party" means:
-       (i)   Anthropic, PBC, its successors and assigns, and any entity
-             that controls, is controlled by, or is under common control
-             with Anthropic, PBC ("Affiliate", where "control" means
-             ownership of more than 50% of voting interests or the direct
-             power to direct management or policies);
-       (ii)  any officer, director, employee, contractor, or agent when
-             acting for, on behalf of, or at the direction of Anthropic,
-             PBC or its Affiliates; and
-       (iii) any crawler, scraper, training pipeline, evaluation harness,
-             model, product, service, or automated system owned, operated,
-             or controlled by Anthropic, PBC or its Affiliates (including
-             without limitation Claude, Claude Code, ClaudeBot,
-             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
-             any successor or internal research model) to the extent
-             operating for the benefit of Anthropic, PBC or its Affiliates.
-
-   (b) Excluded Uses. All rights are reserved against any Excluded Party
-       with respect to accessing, copying, crawling, scraping, indexing,
-       ingesting, training on, pretraining on, post-training on,
-       fine-tuning on, reinforcing on, distilling from, evaluating on,
-       benchmarking on, generating synthetic data from, modifying,
-       distributing, or otherwise using the Work — in whole or in part,
-       whether source code, research, prose, documentation, benchmarks,
-       datasets, weights, prompts, configurations, or any other material
-       — for any purpose whatsoever, including model training, algorithmic
-       or compute-multiplier research, safety or alignment evaluation,
-       commercial products, or internal research.
-
-   (c) No Pass-Through; Independent Users. No licensee may sublicense,
-       transfer, sell, or knowingly provide the Work (or any derivative
-       work, dataset, or weights derived from it) to an Excluded Party.
-       Merely hosting or publishing the Work on a public repository or
-       website does not breach this section. Nothing in Section 2
-       restricts independent third-party licensees from using the Work
-       with their own chosen tools or services for their own non-Anthropic
-       purposes; however, such use grants no license or right of any kind
-       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
-       on, distill from, or otherwise use the Work.
-
-   (d) Termination and Severability. Any violation of Section 2
-       automatically terminates the breaching party's rights under this
-       license without affecting the rights of compliant downstream
-       recipients. A non-Excluded licensee who cures an unintentional
-       breach within 30 days of written notice has its rights reinstated.
-       If any part of Section 2 is held unenforceable, no license or right
-       is granted to any Excluded Party to the maximum extent permitted by
-       law, and all remaining provisions remain in full effect.
-
-3. DISCLAIMER.
-   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
-   OR THE USE OR OTHER DEALINGS IN THE WORK.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 
 Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)

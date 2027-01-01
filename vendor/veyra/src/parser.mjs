@@ -337,7 +337,9 @@ export function parseTokens(input, layout) {
       } else break
     }
     if (!min && eat('?')) {
+      const split = peek(-1).line < peek().line
       const yes = expr()
+      if (split) layout?.splitChoice?.add(peek().pos)
       layout?.ternary.add(peek().pos)
       take(':')
       a = node('choose', a.t, { test: a, yes, no: expr() })

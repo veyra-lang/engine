@@ -384,7 +384,7 @@ fn respawn() {
         let filled = HAS_BASIS && stageBasis[i].present ?
             item[i].enabled && stageCutY(i, playerX, playerZ) &&
             playerY > stageCutLow + EPS && playerY < stageCutHigh - EPS :
-        closeX(i) && closeZ(i) && solidAt(i)
+            closeX(i) && closeZ(i) && solidAt(i)
         if filled {
             waitingForRoom = true
             item[playerId].enabled = false

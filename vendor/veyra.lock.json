@@ -1,5 +1,5 @@
 {
-  "revision": "40035be7af64d6209bdba55fc08e7c8a38bdf1b9",
+  "revision": "5fc155be2d71f2114ca4245328fe7cdec292c444",
   "files": {
     "LICENSE": "2e6fd84eab58eb3d195a139aa7993cffa9bbfc9f707a1b74a3e55f4ebfa780ac",
     "compiler/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
@@ -58,7 +58,7 @@
     "src/flow-worker.mjs": "84252dc48eda4bc8197d6c7ae925e32774d056772898ccde2e0d7d6e93bd7e84",
     "src/flow-workers.mjs": "135ca25d91d53b486de510610e77be156e1162b6aa5c8f0fe2f2d7785fe1368f",
     "src/flow.mjs": "ab93b9c1b8d3b9820e97d4eafb79e2a22eaefceffa13158f7a6faa32ddc5e992",
-    "src/format.mjs": "4c84b6ccd93a0eda0db21d53ec67af1f7c9c82d4d39b8eea7b6eacd2571e4033",
+    "src/format.mjs": "b735d99d516f5480c52a0504e31cc0c69844ecdf9a7a9279b949e46e9f19ba8b",
     "src/gen/compiler.mjs": "2a2931c77e98b036b076ffd5d6a6f6180b00bc92c0f7a3604d50ca6310422bbb",
     "src/gen/starts.mjs": "64a9d4ee8cfee7c3e5e3082bccd1847a5f190249e357e75c9aecf7f3cd706448",
     "src/gen/worker.mjs": "472f3926fac7f3e314c7903754744c5d8b3d0dac6a6ea5186b684975fc92388c",
@@ -79,7 +79,7 @@
     "src/native.mjs": "d0900efd695e87bb5d44b5e955c0351d64d1c74b2c180688e29d3ca9bb766875",
     "src/network.mjs": "ea65ab0c840fb7609dabb423cc11d1aa12d0e10c23a57e1dececdff80a66b5fa",
     "src/packets.mjs": "0085af9d3c70a07bdc23c228dc517640e98779463bcface0112a987c74ba63fe",
-    "src/parser.mjs": "c2e001d6a32cfc41167a5ff38004758e2051a9e63859952a381520ba941551a4",
+    "src/parser.mjs": "9a781660643cae48816cbcac6b67d6ec09e35ff066fe96a5916f976bcc6c759a",
     "src/reference.mjs": "2d872a01317fcb28834eb4ee017685f7ecf6ac3d7d1e6b0c3a38f0575eb2bacd",
     "src/review.d.mts": "15c732ae758d24f7866684e3f88ac22eeb68798678fdd1e2f24e65528c5de436",
     "src/review.mjs": "1e705b7ba7addfa28ae558d7e0b9e42d98767c97b5b82015f9494127b2229186",

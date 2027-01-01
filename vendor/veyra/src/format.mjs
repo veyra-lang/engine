@@ -39,6 +39,7 @@ export function format(source, { file = '<source>' } = {}) {
     tight: new Set(),
     loose: new Set(),
     ternary: new Set(),
+    splitChoice: new Set(),
     top: new Set(),
   }
   const tokens = lex(source, file, true)
@@ -78,8 +79,16 @@ export function format(source, { file = '<source>' } = {}) {
         empty
       if (!join || prev.kind === 'comment' || t.kind === 'comment') line += ' '
     } else {
+      // Keep a continued result inside a top-level expression. When the
+      // first arm starts on a new line, align the second arm with it.
       const continued =
-        gap > 0 && prev && ['=', '+', '-', '*', '/', '&&', '||', '|>', '?', '=>'].includes(prior)
+        gap > 0 &&
+        prev &&
+        (['=', '+', '-', '*', '/', '&&', '||', '|>', '=>'].includes(prior) ||
+          (prior === '?' && !layout.tight.has(prev.pos)) ||
+          (prior === ':' &&
+            layout.ternary.has(prev.pos) &&
+            (stack.length === 0 || layout.splitChoice.has(prev.pos))))
       const depth = stack.length + (continued ? 1 : 0)
       if (depth > 100) throw Error('Formatting supports up to 100 nested levels')
       line = indent.repeat(depth)

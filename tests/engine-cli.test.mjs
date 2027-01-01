@@ -96,6 +96,35 @@ test('playtest reports, saves and checks a run', () => {
   rmSync(file)
 })
 
+test('file imports work without a modules list, keep game state separate and reject cycles', () => {
+  const motion = join(base, 'motion.vey')
+  const rules = join(base, 'rules.vey')
+  const text = read(motion, 'utf8')
+  const source = read(rules, 'utf8')
+  const game = loadProject(base)
+  assert.deepEqual(
+    game.project.modules.map(u => u.name),
+    ['motion.vey'],
+  )
+  assert.equal(game.paths.get('motion.vey'), 'motion.vey')
+  const first = openGame(base)
+  const second = openGame(base)
+  assert.equal(first.hash, second.hash)
+  for (let i = 0; i < 60; i++) first.step(1)
+  assert.notEqual(first.hash, second.hash)
+  assert.equal(second.tick, 0)
+  try {
+    write(motion, 'import Flight from "rules.vey" { steer }\n' + text)
+    assert.throws(() => loadProject(base), /yclic source/)
+    write(motion, text)
+    write(rules, source.replace('motion.vey', '../motion.vey'))
+    assert.throws(() => loadProject(base), /path|relative|local|inside/i)
+  } finally {
+    write(motion, text)
+    write(rules, source)
+  }
+})
+
 test('verify names a changed value and accepts it on request', async () => {
   const file = join(base, 'game.json')
   const text = read(file, 'utf8')

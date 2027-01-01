@@ -430,7 +430,7 @@ async function main() {
     command !== 'build' &&
     inputs.some(i => i.source.includes('from') && i.source.includes('import'))
   ) {
-    const { localSources } = await import('./development.mjs')
+    const { localSources } = await import('./local-sources.mjs')
     inputs = localSources(inputs)
   }
   if (record) {

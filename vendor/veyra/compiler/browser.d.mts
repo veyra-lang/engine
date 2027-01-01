@@ -28,7 +28,7 @@ export interface CompilerOptions {
   metadata?: boolean
   optimize?: boolean | 'size'
   simd?: boolean
-  /** Trap on unmarked integer overflow. Defaults to false in the compiler API. */
+  /** Trap on unmarked integer overflow. Defaults to true for test artifacts only. */
   checked?: boolean
   budget?: number
   fuel?: boolean | number

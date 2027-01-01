@@ -5,7 +5,7 @@ const STONE = 1
 const LAMP = 2
 const CRATE = 3
 const RADIUS = 0.5
-const DEPTH = 0.8        // thickness of a stone's solid slab
+const DEPTH = 0.8 // thickness of a stone's solid slab
 
 field thing[128] { body: int, on: int, glow: real }
 
@@ -27,7 +27,7 @@ state lit = 0
 state left = 0
 state falls = 0
 state outcome = 0
-state ground = 0         // ticks since the last contact with the floor
+state ground = 0 // ticks since the last contact with the floor
 state held = false
 
 fn start() {
@@ -41,11 +41,14 @@ fn start() {
     ball = p3Sphere(homeX, homeY, homeZ, RADIUS, 2.0)
     p3Material(ball, 0.9, 0.0, 1, P3_ALL)
     p3Damping(ball, 0.0, 0.4)
-    for i in 0..playObjects { build(i) }
+    for i in 0..playObjects {
+        build(i)
+    }
     look()
     eyeX, eyeY = ballX, ballY
     eyeZ = ballZ
 }
+
 fn build(i: int) {
     let x = playObject[i].x
     let z = playObject[i].y
@@ -56,7 +59,9 @@ fn build(i: int) {
     thing[i].glow = 0.0
     thing[i].body = 0
     // A mass of zero never moves.
-    if playObject[i].tag == STONE { thing[i].body = p3Box(x, top - DEPTH * 0.5, z, w, DEPTH * 0.5, h, 0.0) }
+    if playObject[i].tag == STONE {
+        thing[i].body = p3Box(x, top - DEPTH * 0.5, z, w, DEPTH * 0.5, h, 0.0)
+    }
     if playObject[i].tag == LAMP {
         lamps += 1
         thing[i].body = p3Capsule(x, top + 0.7, z, 0.12, 0.7, 0.0)
@@ -72,6 +77,7 @@ fn look() {
     ballZ = p3Body[ball].z
     speedX, speedZ = p3Body[ball].vx, p3Body[ball].vz
 }
+
 fn place() {
     p3Place(ball, homeX, homeY, homeZ)
     p3Velocity(ball, 0.0, 0.0, 0.0)
@@ -83,14 +89,17 @@ fn roll(command: int) {
     var x = real(playHeld(command, ACT_right)) - real(playHeld(command, ACT_left))
     var z = real(playHeld(command, ACT_down)) - real(playHeld(command, ACT_up))
     let size = sqrt(x * x + z * z)
-    if size > 1.0 { x, z = x / size, z / size }
+    if size > 1.0 {
+        x, z = x / size, z / size
+    }
     // Push towards the wanted speed. In the air the marble steers weakly.
     let grip = ground < 3 ? push : push * 0.35
     let dx = x * topSpeed - speedX
     let dz = z * topSpeed - speedZ
     let d = sqrt(dx * dx + dz * dz)
     if d > 0.0001 {
-        let force = p3Body[ball].mass * min(d * real(PLAY_HZ), size > 0.0 ? grip : grip * 0.4) / d
+        let force = p3Body[ball].mass * min(d * real(PLAY_HZ),
+            size > 0.0 ? grip : grip * 0.4) / d
         p3Force(ball, dx * force, 0.0, dz * force)
     }
     let jump = playHeld(command, ACT_jump)
@@ -108,14 +117,22 @@ fn advance(command: int) {
     p3Step()
     look()
     ground += 1
-    if p3Body[ball].floor > 0.5 { ground = 0 }
+    if p3Body[ball].floor > 0.5 {
+        ground = 0
+    }
     for i in 0..p3Events {
         let mine = p3Event[i].a == ball || p3Event[i].b == ball
-        if mine && falling && p3Event[i].speed > 2.5 { playEmit(EVT_land, ballX, ballZ, ballY) }
+        if mine && falling && p3Event[i].speed > 2.5 {
+            playEmit(EVT_land, ballX, ballZ, ballY)
+        }
     }
     for i in 0..playObjects {
-        if playObject[i].tag == LAMP { shine(i) }
-        if playObject[i].tag == CRATE { drop(i) }
+        if playObject[i].tag == LAMP {
+            shine(i)
+        }
+        if playObject[i].tag == CRATE {
+            drop(i)
+        }
     }
     if ballY < -7.0 {
         falls += 1
@@ -127,8 +144,13 @@ fn advance(command: int) {
     eyeY = mix(eyeY, max(ballY, -1.0), 0.05)
     eyeZ = mix(eyeZ, ballZ + speedZ * 0.25, 0.07)
     left = duskSeconds - playTick / PLAY_HZ
-    if lit == lamps { outcome = 1 } else if left <= 0 { outcome = 2 }
+    if lit == lamps {
+        outcome = 1
+    } else if left <= 0 {
+        outcome = 2
+    }
 }
+
 fn shine(i: int) {
     let d = sqr(ballX - playObject[i].x) + sqr(ballZ - playObject[i].y)
     if thing[i].on == 0 && d < 1.7 && abs(ballY - playObject[i].value) < 1.5 {
@@ -151,14 +173,18 @@ fn drop(i: int) {
 
 test "the marble rests on its stone" {
     playReset()
-    repeat 60 { playStep(0) }
+    repeat 60 {
+        playStep(0)
+    }
     assert abs(ballY - RADIUS) < 0.02
     assert abs(ballX) < 0.01
 }
 
 test "the marble rolls without sliding" {
     playReset()
-    repeat 20 { playStep(ACT_right) }
+    repeat 20 {
+        playStep(ACT_right)
+    }
     assert ballX > 0.3
     // Spin times radius equals speed. Rolling right turns around -Z.
     assert abs(p3Body[ball].wz * RADIUS + speedX) < 0.3
@@ -166,19 +192,24 @@ test "the marble rolls without sliding" {
 
 test "crates stand until something hits them" {
     playReset()
-    repeat 120 { playStep(0) }
+    repeat 120 {
+        playStep(0)
+    }
     for i in 0..playObjects {
         if playObject[i].tag == CRATE {
             let id = thing[i].body
             assert id > 0
-            assert abs(p3Body[id].y - playObject[i].value - playObject[i].width * 0.5) < 0.02
+            assert abs(p3Body[id].y - playObject[i].value -
+                    playObject[i].width * 0.5) < 0.02
         }
     }
 }
 
 test "a fall returns to the last lamp" {
     playReset()
-    repeat 200 { playStep(ACT_left) }
+    repeat 200 {
+        playStep(ACT_left)
+    }
     assert falls == 1
     assert ballY > -7.0
 }

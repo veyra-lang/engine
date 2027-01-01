@@ -45,6 +45,7 @@ export function checkCompiler(checkout) {
   }
   assert.ok(WebAssembly.validate(read(resolve(root, 'compiler/veyrac.wasm'))))
   const language = json(resolve(root, 'package.json'))
+  if (checkout) assert.deepEqual(language.exports, json(resolve(checkout, 'package.json')).exports)
   for (const name of ['engine', 'studio']) {
     const pkg = json('packages/' + name + '/package.json')
     assert.equal(pkg.dependencies[language.name], language.version, name + ' compiler version')
@@ -78,10 +79,29 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     assert.match(pin.revision, /^[0-9a-f]{40}$/)
     const staged = new Map()
     const files = {}
-    for (const name of Object.keys(previous.files)) {
+    // Include the shared file-command resolver alongside both CLI clients.
+    const inputs = new Set([
+      ...Object.keys(previous.files),
+      'src/local-sources.mjs',
+      'src/local-sources.d.mts',
+    ])
+    for (const name of [...inputs].sort()) {
       const path = name === 'package.json' ? resolve(root, name) : resolve(checkout, name)
       assert(lstatSync(path).isFile(), name)
-      const bytes = read(path)
+      let bytes = read(path)
+      if (name === 'package.json') {
+        // Keep the private workspace package, with the same public entry
+        // points as the sibling Labs checkout.
+        const pkg = JSON.parse(bytes)
+        const language = json(resolve(checkout, 'package.json'))
+        assert.equal(language.version, pkg.version)
+        pkg.exports = language.exports
+        for (const value of Object.values(pkg.exports)) {
+          for (const part of typeof value === 'string' ? [value] : Object.values(value))
+            assert.ok(inputs.has(part.replace(/^\.\//, '')), 'Missing vendor input ' + part)
+        }
+        bytes = Buffer.from(JSON.stringify(pkg, null, 2) + '\n')
+      }
       staged.set(name, bytes)
       files[name] = sha(bytes)
     }

@@ -1,8 +1,9 @@
 // Read a game folder. game.json is data, the .vey files are the program.
 // Nothing in this module runs code from the folder.
 import { readFileSync as read, lstatSync, realpathSync, existsSync, statSync } from 'node:fs'
-import { join, resolve, relative, isAbsolute, sep } from 'node:path'
+import { join, resolve, relative, isAbsolute, basename, sep } from 'node:path'
 import { compile } from '@veyra-lang/veyra'
+import { localSources } from '@veyra-lang/veyra/sources'
 import { gameLimits, gameSources, readGame } from '../play/index.mjs'
 import { physicsSource } from '../physics/index.mjs'
 import { physics3Source } from '../physics3/index.mjs'
@@ -62,6 +63,9 @@ function file(root, path, limit = 6 * MiB) {
     throw new ProjectError('Use a regular file under ' + limit + ' bytes for ' + path + '.', {
       file: path,
     })
+  // Reject a directory symlink that left the game root before loading
+  // any declared unit or using it as the base for a relative import.
+  inside(root, realpathSync(target))
   return read(target, 'utf8')
 }
 function whole(value, name, min, max) {
@@ -123,10 +127,33 @@ export function loadProject(folder = '.') {
   })
   if (config.modules !== undefined && !Array.isArray(config.modules))
     throw new ProjectError('Use a list of .vey files for modules.', { file: 'game.json' })
-  const modules = (config.modules ?? []).map(path => ({
-    name: String(path).split('/').at(-1),
-    path,
+  const entry = join(root, 'rules.vey')
+  const rules = file(root, 'rules.vey')
+  const earlier = (config.modules ?? []).map(path => ({
     source: file(root, path),
+    name: inside(root, path),
+  }))
+  let files
+  try {
+    files = localSources(
+      [...earlier, { name: entry, source: rules }],
+      undefined,
+      gameLimits.modules + 1 - kernels.length,
+    )
+  } catch (error) {
+    throw new ProjectError(error.message, {
+      file: error.file ? relative(root, error.file) : 'rules.vey',
+      line: error.line,
+      column: error.column,
+      code: error.code,
+    })
+  }
+  if (files.at(-1).name !== entry)
+    throw new ProjectError('Keep rules.vey last. A helper cannot import the game entry.')
+  const modules = files.slice(0, -1).map(({ name, source }) => ({
+    name: basename(name),
+    path: relative(root, name).split(sep).join('/'),
+    source,
   }))
   const limits = config.limits ?? {}
   const memory = whole(limits.memory ?? 16, 'limits.memory in MiB', 1, 256)
@@ -139,7 +166,7 @@ export function loadProject(folder = '.') {
       format: 'veyra.game.1',
       hz: config.hz ?? 60,
       modules: [...kernels, ...modules.map(({ name, source }) => ({ name, source }))],
-      source: file(root, 'rules.vey'),
+      source: rules,
     })
   } catch (error) {
     if (error instanceof ProjectError) throw error

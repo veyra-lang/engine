@@ -14,7 +14,7 @@ export type NumericView =
 export interface Options {
   file?: string
   simd?: boolean
-  /** Trap on unmarked integer overflow. Defaults to false in the compiler API. */
+  /** Trap on unmarked integer overflow. Defaults to true for test artifacts only. */
   checked?: boolean
   metadata?: boolean
   /** true (default) favours speed. 'size' limits loop expansion. false skips the optimizer. */

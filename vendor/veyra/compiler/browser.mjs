@@ -166,7 +166,7 @@ export function createCompiler(binary) {
       file = '<source>',
       maxBytes = compilerLimits.defaultStorage,
       tests = false,
-      checked = false,
+      checked = tests,
       entry,
       simd = true,
       optimize = true,

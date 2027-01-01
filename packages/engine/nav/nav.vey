@@ -3,7 +3,7 @@
 // to 64, or 0 for a wall. Costs are whole numbers: a step between two cells
 // costs 29 times both weights, a diagonal one 41 times. 58 is one plain cell.
 import NavTopology from "topology.vey" {
-    Corners as NvCorners, cornerRule as nvCornerRule, directions as nvDirections,
+    Corners as NvCorners, cornerRule as nvCornerRule,
     dx as nvDX, dz as nvDZ
 }
 
@@ -174,11 +174,8 @@ fn nvNext(i: int, x: int, z: int, d: int) -> int? {
         return none
     }
     let n = nz * nvWide + nx
-    if nvSeen[n] == nvSearch * 2 + 1 || nvCost[n] == 0 ||
-        nvBusy[n] != 0 || !nvLevel(i, n) {
-        return none
-    }
-    if d >= 4 && !nvPass(i, n, z * nvWide + nx, nz * nvWide + x) {
+    if nvSeen[n] == nvSearch * 2 + 1 || !nvOpen(n) || !nvLevel(i, n) ||
+        d >= 4 && !nvPass(i, n, z * nvWide + nx, nz * nvWide + x) {
         return none
     }
     return n
@@ -337,7 +334,7 @@ pub fn nvKeep(x: real, z: real) -> int {
         at += 1
         let cx = i % nvWide
         let cz = i / nvWide
-        for d in 0..nvDirections(nvDiagonal) {
+        for d in 0..(nvDiagonal == .Never ? 4 : 8) {
             guard let n = nvNext(i, cx, cz, d) else {
                 continue
             }
@@ -528,20 +525,40 @@ fn nvReachCell(i: int, from: int, g: int, h: int) {
     nvLift(nvHeaped - 1)
 }
 // The cheapest way over an empty grid. It never exceeds the real cost.
-fn nvGuess(i: int, goal: int) -> int {
+fn nvGuess(i: int, target: int?) -> int {
+    guard let goal = target else {
+        return 0
+    }
     let dx = abs(i % nvWide - goal % nvWide)
     let dz = abs(i / nvWide - goal / nvWide)
-    return nvDiagonal == NvCorners.Never ? 58 * (dx +
-            dz) : 58 * max(dx, dz) + 24 * min(dx, dz)
+    // A diagonal replaces two plain steps, saving 116 - 82 cost units.
+    let straight = 58 * (dx + dz)
+    return nvDiagonal == .Never ? straight : straight - 34 * min(dx, dz)
 }
+// A flood has no single goal. With a goal, use the same neighbour order
+// and edge costs, plus the lower bound on the remaining distance.
+fn nvExpand(i: int, target: int?) {
+    let x = i % nvWide
+    let z = i / nvWide
+    let cost = nvG[i]
+    let weight = nvCost[i]
+    for d in 0..(nvDiagonal == .Never ? 4 : 8) {
+        guard let n = nvNext(i, x, z, d) else {
+            continue
+        }
+        let step = (d < 4 ? 29 : 41) * (weight + nvCost[n])
+        nvReachCell(n, i, cost + step, nvGuess(n, target))
+    }
+}
+
 // Returns the cell where the search ended. Without a way to the goal this
 // is the visited cell closest to it.
 fn nvSolve(start: int, goal: int) -> int {
     nvSearch += 1
     nvHeaped, nvVisited = 0, 0
-    nvReachCell(start, -1, 0, nvGuess(start, goal))
     var best = start
     var least = nvGuess(start, goal)
+    nvReachCell(start, -1, 0, least)
     while nvHeaped > 0 {
         let i = nvPop()
         nvSeen[i] = nvSearch * 2 + 1
@@ -554,15 +571,7 @@ fn nvSolve(start: int, goal: int) -> int {
             least = h
             best = i
         }
-        let cx = i % nvWide
-        let cz = i / nvWide
-        for d in 0..nvDirections(nvDiagonal) {
-            guard let n = nvNext(i, cx, cz, d) else {
-                continue
-            }
-            nvReachCell(n, i, nvG[i] +
-                    (d < 4 ? 29 : 41) * (nvCost[i] + nvCost[n]), nvGuess(n, goal))
-        }
+        nvExpand(i, goal)
     }
     return best
 }
@@ -873,15 +882,7 @@ pub fn nvFieldFlood(f: int) -> int {
         nvVisited += 1
         nvAway[base + i] = nvG[i]
         nvFlow[base + i] = nvFrom[i]
-        let cx = i % nvWide
-        let cz = i / nvWide
-        for d in 0..nvDirections(nvDiagonal) {
-            guard let n = nvNext(i, cx, cz, d) else {
-                continue
-            }
-            nvReachCell(n, i, nvG[i] +
-                    (d < 4 ? 29 : 41) * (nvCost[i] + nvCost[n]), 0)
-        }
+        nvExpand(i, none)
     }
     nvFieldAt[f] = nvVersion
     return nvVisited

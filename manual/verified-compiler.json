@@ -2,8 +2,8 @@
   "format": "veyra.compiler-verification.1",
   "date": "2027-01-01",
   "compiler": {
-    "revision": "cbd4917f25c464ee7d551f33dd69c4d8c90c80fb",
-    "wasmSHA256": "f001bb768e83b8a2724dd1abb701b41dc7b348e294efadd22ff4e976f1520daf"
+    "revision": "bf2b997801b0f08912a8f7074eb4bc764ea5943f",
+    "wasmSHA256": "424604015b6fc213dcd788124467bae40d23f252e8f00a832b78d2a9ed7e2cbb"
   },
   "platform": "darwin-arm64",
   "node": "v25.9.0",
@@ -23,7 +23,7 @@
       "start": "7430af5d",
       "finish": "ff864a03",
       "checkpointBytes": 1516,
-      "executableSHA256": "a80ea87b3ce4919d94d7cf011cb4046952e33dddd2c9ef41b53435c2adde4d8b",
+      "executableSHA256": "082e7ed4f2aa15847822b4fbdf404ba85c291592daf364b9033a59184629e5ff",
       "previewSHA256": "73c3ddcca23cf8284d1cd4cbcd25114c5de661f17ea26996c6bb22804e1d052e"
     },
     {
@@ -34,7 +34,7 @@
       "start": "c6516e8f",
       "finish": "ef498754",
       "checkpointBytes": 2468,
-      "executableSHA256": "472bf4839f6b3f2ec7680302c0918a2924ae7301a1d81d319d9cc050d02d74a4",
+      "executableSHA256": "01ea002c453d393a00b83924c8d7aff833034602d7fa98040eee18f7e9d74ac6",
       "previewSHA256": "a19bb6a174f332d110fda2e2a924af813bc5713fe69fdc9c1cadd38c8a6fa856"
     },
     {
@@ -45,7 +45,7 @@
       "start": "fca835c6",
       "finish": "d442ddad",
       "checkpointBytes": 1396,
-      "executableSHA256": "42fdd147ab3908bb7cb197d9dc6e36b07e140d5b9e5f26b25fe9bd36b33a35ad",
+      "executableSHA256": "b4bdc0c988f40eb4d9c08022f9678370dadf9ec506d79316bdbf10fe980029ff",
       "previewSHA256": "118b8e4250ea233e73f120ae2826bd4b3a2d29c25afcc2c6f3b81d44e4bd676e"
     },
     {
@@ -56,7 +56,7 @@
       "start": "0a5ab69f",
       "finish": "11d33f93",
       "checkpointBytes": 28852,
-      "executableSHA256": "a5dd4d82d52ddda34bd29324916bfbba5ca1c26ad012c4363f774757e23a8e31",
+      "executableSHA256": "ff9d571410fec881d99071edc7d8517cdec5be3d46b2f690cf568825bcebed85",
       "previewSHA256": "4d86f0e30a4241f2cae6e87c7f0384568c3e29e3652f562445a9e00db18fbc89"
     },
     {
@@ -67,7 +67,7 @@
       "start": "0d1745b5",
       "finish": "61831951",
       "checkpointBytes": 960,
-      "executableSHA256": "f74dc37c94c75dea1bc737c8f6bddf3c930f46b7565f718a8fbe1cd8dd7a020b",
+      "executableSHA256": "54d0bed8335015ebfbc5c855e3b34ee37010a24e0bb7ba788b4c7aaeae6a870f",
       "previewSHA256": "ef401ecdc7476a367c211d13c72c547d35f9841b311bf47f70c7497d52ddd171"
     },
     {
@@ -78,7 +78,7 @@
       "start": "fecc50cb",
       "finish": "a5e8f143",
       "checkpointBytes": 632,
-      "executableSHA256": "8ff1233a5234eefe9235b172d6e81a2a63e704041d319bd916de6d41eeacc83d",
+      "executableSHA256": "7849c1a152e515913443e5a9b28d459cd1bd85077f72c32a9d49b01c39359c26",
       "previewSHA256": "973590b4413c3c3e5772913a4a2c6e97816a8e1781be00cadd6a4267f4f3e4b8"
     }
   ]

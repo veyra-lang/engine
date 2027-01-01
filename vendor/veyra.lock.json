@@ -1,11 +1,11 @@
 {
-  "revision": "cbd4917f25c464ee7d551f33dd69c4d8c90c80fb",
+  "revision": "bf2b997801b0f08912a8f7074eb4bc764ea5943f",
   "files": {
     "LICENSE": "2e6fd84eab58eb3d195a139aa7993cffa9bbfc9f707a1b74a3e55f4ebfa780ac",
     "compiler/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
     "compiler/browser.d.mts": "8156a361a4bd855547b7de2dc94970b4a0b86cf3d16403be9a32dc23fca418ff",
     "compiler/browser.mjs": "60c193b7401611d2f00d504e584c1047eb2bee4a09652a292fc3bb8e3b0cdadb",
-    "compiler/veyrac.wasm": "f001bb768e83b8a2724dd1abb701b41dc7b348e294efadd22ff4e976f1520daf",
+    "compiler/veyrac.wasm": "424604015b6fc213dcd788124467bae40d23f252e8f00a832b78d2a9ed7e2cbb",
     "examples/seeds/booth.vey": "0c06a9522ac36d8077c460139aab21c0bcafbe9e24735bc2d9b8f46c3fc028cd",
     "examples/seeds/bridge.vey": "7571d29736e28a5f07788a326e93d4c160657877906cb96db26bf19f9a22c5fa",
     "examples/seeds/bus.vey": "b87d7da44c04ea2944173013935fe7dddc3964d31e188691748ef0a344e047bf",
@@ -59,7 +59,7 @@
     "src/flow-workers.mjs": "135ca25d91d53b486de510610e77be156e1162b6aa5c8f0fe2f2d7785fe1368f",
     "src/flow.mjs": "ab93b9c1b8d3b9820e97d4eafb79e2a22eaefceffa13158f7a6faa32ddc5e992",
     "src/format.mjs": "b735d99d516f5480c52a0504e31cc0c69844ecdf9a7a9279b949e46e9f19ba8b",
-    "src/gen/compiler.mjs": "c14bf7faebe09e06b312d34ab797caa8a71ad833db0b64c2b96facfb0c799f0b",
+    "src/gen/compiler.mjs": "d80daa2b2421bd3899f16f35d584ebac227647861c2cfea7e4cf9d8db945f18f",
     "src/gen/starts.mjs": "64a9d4ee8cfee7c3e5e3082bccd1847a5f190249e357e75c9aecf7f3cd706448",
     "src/gen/worker.mjs": "472f3926fac7f3e314c7903754744c5d8b3d0dac6a6ea5186b684975fc92388c",
     "src/growth.mjs": "7840294dc4db581eefa9934ab0aa5a69c04cba1652b5b3eb8ebc857823417d00",

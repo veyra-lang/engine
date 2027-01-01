@@ -12,7 +12,7 @@ export { Diagnostic, parse }
 export { densityVolume } from './volume.mjs'
 export { voxelWorld, decodeFace } from './voxel.mjs'
 export { format } from './format.mjs'
-export { Timeline } from './timeline.mjs'
+export { Timeline, canonicalFloatBytes } from './timeline.mjs'
 export { LiveModule, LiveCallError } from './live.mjs'
 export const version = '0.4.0'
 import { debuggerFor, RuntimeFault, faultWord, accessFault } from './debug.mjs'

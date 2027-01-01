@@ -373,6 +373,8 @@ export function prepareCompute(
   name: string,
   options?: { backend?: 'auto' | 'wasm' | 'webgpu'; device?: object },
 ): Promise<Compute>
+/** Little-endian copy with one quiet NaN per format. Preserves all other bits. */
+export function canonicalFloatBytes(values: Float32Array | Float64Array): Uint8Array
 export class Timeline {
   constructor(vm: VM, options?: { steps?: number; maxBytes?: number })
   readonly capacity: number

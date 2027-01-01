@@ -163,11 +163,16 @@ export interface Manifest {
     results?: Array<{ name: string; type: Scalar }>
     params: Array<{ name: string; type: Scalar; default?: Argument }>
   }>
-  globals: Array<{ name: string; ty: Scalar }>
+  globals: Array<{ name: string; ty: Scalar; enum?: string }>
+  enums?: Array<{
+    name: string
+    cases: Array<{name:string;payload:Array<{name:string;type:Scalar;column:string}>}>
+  }>
   arrays: Array<{
     name: string
     kind: 'buffer' | 'mask'
     ty: Scalar | WordType
+    enum?: string
     size: number
     bytes: number
     offset: number
@@ -406,6 +411,7 @@ export class LiveModule {
       maxBytes?: number
       simd?: boolean
       /** Runs synchronously on an isolated copy. Throw to reject the edit. */
+      checked?: boolean
       probe?: (vm: Program) => void
       /** Runs synchronously after a call. Throw to reject the result. */
       validate?: (vm: Program, name: string, value: ReturnValue) => void

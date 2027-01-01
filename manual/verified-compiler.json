@@ -2,8 +2,8 @@
   "format": "veyra.compiler-verification.1",
   "date": "2027-01-01",
   "compiler": {
-    "revision": "5fc155be2d71f2114ca4245328fe7cdec292c444",
-    "wasmSHA256": "8e63d16caae618f34712c904e86285883f84953db14ba7bde49982a98cb92ef7"
+    "revision": "f5c1148aa938ee179ecdf6fcbd05c5b5f8009e08",
+    "wasmSHA256": "6aaf4d0fe8f410d01482b1dd36aebd0ef501fe28671f8c449f4cd02559501700"
   },
   "platform": "darwin-arm64",
   "node": "v25.9.0",

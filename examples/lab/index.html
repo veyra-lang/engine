@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1725">
+<link rel="icon" href="__FAVICON__">
+<title>Лаборатория · Veyra Engine</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><!--MARK--><b>Veyra</b><span>Лаборатория</span></div>
+  <nav aria-label="Сцены">
+    <a href="#cloud" aria-current="page">Облако</a><a href="#cloth">Ткань</a><a href="#vehicle">Подвеска</a><a href="#impact">Удар</a><a href="#light">Свет</a>
+  </nav>
+  <output id="engine">WebGL 2</output>
+</header>
+<main>
+  <section id="stage" aria-label="Трёхмерная сцена">
+    <canvas aria-label="Тяните для поворота. Стрелки меняют ракурс, плюс и минус меняют масштаб." id="view" tabindex="0" role="application"></canvas>
+    <div id="camera">
+      <button id="home" aria-label="Вернуть камеру" title="Вернуть камеру"><svg viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4"/><circle cx="12" cy="12" r="4"/></svg></button>
+      <button id="out" title="Отдалить" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="in" title="Приблизить" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <div id="spinner" role="status">Собираю сцену</div>
+    <div id="hud"><span id="hint">Тяните, чтобы осмотреть сцену</span><span id="stats"></span></div>
+  </section>
+  <aside>
+    <div class="intro"><div id="type"></div><h1 id="title"></h1><p id="about"></p></div>
+    <div id="controls"></div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div id="meter"><h2>Измерения</h2><dl id="metrics"></dl></div>
+    <div class="foot"><span id="tip"></span></div>
+  </aside>
+</main>
+<script type="text/plain">/*CREDITS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

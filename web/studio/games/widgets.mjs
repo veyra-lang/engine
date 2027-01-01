@@ -267,6 +267,89 @@ export function panels(api) {
       field('How to play', 'instructions', { maxLength: 1024 }),
     )
   }
+  function spriteSettings(item, index) {
+    const panel = group('Sprite sheet', 'Choose how many frames fit across and down the PNG.')
+    const settings = item.sheet ?? {
+      columns: 1,
+      rows: 1,
+      first: 0,
+      count: 1,
+      ticks: 10,
+      mode: 'loop',
+    }
+    const size = settings.columns * settings.rows
+    function change(key, value) {
+      return edit(p => {
+        const layer = p.graphics[index]
+        const next = { ...settings, [key]: value }
+        const total = next.rows * next.columns
+        if (key === 'columns' || key === 'rows' || key === 'first') {
+          if (key !== 'first') next.first = Math.min(next.first, total - 1)
+          const available = total - next.first
+          next.count =
+            settings.first + settings.count === size ? available : Math.min(next.count, available)
+        }
+        if (total === 1) delete layer.sheet
+        else layer.sheet = next
+      })
+    }
+    function field(name, key, min, max) {
+      panel.append(
+        entryControl(name, 'sheet-' + key, settings[key], value => change(key, value), {
+          min,
+          max,
+          step: 1,
+        }),
+      )
+    }
+    field('Columns', 'columns', 1, 2048)
+    field('Rows', 'rows', 1, 2048)
+    if (size > 1) {
+      field('First frame', 'first', 0, size - 1)
+      field('Frame count', 'count', 1, size - settings.first)
+      panel.append(
+        entryControl('Playback', 'sheet-mode', settings.mode, v => change('mode', v), {
+          choices: [
+            ['loop', 'Loop'],
+            ['once', 'Play once'],
+            ['pingpong', 'Back and forth'],
+            ['value', 'Use layer value'],
+          ],
+        }),
+      )
+      if (settings.mode !== 'value') field('Ticks per frame', 'ticks', 1, 2147483647)
+      else
+        panel.append(
+          node(
+            'small',
+            'Set Value below to a number or a game variable. Frame numbering starts at zero.',
+          ),
+        )
+    }
+    const edges = group(
+      'Nine-slice borders',
+      'Keep corners at their original size. Enter pixels for each edge, or use zero to stretch the image.',
+    )
+    for (const [i, name] of ['Left', 'Top', 'Right', 'Bottom'].entries()) {
+      const values = item.slice ?? [0, 0, 0, 0]
+      edges.append(
+        entryControl(
+          name,
+          'slice-' + i,
+          values[i],
+          v =>
+            edit(p => {
+              const borders = values.slice()
+              borders[i] = v
+              const layer = p.graphics[index]
+              if (borders.every(b => b === 0)) delete layer.slice
+              else layer.slice = borders
+            }),
+          { min: 0, max: 2047, step: 1 },
+        ),
+      )
+    }
+  }
   function inspect() {
     const item = picked()
     const objects = api.list === 'objects'
@@ -340,17 +423,23 @@ export function panels(api) {
               const target = p.graphics[index]
               target.kind = v
               if (v === 'sprite') target.asset ??= p.assets[0]?.id
+              else {
+                delete target.sheet
+                delete target.slice
+              }
               if (v === 'text') target.text ??= 'Text'
             }),
           { choices: kinds },
         ),
       )
-      if (item.kind === 'sprite')
+      if (item.kind === 'sprite') {
         look.append(
           change('Sprite', 'asset', {
             choices: doc.project.assets.map(a => [a.id, a.name]),
           }),
         )
+        spriteSettings(item, index)
+      }
       if (item.kind === 'text') look.append(change('Text', 'text', { maxLength: 256 }, ''))
       if (item.kind === 'polygon')
         look.append(change('Sides', 'sides', { min: 3, max: 12, step: 1 }, 6))
@@ -390,6 +479,7 @@ export function panels(api) {
         'height',
         'angle',
         'alpha',
+        ...(item.sheet?.mode === 'value' ? ['value'] : []),
         'glow',
         'shadow',
       ]
@@ -402,6 +492,7 @@ export function panels(api) {
             height: 'Height',
             angle: 'Radians',
             alpha: 'Opacity',
+            value: 'Value',
             glow: 'Glow',
             shadow: 'Shadow',
           }[key] ?? key.toUpperCase()

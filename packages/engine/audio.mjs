@@ -205,3 +205,4 @@ export function audioBank(project, base64) {
     clips: [...samples.values()].map(s => s.data),
   }
 }
+export { createMixer } from './audio/mixer.mjs'

@@ -92,7 +92,7 @@ async function archive() {
   await projectTools(files, config, false)
   return Buffer.from(zipSync(files, { level: 9, mtime: new Date(2025, 0, 1) })).toString('base64')
 }
-export async function buildGames() {
+export async function buildGames({ emit = true } = {}) {
   mkdirSync(generated, { recursive: true })
   const js = await bundle('player')
   const template = protect(
@@ -102,7 +102,7 @@ export async function buildGames() {
       .replace('/*CREDITS*/', () => escapeScript(licenses)),
   )
   const compressed = gzipSync(template, { level: 9 })
-  write(generated + 'flat.html.gz', compressed)
+  if (emit) write(generated + 'flat.html.gz', compressed)
   const worker = await bundle('worker')
   const ui = await bundle('editor', {
     __COMPARE_WORKER__: JSON.stringify(worker),
@@ -115,6 +115,7 @@ export async function buildGames() {
     '../compare.css',
     '../rule-check.css',
     '../playback.css',
+    '../position-tools.css',
     '../playtest/style.css',
     '../library.css',
     '../../site/term-help.css',
@@ -126,6 +127,7 @@ export async function buildGames() {
     .replace('/*CODE*/', () => ui)
     .replace('/*CREDITS*/', () => escapeScript(licenses))
   const page = protect(markup)
+  if (!emit) return page
   file('studio/play.html', page)
   write(generated + 'games.html.gz', gzipSync(page, { level: 9 }))
   console.log(

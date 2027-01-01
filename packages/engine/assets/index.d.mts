@@ -80,6 +80,7 @@ export const assetLimits: Readonly<{
   clips: number
   clipSeconds: number
   tracks: number
+  morphTargets: number
   keyframes: number
   skins: number
   joints: number
@@ -123,6 +124,7 @@ export interface MeshData {
   materials: number
   geometryBytes: number
   clips?: readonly ClipInfo[]
+  readonly morphs?: readonly { readonly node: number; readonly weights: readonly number[] }[]
   skins?: number
   joints?: number
   poseNodes?: number
@@ -136,11 +138,43 @@ export interface MeshData {
   }>
 }
 export function decodeAsset(input: SceneAsset): MeshData | SpriteData
+export interface PoseNode {
+  readonly index: number
+  readonly name: string
+  readonly parent: number | null
+  readonly fixed: boolean
+  readonly joint: boolean
+}
+export type PoseKey = string | number
+export type IKStatus = 'solved' | 'clamped' | 'degenerate' | 'unsupported' | 'disabled'
+export interface TwoBoneIK {
+  chain: readonly [PoseKey, PoseKey, PoseKey]
+  target: readonly [number, number, number]
+  pole: readonly [number, number, number]
+  weight?: number
+}
+export interface RetargetOptions {
+  /** Default: match unique names. Pairs list source then destination. */
+  links?: readonly (readonly [PoseKey, PoseKey])[]
+  /** Root translation multiplier. Defaults to zero, keeping the character in place. */
+  rootMotion?: number
+}
 export interface ModelPose {
+  /** Replace all two-bone constraints. An empty list clears them. */
+  setIK(limbs: readonly TwoBoneIK[]): IKStatus[]
+  readonly ikStatus: IKStatus[]
+  nodePosition(index: number): [number, number, number]
   readonly parts: MeshData['parts']
   readonly bounds: MeshData['bounds']
   readonly index: number
   readonly seconds: number
+  /** The second sample when blending. index/seconds still describe the first. */
+  readonly blend: { index: number; seconds: number; weight: number } | null
+  /** Interpolate local transforms before skinning. Weight 0 and 1 are exact seeks. */
+  mix(from: number, seconds: number, to: number, toSeconds: number, weight: number): boolean
+  /** Absolute per-node weights, applied after animation blending and before skinning. null removes an override. */
+  setMorph(node: number, weights: ArrayLike<number> | null): boolean
+  morphWeights(node: number): number[]
   seek(index: number, seconds: number): boolean
   rest(): boolean
 }
@@ -150,6 +184,12 @@ export interface ModelFrame {
   yaw: number
 }
 export function createPose(model: MeshData): ModelPose
+export function rigNodes(model: MeshData): readonly PoseNode[]
+export function createRetargetedPose(
+  source: MeshData,
+  destination: MeshData,
+  options?: RetargetOptions,
+): ModelPose
 export function remapClip(settings: ModelClip, before: AssetInfo, after: AssetInfo): ModelClip
 export function modelFrame(
   info: AssetInfo,

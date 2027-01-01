@@ -162,3 +162,6 @@ export class TerrainView {
     if (this.ownsMaterial) this.material.dispose()
   }
 }
+
+export { createHeightfield } from './render/heightfield.mjs'
+export { createTerrainStream } from './render/stream.mjs'

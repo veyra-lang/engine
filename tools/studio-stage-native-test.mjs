@@ -1,6 +1,7 @@
 // Compare every tick of a Veyra stage to a separately compiled native program.
 // --metal additionally checks scene resources, alpha, snapshots, AppKit and replay.
 import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   mkdirSync,
   mkdtempSync,
@@ -30,6 +31,8 @@ const cmd = installed
 mkdirSync('.tmp', { recursive: true })
 const dir = mkdtempSync(resolve('.tmp/native-stage-'))
 const metal = args.includes('--metal')
+const captures = []
+const results = args.find(a => a.startsWith('--results='))?.slice(10)
 const keep = args.includes('--keep')
 const cc = process.env.CC || 'cc'
 const run = (bin, params = [], cwd = dir) =>
@@ -228,6 +231,18 @@ function testScene(id) {
         }
         assert(colors.size > 120, 'Too few colours in ' + id)
         assert.equal(alpha > 0, custom)
+        captures.push({
+          id,
+          tick: step,
+          finish: tape.state.tick,
+          score: snap.state.score,
+          width: image.width,
+          height: image.height,
+          colors: colors.size,
+          transparent: alpha,
+          triangles: summary.triangles,
+          sha256: createHash('sha256').update(read(target)).digest('hex'),
+        })
         counts.shots++
       }
       if (custom) {
@@ -257,6 +272,14 @@ try {
   if (process.platform === 'darwin') {
     run('make', ['-s', 'game'], other)
     assert.equal(expectFailure(4, join(other, 'game'), ['--verify']).trim(), message)
+  }
+  if (results) {
+    assert.equal(captures.length, 12, 'Use --metal on a Mac to collect native frame checks.')
+    write(
+      resolve(results),
+      JSON.stringify({ platform: process.platform, cpu: process.arch, counts, captures }, null, 2) +
+        '\n',
+    )
   }
   console.log(counts)
 } finally {

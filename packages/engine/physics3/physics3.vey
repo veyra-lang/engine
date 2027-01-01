@@ -52,7 +52,9 @@ field p3Body[P3_BODIES] {
 // Two bodies whose bounds overlap. It survives while they stay close, so
 // the impulses of the last step can start the next one.
 field p3Pair[P3_PAIRS] {
-    a: int, b: int, owner: int, next: int, seen: int, count: int, touch: int,
+    // optional compound pair
+    a: int, b: int, owner: int,
+    next: int, seen: int, count: int, touch: int,
     nx: real, ny: real, nz: real,
     tx: real, ty: real, tz: real, twist: real, speed: real
 }
@@ -65,6 +67,7 @@ buffer p3Spare: int[P3_PAIRS]
 
 field p3Event[P3_EVENTS] {
     a: int, b: int,
+    // optional compound event
     x: real, y: real, z: real, nx: real, ny: real, nz: real, speed: real
 }
 
@@ -249,6 +252,7 @@ fn p3Inertia(i: int) {
     p3Body[i].jyy = a * xy * xy + b * yy * yy + c * zy * zy
     p3Body[i].jyz = a * xy * xz + b * yy * yz + c * zy * zz
     p3Body[i].jzz = a * xz * xz + b * yz * yz + c * zz * zz
+    // optional compound inertia
 }
 // A local vector of a body in world directions, returned in p3Out.
 fn p3World(i: int, x: real, y: real, z: real) {
@@ -266,6 +270,7 @@ fn p3Local(i: int, x: real, y: real, z: real) {
 // -------------------------------------------------------------- building
 
 pub fn p3Reset() {
+    // optional vehicle reset
     each body in p3Body {
         body.alive = 0
         body.kind = P3_STATIC
@@ -302,6 +307,7 @@ pub fn p3Reset() {
 }
 // Every lane gets a value, so a reused slot carries nothing over.
 fn p3Fill(i: int, shape: int, x: real, y: real, z: real) {
+    // optional compound initialize
     p3Body[i].alive = 1
     p3Body[i].kind = P3_STATIC
     p3Body[i].shape = shape
@@ -366,7 +372,7 @@ fn p3Add(shape: int, x: real, y: real, z: real) -> int {
         return -1
     }
     var i = p3FirstFree
-    while i < P3_BODIES && p3Body[i].alive == 1 {
+    while i < P3_BODIES && p3Body[i].alive != 0 {
         i += 1
     }
     if i >= P3_BODIES {
@@ -565,7 +571,7 @@ pub fn p3Wake(i: int) {
 // A static body that moves or disappears wakes whatever rested on it.
 fn p3Disturb(i: int) {
     p3Wake(i)
-    if p3Body[i].kind == P3_DYNAMIC {
+    if p3Body[i].kind == P3_DYNAMIC || p3SpareCount == P3_PAIRS {
         return
     }
     for p in 0..P3_PAIRS {
@@ -688,7 +694,7 @@ pub fn p3Kick(i: int, x: real, y: real, z: real) -> bool {
 // The same at a world point. Away from the centre it also turns the body.
 pub fn p3KickAt(i: int, x: real, y: real, z: real,
     px: real, py: real, pz: real) -> bool {
-    guard p3Kick(i, x, y, z) && p3Number(px) && p3Number(py) && p3Number(pz) else {
+    guard p3Number(px) && p3Number(py) && p3Number(pz) && p3Kick(i, x, y, z) else {
         return false
     }
     let rx = px - p3Body[i].x
@@ -721,6 +727,8 @@ pub fn p3Remove(i: int) -> bool {
         }
     }
     p3Wake(i)
+    // optional vehicle removal
+    // optional compound remove
     p3Body[i].alive = 0
     p3Body[i].kind = P3_STATIC
     p3Body[i].shape = 0
@@ -782,14 +790,10 @@ fn p3Join(kind: int, a: int, b: int) -> int {
     p3Joints += 1
     p3Wake(a)
     p3Wake(b)
-    // Joined bodies do not collide with each other.
-    for p in 0..P3_PAIRS {
-        let l = p3Pair[p].a
-        let r = p3Pair[p].b
-        if (l == a && r == b) || (l == b && r == a) {
-            p3Unlink(p)
-        }
-    }
+    // Joined bodies do not collide. Look in both directions in case
+    // the original owner has since been made kinematic.
+    p3DetachPair(a, b)
+    p3DetachPair(b, a)
     return j
 }
 
@@ -950,6 +954,11 @@ pub fn p3Cut(j: int) -> bool {
 
 // ------------------------------------------------------------ broad phase
 
+fn p3BodyBox(i: int, dt: real) {
+    // optional compound bounds
+    p3Box3(i, dt)
+}
+
 fn p3Bounds(dt: real) {
     if p3Stir {
         for i in 1..P3_BODIES {
@@ -974,7 +983,7 @@ fn p3Bounds(dt: real) {
         if i >= p3High {
             break
         }
-        if p3Body[i].alive == 0 {
+        if p3Body[i].alive != 1 {
             continue
         }
         if p3Body[i].sleep == 0 {
@@ -987,7 +996,7 @@ fn p3Bounds(dt: real) {
             }
             p3Body[i].hits = 0
             p3Body[i].floor = -1.0
-            p3Box3(i, dt)
+            p3BodyBox(i, dt)
         }
         // Count sizes in steps of a power of two.
         let extent = max(p3Body[i].x1 - p3Body[i].x0,
@@ -1008,7 +1017,7 @@ fn p3Bounds(dt: real) {
         if i >= p3High {
             break
         }
-        if p3Body[i].alive == 0 {
+        if p3Body[i].alive != 1 {
             continue
         }
         let extent = max(p3Body[i].x1 - p3Body[i].x0,
@@ -1079,7 +1088,7 @@ fn p3Search() {
         if i >= p3High {
             break
         }
-        if p3Body[i].alive == 0 || p3Cell[i] < 0 {
+        if p3Body[i].alive != 1 || p3Cell[i] < 0 {
             continue
         }
         let cx = int(floor((p3Body[i].x0 + p3Body[i].x1) * .5 * inv))
@@ -1229,14 +1238,26 @@ fn p3Meet(i: int, j: int) {
             return
         }
     }
-    let first = p3Body[i].shape < p3Body[j].shape ||
-        (p3Body[i].shape == p3Body[j].shape && i < j)
+    // optional compound expand
+    p3RegisterPair(i, j, i, j)
+}
+
+fn p3SameShapes(p: int, a: int, b: int) -> bool {
+    // optional compound identity
+    return p3Pair[p].a == a && p3Pair[p].b == b
+}
+
+fn p3RegisterPair(i: int, j: int, c: int, d: int) {
+    let first = p3Body[c].shape < p3Body[d].shape ||
+        (p3Body[c].shape == p3Body[d].shape && i < j)
+    let sa = first ? c : d
+    let sb = first ? d : c
     let a = first ? i : j
     let b = first ? j : i
     let owner = p3Owner(a, b)
     var p = p3Body[owner].pairs
     while p >= 0 {
-        if p3Pair[p].a == a && p3Pair[p].b == b {
+        if p3SameShapes(p, sa, sb) {
             p3Pair[p].seen = p3Tick
             return
         }
@@ -1259,6 +1280,7 @@ fn p3Meet(i: int, j: int) {
     p = p3Spare[p3SpareCount]
     p3Pair[p].a = a
     p3Pair[p].b = b
+    // optional compound register
     p3Pair[p].owner = owner
     p3Pair[p].seen = p3Tick
     p3Pair[p].count = 0
@@ -1270,6 +1292,17 @@ fn p3Meet(i: int, j: int) {
     p3Pair[p].speed = 0.0
     p3Pair[p].next = p3Body[owner].pairs
     p3Body[owner].pairs = p
+}
+
+fn p3DetachPair(owner: int, other: int) {
+    var p = p3Body[owner].pairs
+    while p >= 0 {
+        let next = p3Pair[p].next
+        if p3Pair[p].a == other || p3Pair[p].b == other {
+            p3Unlink(p)
+        }
+        p = next
+    }
 }
 
 fn p3Unlink(p: int) {
@@ -1447,6 +1480,36 @@ fn p3CapsuleCapsule(a: int, b: int, near: real) {
         p3Body[b].x + vx * t, p3Body[b].y + vy * t, p3Body[b].z + vz * t, rb, near, 1)
 }
 
+// Closest point of the capsule core to the box in box space. The
+// squared distance is convex. The core axis and box extents stay
+// constant throughout this search and across motion queries.
+fn p3CoreParameter(x: real, y: real, z: real, h: real, steps: int) -> real {
+    let dx = p3HA[0]
+    let dy = p3HA[1]
+    let dz = p3HA[2]
+    let hx = p3HB[0]
+    let hy = p3HB[1]
+    let hz = p3HB[2]
+    var lo = -h
+    var hi = h
+    repeat steps {
+        let t = (lo + hi) * .5
+        let px = x + dx * t
+        let py = y + dy * t
+        let pz = z + dz * t
+        var slope = 0.0
+        slope += (px - clamp(px, -hx, hx)) * dx
+        slope += (py - clamp(py, -hy, hy)) * dy
+        slope += (pz - clamp(pz, -hz, hz)) * dz
+        if slope > 0.0 {
+            hi = t
+        } else {
+            lo = t
+        }
+    }
+    return (lo + hi) * .5
+}
+
 fn p3CapsuleBox(a: int, b: int, near: real) {
     let h = p3Body[a].hy
     let r = p3Body[a].hx
@@ -1462,24 +1525,15 @@ fn p3CapsuleBox(a: int, b: int, near: real) {
     p3HB[0] = p3Body[b].hx
     p3HB[1] = p3Body[b].hy
     p3HB[2] = p3Body[b].hz
-    // The distance along the segment is convex. Halve the interval until
-    // its slope changes sign.
-    var lo = -h
-    var hi = h
-    repeat 18 {
-        let t = (lo + hi) * .5
-        var slope = 0.0
-        for k in 0..3 {
-            let p = p3T[k] + p3HA[k] * t
-            slope += (p - clamp(p, -p3HB[k], p3HB[k])) * p3HA[k]
-        }
-        if slope > 0.0 {
-            hi = t
-        } else {
-            lo = t
-        }
+    // For each coordinate the extremal core point bounds the
+    // distance from below, even when the closest face changes.
+    let margin = r + near
+    if abs(p3T[0]) - abs(p3HA[0]) * h - p3HB[0] > margin ||
+        abs(p3T[1]) - abs(p3HA[1]) * h - p3HB[1] > margin ||
+        abs(p3T[2]) - abs(p3HA[2]) * h - p3HB[2] > margin {
+        return
     }
-    let t = (lo + hi) * .5
+    let t = p3CoreParameter(p3T[0], p3T[1], p3T[2], h, 18)
     var d2 = 0.0
     var axis = 0
     var most = -1.0
@@ -1514,7 +1568,8 @@ fn p3CapsuleBox(a: int, b: int, near: real) {
         }
     }
     // Over a face. Clip the segment to the face and use both ends.
-    lo, hi = -h, h
+    var lo = -h
+    var hi = h
     for k in 0..3 {
         if k == axis {
             continue
@@ -1527,7 +1582,11 @@ fn p3CapsuleBox(a: int, b: int, near: real) {
             hi = min(hi, max(one, two))
         }
     }
-    let side = p3T[axis] + p3HA[axis] * t < 0.0 ? -1.0 : 1.0
+    // A core through a thin box has a whole interval of closest points.
+    // Its arbitrarily chosen endpoint can lie on the far side. Resolve
+    // from the centre on the minimum-overlap axis instead.
+    let signAt = d <= .0001 ? p3T[axis] : p3T[axis] + p3HA[axis] * t
+    let side = signAt < 0.0 ? -1.0 : 1.0
     if hi <= lo {
         lo = t
         hi = t
@@ -1981,9 +2040,160 @@ fn p3Swap(a: int, b: int) {
     p3PI[b] = id
 }
 
+// The short contact margin keeps the ordinary stacking path unchanged.
+// If that path found no features and capped the approach distance, test
+// the entire relative translation. Angular motion still uses substeps.
+fn p3Lane(i: int, x: real, y: real, z: real) -> real {
+    return i == 0 ? x : (i == 1 ? y : z)
+}
+
+// p3BoxBox already expressed B's centre and axes in A's frame. Each of
+// the 15 separating axes contributes an interval of overlapping times.
+fn p3BoxTime(a: int, dx: real, dy: real, dz: real) -> real {
+    let x = dx * p3Body[a].xx + dy * p3Body[a].xy + dz * p3Body[a].xz
+    let y = dx * p3Body[a].yx + dy * p3Body[a].yy + dz * p3Body[a].yz
+    let z = dx * p3Body[a].zx + dy * p3Body[a].zy + dz * p3Body[a].zz
+    var first = 0.0
+    var last = 1.0
+    for k in 0..15 {
+        var c = 0.0
+        var v = 0.0
+        var radius = 0.0
+        if k < 3 {
+            c = p3T[k]
+            v = p3Lane(k, x, y, z)
+            radius = p3HA[k] + p3HB[0] * p3Q[k * 3] +
+                p3HB[1] * p3Q[k * 3 + 1] + p3HB[2] * p3Q[k * 3 + 2]
+        } else if k < 6 {
+            let j = k - 3
+            c = p3T[0] * p3R[j] + p3T[1] * p3R[3 + j] + p3T[2] * p3R[6 + j]
+            v = x * p3R[j] + y * p3R[3 + j] + z * p3R[6 + j]
+            radius = p3HB[j] + p3HA[0] * p3Q[j] +
+                p3HA[1] * p3Q[3 + j] + p3HA[2] * p3Q[6 + j]
+        } else {
+            let i = (k - 6) / 3
+            let j = (k - 6) % 3
+            let i1 = i == 2 ? 0 : i + 1
+            let i2 = 3 - i - i1
+            let j1 = j == 2 ? 0 : j + 1
+            let j2 = 3 - j - j1
+            let u = p3R[i1 * 3 + j]
+            let w = p3R[i2 * 3 + j]
+            if u * u + w * w < .0000000001 {
+                continue
+            }
+            c = p3T[i2] * u - p3T[i1] * w
+            v = p3Lane(i2, x, y, z) * u - p3Lane(i1, x, y, z) * w
+            radius = p3HA[i1] * abs(w) + p3HA[i2] * abs(u) +
+                p3HB[j1] * p3Q[i * 3 + j2] + p3HB[j2] * p3Q[i * 3 + j1]
+        }
+        if abs(v) < .00000001 {
+            if abs(c) > radius {
+                return -1.0
+            }
+            continue
+        }
+        let lo = (-radius - c) / v
+        let hi = (radius - c) / v
+        first = max(first, min(lo, hi))
+        last = min(last, max(lo, hi))
+        if first > last {
+            return -1.0
+        }
+    }
+    return first
+}
+
+// Conservative advancement on the exact segment-to-box distance. Find
+// the closest segment parameter at the current time. The separating
+// plane bounds how soon the rounded shape can reach any box feature.
+fn p3CapsuleTime(a: int, b: int, dx: real, dy: real, dz: real) -> real {
+    let x = -dx * p3Body[b].xx - dy * p3Body[b].xy - dz * p3Body[b].xz
+    let y = -dx * p3Body[b].yx - dy * p3Body[b].yy - dz * p3Body[b].yz
+    let z = -dx * p3Body[b].zx - dy * p3Body[b].zy - dz * p3Body[b].zz
+    let radius = p3Body[a].hx
+    let h = p3Body[a].hy
+    var time = 0.0
+    repeat 24 {
+        let t = p3CoreParameter(p3T[0] + x * time,
+            p3T[1] + y * time, p3T[2] + z * time, h, 22)
+        var d2 = 0.0
+        var approach = 0.0
+        for k in 0..3 {
+            let v = p3Lane(k, x, y, z)
+            let p = p3T[k] + v * time + p3HA[k] * t
+            let away = p - clamp(p, -p3HB[k], p3HB[k])
+            d2 += away * away
+            approach -= away * v
+        }
+        let d = sqrt(d2)
+        if d <= radius + .00001 {
+            return time
+        }
+        if approach <= .000000001 {
+            return -1.0
+        }
+        let next = time + (d - radius) * d / approach
+        if next > 1.000001 {
+            return -1.0
+        }
+        if next <= time {
+            return time
+        }
+        time = min(next, 1.0)
+    }
+    return -1.0
+}
+
+fn p3Crossing(p: int, a: int, b: int, dx: real, dy: real, dz: real, dt: real) -> real {
+    let box = p3Body[a].shape == P3_BOX
+    let time = box ? p3BoxTime(a, dx, dy, dz) : p3CapsuleTime(a, b, dx, dy, dz)
+    if time <= 0.0 {
+        return 0.0
+    }
+    // Work at impact in the frame translating with B. Restore the exact
+    // original centre before the solver, including on a grazing miss.
+    let x = p3Body[a].x
+    let y = p3Body[a].y
+    let z = p3Body[a].z
+    p3Body[a].x = x - time * dx
+    p3Body[a].y = y - time * dy
+    p3Body[a].z = z - time * dz
+    if box {
+        p3BoxBox(a, b, .0001)
+    } else {
+        p3CapsuleBox(a, b, .0001)
+    }
+    p3Body[a].x = x
+    p3Body[a].y = y
+    p3Body[a].z = z
+    let gap = -time * (p3NX * dx + p3NY * dy + p3NZ * dz)
+    if p3N == 0 || gap <= 0.0 {
+        p3N = 0
+        return 0.0
+    }
+    let sensor = p3Body[p3Pair[p].a].sensor + p3Body[p3Pair[p].b].sensor > 0
+    for i in 0..16 {
+        if i >= p3N {
+            break
+        }
+        if sensor {
+            p3PX[i] += time * dt * p3Body[b].vx
+            p3PY[i] += time * dt * p3Body[b].vy
+            p3PZ[i] += time * dt * p3Body[b].vz
+            p3PS[i] = 0.0
+        } else {
+            p3PS[i] += gap
+            p3PI[i] = -1 - i
+        }
+    }
+    return sensor ? 0.0 : time
+}
+
 fn p3Manifold(p: int, dt: real) {
-    let a = p3Pair[p].a
-    let b = p3Pair[p].b
+    var a = p3Pair[p].a
+    var b = p3Pair[p].b
+    // optional compound narrow
     let sa = p3Body[a].shape
     let sb = p3Body[b].shape
     p3N = 0
@@ -1992,7 +2202,8 @@ fn p3Manifold(p: int, dt: real) {
     let ex = p3Body[b].vx - p3Body[a].vx
     let ey = p3Body[b].vy - p3Body[a].vy
     let ez = p3Body[b].vz - p3Body[a].vz
-    var ahead = sqrt(ex * ex + ey * ey + ez * ez) * dt
+    let travel = sqrt(ex * ex + ey * ey + ez * ez) * dt
+    var ahead = travel
     if sa > P3_SPHERE && sb == P3_BOX {
         ahead = min(ahead, .5 * min(p3Body[a].hx,
                 min(p3Body[b].hx, min(p3Body[b].hy, p3Body[b].hz))))
@@ -2040,6 +2251,31 @@ fn p3Manifold(p: int, dt: real) {
             p3BoxPlane(a, b, near)
         }
     }
+    var impact = 0.0
+    if travel > ahead {
+        var separated = true
+        for k in 0..16 {
+            if k >= p3N {
+                break
+            }
+            if p3PS[k] <= .00001 {
+                separated = false
+            }
+        }
+        if separated {
+            // The old normal alone cannot predict a grazing miss.
+            // This also covers initial positive gaps inside the margin.
+            p3N = 0
+            impact = p3Crossing(p, a, b, ex * dt, ey * dt, ez * dt, dt) * dt
+        } else if -(p3NX * ex + p3NY * ey + p3NZ * ez) * dt > ahead {
+            // Already touching. Use the existing feature anchors.
+            for k in 0..16 {
+                if k < p3N {
+                    p3PI[k] = -1 - k
+                }
+            }
+        }
+    }
     p3Reduce()
 
     // Points with the same feature keep their impulse.
@@ -2060,6 +2296,9 @@ fn p3Manifold(p: int, dt: real) {
     }
     p3Pair[p].count = p3N
     if p3N == 0 {
+        // Broad-phase boxes may still overlap after the actual shapes
+        // have separated. Retire the touch so re-entry emits an event.
+        p3Pair[p].touch = 0
         p3Pair[p].tx = 0.0
         p3Pair[p].ty = 0.0
         p3Pair[p].tz = 0.0
@@ -2077,12 +2316,17 @@ fn p3Manifold(p: int, dt: real) {
         p3Spot[c].id = p3PI[i]
         p3Spot[c].s = p3PS[i]
         p3Spot[c].push = p3CU[i]
-        p3Spot[c].ax = p3PX[i] - p3Body[a].x
-        p3Spot[c].ay = p3PY[i] - p3Body[a].y
-        p3Spot[c].az = p3PZ[i] - p3Body[a].z
-        p3Spot[c].bx = p3PX[i] - p3Body[b].x
-        p3Spot[c].by = p3PY[i] - p3Body[b].y
-        p3Spot[c].bz = p3PZ[i] - p3Body[b].z
+        p3Spot[c].ax = p3PX[i] - p3Body[p3Pair[p].a].x
+        p3Spot[c].ay = p3PY[i] - p3Body[p3Pair[p].a].y
+        p3Spot[c].az = p3PZ[i] - p3Body[p3Pair[p].a].z
+        p3Spot[c].bx = p3PX[i] - p3Body[p3Pair[p].b].x
+        p3Spot[c].by = p3PY[i] - p3Body[p3Pair[p].b].y
+        p3Spot[c].bz = p3PZ[i] - p3Body[p3Pair[p].b].z
+        if impact > 0.0 {
+            p3Spot[c].ax += ex * impact
+            p3Spot[c].ay += ey * impact
+            p3Spot[c].az += ez * impact
+        }
     }
 }
 
@@ -2270,6 +2514,7 @@ fn p3Notice(p: int, touching: bool, speed: real) {
     let e = p3Events
     p3Event[e].a = a
     p3Event[e].b = b
+    // optional compound notice
     p3Event[e].x = p3Body[a].x + p3Spot[p * 4].ax
     p3Event[e].y = p3Body[a].y + p3Spot[p * 4].ay
     p3Event[e].z = p3Body[a].z + p3Spot[p * 4].az
@@ -2318,7 +2563,11 @@ fn p3Prepare() {
         p3Row[k].b = b
         p3Row[k].count = count
         p3Row[k].first = c
-        p3Row[k].hard = ma == 0.0 || mb == 0.0 ? 1 : 0
+        // Prepare the row flags once for all substeps. The low bit marks
+        // the stiffer static contacts, the second bit a swept feature.
+        let rigid = ma == 0.0 || mb == 0.0 ? 1 : 0
+        let swept = p3Spot[p * 4].id < 0
+        p3Row[k].hard = rigid | (swept ? 2 : 0)
         p3Row[k].ma = ma
         p3Row[k].mb = mb
         p3Row[k].mu = sqrt(p3Body[a].friction * p3Body[b].friction)
@@ -2403,9 +2652,22 @@ fn p3Prepare() {
             p3Point[c - count + q].arm = sqrt(sqr(p3Spot[s].ax - cx) +
                     sqr(p3Spot[s].ay - cy) + sqr(p3Spot[s].az - cz))
         }
-        let ox = cx + p3Body[a].x - p3Body[b].x
-        let oy = cy + p3Body[a].y - p3Body[b].y
-        let oz = cz + p3Body[a].z - p3Body[b].z
+        var ox = cx + p3Body[a].x - p3Body[b].x
+        var oy = cy + p3Body[a].y - p3Body[b].y
+        var oz = cz + p3Body[a].z - p3Body[b].z
+        if swept {
+            // A swept contact has two different lever arms at tick start.
+            ox, oy = 0.0, 0.0
+            oz = 0.0
+            for q in 0..4 {
+                if q >= count {
+                    break
+                }
+                ox += p3Spot[p * 4 + q].bx * w
+                oy += p3Spot[p * 4 + q].by * w
+                oz += p3Spot[p * 4 + q].bz * w
+            }
+        }
         p3Side(nx, ny, nz)
         let ux = p3OutX
         let uy = p3OutY
@@ -2653,7 +2915,9 @@ fn p3Solve(h: real, soft: bool) {
             bwz += p3Row[k].iubz * ju + p3Row[k].iwbz * jw
         }
 
-        let hard = p3Row[k].hard == 1
+        let flags = p3Row[k].hard
+        let hard = (flags & 1) == 1
+        let swept = flags >= 2
         let gx = p3Body[b].dx - p3Body[a].dx
         let gy = p3Body[b].dy - p3Body[a].dy
         let gz = p3Body[b].dz - p3Body[a].dz
@@ -2664,47 +2928,76 @@ fn p3Solve(h: real, soft: bool) {
         let bax = p3Body[b].ax
         let bay = p3Body[b].ay
         let baz = p3Body[b].az
-        var c = first
-        repeat count {
-            let ax = p3Point[c].ax
-            let ay = p3Point[c].ay
-            let az = p3Point[c].az
-            let bx = p3Point[c].bx
-            let by = p3Point[c].by
-            let bz = p3Point[c].bz
-            let s = p3Point[c].s + slide + bx * bax + by * bay +
-                bz * baz - ax * aax - ay * aay - az * aaz
-            var bias = 0.0
-            var scale = 1.0
-            var relax = 0.0
-            if s > 0.0 {
-                bias = s * inv
-            } else if soft {
-                bias = max((hard ? hardRate : slowRate) * min(0.0, s + P3_SLOP),
-                    -P3_PUSH)
-                scale = hard ? hardMass : slowMass
-                relax = hard ? hardPush : slowPush
+        let passes = swept ? 8 : 1
+        repeat passes {
+            var c = first
+            repeat count {
+                let ax = p3Point[c].ax
+                let ay = p3Point[c].ay
+                let az = p3Point[c].az
+                let bx = p3Point[c].bx
+                let by = p3Point[c].by
+                let bz = p3Point[c].bz
+                let s = p3Point[c].s + slide + bx * bax + by * bay +
+                    bz * baz - ax * aax - ay * aay - az * aaz
+                var bias = 0.0
+                var scale = 1.0
+                var relax = 0.0
+                if s > 0.0 {
+                    bias = s * inv
+                } else if soft {
+                    bias = max((hard ? hardRate : slowRate) * min(0.0, s + P3_SLOP),
+                        -P3_PUSH)
+                    scale = hard ? hardMass : slowMass
+                    relax = hard ? hardPush : slowPush
+                }
+                let speed = nx * (bvx - avx) + ny * (bvy - avy) + nz * (bvz - avz) +
+                    bx * bwx + by * bwy + bz * bwz - ax * awx - ay * awy - az * awz
+                let was = p3Point[c].j
+                let j = max(0.0, was -
+                        p3Point[c].m * scale * (speed + bias) - relax * was)
+                p3Point[c].j = j
+                p3Point[c].top = max(p3Point[c].top, j)
+                let d = j - was
+                avx -= nx * d * ma
+                avy -= ny * d * ma
+                avz -= nz * d * ma
+                bvx += nx * d * mb
+                bvy += ny * d * mb
+                bvz += nz * d * mb
+                awx -= p3Point[c].iax * d
+                awy -= p3Point[c].iay * d
+                awz -= p3Point[c].iaz * d
+                bwx += p3Point[c].ibx * d
+                bwy += p3Point[c].iby * d
+                bwz += p3Point[c].ibz * d
+                c += 1
             }
-            let speed = nx * (bvx - avx) + ny * (bvy - avy) + nz * (bvz - avz) +
-                bx * bwx + by * bwy + bz * bwz - ax * awx - ay * awy - az * awz
-            let was = p3Point[c].j
-            let j = max(0.0, was - p3Point[c].m * scale * (speed + bias) - relax * was)
-            p3Point[c].j = j
-            p3Point[c].top = max(p3Point[c].top, j)
-            let d = j - was
-            avx -= nx * d * ma
-            avy -= ny * d * ma
-            avz -= nz * d * ma
-            bvx += nx * d * mb
-            bvy += ny * d * mb
-            bvz += nz * d * mb
-            awx -= p3Point[c].iax * d
-            awy -= p3Point[c].iay * d
-            awz -= p3Point[c].iaz * d
-            bwx += p3Point[c].ibx * d
-            bwy += p3Point[c].iby * d
-            bwz += p3Point[c].ibz * d
-            c += 1
+        }
+        // Only the swept row can need more iterations. If ordered point impulses
+        // have left linear motion crossing the support plane, cap just that
+        // remaining normal component in proportion to each inverse mass.
+        // This leaves the tangent and the computed contact torque intact.
+        if swept && ma + mb > 0.0 {
+            var separation = p3Point[first].s
+            for q in 1..4 {
+                if q >= count {
+                    break
+                }
+                separation = min(separation, p3Point[first + q].s)
+            }
+            let slack = max(0.0, separation + slide) * inv
+            let normal = nx * (bvx - avx) + ny * (bvy - avy) + nz * (bvz - avz)
+            if normal < -slack {
+                let residual = (-slack - normal) / (ma + mb)
+                avx -= nx * residual * ma
+                avy -= ny * residual * ma
+                avz -= nz * residual * ma
+                bvx += nx * residual * mb
+                bvy += ny * residual * mb
+                bvz += nz * residual * mb
+                p3Point[first].top = max(p3Point[first].top, residual)
+            }
         }
         p3Body[a].vx = avx
         p3Body[a].vy = avy
@@ -3209,8 +3502,10 @@ fn p3Advance(h: real) {
             p3Body[i].wz = wz
         }
         let ix = p3Body[i].ix
+        // optional compound tumble
         if ix > 0.0 && speed > .25 &&
-            (abs(ix - p3Body[i].iy) > ix * .001 || abs(ix - p3Body[i].iz) > ix * .001) {
+            (abs(ix - p3Body[i].iy) > ix * .001 ||
+                abs(ix - p3Body[i].iz) > ix * .001) {
             p3Tumble(i, h)
             continue
         }
@@ -3330,13 +3625,14 @@ fn p3Finish(dt: real) {
         p3Body[i].wx = 0.0
         p3Body[i].wy = 0.0
         p3Body[i].wz = 0.0
-        p3Box3(i, 0.0)
+        p3BodyBox(i, 0.0)
         p3Awake -= 1
     }
 }
 
 // Advance by one fixed step of 1 / hz seconds.
 pub fn p3Step() {
+    // optional vehicle forces
     let dt = 1.0 / real(p3Rate)
     let h = dt / real(p3Parts)
     p3Tick += 1
@@ -3350,22 +3646,28 @@ pub fn p3Step() {
     p3Prepare()
     repeat p3Parts {
         p3Accelerate(h)
-        for j in 0..P3_JOINTS {
-            if p3Joint[j].free == 0 {
-                p3JointWarm(j)
+        if p3Joints > 0 {
+            for j in 0..P3_JOINTS {
+                if p3Joint[j].free == 0 {
+                    p3JointWarm(j)
+                }
             }
         }
         p3Warm()
-        for j in 0..P3_JOINTS {
-            if p3Joint[j].free == 0 {
-                p3JointSolve(j, h, true)
+        if p3Joints > 0 {
+            for j in 0..P3_JOINTS {
+                if p3Joint[j].free == 0 {
+                    p3JointSolve(j, h, true)
+                }
             }
         }
         p3Solve(h, true)
         p3Advance(h)
-        for j in 0..P3_JOINTS {
-            if p3Joint[j].free == 0 {
-                p3JointSolve(j, h, false)
+        if p3Joints > 0 {
+            for j in 0..P3_JOINTS {
+                if p3Joint[j].free == 0 {
+                    p3JointSolve(j, h, false)
+                }
             }
         }
         p3Solve(h, false)
@@ -3376,17 +3678,25 @@ pub fn p3Step() {
 
 // ---------------------------------------------------------------- queries
 
-pub fn p3Touching(a: int, b: int) -> bool {
-    guard p3Alive(a) && p3Alive(b) else {
-        return false
-    }
-    for p in 0..P3_PAIRS {
-        if p3Pair[p].touch == 1 && ((p3Pair[p].a == a && p3Pair[p].b == b) ||
-                (p3Pair[p].a == b && p3Pair[p].b == a)) {
+// Every active pair is linked from one of its endpoints. Query just
+// these lists, including a sleeping pair and a pair whose owner changed
+// kind after the last tick. No dependence on unused contact capacity.
+fn p3Touches(owner: int, other: int) -> bool {
+    var p = p3Body[owner].pairs
+    while p >= 0 {
+        if p3Pair[p].touch == 1 && (p3Pair[p].a == other || p3Pair[p].b == other) {
             return true
         }
+        p = p3Pair[p].next
     }
     return false
+}
+
+pub fn p3Touching(a: int, b: int) -> bool {
+    guard a != b && p3Alive(a) && p3Alive(b) else {
+        return false
+    }
+    return p3Touches(a, b) || p3Touches(b, a)
 }
 // Kinetic plus potential energy of the dynamic bodies.
 pub fn p3Energy() -> real {
@@ -3401,6 +3711,7 @@ pub fn p3Energy() -> real {
         let m = p3Body[i].mass
         sum += .5 * m * (sqr(p3Body[i].vx) + sqr(p3Body[i].vy) + sqr(p3Body[i].vz))
         p3Local(i, p3Body[i].wx, p3Body[i].wy, p3Body[i].wz)
+        // optional compound energy
         if p3Body[i].ix > 0.0 {
             sum += .5 * (sqr(p3OutX) / p3Body[i].ix +
                     sqr(p3OutY) / p3Body[i].iy + sqr(p3OutZ) / p3Body[i].iz)
@@ -3417,7 +3728,7 @@ pub fn p3Print() -> int {
         if i >= p3High {
             break
         }
-        if p3Body[i].alive == 0 {
+        if p3Body[i].alive != 1 {
             continue
         }
         h = (h ^ floatBits(p3Body[i].x)) * 16777619
@@ -3437,162 +3748,206 @@ pub fn p3Print() -> int {
     return h
 }
 
-fn p3Hit(t: real, nx: real, ny: real, nz: real) {
-    p3HitDistance = t
-    p3HitNX, p3HitNY = nx, ny
-    p3HitNZ = nz
-}
-// First crossing of a ball. Returns a negative number for a miss.
-fn p3RayBall(ox: real, oy: real, oz: real, dx: real,
-    dy: real, dz: real, r: real) -> real {
-    let b = ox * dx + oy * dy + oz * dz
-    let c = ox * ox + oy * oy + oz * oz - r * r
-    let root = b * b - c
-    if root < 0.0 {
-        return -1.0
-    }
-    return -b - sqrt(root)
-}
-// Cast a ray and return the first body, or -1. The direction needs no unit
-// length. `layers` selects them by bit. `skip` leaves out one body, 0 for none.
-// The point, normal and distance are in p3HitX, p3HitNX and p3HitDistance.
-pub fn p3Ray(ox: real, oy: real, oz: real, dx: real, dy: real,
-    dz: real, reach: real, layers: int, skip: int) -> int {
-    let d = sqrt(dx * dx + dy * dy + dz * dz)
-    guard d > .000001 && d < P3_FAR && reach > 0.0 &&
-        p3Number(ox) && p3Number(oy) && p3Number(oz) else {
-        return -1
-    }
-    let ux = dx / d
-    let uy = dy / d
-    let uz = dz / d
-    var best = -1
-    p3HitDistance = min(reach, P3_FAR)
-    for i in 1..P3_BODIES {
-        if i >= p3High {
-            break
-        }
-        let shape = p3Body[i].shape
-        if shape == 0 || i == skip || (p3Body[i].layer & layers) == 0 ||
-            p3Body[i].sensor == 1 {
-            continue
-        }
-        let x = ox - p3Body[i].x
-        let y = oy - p3Body[i].y
-        let z = oz - p3Body[i].z
-        let was = p3HitDistance
-        if shape == P3_PLANE {
-            let down = ux * p3Body[i].yx + uy * p3Body[i].yy + uz * p3Body[i].yz
-            let high = x * p3Body[i].yx + y * p3Body[i].yy + z * p3Body[i].yz
-            if down < -.000001 && high >= 0.0 && -high / down < was {
-                p3Hit(-high / down, p3Body[i].yx, p3Body[i].yy, p3Body[i].yz)
-                best = i
-            }
-            continue
-        }
-        // Skip a body whose bounding ball the ray misses.
-        let along = -(x * ux + y * uy + z * uz)
-        let r = p3Body[i].size
-        if along + r < 0.0 || along - r > was ||
-            x * x + y * y + z * z - along * along > r * r * 1.0001 {
-            continue
-        }
-        if shape == P3_SPHERE {
-            let t = p3RayBall(x, y, z, ux, uy, uz, r)
-            if t >= 0.0 && t < was {
-                p3Hit(t, (x + ux * t) / r, (y + uy * t) / r, (z + uz * t) / r)
-                best = i
-            }
-            continue
-        }
-        p3Local(i, x, y, z)
-        let lx = p3OutX
-        let ly = p3OutY
-        let lz = p3OutZ
-        p3Local(i, ux, uy, uz)
-        let vx = p3OutX
-        let vy = p3OutY
-        let vz = p3OutZ
-        if shape == P3_BOX {
-            if p3RayBox(i, lx, ly, lz, vx, vy, vz, was) {
-                best = i
-            }
-        } else if p3RayCapsule(i, lx, ly, lz, vx, vy, vz, was) {
-            best = i
-        }
-    }
-    if best >= 0 {
-        p3HitX, p3HitY = ox + ux * p3HitDistance, oy + uy * p3HitDistance
-        p3HitZ = oz + uz * p3HitDistance
-    }
-    return best
+// One intersection routine serves both live bodies and an immutable
+// query index. Keep the projection and interval in double precision
+// until a winning hit has been converted to the public real lanes.
+fn p3RayLength(dx: real, dy: real, dz: real) -> double {
+    let x = double(dx)
+    let y = double(dy)
+    let z = double(dz)
+    return sqrt(x * x + y * y + z * z)
 }
 
-fn p3RayBox(i: int, x: real, y: real, z: real, vx: real,
-    vy: real, vz: real, reach: real) -> bool {
-    p3T[0] = x
-    p3T[1] = y
-    p3T[2] = z
-    p3HA[0] = vx
-    p3HA[1] = vy
-    p3HA[2] = vz
-    p3HB[0] = p3Body[i].hx
-    p3HB[1] = p3Body[i].hy
-    p3HB[2] = p3Body[i].hz
-    var enter = -P3_FAR
-    var leave = P3_FAR
+fn p3RayResult(t: double, ox: real, oy: real, oz: real,
+    ux: double, uy: double, uz: double) {
+    p3HitDistance = real(t)
+    p3HitNX, p3HitNY = p3OutX, p3OutY
+    p3HitNZ = p3OutZ
+    p3HitX = real(double(ox) + ux * t)
+    p3HitY = real(double(oy) + uy * t)
+    p3HitZ = real(double(oz) + uz * t)
+}
+
+// Project onto the line first. Subtracting two squared distances to
+// the origin can erase the entire radius of a small distant target.
+// Passing zero in both Y lanes gives a cylinder in the XZ plane.
+fn p3RayBall(x: double, y: double, z: double, u: double,
+    v: double, w: double, r: double) -> double {
+    let speed = u * u + v * v + w * w
+    let dot = x * u + y * v + z * w
+    if speed == 0.0f64 || dot > 0.0f64 {
+        return -1.0f64
+    }
+    let t = -dot / speed
+    let a = x + u * t
+    let b = y + v * t
+    let c = z + w * t
+    let left = r * r - (a * a + b * b + c * c)
+    if left < 0.0f64 {
+        return -1.0f64
+    }
+    return t - sqrt(left / speed)
+}
+
+fn p3RayBox(i: int, x: double, y: double, z: double,
+    u: double, v: double, w: double) -> double {
+    var enter = -1.0e30f64
+    var leave = 1.0e30f64
     var axis = 0
     for k in 0..3 {
-        if abs(p3HA[k]) < .0000001 {
-            if abs(p3T[k]) > p3HB[k] {
-                return false
+        let p = k == 0 ? x : (k == 1 ? y : z)
+        let d = k == 0 ? u : (k == 1 ? v : w)
+        let h = double(k == 0 ? p3Body[i].hx : (k == 1 ? p3Body[i].hy : p3Body[i].hz))
+        if d == 0.0f64 {
+            if abs(p) > h {
+                return -1.0f64
             }
             continue
         }
-        let one = (-p3HB[k] - p3T[k]) / p3HA[k]
-        let two = (p3HB[k] - p3T[k]) / p3HA[k]
+        let one = (-h - p) / d
+        let two = (h - p) / d
         if min(one, two) > enter {
             enter = min(one, two)
             axis = k
         }
         leave = min(leave, max(one, two))
     }
-    // A ray that starts inside does not hit this box.
-    if enter > leave || enter < 0.0 || enter >= reach {
-        return false
+    if enter > leave || enter < 0.0f64 {
+        return -1.0f64
     }
-    let side = p3HA[axis] > 0.0 ? -1.0 : 1.0
+    let direction = axis == 0 ? u : (axis == 1 ? v : w)
+    let side = direction > 0.0f64 ? -1.0 : 1.0
     p3World(i, axis == 0 ? side : 0.0, axis == 1 ? side : 0.0, axis == 2 ? side : 0.0)
-    p3Hit(enter, p3OutX, p3OutY, p3OutZ)
-    return true
+    return enter
 }
 
-fn p3RayCapsule(i: int, x: real, y: real, z: real, vx: real,
-    vy: real, vz: real, reach: real) -> bool {
-    let r = p3Body[i].hx
-    let h = p3Body[i].hy
-    let a = vx * vx + vz * vz
-    let c = x * x + z * z - r * r
-    var t = -1.0
-    if a > .0000001 {
-        let b = x * vx + z * vz
-        let root = b * b - a * c
-        if root < 0.0 {
-            return false
+fn p3RayCapsule(i: int, x: double, y: double, z: double,
+    u: double, v: double, w: double) -> double {
+    let r = double(p3Body[i].hx)
+    let h = double(p3Body[i].hy)
+    let residual = y - clamp(y, -h, h)
+    // Ignore an inside start, even if the ray later enters another cap.
+    if x * x + residual * residual + z * z < r * r {
+        return -1.0f64
+    }
+    var t = p3RayBall(x, 0.0f64, z, u, 0.0f64, w, r)
+    if t < 0.0f64 || abs(y + v * t) > h {
+        let lower = p3RayBall(x, y + h, z, u, v, w, r)
+        let upper = p3RayBall(x, y - h, z, u, v, w, r)
+        t = lower >= 0.0f64 && (upper < 0.0f64 || lower < upper) ? lower : upper
+        if t < 0.0f64 {
+            return -1.0f64
         }
-        t = (-b - sqrt(root)) / a
     }
-    var top = clamp(y + vy * max(t, 0.0), -h, h)
-    if a <= .0000001 || abs(y + vy * t) > h || t < 0.0 {
-        if a <= .0000001 {
-            top = y > 0.0 ? h : -h
+    let height = y + v * t
+    p3World(i, real((x + u * t) / r),
+        real((height - clamp(height, -h, h)) / r), real((z + w * t) / r))
+    return t
+}
+
+fn p3RayShape(i: int, shape: int, ox: real, oy: real, oz: real,
+    ux: double, uy: double, uz: double, reach: double) -> double {
+    let x = double(ox) - double(p3Body[i].x)
+    let y = double(oy) - double(p3Body[i].y)
+    let z = double(oz) - double(p3Body[i].z)
+    if shape == P3_PLANE {
+        let down = ux * double(p3Body[i].yx) +
+            uy * double(p3Body[i].yy) + uz * double(p3Body[i].yz)
+        let high = x * double(p3Body[i].yx) +
+            y * double(p3Body[i].yy) + z * double(p3Body[i].yz)
+        if down >= 0.0f64 || high < 0.0f64 {
+            return -1.0f64
         }
-        t = p3RayBall(x, y - top, z, vx, vy, vz, r)
+        p3OutX = p3Body[i].yx
+        p3OutY = p3Body[i].yy
+        p3OutZ = p3Body[i].yz
+        return -high / down
     }
-    if t < 0.0 || t >= reach {
-        return false
+    let r = double(p3Body[i].size)
+    let along = -(x * ux + y * uy + z * uz)
+    let bound = r * 1.0001f64 + .00000001f64
+    if along + bound < 0.0f64 || along - bound > reach {
+        return -1.0f64
     }
-    p3World(i, (x + vx * t) / r, (y + vy * t - top) / r, (z + vz * t) / r)
-    p3Hit(t, p3OutX, p3OutY, p3OutZ)
-    return true
+    if shape == P3_SPHERE {
+        let t = p3RayBall(x, y, z, ux, uy, uz, r)
+        if t >= 0.0f64 {
+            p3OutX = real((x + ux * t) / r)
+            p3OutY = real((y + uy * t) / r)
+            p3OutZ = real((z + uz * t) / r)
+        }
+        return t
+    }
+    // Cheap rejection only. Leave a conservative error bound on the
+    // squared distance and on the single precision support radius.
+    let length2 = x * x + y * y + z * z
+    if length2 - along * along > r * r * 1.0001f64 + length2 * .00000000000001f64 {
+        return -1.0f64
+    }
+    let lx = x * double(p3Body[i].xx) +
+        y * double(p3Body[i].xy) + z * double(p3Body[i].xz)
+    let ly = x * double(p3Body[i].yx) +
+        y * double(p3Body[i].yy) + z * double(p3Body[i].yz)
+    let lz = x * double(p3Body[i].zx) +
+        y * double(p3Body[i].zy) + z * double(p3Body[i].zz)
+    let u = ux * double(p3Body[i].xx) +
+        uy * double(p3Body[i].xy) + uz * double(p3Body[i].xz)
+    let v = ux * double(p3Body[i].yx) +
+        uy * double(p3Body[i].yy) + uz * double(p3Body[i].yz)
+    let w = ux * double(p3Body[i].zx) +
+        uy * double(p3Body[i].zy) + uz * double(p3Body[i].zz)
+    if shape == P3_BOX {
+        return p3RayBox(i, lx, ly, lz, u, v, w)
+    }
+    return p3RayCapsule(i, lx, ly, lz, u, v, w)
+}
+
+// Cast a ray and return the first body, or -1. The direction needs no unit
+// length. 'layers' selects them by bit. 'skip' leaves out one body, 0 for none.
+// The point, normal and distance are in p3HitX, p3HitNX and p3HitDistance.
+pub fn p3Ray(ox: real, oy: real, oz: real, dx: real, dy: real,
+    dz: real, reach: real, layers: int, skip: int) -> int {
+    let d = p3RayLength(dx, dy, dz)
+    guard d > .000001f64 && d < double(P3_FAR) && reach > 0.0 &&
+        p3Number(ox) && p3Number(oy) && p3Number(oz) else {
+        return -1
+    }
+    let ux = double(dx) / d
+    let uy = double(dy) / d
+    let uz = double(dz) / d
+    // A plane containing the ray rejects most off-axis bodies before
+    // their exact intersection. Its normal has length at most one.
+    let wide = abs(uy) > abs(uz)
+    let a = wide ? uy : uz
+    let b = wide ? -ux : 0.0f64
+    let c = wide ? 0.0f64 : -ux
+    let offset = a * double(ox) + b * double(oy) + c * double(oz)
+    var best = -1
+    p3HitDistance = min(reach, P3_FAR)
+    var limit = double(p3HitDistance)
+    for i in 1..P3_BODIES {
+        if i >= p3High {
+            break
+        }
+        let shape = p3Body[i].shape
+        var owner = i
+        // optional compound ray
+        if shape == 0 || owner == skip || (p3Body[owner].layer & layers) == 0 ||
+            p3Body[owner].sensor == 1 {
+            continue
+        }
+        if shape != P3_PLANE && abs(a * double(p3Body[i].x) + b * double(p3Body[i].y) +
+                c * double(p3Body[i].z) -
+                offset) > double(p3Body[i].size) * 1.0001f64 + .00000001f64 {
+            continue
+        }
+        let t = p3RayShape(i, shape, ox, oy, oz, ux, uy, uz, limit)
+        if t >= 0.0f64 && t < limit {
+            p3RayResult(t, ox, oy, oz, ux, uy, uz)
+            best = i
+            limit = t
+        }
+    }
+    // optional compound hit
+    return best
 }

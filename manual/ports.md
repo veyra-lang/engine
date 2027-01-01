@@ -98,6 +98,14 @@ node ports/cli.mjs build . --target android,ios --app-id game.example.orchard --
 node ports/cli.mjs check phones
 ```
 
+### Fit a Stage to a changing screen
+
+The native iOS and Android hosts call `vgp_viewport(game, width, height)` when the available content area changes. Supply pixel dimensions after reserving space for controls and insets. For example, a portrait Stage can use a taller camera image in the same allocation as its landscape export. Read `vgp_size(game)` again after a successful change. Use the new image dimensions both for presentation and for mapping a tap through the displayed content rectangle.
+
+On a Stage the maximum pixel count is the original width times height. The longest side is capped at 4,096 pixels. A single zero dimension is invalid, and inputs over 32,768 on either axis exceed the limit. Passing `(0, 0)` restores the original dimensions. A fixed board keeps its authored logical layout. Resizing invalidates the image without resetting simulation time or moving its state. A Vulkan capture surface opened at a fixed size should be recreated if the output dimensions change.
+
+The local test set includes three iOS Simulator sizes, six native games and six WebView projects. The Android checks exercise the Activity on a host JVM and verify the contents and signatures of debug APKs. Android system rendering, physical touch, rotation on a device and a store build still require device tests. The native replay command verifies the simulation and canonical image separately from the host viewport.
+
 ## Prepare a Steam playtest
 
 A Steam depot holds the files for one version of your game. Start with a desktop build that you have played on the intended operating system.
@@ -159,3 +167,27 @@ make -C my-first-game/source
 A win looks like `"tick":145`, `"result":1` and `"values":[5,5]`. The game finished on step 145 with five lights out of five.
 
 To reuse the game in an existing project, choose **Unreal Engine** for a plugin or **Game ABI** for a library you can call from C or C++. The [integration and verification reference](https://github.com/veyra-lang/engine/blob/main/tools/ports-checks.md) covers both, plus the test commands for Veyra maintainers. See the [native](verified-native-ports.json) and [browser-based mobile](verified-ports.json) test reports for the systems and recordings already checked.
+
+## Graphics backends and exported games
+
+For a JavaScript 3D scene choose the WebGL 2 renderer or the optional WebGPU renderer in [Rendering](rendering.md). The operating system and browser decide how to run the graphics API. An exported Stage can also render through a separate native Vulkan library. There is no native Direct3D 12 target here. The desktop and phone project exporters above target the game player. They do not translate arbitrary 3D JavaScript, HTML overlays or shader graphs to native code. An export path by itself says nothing about performance on a specific device.
+
+## Capture a native Stage with Vulkan
+
+Export a Game ABI project from Studio. For Stage projects the resulting abi directory also contains an optional Vulkan 1.0 implementation, GLSL and compiled SPIR-V. Existing Web builds, 2D boards and the default C11 build keep their current rendering paths. With a Vulkan SDK installed run these commands in the generated abi directory.
+
+```sh
+cmake -S . -B build -DVEYRA_VULKAN=ON
+cmake --build build --config Release
+ctest --test-dir build -C Release
+cd build
+./veyra_vulkan first.ppm 0
+```
+
+Use a fresh output filename. A tick greater than zero needs a recorded game. The program looks for art.bin in the current directory. Multi-configuration generators put the program in a subfolder such as Release.
+
+The renderer reads the exported vertex stream, material data, current pose and camera. It submits the shadow map, background and opaque geometry, with an extra pass for translucency. It waits on a fence before returning a top-down RGBA8 buffer. Displaying this in a window is the host's job. On macOS the Vulkan path needs an appropriate implementation such as MoltenVK. The existing macOS app also has its own Metal player.
+
+Call `vgp_vk_open` once, then `vgp_vk_draw` after the desired simulation ticks. The game state remains on the game handle. A failed draw can fall back to `vgp_copy` on that same handle. Use `vgp_viewport` to reframe the game, with a limit set by the original pixel capacity. The renderer frees the previous screen attachments before allocating the new set. Explicit Vulkan allocation sizes, peak and call counts are available through `vgp_vk_stats`. Release the renderer with `vgp_vk_close`.
+
+The offscreen image is suitable for captures and hosts that accept pixels in memory. Edges, blends and shadow sampling can differ from software results. Test the target driver and surfaces before choosing a distribution path.

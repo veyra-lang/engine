@@ -1,0 +1,204 @@
+// Exact tile routes on four-connected grids of uniform cost. Four linear
+// scans find the next relevant turn in each direction. A negative entry
+// encodes -1 minus the last reachable cell before the wall. The goal can
+// always interrupt a jump. No start/goal pairs or paths are cached.
+buffer rtUp: int[NV_CELLS]
+buffer rtDown: int[NV_CELLS]
+buffer rtLeft: int[NV_CELLS]
+buffer rtRight: int[NV_CELLS]
+
+buffer rtRegion: int[NV_CELLS]
+
+state rtVersion = 0
+state rtStep = 0
+
+// Prefer horizontal travel before vertical travel. A vertical-to-horizontal
+// turn is necessary only if the square at the other corner is closed.
+// Otherwise commuting those two steps produces an equal-length path.
+fn rtTurn(a: int, b: int, x: int) -> bool =
+    (x > 0 && nvOpen(b - 1) && !nvOpen(a - 1)) ||
+    (x + 1 < nvWide && nvOpen(b + 1) && !nvOpen(a + 1))
+
+fn rtColumn(i: int) -> bool = rtUp[i] >= 0 || rtDown[i] >= 0
+
+// Compress connected components so a blocked destination across a river
+// does not require visiting all of the reachable ground on every request.
+fn rtComponent(at: int) -> int {
+    var i = at
+    while rtRegion[i] != i {
+        rtRegion[i] = rtRegion[rtRegion[i]]
+        i = rtRegion[i]
+    }
+    return i
+}
+
+pub fn rtBuild() -> bool {
+    rtStep = 0
+    guard nvDiagonal == 0 else {
+        return false
+    }
+    let count = nvWide * nvDeep
+    var unit = 0
+    for i in 0..count {
+        if !nvOpen(i) {
+            continue
+        }
+        if unit == 0 {
+            unit = nvCost[i]
+        }
+        let x = i % nvWide
+        if nvCost[i] != unit || unit > NV_WEIGHT {
+            return false
+        }
+        if x > 0 && nvOpen(i - 1) && !nvLevel(i, i - 1) {
+            return false
+        }
+        let b = i - nvWide
+        var label = i
+        if x > 0 && nvOpen(i - 1) {
+            label = rtComponent(i - 1)
+        }
+        if nvOpen(b) {
+            let top = rtComponent(b)
+            if label != i && label != top {
+                rtRegion[max(top, label)] = min(top, label)
+            }
+            label = min(label, top)
+        }
+        rtRegion[i] = label
+        rtUp[i] = -1 - i
+        if nvOpen(b) {
+            if !nvLevel(i, b) {
+                return false
+            }
+            rtUp[i] = rtTurn(i, b, x) ? b : rtUp[b]
+        }
+    }
+    for k in 0..count {
+        let i = count - 1 - k
+        if !nvOpen(i) {
+            continue
+        }
+        let b = i + nvWide
+        rtDown[i] = -1 - i
+        if nvOpen(b) {
+            rtDown[i] = rtTurn(i, b, i % nvWide) ? b : rtDown[b]
+        }
+        rtRight[i] = -1 - i
+        if i % nvWide + 1 < nvWide && nvOpen(i + 1) {
+            rtRight[i] = rtColumn(i + 1) ? i + 1 : rtRight[i + 1]
+        }
+    }
+    for i in 0..count {
+        if !nvOpen(i) {
+            continue
+        }
+        rtRegion[i] = rtComponent(i)
+        rtLeft[i] = -1 - i
+        if i % nvWide != 0 && nvOpen(i - 1) {
+            rtLeft[i] = rtColumn(i - 1) ? i - 1 : rtLeft[i - 1]
+        }
+    }
+    rtVersion = nvVersion
+    rtStep = 58 * max(1, unit)
+    return true
+}
+
+pub fn rtReady() -> bool = rtStep > 0 && rtVersion == nvVersion && nvDiagonal == 0
+
+fn rtOffer(i: int, n: int, steps: int, goal: int) {
+    if n < 0 || n == i || nvSeen[n] == nvSearch * 2 + 1 {
+        return
+    }
+    let distance = abs(n % nvWide - goal % nvWide) + abs(n / nvWide - goal / nvWide)
+    nvReachCell(n, i, nvG[i] + rtStep * steps, rtStep * distance)
+}
+
+fn rtEnd(i: int) -> int = i >= 0 ? i : -1 - i
+
+fn rtExpand(i: int, goal: int) {
+    let x = i % nvWide
+    let gx = goal % nvWide
+    let col = i - x + gx
+    var l = rtLeft[i]
+    var r = rtRight[i]
+    var u = rtUp[i]
+    var d = rtDown[i]
+    if gx == x {
+        if goal < i && goal >= rtEnd(u) {
+            u = goal
+        }
+        if goal > i && goal <= rtEnd(d) {
+            d = goal
+        }
+    } else {
+        // The goal column is a valid last turn even if it contains no
+        // forced neighbours. Do not skip intervening natural jump points.
+        if col < i && col >= rtEnd(l) {
+            l = col
+        }
+        if col > i && col <= rtEnd(r) {
+            r = col
+        }
+    }
+    if l >= 0 {
+        rtOffer(i, l, i - l, goal)
+    }
+    if r >= 0 {
+        rtOffer(i, r, r - i, goal)
+    }
+    if u >= 0 {
+        rtOffer(i, u, (i - u) / nvWide, goal)
+    }
+    if d >= 0 {
+        rtOffer(i, d, (d - i) / nvWide, goal)
+    }
+}
+
+fn rtFill(goal: int) -> int {
+    let length = nvG[goal] / rtStep + 1
+    var at = length - 1
+    var i = goal
+    while nvFrom[i] >= 0 {
+        let to = nvFrom[i]
+        let step = i / nvWide == to / nvWide ? 1 : nvWide
+        let dir = to > i ? step : -step
+        while i != to {
+            nvTrail[at] = i
+            i += dir
+            at -= 1
+        }
+    }
+    nvTrail[0] = i
+    return length
+}
+
+pub fn rtCellPath(start: int, goal: int) -> int {
+    if !rtReady() {
+        return nvCellPath(start, goal)
+    }
+    nvPoints, nvTotal = 0, 0
+    nvLength = 0.0
+    nvFound = false
+    guard nvOpen(start) && nvOpen(goal) else {
+        return 0
+    }
+    if rtRegion[start] != rtRegion[goal] {
+        return 0
+    }
+    nvSearch += 1
+    nvHeaped, nvVisited = 0, 0
+    nvReachCell(start, -1, 0, 0)
+    while nvHeaped > 0 {
+        let i = nvPop()
+        nvSeen[i] = nvSearch * 2 + 1
+        nvVisited += 1
+        if i == goal {
+            nvFound = true
+            nvTotal = nvG[i]
+            return rtFill(goal)
+        }
+        rtExpand(i, goal)
+    }
+    return 0
+}

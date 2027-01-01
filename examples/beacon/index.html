@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Северная бухта · Veyra Engine</title>
+<link rel="icon" href="__FAVICON__">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <strong class="brand"><!--MARK-->Veyra <span>Engine</span></strong>
+  <div class="switch" role="group" aria-label="Ракурс камеры">
+    <button data-view="bay" aria-pressed="true">Бухта</button>
+    <button data-view="tower" aria-pressed="false">Маяк</button>
+    <button data-view="boat" aria-pressed="false">Катер</button>
+    <button data-view="map" aria-pressed="false">Сверху</button>
+  </div>
+  <nav>
+    <button id="sound" aria-label="Звук катера" aria-pressed="false" aria-describedby="soundHelp">
+      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/>
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path class="muted" d="m16 10 5 5m-5 0 5-5"/>
+          <path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+        </g>
+      </svg>
+    </button>
+    <span hidden id="soundHelp">Следите за движением катера в наушниках. Пауза также приостанавливает звук.</span>
+    <button id="pause" aria-label="Пауза" aria-pressed="false">
+      <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path id="play" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>
+    </button>
+    <button id="help" aria-label="Как управлять сценой">?</button>
+  </nav>
+</header>
+<main>
+  <div id="world" tabindex="0" role="application" aria-label="Северная бухта. Выберите точку на воде для катера. Стрелки поворачивают камеру, плюс и минус меняют масштаб."></div>
+  <p id="loading" role="status">Строим порт…</p>
+  <div class="location">
+    <span id="api">Veyra</span>
+    <h1>Северная бухта</h1>
+    <p id="hint" role="status">Нажмите на воду, чтобы отправить катер</p>
+  </div>
+  <div class="zoom">
+    <button id="photo" aria-label="Фоторежим" title="Фоторежим (P)" aria-haspopup="dialog" aria-controls="darkroom"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l1.5-3h5L16 7h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button id="closer" aria-label="Приблизить">+</button>
+    <button id="away" aria-label="Отдалить">−</button>
+    <button id="reset" aria-label="Вернуть камеру в начало"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.8-4.3L3 8m0-4v4h4"/></svg></button>
+  </div>
+  <button class="auto" id="route" hidden>Вернуть автопилот</button>
+</main>
+<footer>
+  <div class="readouts">
+    <div><span>Кадры/с</span><strong id="fps">—</strong></div>
+    <div><span>Вызовы</span><strong id="calls">—</strong></div>
+    <div><span>Треугольники</span><strong id="faces">—</strong></div>
+    <div class="res"><span>Буфер</span><strong id="size">—</strong></div>
+  </div>
+  <div class="actions">
+    <button id="batch" role="switch" aria-checked="true">Группировка <i></i></button>
+    <button id="measure">Сравнить <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M2 14V7m5 7V2m5 12V5"/></svg></button>
+  </div>
+</footer>
+<dialog id="darkroom" aria-labelledby="photoTitle">
+  <div class="filmbar">
+    <button id="returnToBay" aria-label="Вернуться к сцене" title="Вернуться к сцене (Esc)" autofocus><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M19 12H4m7-7-7 7 7 7"/></svg></button>
+    <h2 id="photoTitle">Фоторежим</h2>
+    <span id="resolution"></span>
+    <button id="original" aria-pressed="false" disabled>Оригинал</button>
+    <a id="savePhoto" aria-disabled="true" download="severnaya-buhta.png">Скачать PNG <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+  </div>
+  <div id="film">
+    <button id="photograph" aria-label="Выбрать фокус на снимке. Клавиша ввода фокусирует по центру." disabled>
+      <canvas id="sharpFrame" aria-hidden="true"></canvas>
+      <canvas id="finalFrame" aria-hidden="true" hidden></canvas>
+      <span id="lensPoint" hidden></span>
+    </button>
+  </div>
+  <div class="development">
+    <span id="exposureStatus" role="status"></span>
+    <progress id="exposureProgress" aria-label="Обработка фотографии" hidden></progress>
+    <button id="stopExposure" hidden>Отменить</button>
+    <button id="retry" hidden>Повторить</button>
+  </div>
+  <div class="phototools">
+    <label for="distance"><span>Фокус <output id="depthLabel" for="distance"></output></span>
+      <input type="range" id="distance" min="1" max="100" step="0.1" value="30">
+    </label>
+    <label for="aperture"><span>Размытие <output id="radiusLabel" for="aperture"></output></span>
+      <input type="range" id="aperture" min="0" max="100" value="38">
+    </label>
+    <label for="frames"><span>Число кадров</span>
+      <select id="frames"><option value="12">12 · Эскиз</option><option value="32" selected>32 · Стандарт</option><option value="96">96 · Детально</option></select>
+    </label>
+  </div>
+</dialog>
+<dialog id="panel" aria-labelledby="title">
+  <button id="close" aria-label="Закрыть">×</button>
+  <div class="small">Veyra Engine</div>
+  <h2 id="title">Управление</h2>
+  <div id="details"></div>
+</dialog>
+<script type="text/plain">/*CREDITS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

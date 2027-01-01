@@ -1,0 +1,181 @@
+// One positive integer identifies an entity. Slots are recycled, handles
+// never wrap. Component fields are dense, membership is one bit per slot.
+const EC_CAPACITY = 4096
+const EC_KINDS = 1
+const EC_ALL = 1
+const EC_WORDS = (EC_CAPACITY + 31) / 32
+const EC_SETS = EC_WORDS * EC_KINDS
+
+buffer ecId: int[EC_CAPACITY]
+buffer ecBits: int[EC_CAPACITY]
+buffer ecFree: int[EC_CAPACITY]
+buffer ecAlive: int[EC_WORDS]
+buffer ecSets: int[EC_SETS]
+
+state ecCount = 0
+state ecHigh = 0
+state ecHead = -1
+
+// component fields
+
+fn ecInit(i: int, wanted: int) {
+    // component reset
+}
+
+pub fn ecIndex(id: int) -> int {
+    if id <= 0 {
+        return -1
+    }
+    let i = (id - 1) % EC_CAPACITY
+    return ecId[i] == id ? i : -1
+}
+
+pub fn ecHas(id: int, wanted: int) -> bool {
+    let i = ecIndex(id)
+    return i >= 0 && wanted >= 0 && (ecBits[i] & wanted) == wanted
+}
+
+// Each transition changes exactly the bits that differ between masks.
+fn ecSet(i: int, wanted: int) {
+    var diff = ecBits[i] ^ wanted
+    let word = i >> 5
+    let flag = 1 << (i & 31)
+    ecInit(i, diff)
+    while diff != 0 {
+        let pos = ctz(diff) * EC_WORDS + word
+        ecSets[pos] = ecSets[pos] ^ flag
+        diff = diff & (diff - 1)
+    }
+    ecBits[i] = wanted
+}
+
+pub fn ecSpawn(wanted: int) -> int {
+    guard wanted >= 0 && wanted <= EC_ALL else {
+        return 0
+    }
+    var i = ecHead
+    if i >= 0 {
+        ecHead = ecFree[i]
+        ecId[i] = -ecId[i]
+    } else {
+        if ecHigh >= EC_CAPACITY {
+            return 0
+        }
+        i = ecHigh
+        ecHigh += 1
+        ecId[i] = i + 1
+    }
+    ecCount += 1
+    ecAlive[i >> 5] = ecAlive[i >> 5] | (1 << (i & 31))
+    ecSet(i, wanted)
+    return ecId[i]
+}
+
+pub fn ecGive(id: int, wanted: int) -> bool {
+    let i = ecIndex(id)
+    guard i >= 0 && wanted >= 0 && wanted <= EC_ALL else {
+        return false
+    }
+    ecSet(i, ecBits[i] | wanted)
+    return true
+}
+
+pub fn ecDrop(id: int, wanted: int) -> bool {
+    let i = ecIndex(id)
+    guard i >= 0 && wanted >= 0 && wanted <= EC_ALL else {
+        return false
+    }
+    ecSet(i, ecBits[i] & (EC_ALL ^ wanted))
+    return true
+}
+
+pub fn ecDestroy(id: int) -> bool {
+    let i = ecIndex(id)
+    guard i >= 0 else {
+        return false
+    }
+    ecSet(i, 0)
+    ecCount -= 1
+    ecAlive[i >> 5] = ecAlive[i >> 5] ^ (1 << (i & 31))
+    if id > 2147483647 - EC_CAPACITY {
+        ecId[i] = 0
+    } else {
+        ecId[i] = -(id + EC_CAPACITY)
+        ecFree[i] = ecHead
+        ecHead = i
+    }
+    return true
+}
+
+// Reset membership in a stable order. Existing handles stay expired and
+// retired slots stay retired, including across repeated game starts.
+pub fn ecClear() {
+    var j = ecHigh
+    while j > 0 {
+        j -= 1
+        if ecId[j] > 0 {
+            ecDestroy(ecId[j])
+        }
+    }
+    ecHead = -1
+    j = ecHigh
+    while j > 0 {
+        j -= 1
+        if ecId[j] < 0 {
+            ecFree[j] = ecHead
+            ecHead = j
+        }
+    }
+}
+
+// Process a full group of 32 slots without recomputing the filters for
+// each matching entity in a dense system.
+pub fn ecWord(at: int, include: int, exclude: int) -> int {
+    guard at >= 0 && at < EC_WORDS && include >= 0 && include <= EC_ALL &&
+        exclude >= 0 && exclude <= EC_ALL else {
+        return 0
+    }
+    var candidates = ecAlive[at]
+    var bits = include
+    while candidates != 0 && bits != 0 {
+        candidates = candidates & ecSets[ctz(bits) * EC_WORDS + at]
+        bits = bits & (bits - 1)
+    }
+    bits = exclude
+    while candidates != 0 && bits != 0 {
+        candidates = candidates & (-1 ^ ecSets[ctz(bits) * EC_WORDS + at])
+        bits = bits & (bits - 1)
+    }
+    return candidates
+}
+
+// Return the first matching slot at or after 'start', or -1. Intersect
+// masks in runs of 32. A query is read-only, even across replay seeks.
+pub fn ecNext(start: int, include: int, exclude: int) -> int {
+    guard start >= 0 && start < ecHigh && include >= 0 && include <= EC_ALL &&
+        exclude >= 0 && exclude <= EC_ALL else {
+        return -1
+    }
+    var at = start >> 5
+    var allowed = -1 << (start & 31)
+    while at * 32 < ecHigh {
+        let candidates = ecWord(at, include, exclude) & allowed
+        if candidates != 0 {
+            return at * 32 + ctz(candidates)
+        }
+        at += 1
+        allowed = -1
+    }
+    return -1
+}
+
+test "destroy, reuse and filter" {
+    let old = ecSpawn(1)
+    let i = ecIndex(old)
+    assert i >= 0 && ecHas(old, 1)
+    assert ecDrop(old, 1) && ecNext(0, 1, 0) == -1
+    assert ecGive(old, 1) && ecNext(0, 0, 1) == -1
+    assert ecDestroy(old) && !ecDestroy(old)
+    let current = ecSpawn(1)
+    assert ecIndex(current) == i && ecIndex(old) == -1
+}

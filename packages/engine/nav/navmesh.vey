@@ -1,0 +1,153 @@
+// Veyra Engine · minimum-cost corridors on walkable triangle networks.
+// The host fills three directed edge records per face. An edge stores its
+// destination, centre distance and clear horizontal width. -1 is a boundary.
+const NM_FACES = 4096
+const NM_EDGES = NM_FACES * 3
+
+field nmFace[NM_FACES] { x: real, y: real, z: real, weight: real }
+field nmEdge[NM_EDGES] { to: int, distance: real, width: real }
+
+buffer nmOpen: int[NM_FACES]
+buffer nmAt: int[NM_FACES]
+buffer nmBest: real[NM_FACES]
+buffer nmEstimate: real[NM_FACES]
+buffer nmBack: int[NM_FACES]
+buffer nmStamp: int[NM_FACES]
+buffer nmRoute: int[NM_FACES]
+
+state nmGeneration = 0
+state nmQueued = 0
+state nmVisited = 0
+state nmCount = 0
+state nmCost = 0.0
+
+fn nmEarlier(i: int, j: int) -> bool {
+    if nmEstimate[i] != nmEstimate[j] {
+        return nmEstimate[i] < nmEstimate[j]
+    }
+    if nmBest[i] != nmBest[j] {
+        return nmBest[i] > nmBest[j]
+    }
+    return i < j
+}
+
+fn nmPut(at: int, id: int) {
+    nmOpen[at] = id
+    nmAt[id] = at
+}
+
+fn nmOffer(id: int, from: int, cost: real, goal: int) {
+    var pos = nmAt[id]
+    if nmStamp[id] != nmGeneration {
+        nmStamp[id] = nmGeneration
+        pos = nmQueued
+        nmQueued += 1
+    } else if nmBest[id] <= cost {
+        return
+    }
+    nmBack[id] = from
+    nmBest[id] = cost
+    let x = nmFace[id].x - nmFace[goal].x
+    let y = nmFace[id].y - nmFace[goal].y
+    let z = nmFace[id].z - nmFace[goal].z
+    nmEstimate[id] = cost + sqrt(x * x + y * y + z * z)
+    while pos > 0 {
+        let up = (pos - 1) >> 1
+        let parent = nmOpen[up]
+        if !nmEarlier(id, parent) {
+            break
+        }
+        nmPut(pos, parent)
+        pos = up
+    }
+    nmPut(pos, id)
+}
+
+fn nmTake() -> int {
+    let id = nmOpen[0]
+    nmStamp[id] = -nmGeneration
+    nmQueued -= 1
+    if nmQueued > 0 {
+        let tail = nmOpen[nmQueued]
+        var pos = 0
+        while pos * 2 + 1 < nmQueued {
+            var next = pos * 2 + 1
+            if next + 1 < nmQueued && nmEarlier(nmOpen[next + 1], nmOpen[next]) {
+                next += 1
+            }
+            if !nmEarlier(nmOpen[next], tail) {
+                break
+            }
+            nmPut(pos, nmOpen[next])
+            pos = next
+        }
+        nmPut(pos, tail)
+    }
+    return id
+}
+
+// Writes the goal first so reconstruction never needs a second path array.
+// A generation stamp avoids clearing a large world for a short local query.
+pub fn nmFind(faces: int, start: int, goal: int, width: real) -> int {
+    nmVisited = 0
+    nmCount, nmQueued = 0, 0
+    nmCost = 0.0
+    guard faces > 0 && faces <= NM_FACES &&
+        start >= 0 && start < faces && goal >= 0 && goal < faces &&
+        width >= 0.0 && nmFace[start].weight >= 1.0 && nmFace[goal].weight >= 1.0 else {
+        return 0
+    }
+    if nmGeneration >= 2000000000 {
+        for i in 0..NM_FACES {
+            nmStamp[i] = 0
+        }
+        nmGeneration = 0
+    }
+    nmGeneration += 1
+    nmOffer(start, -1, 0.0, goal)
+    while nmQueued > 0 {
+        let here = nmTake()
+        nmVisited += 1
+        if here == goal {
+            nmCost = nmBest[here]
+            var i = here
+            while i >= 0 {
+                nmRoute[nmCount] = i
+                nmCount += 1
+                i = nmBack[i]
+            }
+            return nmCount
+        }
+        for k in 0..3 {
+            let edge = here * 3 + k
+            let next = nmEdge[edge].to
+            if next >= 0 && next < faces && nmStamp[next] != -nmGeneration &&
+                nmFace[next].weight >= 1.0 && nmEdge[edge].width >= width {
+                let scale = (nmFace[here].weight + nmFace[next].weight) * .5
+                nmOffer(next, here, nmBest[here] + nmEdge[edge].distance * scale, goal)
+            }
+        }
+    }
+    return 0
+}
+
+test "a separated level and a narrow portal" {
+    for i in 0..12 {
+        nmEdge[i].to = -1
+    }
+    for i in 0..4 {
+        nmFace[i].weight = 1.0
+    }
+    nmEdge[0].to = 1
+    nmEdge[0].width = 2.0
+    nmEdge[0].distance = 1.0
+    nmEdge[3].to = 2
+    nmEdge[3].width = 1.0
+    nmEdge[3].distance = 3.0
+    assert nmFind(4, 0, 2, .5) == 3
+    assert nmRoute[1] == 1 && nmCost == 4.0
+    assert nmFind(4, 0, 2, 1.1) == 0
+    assert nmFind(4, 0, 3, .5) == 0
+    nmFace[1].weight = 0.0
+    assert nmFind(4, 0, 2, 0.0) == 0
+}

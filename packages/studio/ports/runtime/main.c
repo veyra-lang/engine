@@ -39,6 +39,12 @@ typedef struct {
     double u, v, carry;
     unsigned keys[128], presses;
 } Input;
+#if defined(VG_LINUX) && defined(__x86_64__)
+/* lld can place the zero-fill-only ELF load segment between pages.
+ * Rosetta for Linux cannot start that layout. Align a live object in
+ * .bss so the linker keeps the alignment even with section GC. */
+_Alignas(4096)
+#endif
 static Input in;
 static void viewport(int width, int height) {
     double size = fmin((double)width / W, (double)height / screenHeight);

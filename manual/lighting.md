@@ -39,14 +39,14 @@ Use one of the channel IDs below. Choose **Code** to select the same channel in 
 | `occlusion` | Contact around the base | Screen-space depth and reconstructed normals estimate nearby occlusion. Hidden geometry is unavailable and the composite darkens direct light too. |
 | `environment` | Arches and polished rings | A synthetic half-float panorama includes radiance above one. The sky and a filtered environment light come from it. Without a renderable HDR target, the background falls back to a solid colour. |
 | `shadows` | Penumbra under the stand | Hardware depth comparisons sample a rotated disk. Zero leaves a hard shadow. At a given setting, the filter footprint does not grow with blocker distance. |
-| `reflection` | The pedestal in the floor | A reflected camera uses an oblique clip plane and skips the floor. One horizontal mirror is supported. |
+| `reflection` | The pedestal in the floor | A reflected camera uses an oblique clip plane and skips the floor. A single mirror can follow a tilted mesh. |
 | `scattering` | Amber lit from behind | Eight steps integrate single scattering along a chord. The light path to each point is solved for a homogeneous sphere. The approximation assumes direct light and omits multiple scattering. |
 | `particles` | Dust near a window | Seeded point sprites drift with time, without collisions or self-shadowing. |
 | `shafts` | Light crossing the room | A ray march tests the directional shadow map up to visible depth, with a 15-unit limit. This approximates single scattering in a uniform medium. |
-| `blur` | Moving satellites | Rigid object transforms give a velocity buffer. The filter cannot reconstruct hidden surfaces, particles or deforming skin. |
+| `blur` | Moving satellites | A velocity buffer tracks rigid meshes, individual instances and optional CPU vertex deformation. The filter cannot reconstruct hidden surfaces. |
 | `grade` | Warm highlights and cool shadows | A split-tone curve follows the filmic shoulder. Output is standard display RGB. |
 | `bloom` | Glow around bright edges | Highlight extraction and separable filtering at one quarter of each image dimension. One blur scale. |
-| `focus` | Leaves and arches | A depth-dependent blur disk samples prefiltered colour. Foreground boundaries can still produce halos. |
+| `focus` | Leaves and arches | The blur disk samples prefiltered colour. It checks nearby depth to avoid sampling a sharp foreground through a coarse mip. Thin contours can still leak. |
 | `vignette` | Corners of the frame | Lens falloff in screen coordinates. Strong settings can conceal important edge details. |
 | `grain` | Dark, smooth areas | One deterministic noise value per pixel and instant. Strong grain can increase encoded video size. |
 
@@ -119,8 +119,11 @@ Compile once and sample at absolute times. Preset evaluation restores its origin
 
 - `light.apply({ preset: 'blue', quality: 'economy', program: null })` selects static controls. A supplied program takes precedence over static `values`. Pass the matching scene preset and program together when changing both.
 - `light.surface(material)` opts an `R.Standard` material into the map controls and filtered shadows. `{ amber: true }` assumes a uniformly scaled sphere. Other meshes need an appropriate thickness model.
-- `light.reflect(mesh, height)` attaches a separate material to the mirror pipeline. Use a horizontal plane with its own standard material. Avoid sharing it with anything else.
-- `light.track(root)` registers the rigid meshes currently under a moving object. Skinned and instanced meshes are excluded. `light.refresh()` invalidates the resource estimate after adding geometry.
+- `light.reflect(mesh, height)` sets a horizontal mirror at a world-space Y coordinate. For a local XY surface use `light.reflect(mesh, new R.Plane(new R.Vec3(0, 0, 1), 0))`. The plane follows the mesh, including rotation and non-uniform scale. Use one mirror and give it a dedicated standard material.
+- `light.focusAt(node)` sets and returns the depth along the current viewing axis at the node origin. Pass a world-space `R.Vec3` for a particular hit point. Repeat after moving the camera to keep following a subject. Behind-camera targets fail without changing the last valid focus. To set numeric depth directly, call `light.apply({ focusDistance: 4 })`. Raise the `focus` channel to see it.
+- `light.apply({ shutterSeconds: 1 / 48 })` chooses the interval between two absolute animation samples. The default is 0.181 s. Zero turns off motion blur. Without an animation callback, positive intervals use the last rendered pose. `blur` controls the fraction of that movement to show.
+- `light.track(root)` registers the triangle meshes currently under that object. The renderer stores previous transforms and uses 64 additional bytes per reserved instance. For fixed topology and packed Float32 positions, `light.track(root, { vertices: true })` adds 12 bytes per vertex. This can follow CPU skinning or morphs when the animation callback updates the position attribute and sets `needsUpdate`. Keep vertex and instance identities stable across samples. Set `motionBudget` in bytes at creation to override the 64 MiB limit on these extra arrays. A group that would exceed the limit is rejected in full. Use `light.untrack(root)` before replacing meshes, changing their topology or reordering instances. Call `light.refresh()` after adding geometry.
+- The filter reconstructs short trails from nearby opaque pixels using 16 by 16 velocity tiles. It stores displacement at one eighth of a pixel and limits tracked motion to 15.5 pixels. Overlapping trajectories, transparent materials, GPU-only deformation and particles need a different exposure method. `light.stats().memory.motionBytes` counts the history arrays. Render targets are accounted for separately.
 - `light.compare(id, 0.5)` selects one control. Render the scene once, then call `compare` with the same ID and a new fraction to reveal either side. A third argument of `true` shows the amplified difference. Call `light.compare(null)` and render to return to a single view.
 - Call `light.resize(width, height, devicePixelRatio)` when the viewport changes. CSS controls layout. The renderer sets its internal pixel ratio to one and sizes the drawing buffer itself.
 - `light.dispose()` releases the light rig, its targets, sky and shader hooks. The caller still owns the original mesh geometries, materials, map textures and renderer. Dispose those separately. The pipeline controls the scene background, fog, shadows and drawing buffer while active. On graphics context restoration, the next draw rebuilds the filtered environment and frame targets. An unsaved draft and camera pose remain in place.
@@ -193,4 +196,53 @@ Frame exports use an unchanged camera, an absolute time and the same scene on bo
 - [Khronos material conventions](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials) describe channel packing and tangent-space normals. [Filament’s lighting notes](https://google.github.io/filament/main/filament.html) explain image-based lighting and roughness-dependent filtering.
 - [Unity screen-space ambient occlusion](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/post-processing-ssao.html) and [Unreal volumetric fog](https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-fog-in-unreal-engine) provide background on the trade-offs. The lab uses a reduced-resolution screen-space pass shared by two effects.
 - [NVIDIA subsurface scattering](https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-16-real-time-approximations-subsurface-scattering) and [motion blur](https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-27-motion-blur-post-processing-effect) discuss families of real-time approximations.
+- [Oblique View Frustum Depth Projection and Clipping](https://terathon.com/lengyel/Lengyel-Oblique.pdf) describes the near-plane change used for a mirror. The implementation accounts for camera roll and a cropped view.
 - [MDN graphics timer queries](https://developer.mozilla.org/en-US/docs/Web/API/EXT_disjoint_timer_query) explains why timing support depends on the browser and invalid samples must be discarded.
+
+## Bake a static lightmap
+
+Use `bakeLightmap(options)` from `@veyra-lang/engine/lightmap` for a synchronous result, or `planLightmap(options)` to spread the ray work over multiple frames. Supply world-space triangle surfaces. Array coordinates and indices are immutable during a bake. Each receiver needs its own non-overlapping region in one UV atlas. Objects without UVs still cast shadows and contribute indirect light.
+
+```js
+import { planLightmap } from '@veyra-lang/engine/lightmap'
+import { Flat } from '@veyra-lang/engine/render'
+
+const task = planLightmap({
+  surfaces: [
+    { positions: floorPositions, indices: floorIndices, uv: floorAtlasUV,
+      color: [.8, .8, .8] },
+    { positions: wallTriangles, color: [.95, .2, .1] },
+  ],
+  width: 192, height: 192, direction: [1, 3, 0], samples: 32,
+  bounces: 1, denoise: 1, padding: 2,
+})
+function frame() {
+  if (task.step(256) === 'pending') requestAnimationFrame(frame)
+  else if (task.result) floor.material = new Flat({ map: task.result.texture })
+}
+frame()
+```
+
+The direction points towards the sun. The solver casts visibility rays against an indexed triangle surface. With one bounce, a cosine-weighted hemisphere samples the sky and nearby diffuse reflectors, including their own emission and direct sun visibility. With zero bounces it uses direct light and receiver emission only. There are no glossy paths, moving occluders or further bounces. Rebuild the map after changing lights, geometry or colours. Use a diffuse receiver with the atlas as its primary UV for display. The texture contains colour and lighting together, so avoid applying the same light twice.
+
+The linear and direct RGB arrays retain one triplet per texel. The display texture is encoded in sRGB. Release it with `texture.dispose()`. A pending plan can be cancelled and exposes `progress` between zero and one. Initial rasterization, building the index and final filtering run synchronously. Width and height are at most 1,024 each. Samples are limited to 512 per texel and 67,108,864 per atlas. Padding is 0–16 texels and indirect-only filtering uses a radius of 0–4. Neither fixes a bad unwrap.
+
+## Multi-sample exposure
+
+For an offline still, `@veyra-lang/engine/optics` works with the WebGPU and WebGL 2 paths of `openRenderer`. Stop the render loop for the duration of the exposure. Use a perspective camera with unscaled axes. A pinhole sample is the default lens. Raise the radius in scene units to blur surfaces on either side of the selected plane.
+
+```js
+import { captureExposure, focusDepth } from '@veyra-lang/engine/optics'
+
+const image = await captureExposure(view, scene, camera, {
+  focusDistance: focusDepth(camera, subject),
+  lensRadius: 0.1,
+  samples: 32,
+})
+```
+
+Every sample gets a separate eye and off-axis projection. This is a [thin-lens model](https://pbr-book.org/4ed/Cameras_and_Film/Projective_Camera_Models). Geometry can be revealed through the aperture. Output is an opaque, top-left, sRGB RGBA8 buffer. The integration decodes display samples to linear light, averages them, then encodes once. It cannot recover highlights clipped before readback. Exposure is deliberately more expensive than the interactive depth filter.
+
+For a moving shutter, pass `seconds`, positive `shutterSeconds` and a `pose(time)` function that sets absolute scene transforms. Times may be sampled out of order. After any attempted pose, the function runs again with the reference time, including on error or cancellation. Draw the original scene after completion to restore the view. Supplying an AbortSignal cancels between samples. An in-flight GPU copy must finish first. No partial image is returned on cancellation, renderer change, concurrent use or resize.
+
+Use 1 to 256 samples, with at least two for a nonzero shutter or aperture. The pixel-buffer limit defaults to 192 MiB. Budget 20 bytes per pixel plus 66,048 bytes for conversion tables. These figures exclude GPU surfaces, browser staging buffers, the scene and any canvas used for PNG export. A hard ceiling of 16,777,216 pixels also applies.

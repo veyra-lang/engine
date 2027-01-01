@@ -83,6 +83,7 @@ export function bindInput({ project, canvas, pad, enabled, point, pointer = fals
     for (const action of buttons) {
       const key = group.appendChild(document.createElement('button'))
       key.type = 'button'
+      key.dataset.action = action.id
       key.textContent = action.label
       on(key, 'pointerdown', e => {
         if (!enabled()) return

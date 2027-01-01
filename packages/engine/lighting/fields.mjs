@@ -1,3 +1,4 @@
+import { moduleBytes } from '../app/binary.mjs'
 // Transfer deterministic Veyra scan lines into renderer textures. The
 // WebAssembly workspace is reused synchronously. No view escapes a bake.
 import * as R from '../render/index.mjs'
@@ -8,7 +9,7 @@ const gain = [3.65, 0.94, 2.35, 2.26, 2.53, 2.65, 3]
 let shared = null
 function fieldKernel() {
   if (shared) return shared
-  const bytes = Uint8Array.from(atob(materialBytes), c => c.charCodeAt(0))
+  const bytes = moduleBytes(materialBytes)
   const api = new WebAssembly.Instance(new WebAssembly.Module(bytes), { math: Math }).exports
   const buffers = {}
   for (const [name, [address, count, kind]] of Object.entries(materialLayout)) {

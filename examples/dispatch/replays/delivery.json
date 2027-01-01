@@ -1,0 +1,22 @@
+{
+  "format": "veyra.app-replay.1",
+  "game": "Ночная почта",
+  "hz": 20,
+  "outcome": "won",
+  "tick": 283,
+  "hash": "23f6632a",
+  "state": {
+    "tick": 283,
+    "won": true,
+    "lost": false,
+    "count": 3,
+    "moves": 48,
+    "place": 12,
+    "route": 12,
+    "guardA": 2,
+    "guardB": 3
+  },
+  "commands": [
+    [239238144,1], [0,42], [-239236096,1], [0,119], [-2145383424,1], [0,59], [243108864,1], [0,59]
+  ]
+}

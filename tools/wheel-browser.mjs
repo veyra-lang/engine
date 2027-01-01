@@ -62,6 +62,20 @@ async function snap(page, name, ticks = 0) {
       )
         outside.push(node.id || node.tagName)
     }
+    // The loading screen and the first delivery stamp both use .moon.
+    // A leaked splash style can cover the receipt even on large screens.
+    const row = document.getElementById('ribbons').getBoundingClientRect()
+    for (const stamp of document.querySelectorAll('#ribbons .ribbon')) {
+      const box = stamp.getBoundingClientRect()
+      if (
+        box.width &&
+        (box.left < row.left - 1 ||
+          box.right > row.right + 1 ||
+          box.top < row.top - 1 ||
+          box.bottom > row.bottom + 1)
+      )
+        outside.push(stamp.className)
+    }
     return outside
   })
   if (bad.length) throw Error('Control outside ' + name + ' · ' + bad.join(', '))

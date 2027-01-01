@@ -1,0 +1,65 @@
+[
+  {
+    "browser": "node",
+    "version": "v25.9.0",
+    "frames": 96,
+    "width": 257,
+    "moving": 205,
+    "hits": 12884,
+    "parts": 567,
+    "queries": 24672,
+    "hash": "3c85603f",
+    "state": "03d92713",
+    "stats": {
+      "tick": 48,
+      "shapes": 1078,
+      "planes": 1,
+      "bytes": 393216,
+      "captures": 97,
+      "rebuilds": 1
+    },
+    "accuracy": 3084
+  },
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "frames": 96,
+    "width": 257,
+    "moving": 205,
+    "hits": 12884,
+    "parts": 567,
+    "queries": 24672,
+    "hash": "3c85603f",
+    "state": "03d92713",
+    "stats": {
+      "tick": 48,
+      "shapes": 1078,
+      "planes": 1,
+      "bytes": 393216,
+      "captures": 97,
+      "rebuilds": 1
+    },
+    "accuracy": 3084
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "frames": 96,
+    "width": 257,
+    "moving": 205,
+    "hits": 12884,
+    "parts": 567,
+    "queries": 24672,
+    "hash": "3c85603f",
+    "state": "03d92713",
+    "stats": {
+      "tick": 48,
+      "shapes": 1078,
+      "planes": 1,
+      "bytes": 393216,
+      "captures": 97,
+      "rebuilds": 1
+    },
+    "accuracy": 3084
+  }
+]

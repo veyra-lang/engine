@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veyra Engine · Сравнение и замеры</title>
+<link rel="icon" href="__FAVICON__">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="container bar">
+  <a class="brand" href="#results"><!--MARK--><strong>Veyra</strong> Engine</a>
+  <nav aria-label="Разделы отчёта">
+    <a href="#results" aria-current="page">Замеры</a>
+    <a href="#compare">Сравнение</a>
+    <a href="#examples">Примеры</a>
+    <a href="#builds">Сборки</a>
+    <a href="#profiles">Ориентиры</a>
+    <a href="#method">Методика</a>
+  </nav>
+  <span class="date">1 января 2027</span>
+</div></header>
+<main class="container">
+<section id="results" data-page>
+  <div class="hero">
+    <div>
+      <div class="over"><i></i> <span id="reach"></span></div>
+      <h1>С <span id="original">8 382</span> до <em id="batched">39</em><br>вызовов отрисовки</h1>
+      <p>Движок собирает одинаковые модели в группы. При том же ракурсе и свете он отправляет в <strong id="factor">215</strong> раз меньше команд рисования. Медиана кадра в Chromium с ожиданием видеокарты <b id="originTiming"></b>.</p>
+      <div class="links"><a class="primary" href="Veyra-Beacon.html">Открыть бухту <span>↗</span></a><a class="quiet" href="#compare">Сравнить движки <span>→</span></a></div>
+      <div class="links" id="trial"></div>
+    </div>
+    <figure><img src="data:image/jpeg;base64,/*PHOTO*/" alt="Трёхмерная бухта с маяком, домами и катером в Veyra"><figcaption>Кадр из Veyra Engine</figcaption></figure>
+  </div>
+  <div class="aside"><b>Что изменилось в кадре</b><p id="color"></p></div>
+  <div class="section-intro">
+    <div><div class="over">Локальные замеры · Apple M3 Pro</div><h2>Сколько времени занимает работа</h2></div>
+    <div class="seg" role="group" aria-label="Статистика"><button aria-pressed="true" data-stat="median">Медиана</button><button aria-pressed="false" data-stat="p95">P95</button></div>
+  </div>
+  <p class="intro" id="explain"></p>
+  <div id="highlights"></div>
+  <section id="yourDevice" aria-labelledby="localHeading">
+    <div class="benchHead">
+      <div>
+        <div class="over">Без установки · прямо в браузере</div>
+        <h2 id="localHeading">Сравнить на моём устройстве</h2>
+      </div>
+      <div class="benchControls">
+        <label>Сцена с лучами<select id="sampleSize">
+          <option value="64">64 тела</option><option selected value="1024">1 024 тела</option><option value="16383">16 383 тела</option>
+        </select></label>
+        <button class="primary" id="goLocal" type="button">Запустить замер</button>
+      </div>
+    </div>
+    <p class="intro">Одинаковые сцены для версии f068e70 и текущей сборки. Сравниваются время на контакты и время на лучи. Тест занимает несколько секунд и остановится при переходе в другую вкладку. Все данные остаются на устройстве.</p>
+    <progress aria-label="Выполнение замера" id="localBar" hidden max="100" value="0"></progress>
+    <div id="localResult"></div>
+    <div class="benchBottom"><span id="localNote" role="status">Результаты появятся здесь после проверки совпадений.</span><button id="saveLocal" hidden type="button">Скачать JSON ↓</button></div>
+  </section>
+  <div class="studyHead">
+    <h2>Все сценарии</h2>
+    <input type="search" id="studySearch" aria-label="Поиск по сценариям" placeholder="Например, Godot или физика">
+  </div>
+  <div class="presets" id="studyTopics" role="group" aria-label="Темы замеров"></div>
+  <div class="studyInfo"><span role="status" id="studyCount"></span><button type="button" id="studyReset" hidden>Сбросить</button></div>
+  <div class="details" id="all"></div>
+  <div class="aside"><b>Где Veyra уступает</b><p id="counter"></p></div>
+  <div class="links"><a class="primary" href="#compare">Матрица возможностей <span>→</span></a><a class="quiet" href="#method">Как воспроизвести</a></div>
+</section>
+<section id="compare" data-page hidden>
+  <div class="over">Функции и ограничения</div>
+  <h1 id="matrixTitle">Сравнение движков</h1>
+  <p class="subtitle">Выберите проекты и раздел. Нажмите на ячейку, чтобы увидеть источник и способ проверки. Точка означает, что для этой пары пока нет данных.</p>
+  <details id="needs">
+    <summary>Подбор по требованиям <span id="checkTotal"></span></summary>
+    <p>Выберите обязательные возможности. Подбор охватывает весь каталог. По каждой строке можно проверить, какие условия придётся выполнить и где остались пробелы.</p>
+    <div class="presets" id="briefs"></div>
+    <div class="needTools"><button id="checkEdit" class="primary">Изменить требования</button><button id="showNeed">В матрицу →</button><button id="csvNeed">Скачать CSV ↓</button></div>
+    <div id="must"></div><div id="matches"></div>
+  </details>
+  <div class="tools">
+    <label>Найти параметр<input id="search" type="search" placeholder="Например, WebGPU"></label>
+    <label>Раздел<select id="section"><option value="">Все разделы</option></select></label>
+    <label>Выборка<select id="scope"><option value="all">Все параметры</option><option value="new">Добавлено в Veyra</option><option value="gap">Ограничения Veyra</option><option value="ahead">У альтернатив больше возможностей</option><option value="selected">Мои требования</option><option value="both">Есть данные у всех выбранных</option></select></label>
+    <button id="pick" class="primary">Выбрать проекты</button>
+  </div>
+  <div class="presets" id="presets"></div>
+  <div class="roll"><b role="status" aria-live="polite" id="found"></b><div id="legend"></div></div>
+  <div class="table-wrap" id="matrix" role="region" aria-label="Матрица возможностей" tabindex="0"></div>
+  <div class="after"><p>Статус описывает задокументированную возможность. Формулировка проверки задаёт эксперимент, который стоит провести на своём проекте.</p><div class="links"><a href="engines.csv">Вся матрица CSV ↓</a><a href="sources.csv">Все источники CSV ↓</a></div></div>
+</section>
+<section id="examples" data-page hidden>
+  <div class="over">Работают без сервера</div>
+  <h1>Попробуйте движок</h1>
+  <p class="subtitle">Соберите материал, настройте поток частиц или отредактируйте сад в двух окнах. Открывайте примеры из распакованной папки. Для трёхмерных сцен нужен WebGL 2 или WebGPU.</p>
+  <div id="gallery"></div>
+  <div class="links"><a href="#builds">Все сборки и проверки →</a><a href="Veyra-Editors/start.html">Все стартовые проекты Studio ↗</a><a href="Veyra-Editors/rollback.html">Сетевая игра Lantern Circuit ↗</a></div>
+</section>
+<section id="builds" data-page hidden>
+  <div class="buildHero">
+    <div>
+      <div class="over">Шесть игр · три симулятора · пять настольных целей</div>
+      <h1>Где запустили игры</h1>
+      <p class="subtitle">В настольном архиве 30 программ. В мобильном — исходники для Xcode и Android Studio, 12 тестовых APK и 55 снимков. Оба архива содержат записи игр и результаты проверок. Примеры Vulkan вынесены в отдельный комплект ниже.</p>
+      <div class="links" id="downloads"></div>
+      <div class="presets" aria-label="Сравнить экраны" role="group"><button data-mobile="compare">До и после</button><button data-mobile="ipad">iPhone и iPad</button><button data-mobile="android">Android</button></div>
+      <h2 id="demoTitle"></h2><p id="demoDescription"></p>
+    </div>
+    <div id="demonstration"></div>
+  </div>
+  <div class="aside"><b>Границы проверки</b><p>Все прогоны выполнены на одном Mac. Физические телефоны, компьютеры под Windows и публикация в магазинах не проверялись. Для локального теста Android использована временная подпись.</p></div>
+  <div class="osSection" id="vkSection">
+    <div class="vkIntro">
+      <div>
+        <div class="over">Графика · нативная сборка</div>
+        <h2>Один кадр на CPU и Vulkan</h2>
+        <p>Передвиньте ползунок. Слева программный рендерер Veyra, справа Vulkan через MoltenVK на Apple M3 Pro. Для каждого ракурса сохранены два исходных PNG из первой серии.</p>
+      </div>
+      <div id="vkFiles" class="links"></div>
+    </div>
+    <div class="vkToolbar">
+      <label>Сцена<select id="vkPick"></select></label>
+      <div class="seg" role="group" aria-label="Момент записи"><button data-moment="start">Старт</button><button data-moment="end">Финиш</button></div>
+      <button class="quiet" type="button" id="vkDiff" aria-pressed="false">Подсветить отличия</button>
+    </div>
+    <div class="vkPanel">
+      <div id="vkFrame">
+        <img id="vkHardware" alt="Vulkan" draggable="false" />
+        <img id="vkSoftware" alt="CPU" draggable="false" />
+        <canvas id="vkMap" role="img" aria-label="Разница в цветах" hidden></canvas>
+        <div id="vkGrip" aria-hidden="true"><b>‹ ›</b></div>
+        <i class="cpuTag">CPU</i><i class="gpuTag">Vulkan</i>
+        <input id="vkRange" type="range" min="0" max="100" value="50" step="1" aria-label="Доля кадра с программной отрисовкой">
+      </div>
+      <div class="vkNotes">
+        <h3>Точность изображения</h3>
+        <p role="status" id="vkPixels"></p>
+        <div id="vkLegend" hidden><span>От 4 до 10</span><span>Больше 10</span></div>
+        <p>На границах треугольников и теней цвет может заметно меняться у отдельных пикселей. Для повторов проверено совпадение состояния игры, в том числе после поворота экрана.</p>
+      </div>
+    </div>
+    <h3>Время до получения кадра в памяти</h3>
+    <p>Три запуска по 21 измерению. На каждой паре одинаковый игровой шаг. Ускорение вычислено по медианам всех 63 пар. Рядом показаны отношения медиан для каждого запуска. В столбце «С нагрузкой» приведён отдельный прогон при параллельной проверке редактора и игр. В 4K замеров под этой нагрузкой нет. В столбце P95 приведены CPU / Vulkan. Включено ожидание видеокарты. Симуляция и показ на дисплее в замер не входят. Последний столбец показывает наибольшую долю пикселей с отклонением больше 3 из 255 в серии.</p>
+    <div id="vkTable"></div>
+    <p id="vkTail"></p>
+    <p>Отдельно запущены AddressSanitizer, UndefinedBehaviorSanitizer и слой проверки Khronos. На MoltenVK слой предупредил, что не распознал имя VK_KHR_portability_subset. Драйвер сообщает о поддержке расширения, поэтому оно включено. У SwiftShader такого предупреждения не было. Времена диагностических запусков исключены из таблицы.</p>
+    <div class="links" id="vkLinks"></div>
+  </div>
+  <div class="osSection"><h2>Настольные программы</h2>
+  <p>Проверка шла без графического окна. Для Linux использована виртуальная машина Ubuntu. Windows x64 работала через Wine и Rosetta. Два выпуска Wine не смогли запустить ARM64-сборку Windows в этой среде.</p>
+  <div id="osTable"></div></div>
+  <div class="osSection"><h2>iOS и iPadOS</h2>
+  <p>В нативном приложении проверены шаг победы и контрольная сумма исходного кадра. После изменения размера проверены пропорции и размещение элементов управления. В WebKit проверены загрузка WebAssembly, полотно и число кнопок.</p>
+  <div id="iosTable"></div></div>
+  <div class="osSection"><h2>Android</h2>
+  <p>У каждого APK проверены подписи v2 и v3 и состав ресурсов. В нативном варианте проверены ELF-библиотеки ARM64 и x86_64. Экраны запускались в Robolectric на JVM. Проверены открытие HTML в WebView и нативный повтор через JNI с библиотекой Mac. Код DEX и библиотеки Android на телефоне не запускались.</p>
+  <div id="androidTable"></div></div>
+</section>
+<section id="profiles" data-page hidden>
+  <div class="over">Выбор по задаче</div>
+  <h1>На кого ориентироваться</h1>
+  <p class="subtitle">Ни один продукт здесь не проверен во всех ролях. Движки, библиотеки, платформы публикации и отдельные подсистемы решают разные задачи.</p>
+  <div class="guides" id="guides"></div>
+  <h2>Каталог проектов</h2>
+  <div class="filters">
+    <label>Название<input type="search" id="name" placeholder="Найти проект"></label>
+    <label>Категория<select id="kind"><option value="">Все категории</option></select></label>
+  </div>
+  <div id="projects"></div>
+</section>
+<section id="method" data-page hidden>
+  <div class="over">Исходные данные</div>
+  <h1>Методика и границы</h1>
+  <div id="methodBody" class="prose"></div>
+</section>
+</main>
+<footer><div class="container"><span>Veyra Engine · локальная сборка</span><a href="#method">Условия замеров</a></div></footer>
+<dialog id="panel" aria-labelledby="heading"><div class="modal"><button id="close" aria-label="Закрыть">×</button><div id="content"></div></div></dialog>
+<script id="payload" type="application/json">/*DATA*/</script>
+<script type="text/plain" id="benchSource">/*BENCH*/</script>
+<script type="text/plain">/*NOTICE*/</script>
+<script>/*PROGRAM*/</script>
+</body>
+</html>

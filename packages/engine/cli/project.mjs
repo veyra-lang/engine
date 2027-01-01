@@ -5,7 +5,15 @@ import { join, resolve, relative, isAbsolute, sep } from 'node:path'
 import { compile } from '@veyra-lang/veyra'
 import { gameLimits, gameSources, readGame } from '../play/index.mjs'
 import { physicsSource } from '../physics/index.mjs'
+import { clothSource } from '../cloth/index.mjs'
+import { compoundSource } from '../physics3/compound.mjs'
+import { vehicleSource } from '../physics3/vehicle.mjs'
 import { physics3Source } from '../physics3/index.mjs'
+import { behaviorSource } from '../nav/behavior.mjs'
+import { ecsSource } from '../ecs.mjs'
+import { crowdSource } from '../nav/crowd.mjs'
+import { navMeshSource } from '../nav/navmesh.mjs'
+import { routesSource } from '../nav/routes.mjs'
 import { navSource } from '../nav/index.mjs'
 import { Simulation } from '../app/simulation.mjs'
 
@@ -13,9 +21,17 @@ export const format = 'veyra.app.1'
 const MiB = 1048576
 /** Kernels a game may name under `libraries`, ahead of its own files. */
 export const libraries = {
+  behavior: options => behaviorSource('', options),
+  ecs: options => ecsSource('', options),
   physics: options => physicsSource('', options),
+  cloth: options => clothSource('', options),
+  compound: options => compoundSource('', options),
+  vehicle: options => vehicleSource('', options),
   physics3: options => physics3Source('', options),
+  routes: options => routesSource('', options),
   nav: options => navSource('', options),
+  crowd: options => crowdSource('', options),
+  navmesh: options => navMeshSource('', options),
 }
 const settings = ['format', 'libraries', 'modules', 'pointer', 'limits', 'replays']
 const projectKeys = [
@@ -109,6 +125,41 @@ export function loadProject(folder = '.') {
       file: 'game.json',
       hint: 'Known settings are ' + [...settings, ...projectKeys].join(', ') + '.',
     })
+  if (
+    config.libraries &&
+    Object.hasOwn(config.libraries, 'nav') &&
+    Object.hasOwn(config.libraries, 'crowd')
+  )
+    throw new ProjectError(
+      'The crowd library already includes nav. Keep its capacities under crowd.',
+      { file: 'game.json' },
+    )
+  if (
+    config.libraries &&
+    Object.hasOwn(config.libraries, 'routes') &&
+    (Object.hasOwn(config.libraries, 'nav') || Object.hasOwn(config.libraries, 'crowd'))
+  )
+    throw new ProjectError('Keep just one of routes, nav and crowd. They include the same grid.', {
+      file: 'game.json',
+    })
+  if (
+    config.libraries &&
+    Object.hasOwn(config.libraries, 'vehicle') &&
+    Object.hasOwn(config.libraries, 'physics3')
+  )
+    throw new ProjectError(
+      'The vehicle library already includes physics3. Keep the capacities under vehicle.',
+      { file: 'game.json' },
+    )
+  if (
+    config.libraries &&
+    Object.hasOwn(config.libraries, 'compound') &&
+    (Object.hasOwn(config.libraries, 'vehicle') || Object.hasOwn(config.libraries, 'physics3'))
+  )
+    throw new ProjectError(
+      'Choose exactly one 3D physics library. Vehicle already includes compound, and compound includes physics3.',
+      { file: 'game.json' },
+    )
   const kernels = Object.entries(config.libraries ?? {}).map(([name, options]) => {
     if (!Object.hasOwn(libraries, name))
       throw new ProjectError('Unknown library ' + name + '.', {

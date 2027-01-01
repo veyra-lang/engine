@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171d27">
+<link rel="icon" href="__FAVICON__">
+<title>Меню игры · Veyra</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><!--MARK--><b>Veyra</b><span>Меню игры</span></div>
+  <div id="history">
+    <button class="small" id="undo" data-icon="arrow-counterclockwise" title="Отменить" aria-label="Отменить"></button>
+    <button class="small" id="redo" data-icon="arrow-counterclockwise" title="Повторить" aria-label="Повторить"></button>
+  </div>
+  <div class="files">
+    <input id="file" type="file" accept="application/json,.json" hidden>
+    <button id="load" data-icon="upload" title="Открыть макет JSON">Открыть</button>
+    <button id="save" data-icon="save" title="Сохранить макет JSON">Сохранить</button>
+    <button id="build" class="primary" data-icon="download">Скачать игру</button>
+  </div>
+</header>
+<main>
+  <nav aria-label="Панели" id="tabs"><button data-tab="list">Состав</button><button data-tab="props">Элемент</button><button data-tab="style">Вид</button></nav>
+  <section id="structure" aria-label="Состав меню">
+    <div class="row"><h2>Экраны</h2><button class="small plus" id="new" title="Добавить экран" aria-label="Добавить экран">+</button></div>
+    <div id="pages"></div>
+    <div class="row"><h2>Элементы</h2><small id="total"></small></div>
+    <div id="layers"></div>
+    <select id="add" aria-label="Добавить элемент"><option value="">＋ Добавить элемент</option></select>
+    <div id="arrange">
+      <button class="small" id="up" data-icon="arrow-left" title="Выше" aria-label="Выше"></button>
+      <button class="small" id="down" data-icon="arrow-right" title="Ниже" aria-label="Ниже"></button>
+      <button id="remove" title="Удалить элемент" data-icon="trash">Удалить</button>
+    </div>
+  </section>
+  <section id="central" aria-label="Игра">
+    <div class="row simTools">
+      <div class="switch"><button id="wide" data-icon="display" title="Компьютер" aria-label="Компьютер" aria-pressed="true"></button><button id="tall" data-icon="phone" title="Телефон" aria-label="Телефон" aria-pressed="false"></button></div>
+      <button id="test" data-icon="play-fill" aria-pressed="false">Проверить</button>
+    </div>
+    <div id="space"><div id="scene"><div id="harbour"></div><div id="layout"></div></div></div>
+    <div id="status" role="status"></div>
+  </section>
+  <aside>
+    <div class="switch" id="mode"><button data-tab="props">Элемент</button><button data-tab="style">Вид</button></div>
+    <div id="props"></div>
+    <div id="style"></div>
+  </aside>
+</main>
+<dialog id="library" aria-labelledby="caption">
+ <div class="row"><h2 id="caption">Значки</h2><button id="cancel" class="small" data-icon="x-lg" aria-label="Закрыть"></button></div>
+ <input id="query" type="search" aria-label="Найти значок" placeholder="Карта, самолёт, сердце…" autocomplete="off">
+ <div id="icons"></div>
+ <footer>Bootstrap Icons 1.13.1 · MIT</footer>
+</dialog>
+<div id="notice" role="alert" hidden></div>
+<template>/*CREDITS*/</template>
+<script>/*APP*/</script>
+</body>
+</html>

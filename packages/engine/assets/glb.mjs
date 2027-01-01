@@ -4,6 +4,8 @@ import { decodePNG } from './png.mjs'
 
 import { readRig, verifyInfluences, malformedRig } from './gltf-motion.mjs'
 import { embedRig } from './pose.mjs'
+import { replacements } from './sparse.mjs'
+import { morphTargets, morphWeights, readMorph, morphBytes } from './morph.mjs'
 
 // A data-only subset of GLB 2.0. No URL loader, custom shaders or
 // resource callbacks can be supplied by a file.
@@ -28,7 +30,7 @@ function invalid() {
 }
 function unsupported() {
   fail(
-    'Use triangle meshes with up to eight weights per vertex. Omit morph targets, sparse buffers and compression extensions.',
+    'Use triangle meshes with up to eight weights per vertex. Use position, normal or tangent deltas and omit compression extensions.',
   )
 }
 function outside() {
@@ -139,22 +141,25 @@ function buffers(gltf, bytes) {
     if (stride % 4) invalid()
     return { start, n, stride, target: v.target }
   })
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const budget = { left: 1048576 }
   const accessors = sequence(gltf.accessors, limits.accessors, true).map(item => {
     const v = object(item)
-    if (v.sparse !== undefined || v.bufferView === undefined) unsupported()
-    const view = reference(views, v.bufferView)
+    const view = v.bufferView === undefined ? null : reference(views, v.bufferView)
+    if (!view && (v.sparse === undefined || v.byteOffset !== undefined)) invalid()
     if (!Number.isInteger(v.componentType)) invalid()
     const widthBytes = componentBytes[v.componentType]
     if (!widthBytes || typeof v.type !== 'string' || !Object.hasOwn(width, v.type)) unsupported()
     const components = width[v.type]
     const count = integer(v.count, 1, 3 * limits.triangles)
-    const offset = integer(v.byteOffset ?? 0, 0, view.n)
-    const stride = view.stride || components * widthBytes
+    const offset = integer(v.byteOffset ?? 0, 0, view?.n ?? 0)
+    const stride = view?.stride || components * widthBytes
     if (
-      offset % widthBytes ||
-      (view.start + offset) % widthBytes ||
-      stride < components * widthBytes ||
-      (count - 1) * stride + components * widthBytes > view.n - offset
+      view &&
+      (offset % widthBytes ||
+        (view.start + offset) % widthBytes ||
+        stride < components * widthBytes ||
+        (count - 1) * stride + components * widthBytes > view.n - offset)
     )
       invalid()
     if (v.normalized !== undefined && typeof v.normalized !== 'boolean') invalid()
@@ -167,18 +172,24 @@ function buffers(gltf, bytes) {
       count,
       min: v.min,
       max: v.max,
-      offset: view.start + offset,
+      offset: view ? view.start + offset : -1,
+      replace:
+        v.sparse !== undefined
+          ? replacements(data, views, v.sparse, count, widthBytes, components, budget)
+          : null,
       stride,
       widthBytes,
       type: v.componentType,
       normalised: v.normalized === true,
-      interleaved: view.stride > 0,
-      target: view.target,
+      interleaved: view?.stride > 0,
+      target: view?.target,
     }
   })
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const view = data
   function value(spec, i, k) {
-    const at = spec.offset + i * spec.stride + k * spec.widthBytes
+    const replacement = spec.replace ? spec.replace(i) : -1
+    if (replacement < 0 && spec.offset < 0) return 0
+    const at = (replacement < 0 ? spec.offset + i * spec.stride : replacement) + k * spec.widthBytes
     if (spec.type === 5126) return number(view.getFloat32(at, true))
     if (spec.type === 5120)
       return spec.normalised ? Math.max(-1, view.getInt8(at) / 127) : view.getInt8(at)
@@ -313,8 +324,10 @@ function forest(nodes, scenes, meshes, skins) {
   const parents = new Int16Array(nodes.length).fill(-1)
   for (const [index, item] of nodes.entries()) {
     const n = object(item)
-    if (n.weights !== undefined) unsupported()
-    if (n.mesh !== undefined) reference(meshes, n.mesh)
+    if (n.mesh !== undefined) {
+      const mesh = reference(meshes, n.mesh)
+      if (n.weights !== undefined) morphWeights(n.weights, mesh[0].targets.length)
+    } else if (n.weights !== undefined) invalid()
     if (n.skin !== undefined) {
       if (
         n.mesh === undefined ||
@@ -365,10 +378,24 @@ function graph(gltf, meshes) {
     const matrix = local.clone().premultiply(parent)
     tree.push({
       index,
+      name:
+        typeof node.name === 'string'
+          ? node.name
+              .replace(/[\x00-\x1f\x7f]/g, ' ')
+              .trim()
+              .slice(0, 96)
+          : '',
       parent: parentId,
       root,
       local,
       fixed: node.matrix !== undefined,
+      weights:
+        node.mesh === undefined
+          ? null
+          : morphWeights(
+              node.weights === undefined ? meshes[node.mesh][0].defaults : node.weights,
+              meshes[node.mesh][0].targets.length,
+            ),
       translation: node.translation ?? [0, 0, 0],
       rotation: node.rotation ? new Quat(...node.rotation).normalize().toArray() : [0, 0, 0, 1],
       scale: node.scale ?? [1, 1, 1],
@@ -397,13 +424,12 @@ function graph(gltf, meshes) {
 }
 
 function descriptors(gltf, accessors, paints) {
-  let count = 0
+  let primitiveCount = 0
   return sequence(gltf.meshes, limits.nodes, true).map(mesh => {
-    if (object(mesh).weights !== undefined) unsupported()
-    return sequence(mesh.primitives, limits.primitives, true).map(entry => {
-      if (++count > limits.primitives) complex()
+    const parts = sequence(object(mesh).primitives, limits.primitives, true).map(entry => {
+      if (++primitiveCount > limits.primitives) complex()
       const primitive = object(entry)
-      if ((primitive.mode ?? 4) !== 4 || primitive.targets !== undefined) unsupported()
+      if ((primitive.mode ?? 4) !== 4) unsupported()
       const attrs = object(primitive.attributes)
       const position = reference(accessors, attrs.POSITION)
       if (position.components !== 3 || position.type !== 5126) invalid()
@@ -459,8 +485,13 @@ function descriptors(gltf, accessors, paints) {
       const paint = paints.get(primitive.material)
       for (const map of [paint.map, paint.metalMap, paint.normalMap, paint.glowMap, paint.aoMap])
         if (map && !attributes['TEXCOORD_' + map.channel]) invalid()
-      return { attributes, vertices, indices, triangles, paint }
+      const targets = morphTargets(primitive.targets, attributes, accessors, vertices)
+      return { attributes, vertices, indices, triangles, paint, targets, defaults: mesh.weights }
     })
+    const count = parts[0].targets.length
+    if (parts.some(p => p.targets.length !== count)) invalid()
+    if (mesh.weights !== undefined) morphWeights(mesh.weights, count)
+    return parts
   })
 }
 
@@ -526,6 +557,7 @@ export function decodeGLB(source, budget = { pixels: limits.pixels }) {
   for (const part of plan.parts) {
     const indexBytes = part.triangles * 3 * (part.vertices > 65535 ? 4 : 2)
     allocation += indexBytes * (rig ? 2 : 1)
+    allocation += morphBytes(part)
     for (const [name, attr] of Object.entries(part.attributes)) {
       const copies = rig && ['POSITION', 'NORMAL', 'TANGENT'].includes(name) ? 2 : 1
       allocation += part.vertices * attr.components * 4 * copies
@@ -538,7 +570,13 @@ export function decodeGLB(source, budget = { pixels: limits.pixels }) {
   }
   const parts = plan.parts.map((p, index) => {
     const raw = geometry(rig ? { ...p, matrix: new Mat4() } : p, reader, bounds)
-    if (rig) verifyInfluences(raw, rig, index)
+    if (rig) {
+      if (p.targets.length) {
+        rig.bindings[index].targets = readMorph(p, reader)
+        rig.bytes += morphBytes(p)
+      }
+      verifyInfluences(raw, rig, index)
+    }
     return raw
   })
   const pixels = palette.pixels

@@ -198,9 +198,33 @@ async function wheelControls(width, height) {
     await snap(p, 'controls')
     await tap(p, 1)
     await tap(p, 8)
-    for (let i = 0; i < 4; i++) await tap(p, 13)
+    // Drive the real menu, including music, ghost and sky preferences.
+    // Their presence varies with course progress. Never change a different
+    // preference merely because the dead-zone selector changed position.
+    const zone = p.locator('[data-pad-zone]')
+    assert.equal(await zone.inputValue(), '0.18')
+    const steps = await zone.evaluate(target => {
+      const fields = [
+        ...document.querySelectorAll(
+          '#content select,#content input[type=checkbox],#content button,#content summary',
+        ),
+      ].filter(el => el.getClientRects().length && !el.disabled)
+      return [
+        fields.indexOf(document.activeElement),
+        fields.indexOf(target),
+        fields.map(el => el.dataset.field ?? el.tagName),
+      ]
+    })
+    assert.equal(steps[0], 0)
+    assert.ok(steps[1] > 0, 'Missing controller setting')
+    for (let i = 0; i < steps[1]; i++) await tap(p, 13)
+    assert.equal(
+      await zone.evaluate(el => el === document.activeElement),
+      true,
+      steps[2].join(' → '),
+    )
     await tap(p, 15)
-    assert.equal(await p.locator('[data-pad-zone]').inputValue(), '0.28')
+    assert.equal(await zone.inputValue(), '0.28')
     await snap(p, 'settings')
     await tap(p, 1)
     await held(p, [0.21, 0], [0])

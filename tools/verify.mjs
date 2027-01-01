@@ -34,6 +34,7 @@ if (suite !== 'browser') {
   for (const name of [
     'engine-kernels',
     'render-program',
+    'vulkan-shaders',
     'gamepad-source',
     'character-source',
     'lighting-kernel',
@@ -42,9 +43,25 @@ if (suite !== 'browser') {
     'glass-template',
     'bridge-source',
     'physics3-source',
+    'cloth-source',
+    'particle-kernel',
     'nav-source',
+    'fbx',
   ])
     tool(name, '--check')
+  for (const compiler of ['typescript-compat', 'typescript'])
+    run(
+      'node_modules/' + compiler + '/bin/tsc',
+      '--noEmit',
+      '--strict',
+      '--module',
+      'nodenext',
+      '--target',
+      'es2022',
+      '--lib',
+      'es2022,dom',
+      'tests/scale-api.mts',
+    )
   run(
     '--test',
     '--test-concurrency=3',
@@ -82,6 +99,7 @@ if (suite !== 'local') {
         'compare-test',
         'studio-test',
         'studio-games-test',
+        'studio-versions-test',
       ])
         tool(check, url, browser)
     }
@@ -89,7 +107,35 @@ if (suite !== 'local') {
     tool('replay-test', url)
     tool('studio-docs-test', '--browser')
     tool('audio-browser-test', url)
+    tool('spatial-browser')
+    tool('rays-browser')
+    tool('optics-browser')
+    tool('exposure-browser')
+    tool('mosaic-browser')
+    tool('debug-browser')
+    tool('extensions-browser')
+    run('tests/play-paint-browser.mjs', '--both')
     tool('render-streams-test')
+    tool('batch-browser')
+    tool('device-browser')
+    tool('particles-browser')
+    tool('garden-browser')
+    tool('splats-browser')
+    tool('lab-browser')
+    tool('maker-browser')
+    tool('menu-browser')
+    tool('nesting-browser')
+    tool('fbx-browser')
+    tool('rooms-browser')
+    tool('pair-browser')
+    tool('occlusion-browser')
+    tool('beacon-browser')
+    tool('photo-browser')
+    tool('dispatch-browser')
+    tool('bindings-browser')
+    tool('turns-browser')
+    tool('composer-browser')
+    tool('locale-browser')
     tool('lighting-resources')
     tool('studio-offline-test')
   } finally {
@@ -103,6 +149,7 @@ if (suite === 'release') {
   tool('ports-archive-test', '--out', folder + '/webkit', '--native', '--steam', '--webkit')
   tool('ports-test', '--out', folder + '/ports')
   tool('ports-abi-test', '--out', folder + '/abi')
+  tool('sprite-native')
   tool('murmuration-browser', '--out=' + folder + '/flock')
   tool('murmuration-browser', '--out=' + folder + '/flock', '--webkit')
   tool('character-browser')

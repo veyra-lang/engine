@@ -102,6 +102,38 @@ int main() {
         uint32_t sum=2166136261u;
         for(size_t n=0;n<size_t(d->width)*d->height;n++)sum=(sum^p[n])*16777619u;
         outputs[index]=sum;
+        const vgp_layout original=*d;
+        const auto done=vgp_read(game)->tick;
+        const size_t saved=vgp_save_size(game);
+        std::vector<unsigned char> checkpoint(saved),again(saved);
+        assert(saved&&vgp_save(game,checkpoint.data(),saved)==VGP_OK);
+        assert(vgp_viewport(game,0,1)==VGP_INVALID);
+        assert(vgp_viewport(game,0xffffffffu,1)==VGP_LIMIT);
+        const unsigned shapes[][2]={{390,720},{342,663},{844,288},{700,700},{1,32768},{32768,1}};
+        for(const auto &pair:shapes) {
+            assert(vgp_viewport(game,pair[0],pair[1])==VGP_OK);
+            assert(d->width && d->height && d->width<=4096 && d->height<=4096);
+            assert(d->width*d->height<=original.width*original.height);
+            assert(d->total==original.total && d->graphics==original.graphics);
+            if(vgp_read(game)->nodeCount>0) {
+                if(pair[0]==390)assert(d->width==390&&d->height==720);
+            }else assert(d->width==original.width&&d->height==original.height);
+            assert(vgp_pixels(game)==p);
+            assert(vgp_read(game)->tick==done&&vgp_verify(game)==VGP_OK);
+            const size_t bytes=(size_t)d->width*d->height*4;
+            std::vector<unsigned char> copy(bytes+1,23);
+            assert(vgp_copy(game,copy.data(),bytes-1,4*d->width,VGP_RGBA8)==VGP_CAPACITY);
+            assert(copy.front()==23&&copy.back()==23);
+            assert(vgp_copy(game,copy.data(),bytes,4*d->width,VGP_RGBA8)==VGP_OK);
+            assert(copy.back()==23);
+        }
+        assert(vgp_viewport(game,0,0)==VGP_OK);
+        assert(d->width==original.width&&d->height==original.height);
+        assert(vgp_save(game,again.data(),saved)==VGP_OK && checkpoint==again);
+        assert(vgp_pixels(game)==p);
+        uint32_t restored=2166136261u;
+        for(size_t n=0;n<size_t(d->width)*d->height;n++)restored=(restored^p[n])*16777619u;
+        assert(restored==sum);
         vgp_close(game);
         vgp_defaults(&options);
         options.history_ticks=1;
@@ -174,6 +206,14 @@ public class JNIReplay {
             assert a.tick()==b.tick()&&a.verify()&&b.verify();
             assert Arrays.equals(a.pixels,b.pixels);
             assert Arrays.equals(a.values,b.values);
+            int[] storage=b.pixels;
+            b.viewport(390,720);
+            b.read(true);
+            assert b.viewWidth()*b.viewHeight()<=storage.length;
+            assert b.verify() && b.pixels==storage && Arrays.equals(a.values,b.values);
+            b.viewport(0,0);
+            b.read(true);
+            assert Arrays.equals(a.pixels,b.pixels);
             b.reset();
             assert !b.paused()&&b.tick()==0;
             assert !b.contact(2,-1,NativeGame.DOWN,Double.NaN,.5);

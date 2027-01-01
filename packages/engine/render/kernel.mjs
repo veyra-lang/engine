@@ -1,3 +1,4 @@
+import { moduleBytes } from '../app/binary.mjs'
 const kinds = { byte: Uint8Array, int: Int32Array, real: Float32Array, double: Float64Array }
 const modules = new Map()
 // Start a packaged Veyra module. Its memory has a fixed size, so the views
@@ -5,7 +6,7 @@ const modules = new Map()
 export function workspace(bytes, layout) {
   let module = modules.get(bytes)
   if (!module) {
-    module = new WebAssembly.Module(Uint8Array.from(atob(bytes), c => c.charCodeAt(0)))
+    module = new WebAssembly.Module(moduleBytes(bytes))
     modules.set(bytes, module)
   }
   const store = { api: new WebAssembly.Instance(module, { math: Math }).exports }

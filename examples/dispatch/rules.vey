@@ -1,0 +1,256 @@
+// The X axis points right. All routes and decisions are part of the
+// recorded simulation. The camera reads the same occupancy grid.
+const BOARD = 13
+const LAST = 116
+const DOCK = 12
+const HOME = 104
+
+state delivered = 0
+state distance = 0
+state outcome = 0
+state playerCell = HOME
+state routeGoal = HOME
+state taskA = BT_DO_patrol
+state taskB = BT_DO_patrol
+state queued = 0
+
+fn wall(row: int, bits: int) {
+    for x in 0..BOARD {
+        if (bits & (1 << x)) != 0 {
+            nvSet(row * BOARD + x, 0)
+        }
+    }
+}
+
+fn place(cell: int, drone: bool) -> int {
+    let id = ecSpawn(drone ? EC_rover | EC_watch : EC_rover)
+    let i = ecIndex(id)
+    ec_rover[i].cell = cell
+    ec_rover[i].from = cell
+    ec_rover[i].direction = drone ? -1 : 1
+    return i
+}
+
+fn guardBot(a: int, b: int) {
+    let i = place(a, true)
+    ec_watch[i].left = a
+    ec_watch[i].right = b
+    ec_watch[i].goal = b
+    ec_watch[i].task = BT_DO_patrol
+    btReset(i)
+}
+
+fn boxAt(cell: int) {
+    let i = ecIndex(ecSpawn(EC_parcel))
+    ec_parcel[i].cell = cell
+}
+
+fn start() {
+    nvReset(13, 9, 0.0, 0.0, 1.0)
+    nvRules(0, false)
+    wall(0, 0) // .............
+    wall(1, 3662) // .###..#..###.
+    wall(2, 64) // ......#......
+    wall(3, 1300) // ..#.#...#.#..
+    wall(4, 1460) // ..#.##.##.#..
+    wall(5, 272) // ....#...#....
+    wall(6, 3142) // .##...#...##.
+    wall(7, 336) // ....#.#.#....
+    wall(8, 0) // .............
+    ecClear()
+    delivered, distance = 0, 0
+    outcome = 0
+    playerCell, routeGoal = HOME, HOME
+    queued = 0
+    taskA, taskB = BT_DO_patrol, BT_DO_patrol
+    place(HOME, false)
+    guardBot(31, 26)
+    guardBot(74, 77)
+    boxAt(0)
+    boxAt(58)
+    boxAt(LAST)
+}
+// The path finder returns turns. Walk one tile towards the first turn.
+fn nextTile(at: int, goal: int) -> int {
+    if at == goal || !nvOpen(goal) {
+        return at
+    }
+    let n = nvPath(nvCellX(at), nvCellZ(at), nvCellX(goal), nvCellZ(goal))
+    if n < 2 {
+        return at
+    }
+    let turn = nvCell(nvPoint[1].x, nvPoint[1].z)
+    if turn / BOARD != at / BOARD {
+        return at + (turn > at ? BOARD : -BOARD)
+    }
+    return at + (turn > at ? 1 : -1)
+}
+
+fn drive(i: int, tile: int) {
+    let at = ec_rover[i].cell
+    if tile == at || !nvOpen(tile) {
+        return
+    }
+    ec_rover[i].from = at
+    ec_rover[i].cell = tile
+    ec_rover[i].since = playTick
+    ec_rover[i].direction = tile - at
+}
+
+fn patrol(i: int) {
+    let at = ec_rover[i].cell
+    let dx = nvCellX(playerCell) - nvCellX(at)
+    let dz = nvCellZ(playerCell) - nvCellZ(at)
+    var facts = 0
+    if dx * dx + dz * dz <= 12.5 &&
+        nvSee(nvCellX(at), nvCellZ(at), nvCellX(playerCell), nvCellZ(playerCell)) {
+        facts = BT_IF_visible
+        ec_watch[i].memory = 7
+        ec_watch[i].seen = playerCell
+    } else if ec_watch[i].memory > 0 {
+        facts = BT_IF_trail
+        ec_watch[i].memory -= 1
+    }
+    let what = btStep(i, facts, BT_RUNNING)
+    ec_watch[i].task = what
+    if what == BT_DO_patrol && at == ec_watch[i].goal {
+        ec_watch[i].goal = at == ec_watch[i].left ? ec_watch[i].right : ec_watch[i].left
+    }
+    let goal = what == BT_DO_patrol ? ec_watch[i].goal : ec_watch[i].seen
+    let next = nextTile(at, goal)
+    for k in 0..ecSize_guards {
+        let j = ecRows_guards[k]
+        if i != j && ec_rover[j].cell == next {
+            return
+        }
+    }
+    drive(i, next)
+}
+
+fn readOrder(command: int) {
+    if playDown(command) {
+        let tile = nvCell(playX(command), playY(command))
+        if nvOpen(tile) {
+            routeGoal, queued = tile, 0
+        }
+    }
+    if playHeld(command, ACT_left) {
+        queued = -1
+    }
+    if playHeld(command, ACT_right) {
+        queued = 1
+    }
+    if playHeld(command, ACT_up) {
+        queued = -BOARD
+    }
+    if playHeld(command, ACT_down) {
+        queued = BOARD
+    }
+    if playHeld(command, ACT_stop) {
+        routeGoal, queued = playerCell, 0
+    }
+}
+
+fn advance(command: int) {
+    readOrder(command)
+    if (playTick - 1) % 6 != 0 {
+        return
+    }
+    if queued != 0 {
+        let target = playerCell + queued
+        let okay = abs(queued) == BOARD || target / BOARD == playerCell / BOARD
+        routeGoal = okay && nvOpen(target) ? target : playerCell
+        queued = 0
+    }
+    let tile = nextTile(playerCell, routeGoal)
+    if tile != playerCell {
+        drive(0, tile)
+        playerCell = tile
+        distance += 1
+    }
+    for k in 0..ecSize_guards {
+        let i = ecRows_guards[k]
+        if ec_rover[i].cell == playerCell {
+            outcome = 2
+        }
+        if (playTick - 1) % 12 == 0 {
+            patrol(i)
+        }
+        if ec_rover[i].cell == playerCell {
+            outcome = 2
+        }
+    }
+    taskA, taskB = ec_watch[1].task, ec_watch[2].task
+    if outcome == 2 {
+        return
+    }
+    for k in 0..ecSize_boxes {
+        let i = ecRows_boxes[k]
+        if ec_parcel[i].picked == 0 && ec_parcel[i].cell == playerCell {
+            ec_parcel[i].picked = 1
+            delivered += 1
+            playEmit(EVT_cargo, nvCellX(tile), nvCellZ(tile))
+        }
+    }
+    if playerCell == DOCK && delivered == 3 {
+        outcome = 1
+        playEmit(EVT_finish, nvCellX(tile), nvCellZ(tile))
+    }
+}
+
+test "a package cannot be picked up twice" {
+    playReset()
+    routeGoal = 0
+    for k in 0..48 {
+        playStep(0)
+    }
+    assert delivered == 1 && playerCell == 0
+}
+
+test "the west edge never wraps around" {
+    playReset()
+    playStep(ACT_left)
+    assert playerCell == HOME && distance == 0
+}
+
+test "the depot starts with two patrols and three separate parcels" {
+    playReset()
+    assert ecCount == 6 && ecSize_guards == 2 && ecSize_boxes == 3
+    assert ec_parcel[3].cell == 0 && ec_parcel[4].cell == 58
+    assert ec_parcel[5].cell == LAST
+    assert !nvOpen(14) && nvOpen(13) && nvOpen(HOME)
+}
+
+test "stopping cancels travel before the next tile" {
+    playReset()
+    routeGoal = 0
+    playStep(0)
+    let first = playerCell
+    playStep(ACT_stop)
+    repeat 12 {
+        playStep(0)
+    }
+    assert first == 91 && playerCell == first
+    assert routeGoal == first && distance == 1
+}
+
+test "the ferry will not leave until every parcel has been picked up" {
+    playReset()
+    playerCell, routeGoal = DOCK, DOCK
+    ec_rover[0].cell = DOCK
+    playStep(0)
+    assert outcome == 0
+    delivered = 3
+    repeat 6 {
+        playStep(0)
+    }
+    assert outcome == 1
+}
+
+test "a drone at the destination prevents a pickup" {
+    playReset()
+    ec_rover[1].cell = HOME - BOARD
+    ec_parcel[3].cell = HOME - BOARD
+    playStep(ACT_up)
+    assert outcome == 2 && delivered == 0
+}

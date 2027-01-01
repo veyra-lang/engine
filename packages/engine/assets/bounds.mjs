@@ -24,6 +24,7 @@ export const assetLimits = Object.freeze({
   clips: 32,
   clipSeconds: 3600,
   tracks: 512,
+  morphTargets: 32,
   keyframes: 65536,
   skins: 16,
   joints: 128,

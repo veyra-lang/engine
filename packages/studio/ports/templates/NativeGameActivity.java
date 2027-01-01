@@ -18,6 +18,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -44,7 +45,7 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
     private AtomicFile saved;
     private TextView title, status;
     private Button pause, restart, replay;
-    private LinearLayout pad;
+    private Pad pad;
     private Surface surface;
     private boolean running, posted, testing, rotated;
     private int shownTick = -1;
@@ -148,6 +149,9 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
             panel.setMotionEventSplittingEnabled(true);
             LinearLayout bar=row();
             title=label(19,PAPER,true);
+            title.setSingleLine(false);
+            title.setMaxLines(2);
+            title.setAutoSizeTextTypeUniformWithConfiguration(11,19,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             title.setText(profile.getString("name"));
             title.setPadding(dp(6),0,0,0);
             bar.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));
@@ -169,15 +173,26 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
             panel.addView(status,new LinearLayout.LayoutParams(-1,LinearLayout.LayoutParams.WRAP_CONTENT));
             surface=new Surface();
             surface.setContentDescription(profile.optString("goal","Game"));
-            panel.addView(surface,new LinearLayout.LayoutParams(-1,0,1));
-            pad=new LinearLayout(this);
-            pad.setMotionEventSplittingEnabled(true);
-            pad.setOrientation(LinearLayout.VERTICAL);
-            panel.addView(pad);
+            boolean stage=profile.optString("mode").startsWith("stage-");
+            pad=new Pad(stage);
+            bindControls();
+            if(stage) {
+                FrameLayout playArea=new FrameLayout(this);
+                playArea.setMotionEventSplittingEnabled(true);
+                playArea.addView(surface,new FrameLayout.LayoutParams(-1,-1));
+                playArea.addView(pad,new FrameLayout.LayoutParams(-1,-1));
+                panel.addView(playArea,new LinearLayout.LayoutParams(-1,0,1));
+            }else{
+                panel.addView(surface,new LinearLayout.LayoutParams(-1,0,1));
+                panel.addView(pad,new LinearLayout.LayoutParams(-1,-2));
+            }
             safe.addView(panel,new FrameLayout.LayoutParams(-1,-1));
             setContentView(safe);
             safe.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-                if (r-l!=or-ol || b-t!=ob-ot) configure(r-l,b-t);
+                if(main==null || (r-l==or-ol && b-t==ob-ot))return;
+                rotated="rotate".equals(profile.optString("portrait")) && r-l<b-t;
+                pad.updateLabels();
+                surface.invalidate();
             });
             if (Build.VERSION.SDK_INT>=33)
                 getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -196,28 +211,98 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
         }
     }
 
-    private void configure(int width,int height) {
-        if (main==null) return;
-        rotated="rotate".equals(profile.optString("portrait")) && width<height;
-        game().clear();
-        java.util.Arrays.fill(keyboard,0);
-        pad.removeAllViews();
+    // Size existing controls as part of the layout pass. Adding a new
+    // row from a layout listener can leave an empty pad after rotation.
+    private final class Pad extends ViewGroup {
+        final boolean stage;
+        boolean compass;
+        int columns, key;
+        Pad(boolean stage) {
+            super(GameActivity.this);
+            this.stage=stage;
+            setMotionEventSplittingEnabled(true);
+        }
+        void updateLabels(){
+            for(int i=0;i<getChildCount();i++){
+                Button b=(Button)getChildAt(i);
+                JSONObject action=(JSONObject)b.getTag();
+                String kind=action.optString("touch","");
+                String text=action.optString("label","Action");
+                if(rotated){
+                    if("left".equals(kind))text="Up";
+                    if("right".equals(kind))text="Down";
+                    if("up".equals(kind))text="Right";
+                    if("down".equals(kind))text="Left";
+                }
+                b.setContentDescription(text);
+                if(stage){
+                    if("left".equals(kind))text="←";
+                    if("right".equals(kind))text="→";
+                    if("up".equals(kind))text="↑";
+                    if("down".equals(kind))text="↓";
+                }
+                if(!text.contentEquals(b.getText()))b.setText(text);
+                b.setAlpha(1);
+            }
+        }
+        @Override protected void onMeasure(int wspec,int hspec) {
+            int width=MeasureSpec.getSize(wspec),height=MeasureSpec.getSize(hspec);
+            int n=getChildCount();
+            columns=Math.max(1,Math.min(5,width/dp(52)));
+            int rows=(n+columns-1)/columns;
+            compass=stage && n<=5 && width>=dp(264) && height>=dp(215);
+            key=Math.min(dp(63),Math.max(dp(48),Math.min(width-dp(102),(int)(.42*height)-dp(15))/3));
+            int y=stage?height:resolveSize(rows*dp(52),hspec);
+            setMeasuredDimension(resolveSize(width,wspec),y);
+            for(int i=0;i<n;i++){
+                View child=getChildAt(i);
+                int count=Math.min(columns,n-i/columns*columns);
+                boolean jump="button".equals(((JSONObject)child.getTag()).optString("touch"));
+                int size=jump?Math.min(dp(82),key+dp(18)):key;
+                int w=compass?size:Math.max(1,width/count-dp(4));
+                int h=compass?size:dp(48);
+                child.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),
+                              MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY));
+            }
+        }
+        @Override protected void onLayout(boolean changed,int l,int t,int r,int b) {
+            int n=getChildCount(),width=r-l,height=b-t;
+            for(int i=0;i<n;i++){
+                View child=getChildAt(i);
+                int w=child.getMeasuredWidth(),h=child.getMeasuredHeight();
+                int x,y;
+                if(compass){
+                    String kind=((JSONObject)child.getTag()).optString("touch");
+                    int step=key+dp(3);
+                    if("button".equals(kind)){
+                        x=width-w-dp(9);
+                        y=height-h-dp(18);
+                    }else{
+                        boolean side=n==3;
+                        boolean vert="up".equals(kind)||"down".equals(kind);
+                        int col=vert?1:"right".equals(kind)?(side?1:2):0;
+                        int row=vert?("up".equals(kind)?2:0):(side?0:1);
+                        x=dp(9)+step*col;
+                        y=height-dp(9)-h-step*row;
+                    }
+                }else{
+                    int count=Math.min(columns,n-i/columns*columns);
+                    x=(i%columns)*width/count+dp(2);
+                    y=height-((n+columns-1)/columns-i/columns)*dp(52)+dp(2);
+                }
+                child.layout(x,y,x+w,y+h);
+            }
+        }
+    }
+
+    private void bindControls() {
         JSONArray actions=profile.optJSONArray("actions");
         if (actions==null) return;
-        int n=0, columns=Math.max(2,Math.min(5,(width-dp(16))/dp(56)));
-        LinearLayout line=null;
         for(int i=0;i<actions.length();i++){
             JSONObject action=actions.optJSONObject(i);
             String kind=action.optString("touch","none");
             if ("none".equals(kind)) continue;
-            if(n++%columns==0){line=row();pad.addView(line,new LinearLayout.LayoutParams(-1,dp(52)));}
             String text=action.optString("label","Action");
-            if(rotated) {
-                if("left".equals(kind)) text="Up";
-                if("right".equals(kind)) text="Down";
-                if("up".equals(kind)) text="Right";
-                if("down".equals(kind)) text="Left";
-            }
             final int actionId=action.optInt("index",i);
             final int controlId=1000+actionId;
             Button b=button(text,"button".equals(kind)?WARM:DARK,"button".equals(kind)?INK:PAPER);
@@ -242,9 +327,17 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
                 if(interactive()&&main.contact(controlId,actionId,NativeGame.DOWN,0,0))
                     main.contact(controlId,actionId,NativeGame.UP,0,0);
             });
-            addAction(line,b,0);
+            b.setTag(action);
+            if(pad.stage){
+                boolean jump="button".equals(kind);
+                b.setTextSize(jump?16:23);
+                GradientDrawable shape=(GradientDrawable)b.getBackground();
+                shape.setCornerRadius(dp(jump?42:15));
+                if(!jump)shape.setColor(0xe00c2434);
+            }
+            pad.addView(b,new ViewGroup.LayoutParams(-2,-2));
         }
-        surface.invalidate();
+        pad.updateLabels();
     }
 
     private final class Surface extends View {
@@ -253,6 +346,16 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
         private final RectF turned=new RectF();
         Surface(){super(GameActivity.this);setClickable(true);}
         @Override public boolean performClick(){super.performClick();if(game().paused())toggle();return true;}
+        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            super.onSizeChanged(w,h,oldW,oldH);
+            rect.setEmpty();
+            if (main == null || w <= 0 || h <= 0) return;
+            if (w != oldW || h != oldH) {
+                game().clear();
+                java.util.Arrays.fill(keyboard,0);
+                render(true);
+            }
+        }
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             if (bitmap==null) return;
@@ -333,8 +436,13 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
         g.read(false);
         int tick=g.tick();
         if(force || tick!=shownTick){
+            if(force && surface.getWidth()>0 && surface.getHeight()>0)
+                g.viewport(surface.getWidth(),surface.getHeight());
             g.read(true);
-            bitmap.setPixels(g.pixels,0,g.width,0,0,g.width,g.height);
+            int width=g.viewWidth(), height=g.viewHeight();
+            if(bitmap.getWidth()!=width || bitmap.getHeight()!=height)
+                bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+            bitmap.setPixels(g.pixels,0,width,0,0,width,height);
             surface.invalidate();
         }
         if(force||ended()||tick/12!=shownTick/12){
@@ -366,10 +474,7 @@ public final class GameActivity extends Activity implements Choreographer.FrameC
         game().pause(value);
         previous=0;
         java.util.Arrays.fill(keyboard,0);
-        if(value) for(int i=0;i<pad.getChildCount();i++) {
-            LinearLayout line=(LinearLayout)pad.getChildAt(i);
-            for(int j=0;j<line.getChildCount();j++)line.getChildAt(j).setAlpha(1);
-        }
+        if(value)for(int i=0;i<pad.getChildCount();i++)pad.getChildAt(i).setAlpha(1);
         render(true);
         schedule();
     }

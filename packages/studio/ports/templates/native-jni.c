@@ -64,6 +64,18 @@ static jint control(JNIEnv *env, jclass type, jlong h, jint command, jlong value
     default: return VGP_INVALID;
     }
 }
+static jint viewport(JNIEnv *env, jclass type, jlong h, jint width, jint height, jintArray output) {
+    (void)type;
+    if (!output || (*env)->GetArrayLength(env, output) < 2 || width < 0 || height < 0)
+        return VGP_INVALID;
+    vgp_game *p = instance(h);
+    int status = vgp_viewport(p, (uint32_t)width, (uint32_t)height);
+    if (status != VGP_OK) return status;
+    const vgp_layout *layout = vgp_size(p);
+    const jint size[] = {(jint)layout->width, (jint)layout->height};
+    (*env)->SetIntArrayRegion(env, output, 0, 2, size);
+    return (*env)->ExceptionCheck(env) ? VGP_FAULT : VGP_OK;
+}
 static jint touch(JNIEnv *env, jclass type, jlong h, jint id, jint action,
                   jint phase, jdouble u, jdouble v) {
     (void)env;
@@ -80,7 +92,7 @@ static jint render(JNIEnv *env, jclass type, jlong h, jintArray state,
     jsize count = (jsize)(layout->width * layout->height);
     if (!state || (*env)->GetArrayLength(env, state) != 5 ||
         !metrics || (*env)->GetArrayLength(env, metrics) != frame->valueCount ||
-        (pixels && (*env)->GetArrayLength(env, pixels) != count))
+        (pixels && (*env)->GetArrayLength(env, pixels) < count))
         return VGP_CAPACITY;
     const jint detail[] = {frame->tick, frame->result, frame->shapeCount,
                            frame->nodeCount, frame->eventCount};
@@ -137,6 +149,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
         {"nCreate", "([BIIJ[I)J", (void *)create_game},
         {"nControl", "(JIJ)I", (void *)control},
         {"nContact", "(JIIIDD)I", (void *)touch},
+        {"nViewport", "(JII[I)I", (void *)viewport},
         {"nFrame", "(J[I[D[I)I", (void *)render},
         {"nSave", "(J)[B", (void *)save_state},
         {"nRestore", "(J[B)I", (void *)restore_state},

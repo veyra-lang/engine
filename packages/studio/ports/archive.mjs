@@ -64,7 +64,7 @@ export async function addPortKit(files, stage, build) {
   files['ports/cli.mjs'] = await offlineCommand(build)
   files['ports/gen/' + type + '.html.gz'] = read(pkg('gen/' + type + '.html.gz'))
   files['gen/game.icns'] = read(pkg('gen/game.icns'))
-  for (const folder of ['runtime', 'templates']) {
+  for (const folder of ['runtime', 'templates', ...(stage ? ['vulkan'] : [])]) {
     for (const entry of readdirSync(location(folder), { withFileTypes: true })) {
       if (entry.isFile() && !entry.name.startsWith('.')) {
         const name = folder + '/' + entry.name

@@ -1,6 +1,7 @@
 import {
   apply,
   capture,
+  compose,
   detach,
   exportPrefab,
   forget,
@@ -13,7 +14,7 @@ import {
 import { element as el } from '../panels.mjs'
 import { compareFrames } from './preview.mjs'
 import { describePlan, differences, bindingSummary } from './details.mjs'
-import { placementForm } from './place.mjs'
+import { placementForm, nestingForm } from './place.mjs'
 
 const $ = id => document.getElementById(id)
 const textBox = (id, value) => {
@@ -283,6 +284,30 @@ export function components(api, { show, issue, close, body, modal, save, legacy 
       review: command => run(() => review(command, resume)),
     })
   }
+  function combine(templates) {
+    const host = screen('Nest components', open)
+    host.append(
+      paragraph(
+        'Attach one component to another. Updating a source will update this group and its copies. Matching channel numbers act together within a group.',
+      ),
+    )
+    const name = textBox('pfGroupName', 'New group')
+    nestingForm({
+      templates,
+      host,
+      name,
+      mode: doc.level.mode,
+      button,
+      field,
+      accept: (title, members) =>
+        run(() => {
+          const next = compose(doc.project, title, members)
+          if (commit(next)) open(next.templates.at(-1).id, 'Created. Place the group in the scene.')
+        }),
+    })
+    name.focus()
+    name.select()
+  }
   function selected(host, owner) {
     const { template, instance, overrides } = owner
     const title = el('h3', template.name)
@@ -316,6 +341,14 @@ export function components(api, { show, issue, close, body, modal, save, legacy 
       'bordered',
     )
     send.disabled = reset.disabled = !overrides.length
+    if (template.members) {
+      send.disabled = true
+      group.append(
+        paragraph(
+          'To update every copy, edit a source component. Save a variant to make this copy independent.',
+        ),
+      )
+    }
     group.append(
       row(
         button('pfPlace', 'Place copies', () => place(template, instance), 'primary'),
@@ -355,6 +388,15 @@ export function components(api, { show, issue, close, body, modal, save, legacy 
     const info = ['Parts ' + template.nodes.length, 'Copies ' + copies.length]
     if (template.actions.length) info.push('Rules ' + template.actions.length)
     entry.append(heading, el('p', info.join(' · '), 'pf-mono'))
+    if (template.members) {
+      const names = template.members.map(
+        m => doc.linked.templates.find(t => t.id === m.template).name,
+      )
+      entry.append(el('p', 'Sources · ' + names.join(' + '), 'pf-mono'))
+      entry.append(
+        paragraph('The project keeps source links. Export JSON saves a standalone component.'),
+      )
+    }
     const placeCopy = button(null, 'Place', () => place(template, copies[0]), 'bordered')
     placeCopy.dataset.place = template.id
     const download = button(null, 'Export JSON', () => saveComponent(template))
@@ -395,7 +437,7 @@ export function components(api, { show, issue, close, body, modal, save, legacy 
     }
     host.append(entry)
   }
-  function open(recent) {
+  function open(recent, outcome = 'Imported. Place the new component where you need it.') {
     if (api.playing) {
       api.message('Stop play before editing components.', true)
       return
@@ -429,9 +471,10 @@ export function components(api, { show, issue, close, body, modal, save, legacy 
           'bordered',
         ),
       )
+    if (templates.length)
+      tools.append(button('pfNest', 'Nest components', () => combine(templates), 'bordered'))
     host.append(tools)
-    if (recent)
-      host.append(el('p', 'Imported. Place the new component where you need it.', 'pf-outcome'))
+    if (recent) host.append(el('p', outcome, 'pf-outcome'))
     for (const template of [...templates].reverse())
       libraryEntry(host, template, owner?.template.id === template.id ? owner.instance.root : null)
     legacy()

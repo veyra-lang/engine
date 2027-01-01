@@ -22,7 +22,16 @@ export interface Port {
   kind: Kind
   name: string
 }
+export interface Member {
+  key: string
+  template: string
+  parent?: string
+  part?: string
+  at?: Partial<Position>
+  channels?: ReadonlyArray<readonly [number, number]>
+}
 export interface Template {
+  members?: Member[]
   id: string
   name: string
   version: number
@@ -125,6 +134,11 @@ export function importPrefab(
   input: ProjectInput,
   file: PrefabFile | string,
   name?: string,
+): PrefabProject
+export function compose(
+  input: ProjectInput,
+  name: string,
+  members: readonly Member[],
 ): PrefabProject
 export function capture(input: ProjectInput, nodeId: string, name?: string): PrefabProject
 export function reconcile(input: ProjectInput, edited: Scene): PrefabProject

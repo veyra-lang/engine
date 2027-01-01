@@ -323,6 +323,18 @@ export function menus(api) {
     )
     brush.id = 'drawChart'
     body.append(brush)
+    const tools = option(
+      'Position tools',
+      'Preview a Veyra extension, adjust the layout and apply all moves as one edit.',
+      () => {
+        close()
+        api.positionTools()
+      },
+      'code',
+    )
+    tools.id = 'positionTools'
+    tools.disabled = api.playing || !doc.level.nodes.length
+    body.append(tools)
     body.append(el('h3', 'Start from a template'))
     const row = el('div', null, 'choices')
     const about = {

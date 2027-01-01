@@ -279,3 +279,205 @@ The output receives events from the current committed tick, up to the last 32 st
 | Recording | Up to 36,000 input steps, or five minutes at 120 Hz |
 
 A recording that has overwritten its first input cannot be recovered by seeking back. Reset to begin a complete one. For long simulations, store representative runs before reaching the limit. Test the target platform separately if the program depends on floating-point math supplied by the host.
+
+## Mix groups of effects
+
+Create a mixer with `createMixer({ movement: ['JUMPED', 'LANDED'], rewards: ['COLLECTED'] })` from `@veyra-lang/engine/audio`. Use the event IDs of your game. Give the result to `connectAudio(game, { output: mixer })`. Use `mixer.setVolume('movement', 0.5)` or `mixer.mute('rewards')`. To restore the saved level, call `mixer.mute('rewards', false)`.
+
+Changes apply when an effect starts. A sound that is already playing finishes at its existing level. Unlisted events pass through. Muted events consume no voices. For offline playback, `mixer.renderPCM(cues, frames)` applies the current levels to a sequence using the same integer rounding as live playback. A custom output can be the second argument of `createMixer`.
+
+## Entities and components
+
+Use `@veyra-lang/engine/ecs` when many objects share the same rules. The component description generates typed columns and numeric masks in Veyra. The world runs in one fixed-size VM. No extra runtime package is needed.
+
+```js
+import { createECS } from '@veyra-lang/engine/ecs'
+
+const options = {
+  capacity: 4096,
+  components: {
+    position: { x: 'real', y: 'real' },
+    velocity: { x: 'real', y: 'real' },
+    asleep: {},
+  },
+  groups: { moving: { include: ['position', 'velocity'], exclude: ['asleep'] } },
+}
+const world = createECS(options, `
+pub fn move(dt: real) {
+    for k in 0..ecSize_moving {
+        let i = ecRows_moving[k]
+        ec_position[i].x += ec_velocity[i].x * dt
+        ec_position[i].y += ec_velocity[i].y * dt
+    }
+}
+`)
+const boat = world.spawn({position: {x: 6}, velocity: {x: 2, y: 3}})
+const start = world.snapshot()
+world.vm.exports.move(0.5)
+console.log(world.lanes.position.x[world.indexOf(boat)]) // 7
+world.update(boat, {asleep: true})
+console.log(world.groups.moving()) // []
+world.restore(start)
+console.log(world.query(['velocity'], ['asleep'])) // [1]
+```
+
+For the command line, put the same options under `libraries.ecs` in `game.json`. Write the systems and the usual game entry points in `rules.vey`. To compose a VM yourself, prepend `ecsSource('', options)` to the rules and call `bindECS(vm, options)` with that same schema. Use a fixed memory size. A standalone snapshot belongs to its own world and includes every game field, generation, free slot and group. Use the game recording for exchange between machines.
+
+- A handle is positive and remains valid until destruction or restoring a different point in history. Call `ecIndex(id)` for a slot and check for -1. Never store a slot across deletion. Pass component flags such as `EC_position | EC_velocity` to `ecSpawn`, `ecHas`, `ecGive` and `ecDrop`. An exhausted `ecSpawn` returns 0. The JavaScript wrapper throws instead. `ecDestroy` recycles the slot with a new generation. All detached fields reset to zero.
+- The default query visits slots in ascending order. Use `ecNext(start, include, exclude)` for the next slot or -1. Process 32 slots at once with `ecWord(word, include, exclude)`. A nonempty word may be negative. Use `ctz(bits)` and clear the lowest set bit with `bits & (bits - 1)`. The host method `query` returns a new array of handles.
+- Named groups support frequently repeated systems. Each group needs at least one included component. It costs eight bytes per **capacity** slot and a counter. Each change to the composition updates matching groups. Removal moves the tail into the vacant entry. Iterate the packed slots only while membership remains stable. Queue structural changes for the end of the system or walk a copy from `world.groups.moving()`.
+- Choose 1–31 component kinds, up to 256 columns in all, at most 16 groups and 1–262,144 slots. A numeric column is `int`, `real` or `double`. An empty component is a tag. Budget 48 MiB for component data, handle columns and group indices, plus bitsets, alignment and game data. The default CLI memory limit is 16 MiB. Increase it in the project when necessary. Reserve names beginning with `ec_`, `ecRows_` and `EC_` for the library.
+
+## Rewind a compiled game
+
+In a standalone player the `Timeline` class consumes the output of `compileGame`. A browser can replay and branch without loading the compiler. Give it a fresh `Simulation` at tick zero.
+
+```js
+import {Simulation, Timeline} from '@veyra-lang/engine/app'
+
+const sim = new Simulation(project, bytes)
+const tape = new Timeline(sim, {capacity: 3600, interval: 15, maxHistory: 8 << 20})
+tape.step(1)
+tape.step(2)
+tape.seek(1)
+tape.forward()   // replay input 2
+tape.seek(1)
+tape.step(4)     // replace the future
+console.log([...tape.commands()]) // [1, 4]
+tape.dispose()
+```
+
+Step, reset and seek through the timeline while it owns the simulation. Read the simulation for rendering. The interval sets the maximum number of steps to recompute from a nearby snapshot. A command occupies four bytes in addition to the snapshot budget. The first retained tick advances as either ring wraps. Use `earliest` and `latest` for the slider, and `bytes` for the allocated numeric buffers. When `earliest` is positive the retained input is a suffix. To export a complete session, save earlier commands elsewhere before they expire. See [Night Post](../examples/dispatch/README.md) for playback, pause, input and takeover.
+
+## Build a start menu
+
+Use `node tools/menu.mjs .tmp/menu.html` from a source checkout and open the result offline. The visual editor uses the actual Night Post board, actor positions, camera and render path. Add pages and controls, reorder the list with drag and drop or the arrow buttons, change the panel and choose an icon. Select a button in the preview to edit it. Test mode checks navigation and reports what each action would do. Save the JSON to keep editing later. Undo retains 64 edits in memory.
+
+The game download includes a playable copy of Night Post with that menu. Pick an example route or play with the keyboard or touchscreen. Press M or open the help dialog and choose the menu button to return. The speed control changes playback pacing between 25% and 100%. Simulation steps and recordings keep their original tick rate. Optional switches hide guidance or drone labels. Controls are remembered while returning to the menu in the same game tab. The stand-alone example keeps its original interface when the menu is absent.
+
+For a different game, save a layout as JSON and bind named actions to your own code. The menu renderer accepts a positioned parent of any size. Place the game and the menu in separate siblings. While a blocking menu is open, suspend simulation, suppress gameplay key handlers and make the game container inert. Do not make the menu's parent inert.
+
+```js
+import { mountMenu, menuRoute } from '@veyra-lang/engine/ui'
+
+const layout = {
+  version: 1,
+  theme: { align: 'left', width: 320, accent: '#efb95b' },
+  pages: [{
+    id: 'start', name: 'Start menu', items: [
+      { id: 'tag', type: 'title', text: 'Night shift' },
+      { id: 'help', type: 'switch', text: 'Show hints', value: true },
+      { id: 'begin', type: 'button', text: 'Play', action: 'play',
+        variant: 'primary', icon: 'play-fill' },
+    ],
+  }],
+}
+if (!menuRoute(layout, ['play'])) throw Error('The player cannot start')
+const menu = mountMenu(overlay, layout, {
+  trapFocus: true,
+  onAction({ action, values }) {
+    if (action === 'play') {
+      menu.dispose()
+      startLevel(values.help)
+    }
+  },
+})
+```
+
+A layout can hold up to eight pages of up to 24 components each. `title`, `badge`, `text`, `button`, `switch`, `range` and `divider` form a responsive column with left, center or right alignment. A range uses integer percentages from 0 to 100 with optional narrower limits. Objects and fields are checked by `inspectMenu` before mounting. Component IDs are unique across all pages. Use letters, digits, underscores or hyphens, starting with a letter, at most 32 characters. Actions can be names, a `page:settings` link or `back`. The first page is the entry point. The path check finds a shortest route to an accepted action even through a cycle. Unreachable drafts can be saved as JSON but the editor refuses to build a game without a route to play or demo.
+
+You can call `open(id)`, `back()`, `focus(id)` and `dispose()` on the returned view. Provide `values` from a previous view with the same controls to restore them. A submenu gets a Back button if none is present. Set `backLabel` to localize it. Escape returns to the previous page and restores the focus that opened it. At the root it invokes the optional `onCancel`. Passing `onSelect` changes the view to edit mode. The preview and the downloaded game use the same renderer inside a shadow root.
+
+### Local icon catalog
+
+The icon picker contains 80 vector symbols from [Bootstrap Icons 1.13.1](https://github.com/twbs/icons/tree/v1.13.1), curated for game menus. The file `packages/engine/ui/bootstrap-icons.json` includes the original copyright and MIT notice, which also travel with the editor and game. Use `findIcons('map')` or `findIcons('карта')` to search by English ID or Russian words. A menu stores a catalog ID for each chosen icon. It cannot introduce external markup. This is a local collection limited to menu icons. It has no commerce, user uploads or public distribution service.
+
+To regenerate, install `bootstrap-icons@1.13.1` in a separate folder with npm and run `node tools/menu-icons.mjs path/to/node_modules/bootstrap-icons --check`. Omit `--check` to regenerate the data. No install is needed to read it.
+
+## Translate the browser player
+
+```js
+import { createTranslator } from '@veyra-lang/engine/locale'
+const language = createTranslator({
+  en: { 'values.mail': 'Parcels', parcels: { one: '{count} parcel', other: '{count} parcels' } },
+  ru: { 'values.mail': 'Посылки', parcels: {
+    one: '{count} посылка', few: '{count} посылки', many: '{count} посылок', other: '{count} посылки'
+  } },
+}, { locale: 'ru-RU', fallback: 'en' })
+const message = language.text('parcels', { count: 5 })
+```
+
+Pass the translator as `language` when starting the browser player. Use `app.setLocale(tag)` to refresh controls, HUD and frame text. Catalogue keys include `graphics.id`, `events.id`, `labels.id`, `values.id` and `units.id`. Choose a plural variant with a numeric count or value. Messages use plain text. Missing translations fall back through the language and configured catalogue, then the supplied original string. Language selection never changes the simulation, recording or current step. The complete two-language game is in `examples/dispatch`.
+
+## Rebind controls while playing
+
+Use `@veyra-lang/engine/input` to keep device preferences separate from commands in a recording. Give it an ordered list of up to 30 actions. For a board game use its original list of at most ten actions so the remaining bits still hold the pointer. Supply up to eight physical codes for each device on each action. The caller translates touch regions to short IDs.
+
+```js
+import { createInputMap } from '@veyra-lang/engine/input'
+
+const map = createInputMap([
+  { id: 'jump', keys: ['Space'], pad: ['south'], touches: ['one'] },
+  { id: 'dash', keys: ['KeyX'], pad: ['west'], touches: ['two'] },
+])
+map.key('Space', true)
+map.key('Space', false)
+map.touch(9, 'two')
+const first = map.read() // down 2, pressed 3, released 1
+map.touch(9, null)
+map.bind('jump', 'keys', 0, 'KeyX', { swap: true })
+const saved = JSON.stringify(map.snapshot())
+map.restore(JSON.parse(saved))
+```
+
+Pass a `PadFrame` from `@veyra-lang/engine/gamepad` to `map.gamepad(frame)`. Pass null on loss or handoff. Buttons have the same names as `Pad`. Stick directions use an axis and a sign, for example `leftX-`. The default activation threshold is 0.55 and the release threshold is 0.35. Call `read()` once per simulation tick. Use `down | pressed` to include short taps or `read(false)` for a preview that leaves edges pending. On blur call `reset()`. Pass true to suppress held controls until release.
+
+Use `owner(device, code)` to inspect conflicts. Replacing an occupied slot requires explicit swapping. Pass null as a code to erase a slot. A validated import or binding change clears pending edges and blocks held controls. The profile format checks the action IDs in order. Applications choose the storage key, validate any reserved menu keys and handle browsers that deny access to storage.
+
+Run `node tools/dispatch.mjs` and open `.tmp/dispatch.html`. Press K to change buttons. Escape cancels capture and the reset button restores the defaults in the draft. Changes take effect on save. The arrow and stick bindings in this game are rotated to world directions before recording.
+
+## Locate a sound in the scene
+
+Use `@veyra-lang/engine/spatial` for a moving mono source. The listener and source can be render nodes, plain XYZ points or objects with a position, forward and up. A camera looks along its local minus Z axis. Parent transforms affect the origin and orientation. Volume uses world distance. A cone, if supplied, uses full angles in degrees and a gain outside the outer angle.
+
+```js
+import { createSpatialAudio } from '@veyra-lang/engine/spatial'
+
+const sound = createSpatialAudio(camera, { groups: ['machine', 'events'] })
+// Inside a button handler
+if (await sound.resume()) {
+  sound.play('gate', gateNode, {
+    group: 'events',
+    referenceDistance: 3,
+    cone: { inner: 80, outer: 170, outerGain: 0.25 },
+  })
+  sound.setVolume('machine', 0.4)
+}
+// After changing the camera or a source
+sound.update()
+// At teardown
+await sound.dispose()
+```
+
+Choose the default equal-power stereo graph or set `model` to `'HRTF'` for the browser's binaural panner. Supply a fresh context with a default listener when rendering HRTF into an existing graph. The engine leaves the context listener and the lifetime of caller-owned contexts alone. Audio starts only after resume. Changes to group levels affect sources that are already playing. `smoothing` sets the time constant in seconds, zero applies changes immediately. The default limit is 16 active voices and the upper limit is 64. A new voice retires the oldest when the pool fills. A failed start keeps the existing voices.
+
+A custom clip has `{ samples, rate }` with normalized mono Float32 samples, 8 to 96 kHz and up to 30 seconds. Use the returned voice's `rate`, `volume`, `active`, `levels` and `stop()`. For a device-free event mix, call `positionCue(cue, listener, source)` before `renderPCM`. It uses the original cue power and timing with the new pan and attenuation. `spatialLevels` exposes linear left and right levels before voice and group volumes. The PCM path places each cue once. Live movement, smoothing and binaural filters need Web Audio. The fixed-step simulation never reads back audio state.
+
+Run `node tools/spatial-browser.mjs` for device-free tests in two browsers or `node tools/beacon.mjs` to hear a moving boat. The boat's separate noise generator is in the example. It starts muted.
+
+## Let the player set the pace
+
+A game may accept a destination on any tick and only move at fixed decision points. Wrap its existing `Timeline` in `createTurns` from `@veyra-lang/engine/app`. Choose an interval from 1 to 600 ticks and the first decision tick from 1 to that interval. The wrapper holds no extra simulation or command history.
+
+```js
+import { createTurns } from '@veyra-lang/engine/app'
+
+const turns = createTurns(tape, { first: 1, every: 6 })
+turns.advance(word) // inject word, then run with zero until the next decision
+turns.back()        // retain recorded future
+if (turns.canReplay) turns.replay()
+```
+
+The count of completed decisions is `turn`. The distance to the next one is `remaining`. An outcome can end an advance early. Each completed tick is committed through the ordinary timeline. A trap preserves the preceding successful steps. Back and replay respect partial intervals and the oldest retained checkpoint. Giving a new order after going back starts a branch.
+
+Open `.tmp/dispatch.html#turns` after building the delivery example. The grid uses one keyboard tab stop, arrow navigation, labelled destinations and an announcement on every decision. It reads the same collision cells, parcel flags and drone positions as the 3D renderer. It can run with both graphics APIs disabled. The browser test uses keyboard events through all 48 moves and checks the final state against the recorded delivery. Automatic accessibility checks are limited to the tested states and rules.

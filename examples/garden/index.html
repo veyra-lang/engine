@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111926">
+<link rel="icon" href="__FAVICON__">
+<title>Сад огней · Veyra</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><!--MARK--><b>Veyra</b><span>Сад огней</span></div>
+  <div id="backend">Запуск</div>
+  <nav>
+   <button id="load" title="Загрузить настройки" aria-label="Загрузить настройки"><svg viewBox="0 0 24 24"><path d="M3 19h18V8H11L8 5H3zM3 11h18"/></svg><span>Открыть</span></button>
+   <input id="file" type="file" hidden accept=".json,application/json">
+   <button id="save" class="primary" title="Сохранить настройки в JSON" aria-label="Сохранить настройки"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Сохранить</span></button>
+  </nav>
+</header>
+<main>
+ <section id="world" aria-label="Эксперимент">
+  <div id="stage" role="application" aria-label="Трёхмерный сад. Перемещайте источник стрелками, вращайте вид с зажатой клавишей Shift" tabindex="0"></div>
+  <div class="heading"><h1 id="name">Сад огней</h1><p id="tip">Потяните источник света</p></div>
+  <div class="fps"><b id="speed">—</b><span id="unit">кадр/с</span></div>
+  <div id="loading">Готовим сад…</div>
+  <div id="message" role="status"></div><progress id="warm" aria-label="Подготовка частиц" hidden></progress>
+  <div class="toolbar">
+   <button id="pause" class="primary" aria-label="Пауза"><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14M16 5v14"/></svg></button>
+   <button id="mode" aria-label="Поворот камеры" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10c3-6 18-5 18 1s-15 8-18 2m0 4v-4h4"/><circle cx="12" cy="11" r="3"/></svg><span>Камера</span></button>
+   <button id="home" title="Вернуть камеру и источник" aria-label="Вернуть камеру и источник"><svg viewBox="0 0 24 24"><path d="M3 10V4m0 6h6m-6 0a9 9 0 1 1 1 7"/></svg></button>
+   <button id="photo" title="Сохранить кадр" aria-label="Сохранить кадр"><svg viewBox="0 0 24 24"><path d="M2 8h5l2-3h6l2 3h5v12H2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  </div>
+ </section>
+ <aside>
+    <div class="top"><h2>Эффект</h2><button id="clear">Сбросить</button></div>
+    <div class="modes" role="group" aria-label="Эффект">
+     <button data-mode="spring"><svg viewBox="0 0 34 32"><path d="M17 27C4 17 5 7 13 6s9 14 1 15C9 22 8 10 21 5m-4 22c11-8 14-18 5-19"/><path d="M12 28h10M10 3h1m17 15h1"/></svg>Вихрь</button>
+     <button data-mode="gold"><svg viewBox="0 0 34 32"><path d="M12 28h10M17 24C15 8 4 5 4 13m13 11c4-18 13-19 13-11M17 19V4m6 14h1M9 20h1M5 4h1"/></svg>Фонтан</button>
+     <button data-mode="nova"><svg viewBox="0 0 34 32"><path d="m7 26 5-6m10-15-2 5M5 12l6 2m14 4 5 2m-9 1 2 5M9 5l4 6m3 12-1 6m8-17 7-3"/><circle cx="17" cy="16" r="2"/></svg>Искры</button>
+    </div>
+    <label class="volume">Частицы<select id="total"><option value="4096">4 096</option><option value="16384">16 384</option><option value="65536">65 536</option><option value="262144">262 144</option></select></label>
+    <div id="tune"></div>
+    <div class="colors"><b>Оттенки</b><label><input type="color" id="low" aria-label="Первый цвет"></label><div id="blend"></div><label><input type="color" id="high" aria-label="Второй цвет"></label></div>
+    <div class="metrics">
+     <dl><div><dt>Шаг</dt><dd id="tick">0</dd></div>
+     <div><dt>Память частиц</dt><dd id="memory">—</dd></div>
+     <div><dt>Вызовы отрисовки</dt><dd id="draws">—</dd></div></dl>
+     <button id="probe">Измерить скорость частиц</button>
+     <p id="stats" role="status"></p>
+    </div>
+    <details><summary>Как управлять</summary>
+    <p>Потяните огни, чтобы направить поток. Режим «Камера» или правая кнопка меняют ракурс. Колесо приближает и отдаляет.</p>
+    <p>Выберите сцену клавишей Tab. Стрелки двигают источник, с Shift поворачивают камеру. Пробел ставит сцену на паузу. На паузе правка создаёт новый предварительный кадр.</p>
+    <p>Частицы движутся с шагом 1/120 секунды. При перегрузке симуляция замедляется. Память указана для двенадцати столбцов состояния. Измерение скорости читает три столбца у первых 64 частиц.</p>
+    <details><summary>Лицензии</summary><pre>/*CREDITS*/</pre></details>
+    </details>
+ </aside>
+</main>
+<script>/*APP*/</script>
+</body>
+</html>

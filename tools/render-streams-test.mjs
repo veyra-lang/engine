@@ -2,10 +2,14 @@
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const graphs = []
 const source = `
+import { verifyGraph } from './tests/graph.browser.mjs'
+window.verifyGraph=verifyGraph
 import * as R from './packages/engine/render/index.mjs'
 import {Stage} from './packages/engine/runtime.mjs'
 import {StageView} from './packages/engine/view.mjs'
@@ -99,6 +103,44 @@ function check(){
  geo.dispose();material.dispose();renderer.dispose()
  return records
 }
+window.checkHooks=()=>{
+ const scene=new R.Scene(),camera=new R.Orthographic(-3,3,1,-1,.1,20)
+ camera.position.z=4
+ const renderer=new R.Renderer({canvas:document.createElement('canvas')})
+ renderer.setSize(96,32,false)
+ const g=R.plane(1,1),m=new R.Flat({color:0xff0000})
+ const nodes=[-2,0,2].map(x=>{
+   const obj=new R.Mesh(g,m)
+   obj.position.x=x
+   scene.add(obj)
+   return obj
+ })
+ // A hook can change the next draw's material and VAO without changing
+ // the shared object identity. Cached bindings must not cross this hook.
+ nodes[0].onAfterRender=()=>{m.color.set(0x00ff00);renderer.getContext().bindVertexArray(null)}
+ nodes[1].onAfterRender=()=>{m.color.set(0x0000ff)}
+ const row=()=>{
+   renderer.render(scene,camera)
+   const gl=renderer.getContext(),colors=[]
+   for(const x of [16,48,80]){
+     const pixels=new Uint8Array(4)
+     gl.readPixels(x,16,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+     colors.push(...pixels.slice(0,3))
+   }
+   if(gl.getError()!==gl.NO_ERROR)throw Error('Bad state after rendering hooks')
+   return colors
+ }
+ const result=[row()]
+ nodes[0].onAfterRender=nodes[1].onAfterRender=null
+ nodes[1].onBeforeRender=()=>{m.color.set(0xffff00)}
+ result.push(row())
+ nodes[1].onBeforeRender=null
+ nodes[1].scale.x=-1
+ m.color.set(0x00ffff)
+ result.push(row())
+ g.dispose();m.dispose();renderer.dispose()
+ return result
+}
 window.record=check
 `
 const result = await build({
@@ -117,6 +159,9 @@ for (const type of [chromium, webkit]) {
   try {
     const tab = await browser.newPage()
     await tab.addScriptTag({ content: result.outputFiles[0].text })
+    const passes = await tab.evaluate(() => window.verifyGraph())
+    graphs.push({ browser: type.name(), version: browser.version(), passes })
+    console.log(type.name(), passes.length, 'graph sizes match CPU pixels')
     const frames = await tab.evaluate(() => window.record())
     assert.deepEqual(frames[0], [[255, 0, 0, 0, 255, 0, 0, 0, 255], 3])
     const green = frames[1][0][3]
@@ -124,13 +169,22 @@ for (const type of [chromium, webkit]) {
     assert.deepEqual(frames[1], [[255, 0, 0, green, 0, 0, 0, 0, 255], 3])
     assert.deepEqual(frames[2], [[255, 0, 0, green, 0, 0, 0, 0, 0], 2])
     assert.deepEqual(frames[3], [Array(9).fill(0), 0])
+    const hooks = await tab.evaluate(() => window.checkHooks())
+    assert.deepEqual(hooks, [
+      [255, 0, 0, 0, 255, 0, 0, 0, 255],
+      [0, 0, 255, 255, 255, 0, 255, 255, 0],
+      [0, 255, 255, 0, 255, 255, 0, 255, 255],
+    ])
     const pose = await tab.evaluate(() => window.checkPose())
     assert.deepEqual(pose, [
       ['WebGL 2', true, true],
       ['Canvas axonometric', true, true],
     ])
-    console.log(type.name(), 'four GPU readbacks and transformed WebGL and Canvas picking passed')
+    console.log(type.name(), 'seven GPU readbacks and transformed WebGL and Canvas picking passed')
   } finally {
     await browser.close()
   }
 }
+
+const out = process.argv.indexOf('--out')
+if (out > 0) writeFileSync(process.argv[out + 1], JSON.stringify(graphs, null, 2) + '\n')

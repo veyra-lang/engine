@@ -11,7 +11,7 @@ import { clipEditor } from './artwork-clips.mjs'
 import { harbourTern } from './artwork-tern.mjs'
 
 const $ = id => document.getElementById(id)
-const accept = '.glb,.gltf,.png,image/png,model/gltf-binary,model/gltf+json'
+const accept = '.fbx,.glb,.gltf,.png,image/png,model/gltf-binary,model/gltf+json'
 const storage = n =>
   n < 1024
     ? n + ' B'
@@ -19,8 +19,43 @@ const storage = n =>
       ? (n / 1024).toFixed(1) + ' KiB'
       : (n / 1048576).toFixed(2) + ' MiB'
 
+// A fresh worker owns each bounded FBX instance. Drop it even on a
+// timeout or when the compiled reader encounters a corrupt document.
+function readFBX(buffer, options) {
+  return new Promise((resolve, reject) => {
+    const src = URL.createObjectURL(new Blob([__FBX_WORKER__], { type: 'text/javascript' }))
+    let worker, timer
+    function stop() {
+      clearTimeout(timer)
+      worker?.terminate()
+      URL.revokeObjectURL(src)
+    }
+    try {
+      worker = new Worker(src)
+      worker.onmessage = ({ data }) => {
+        stop()
+        if (data.ok) resolve(data)
+        else reject(Error(data.message))
+      }
+      worker.onerror = () => {
+        stop()
+        reject(Error('FBX conversion is unavailable in this browser.'))
+      }
+      worker.postMessage({ buffer, options }, [buffer])
+      timer = setTimeout(() => {
+        stop()
+        reject(Error('FBX conversion took too long. Simplify this model.'))
+      }, 15000)
+    } catch (e) {
+      stop()
+      reject(e)
+    }
+  })
+}
+
 export function artwork(api, { show, issue, close, body, modal }) {
   const { doc, tr } = api
+  let sampleRate = 60
   const configure = clipEditor(api, { show, issue, close, body, modal })
   let courier
   function animatedHero() {
@@ -112,22 +147,33 @@ export function artwork(api, { show, issue, close, body, modal }) {
     }
     importing = true
     try {
-      if (!/\.(png|glb|gltf)$/i.test(file.name)) throw Error('Choose a PNG, GLB or glTF file.')
-      if (file.size > assetLimits.fileBytes) throw Error('Use a file up to 6 MiB.')
+      if (!/\.(png|glb|gltf|fbx)$/i.test(file.name))
+        throw Error('Choose a PNG, GLB, glTF or FBX file.')
+      const fbx = /\.fbx$/i.test(file.name)
+      if (file.size > (fbx ? assetLimits.sourceBytes : assetLimits.fileBytes))
+        throw Error(fbx ? 'Use an FBX up to 10 MiB.' : 'Use a file up to 6 MiB.')
       const data = await file.arrayBuffer()
+      const options = { id: replace ?? 'art1', name: file.name }
+      if (fbx) busy.textContent = 'Converting FBX locally…'
+      const converted = fbx ? await readFBX(data, { ...options, sampleRate }) : null
       if (
         request !== revision ||
         (inModal && (!modal.open || !busy.isConnected)) ||
         version !== doc.revision
       )
         return
-      const record = importAsset(data, { id: replace ?? 'art1', name: file.name })
-      if (!/\.gltf$/i.test(file.name) && !file.name.toLowerCase().endsWith('.' + record.kind))
+      const record = converted?.asset ?? importAsset(data, options)
+      if (
+        !fbx &&
+        !/\.gltf$/i.test(file.name) &&
+        !file.name.toLowerCase().endsWith('.' + record.kind)
+      )
         throw Error('The extension does not match the file contents.')
       if (replace) {
         api.changeArtwork(() => doc.replaceAsset(replace, record))
         close()
       } else place(record, attach, point)
+      if (converted?.warnings.length) api.message(converted.warnings.join(' '), true, 6800)
     } catch (error) {
       if (request !== revision) return
       if (inModal && modal.open) issue(error)
@@ -157,7 +203,7 @@ export function artwork(api, { show, issue, close, body, modal }) {
   }
 
   function picker(attach = false) {
-    const text = attach ? 'Use PNG, GLB or glTF' : 'Import PNG, GLB or glTF'
+    const text = attach ? 'Use PNG, GLB, glTF or FBX' : 'Import PNG, GLB, glTF or FBX'
     const pick = button(text, () => browse({ attach }), 'art', 'artPick bordered')
     pick.id = 'importAsset'
     return pick
@@ -205,9 +251,18 @@ export function artwork(api, { show, issue, close, body, modal }) {
     head.append(picker(attach), el('p', note, 'note'))
     const limits = el(
       'small',
-      'Up to 6 MiB. Embed geometry and PNG textures. Studio packs .gltf into GLB. Sprite edges up to 2,048 px.',
+      'Up to 6 MiB, or 10 MiB for FBX before conversion. Studio converts FBX and glTF to GLB. Embed PNG textures. Sprite edges up to 2,048 px.',
     )
-    head.append(limits)
+    const rates = el('label', 'FBX animation sampling ', 'fbxRate')
+    const rate = el('select')
+    rate.id = 'fbxRate'
+    for (const n of [30, 60, 120]) rate.add(new Option(n + ' Hz', String(n)))
+    rate.value = String(sampleRate)
+    rate.onchange = () => {
+      sampleRate = Number(rate.value)
+    }
+    rates.append(rate)
+    head.append(limits, rates)
     body.append(head)
     const stats = el('div', null, 'artLimits')
     const label = el('span', 'Packed into scene')
@@ -301,7 +356,7 @@ export function artwork(api, { show, issue, close, body, modal }) {
     event.preventDefault()
     const files = event.dataTransfer?.files
     if (files?.length !== 1) {
-      api.message('Drop one local PNG, GLB or glTF.', true)
+      api.message('Drop one local PNG, GLB, glTF or FBX.', true)
       return
     }
     const box = $('canvas').getBoundingClientRect()

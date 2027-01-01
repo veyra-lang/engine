@@ -1,0 +1,47 @@
+// Each invocation owns one particle. Ages are integer tick counts so a
+// small rounding difference in a force cannot move a birth to another tick.
+const POOL = 4096
+
+field spark[POOL] {
+    x: real, y: real, z: real, age: real, life: real, tint: real,
+    vx: real, vy: real, vz: real, dx: real, dy: real, dz: real
+}
+
+pub kernel fn drift(
+    ox: real, oy: real, oz: real, radius: real,
+    ax: real, ay: real, az: real, spread: real,
+    windX: real, windY: real, windZ: real, damping: real,
+    cx: real, cy: real, cz: real, pull: real,
+    spin: real, base: real, restitution: real
+) {
+    each p in spark {
+        let dt = 1.0 / 120.0
+        let birth = clamp(p.age + 2.0 - p.life, 0.0, 1.0)
+        let keep = 1.0 - birth
+        p.age = p.age + 1.0 - birth * p.life
+        let span = radius * (0.3 + 0.7 * p.tint)
+        p.x = keep * p.x + birth * (ox + p.dx * span)
+        p.y = keep * p.y + birth * (oy + p.dy * span)
+        p.z = keep * p.z + birth * (oz + p.dz * span)
+        let x = cx - p.x
+        let y = cy - p.y
+        let z = cz - p.z
+        let f = 1.0 / sqrt(0.0625 + x * x + y * y + z * z)
+        let fx = windX + f * (x * pull - z * spin)
+        let fy = windY + f * y * pull
+        let fz = windZ + f * (z * pull + x * spin)
+        let speed = spread * (0.5 + p.tint)
+        let vx = keep * p.vx + birth * (ax + p.dx * speed)
+        let vy = keep * p.vy + birth * (ay + p.dy * speed)
+        let vz = keep * p.vz + birth * (az + p.dz * speed)
+        p.vx = (vx + fx * dt) * damping
+        p.vy = (vy + fy * dt) * damping
+        p.vz = (vz + fz * dt) * damping
+        p.x += p.vx * dt
+        let next = p.y + p.vy * dt
+        let impact = clamp((base - next) * 100000.0, 0.0, 1.0)
+        p.vy -= impact * (1.0 + restitution) * min(0.0, p.vy)
+        p.y = max(base, next)
+        p.z += p.vz * dt
+    }
+}

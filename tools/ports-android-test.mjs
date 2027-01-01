@@ -17,6 +17,7 @@ const { values } = parseArgs({
     gradle: { type: 'string' },
     apksigner: { type: 'string' },
     packages: { type: 'string' },
+    'local-id': { type: 'boolean' },
     'apksig-jar': { type: 'string' },
     java: { type: 'string' },
     emulator: { type: 'string' },
@@ -26,6 +27,8 @@ assert.ok(values.root && values.out, 'Use --root PORTS_TEST_OUTPUT --out NEW_REP
 const source = resolve(values.root)
 const dest = resolve(values.out)
 const serial = values.emulator
+if (values['local-id'])
+  assert.ok(values.packages, 'Use --local-id only with packages from android-local.mjs.')
 if (serial !== undefined)
   assert.match(serial, /^emulator-\d+$/, 'Choose a dedicated emulator from adb devices.')
 mkdirSync(dest)
@@ -82,7 +85,10 @@ public class Verify {
 `
 
 async function verifyLaunch(apk, base, dir, native, expected) {
-  const { applicationId: id } = JSON.parse(read(join(base, 'manifest.json')))
+  const { applicationId } = JSON.parse(read(join(base, 'manifest.json')))
+  const id = values['local-id']
+    ? applicationId + (native ? '.portable' : '.webview')
+    : applicationId
   assert.match(id, /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/)
   assert.equal(device('get-state').toString().trim(), 'device')
   assert.equal(

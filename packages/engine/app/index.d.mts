@@ -43,7 +43,12 @@ export class Simulation {
 }
 export function stateHash(vm: VM): string
 
-export interface ViewContext {
+export interface PlayerText {
+  language?: import('../locale.mjs').Translator
+  font?: import('../paint/index.mjs').GameFont
+  masks?: import('../paint/index.mjs').PaintMasks
+}
+export interface ViewContext extends PlayerText {
   canvas: HTMLCanvasElement
   project: GameProject
   sim: Simulation
@@ -88,6 +93,7 @@ export interface App {
   pause(): void
   reset(): void
   draw(): void
+  setLocale(locale: string): boolean
   recording(): {
     commands: [number, number][]
     tick: number
@@ -100,5 +106,45 @@ export interface App {
 export function paintView(context: ViewContext): View
 export function startGame(
   game: CompiledGame,
-  options?: { view?: (context: ViewContext) => View; root?: HTMLElement },
+  options?: PlayerText & { view?: (context: ViewContext) => View; root?: HTMLElement },
 ): App
+
+/** Retain and branch a bounded history without bundling a compiler. */
+export class Timeline {
+  constructor(
+    simulation: Simulation,
+    options?: {
+      /** Maximum number of commands in the ring. Default 36000. */
+      capacity?: number
+      /** Snapshot spacing in ticks, 1 to min(600, capacity). Default 30. */
+      interval?: number
+      /** Bytes for checkpoint data, in addition to 4 bytes per command. */
+      maxHistory?: number
+    },
+  )
+  readonly tick: number
+  readonly earliest: number
+  readonly latest: number
+  readonly bytes: number
+  seek(tick: number): number
+  forward(): boolean
+  step(command?: number): boolean
+  /** Inputs after the state at from and up to and including the state at to. */
+  commands(from?: number, to?: number): Int32Array
+  reset(): void
+  dispose(): void
+}
+
+export interface Turns {
+  readonly turn: number
+  readonly remaining: number
+  readonly canBack: boolean
+  readonly canReplay: boolean
+  /** Inject one command and then zeros. Returns the number of completed ticks. */
+  advance(command?: number): number
+  /** Seek to the previous decision, or the start of the retained range. */
+  back(): number
+  /** Follow recorded commands up to the next decision or the end of history. */
+  replay(): number
+}
+export function createTurns(timeline: Timeline, options: { every: number; first?: number }): Turns

@@ -156,3 +156,61 @@ export function placementForm({ api, host, template, instance, bind, button, fie
   }
   host.append(form)
 }
+
+// A member can itself be a composition. Reusing the placement fields keeps
+// local offsets, coordinate limits and small-screen behavior consistent.
+export function nestingForm({ templates, host, field, button, name, mode, accept }) {
+  const form = el('form', null, 'pf-place')
+  const choices = templates.map(t => [t.id, t.name + ' · ' + t.id])
+  const base = choose('pfBase', choices)
+  const child = choose('pfChild', choices, templates.at(-1).id)
+  const anchor = choose('pfAnchor', [])
+  const axes = mode === '3d' ? ['X', 'Y', 'Z'] : ['X', 'Y']
+  const offsets = el('fieldset', null, 'pf-vector')
+  offsets.append(el('legend', 'Offset in the parent · metres'))
+  const coords = axes.map(axis => {
+    const control = number('pfOffset' + axis, axis === 'X' ? 1 : 0)
+    offsets.append(field(axis, control))
+    return [axis.toLowerCase(), control]
+  })
+  const summary = el('p', null, 'pf-mono')
+  function inspect() {
+    const t = templates.find(v => v.id === base.value),
+      u = templates.find(v => v.id === child.value)
+    summary.textContent =
+      'Parts ' +
+      (t.nodes.length + u.nodes.length) +
+      ' · Rules ' +
+      (t.actions.length + u.actions.length) +
+      ' · External targets ' +
+      (t.ports.length + u.ports.length)
+  }
+  base.onchange = () => {
+    anchor.replaceChildren()
+    for (const n of templates.find(t => t.id === base.value).nodes)
+      anchor.add(new Option(n.name + ' · ' + n.id, n.id))
+    inspect()
+  }
+  child.onchange = inspect
+  base.onchange()
+  const submit = button('pfCombine', 'Create nested component', () => {}, 'primary')
+  submit.type = 'submit'
+  form.append(
+    field('Component name', name),
+    field('Parent component', base),
+    field('Attach to part', anchor),
+    field('Child component', child),
+    offsets,
+    summary,
+    submit,
+  )
+  form.onsubmit = event => {
+    event.preventDefault()
+    const at = Object.fromEntries(coords.map(([key, input]) => [key, input.valueAsNumber]))
+    accept(name.value, [
+      { key: 'a', template: base.value },
+      { key: 'b', template: child.value, parent: 'a', part: anchor.value, at },
+    ])
+  }
+  host.append(form)
+}

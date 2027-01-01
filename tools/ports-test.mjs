@@ -265,6 +265,22 @@ for (const id of examples) {
   }
   assert.equal(checkExport(path).verified, true)
   const binaries = manifest.artifacts.filter(a => /^(linux-|win32-|macos)/.test(a.type))
+  if (values.zig) {
+    const elf = bytes(get('linux-x64', 'Game'))
+    assert.equal(elf.readUInt32BE(0), 0x7f454c46)
+    assert.equal(elf.readUInt16LE(18), 62)
+    const start = Number(elf.readBigUInt64LE(32)),
+      stride = elf.readUInt16LE(54)
+    for (let i = 0; i < elf.readUInt16LE(56); i++) {
+      const pos = start + i * stride
+      if (elf.readUInt32LE(pos) !== 1 || elf.readBigUInt64LE(pos + 32) !== 0n) continue
+      assert.equal(
+        elf.readBigUInt64LE(pos + 16) % 4096n,
+        0n,
+        'Unaligned zero-fill ELF segment for ' + id,
+      )
+    }
+  }
   metrics.push({
     id,
     ticks: final.tick,

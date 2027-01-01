@@ -64,6 +64,12 @@ VGP_API int vgp_open(vgp_game **out, const vgp_options *options, const void *art
 VGP_API void vgp_close(vgp_game *game);
 VGP_API int vgp_reset(vgp_game *game);
 VGP_API const vgp_layout *vgp_size(const vgp_game *game);
+/* Reframe a Stage for the available display pixels, up to 32768 per
+ * axis. The original pixel count caps the new image. Existing colour,
+ * depth and light buffers are reused. Pass (0,0) for the original frame.
+ * Boards retain their logical coordinates. Query vgp_size afterwards.
+ * No ticks or contacts are consumed. */
+VGP_API int vgp_viewport(vgp_game *game, uint32_t width, uint32_t height);
 VGP_API int vgp_pause(vgp_game *game, int paused);
 VGP_API int vgp_paused(const vgp_game *game);
 VGP_API void vgp_clear(vgp_game *game);

@@ -108,6 +108,17 @@ export function artwork(input, code) {
       assets.get(g.asset) ?? -1,
       quoted(g.text),
       row(...(points.length ? points.map(value) : [0])),
+      row(
+        ...[
+          g.sheet?.columns ?? 1,
+          g.sheet?.rows ?? 1,
+          g.sheet?.first ?? 0,
+          g.sheet?.count ?? 1,
+          g.sheet?.ticks ?? 1,
+          ['loop', 'once', 'pingpong', 'value'].indexOf(g.sheet?.mode ?? 'loop'),
+          ...(g.slice ?? [0, 0, 0, 0]),
+        ].map(value),
+      ),
     )
   })
   const metrics = m.values.flatMap((v, i) =>

@@ -1,0 +1,48 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "backend": "WebGPU",
+    "mean": 3.17,
+    "ref": 3.174986552251655,
+    "tick": 266,
+    "pixels": [
+      1047,
+      764
+    ],
+    "max": 262144,
+    "profiles": 3,
+    "widths": [
+      1360,
+      844,
+      390,
+      320
+    ],
+    "drag": true,
+    "reload": true,
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "backend": "WebGL 2 · Wasm",
+    "mean": 3.17,
+    "ref": 3.174986552251655,
+    "tick": 266,
+    "pixels": [
+      1047,
+      764
+    ],
+    "max": 262144,
+    "profiles": 3,
+    "widths": [
+      1360,
+      844,
+      390,
+      320
+    ],
+    "drag": true,
+    "reload": true,
+    "errors": []
+  }
+]

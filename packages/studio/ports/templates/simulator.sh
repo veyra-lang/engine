@@ -10,6 +10,9 @@ xcrun --sdk iphonesimulator clang -target "$arch-apple-ios15.0-simulator" \
   -fobjc-arc -DVEYRA_TEST=1 -Wno-deprecated-declarations -O2 GameApp.m \
   -framework Foundation -framework CoreGraphics -framework UIKit -framework WebKit -o "$out/Game"
 cp Info.plist game.html "$out/"
+# Match the Xcode target's phone and tablet families. This standalone
+# clang build does not have Xcode's Info.plist processing step.
+plutil -insert UIDeviceFamily -json '[1,2]' "$out/Info.plist"
 plutil -lint "$out/Info.plist"
 codesign --force --sign - "$out"
 codesign --verify --strict "$out"

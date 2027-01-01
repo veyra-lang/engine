@@ -1,6 +1,6 @@
 import { hasDepthMotion } from '../../packages/engine/scene.mjs'
 import { StageView } from '../../packages/engine/view.mjs'
-import { stepRate, maxFrame, maxKeys } from '../../packages/engine/motion.mjs'
+import { stepRate, maxFrame, maxKeys, retimeTrack } from '../../packages/engine/motion.mjs'
 import { previewScene, preset, samplePath } from './animation-model.mjs'
 import { trail } from './path-trail.mjs'
 import { curveChart } from './animation-chart.mjs'
@@ -132,6 +132,8 @@ export function animate(api) {
       p = keys[chosen]
     const first = chosen === 0
     $('pathMode').value = path.track.mode
+    $('pathDuration').min = seconds(keys.length - 1)
+    $('pathDuration').value = String(seconds(path.last.frame))
     $('pathSeek').max = path.last.frame
     $('pathWhich').replaceChildren(
       ...keys.map(
@@ -393,6 +395,16 @@ export function animate(api) {
     listen('pathTarget', 'change', () => selectTarget(picker.value))
     listen('pathSeek', 'input', e => seek(+e.target.value))
     listen('pathWhich', 'change', e => choose(+e.target.value))
+    listen('pathDuration', 'change', event => {
+      const frames = Math.round(event.target.valueAsNumber * stepRate)
+      try {
+        if (frames !== path.last.frame) replace(retimeTrack(path.track, frames), chosen)
+        event.target.value = String(seconds(path.last.frame))
+      } catch (error) {
+        event.target.value = String(seconds(path.last.frame))
+        report(error)
+      }
+    })
     listen('pathSeconds', 'change', e =>
       edit(keys => {
         keys[chosen].frame = Math.round(e.target.valueAsNumber * stepRate)

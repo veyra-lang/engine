@@ -1,3 +1,5 @@
+import { moduleBytes } from '../app/binary.mjs'
+import { release, resetOwners, restoreOwners, saveOwners } from './ownership.mjs'
 import { instantiate } from '@veyra-lang/veyra'
 import { loadState, saveState, stateHash, stateParts } from '../app/state.mjs'
 import { physics3Kernel } from './source.mjs'
@@ -14,7 +16,7 @@ export function physics3Source(logic = '', limits = {}) {
 const all = 0x7fffffff,
   far = 1e6
 const kinds = ['static', 'dynamic', 'kinematic'],
-  shapes = ['none', 'sphere', 'capsule', 'box', 'plane'],
+  shapes = ['none', 'sphere', 'capsule', 'box', 'plane', 'compound'],
   links = ['none', 'ball', 'hinge', 'distance']
 function integer(value, name, min, max) {
   if (!Number.isInteger(value) || value < min || value > max)
@@ -66,10 +68,33 @@ export function bindPhysics3(vm) {
       .filter(key => key.startsWith('p3Body.'))
       .map(key => [key.slice(7), a[key]]),
   )
+  const live = lane.alive
+  const bodyLimit = lane.x.length - 1
+  const contact = e.p3Touching
   const body = id => {
-    integer(id, 'body', 0, lane.x.length - 1)
-    if (id && !lane.alive[id]) throw RangeError('Body ' + id + ' does not exist.')
+    integer(id, 'body', 0, bodyLimit)
+    if (id && live[id] !== 1) throw RangeError('Body ' + id + ' does not exist.')
     return id
+  }
+  // The common cases have zero or one link per endpoint. Answer from
+  // the same live lanes as the solver, without a host-to-Wasm call. Leave
+  // longer lists to the Veyra routine. Nothing survives a restore or edit.
+  const head = lane.pairs
+  const left = a['p3Pair.a'],
+    right = a['p3Pair.b'],
+    active = a['p3Pair.touch'],
+    next = a['p3Pair.next']
+  function touching(one, two) {
+    if (!Number.isInteger(one) || live[one] !== 1) body(one)
+    if (!Number.isInteger(two) || live[two] !== 1) body(two)
+    if (!one || !two || one === two) return false
+    const x = head[one],
+      y = head[two]
+    if (x < 0 && y < 0) return false
+    if (x >= 0 && active[x] === 1 && (left[x] === two || right[x] === two)) return true
+    if (y >= 0 && active[y] === 1 && (left[y] === one || right[y] === one)) return true
+    if ((x >= 0 && next[x] >= 0) || (y >= 0 && next[y] >= 0)) return !!contact(one, two)
+    return false
   }
   const joint = id => {
     integer(id, 'joint', 0, a['p3Joint.a'].length - 1)
@@ -114,6 +139,10 @@ export function bindPhysics3(vm) {
       vector(rotation, 'rotation', 4)
       if (Math.hypot(...rotation) < 0.001) throw RangeError('rotation must not be zero.')
     }
+    if (velocity) vector(velocity, 'velocity')
+    if (spin) vector(spin, 'spin')
+    if (mass === 0 && !kinematic && (velocity || spin))
+      throw RangeError('A static body has no velocity or spin.')
     const id = make(position, mass)
     if (id < 0)
       throw RangeError(
@@ -130,6 +159,91 @@ export function bindPhysics3(vm) {
     if (spin) world.setSpin(id, spin)
     return id
   }
+  function piece(input) {
+    const { shape: kind, offset = [0, 0, 0], rotation = [0, 0, 0, 1] } = input
+    const own =
+      kind === 'box'
+        ? ['size']
+        : kind === 'capsule'
+          ? ['radius', 'height']
+          : kind === 'sphere'
+            ? ['radius']
+            : null
+    if (!own) throw RangeError('Use a sphere, capsule or box in a compound body.')
+    known(input, ['shape', 'offset', 'rotation', 'weight', ...own])
+    const [x, y, z] = vector(offset, 'offset')
+    for (const n of offset) scalar(n, 'offset', -10000, 10000)
+    const q = vector(rotation, 'part rotation', 4),
+      norm = Math.hypot(...q)
+    if (norm < 0.001) throw RangeError('Part rotation must not be zero.')
+    const [qx, qy, qz, qw] = Array.from(q, u => u / norm)
+    const weight = input.weight === undefined ? 0 : scalar(input.weight, 'part weight', 1e-9)
+    let hx = 0,
+      hy = 0,
+      hz = 0
+    const dimension = n => {
+      scalar(n, 'part size', 0.0001, 10000)
+      if (Math.fround(n) <= Math.fround(0.0001)) throw RangeError('Part is too small.')
+      return n
+    }
+    if (kind === 'box') {
+      const size = vector(input.size ?? [1, 1, 1], 'part dimensions')
+      hx = dimension(size[0] / 2)
+      hy = dimension(size[1] / 2)
+      hz = dimension(size[2] / 2)
+    } else {
+      hx = dimension(input.radius ?? (kind === 'capsule' ? 0.25 : 0.5))
+      if (kind === 'capsule')
+        hy = scalar((input.height ?? 1) / 2 - hx, 'capsule half segment', 0, 10000)
+    }
+    return { shape: shapes.indexOf(kind), x, y, z, qx, qy, qz, qw, hx, hy, hz, weight }
+  }
+  function compound(options) {
+    const items = options.parts
+    if (!e.p3Compound) throw TypeError('This physics module has no compound support.')
+    if (!Array.isArray(items) || !items.length || items.length > 16)
+      throw RangeError('Use 1–16 compound parts.')
+    const data = Array.from(items, piece)
+    return shape(
+      (position, mass) => {
+        const lanes = Object.keys(data[0]).map(k => [k, a['p3Piece.' + k]])
+        const old = lanes.map(([, buffer]) => buffer.slice(0, data.length))
+        try {
+          for (const [key, buffer] of lanes)
+            for (let j = 0; j < data.length; j++) buffer[j] = data[j][key]
+          const id = e.p3Compound(...position, mass, data.length)
+          if (id < 0 && !get('p3Overflow'))
+            throw RangeError('Choose a well-conditioned compound shape and mass.')
+          return id
+        } finally {
+          lanes.forEach(([, buffer], i) => buffer.set(old[i]))
+        }
+      },
+      options,
+      ['parts'],
+    )
+  }
+  function components(id) {
+    if (lane.shape[body(id)] !== 5) return []
+    const result = []
+    for (let i = a['p3Mount.next'][id]; i; i = a['p3Mount.next'][i]) {
+      const local = key => a['p3Mount.' + key][i]
+      const kind = shapes[lane.shape[i]]
+      result.push({
+        shape: kind,
+        offset: ['x', 'y', 'z'].map(local),
+        rotation: ['qx', 'qy', 'qz', 'qw'].map(local),
+        ...(kind === 'box'
+          ? { size: [lane.hx[i] * 2, lane.hy[i] * 2, lane.hz[i] * 2] }
+          : {
+              radius: lane.hx[i],
+              ...(kind === 'capsule' ? { height: 2 * (lane.hx[i] + lane.hy[i]) } : {}),
+            }),
+      })
+    }
+    return result
+  }
+
   function link(id, { strength = 0 }) {
     if (id < 0)
       throw RangeError('Join two different bodies, one of them dynamic, within the joint capacity.')
@@ -166,6 +280,7 @@ export function bindPhysics3(vm) {
     },
     reset() {
       e.p3Reset()
+      resetOwners(vm)
     },
     configure({
       hz = get('p3Rate'),
@@ -178,6 +293,7 @@ export function bindPhysics3(vm) {
         ...vector(gravity, 'gravity'),
       )
     },
+    ...(e.p3Compound ? { compound, components } : {}),
     sphere(options) {
       const radius = scalar(options.radius ?? 0.5, 'radius', 0)
       return shape((p, m) => e.p3Sphere(...p, radius, m), options, ['radius'])
@@ -292,6 +408,7 @@ export function bindPhysics3(vm) {
     wake: id => e.p3Wake(body(id)),
     remove(id) {
       did(e.p3Remove(body(id)), 'The world body stays.')
+      release(vm, id)
     },
     ray(origin, direction, { reach = 1000, layers = all, skip = 0 } = {}) {
       const id = e.p3Ray(
@@ -304,25 +421,31 @@ export function bindPhysics3(vm) {
       if (id < 0) return null
       return {
         body: id,
+        ...(e.p3HitPart?.value >= 0 ? { part: e.p3HitPart.value } : {}),
         distance: get('p3HitDistance'),
         point: [get('p3HitX'), get('p3HitY'), get('p3HitZ')],
         normal: [get('p3HitNX'), get('p3HitNY'), get('p3HitNZ')],
       }
     },
-    touching: (one, two) => !!e.p3Touching(body(one), body(two)),
+    touching,
     /** Touches that began in the last step. */
     events() {
       const v = name => a['p3Event.' + name]
       return Array.from({ length: get('p3Events') }, (_, i) => ({
         a: v('a')[i],
         b: v('b')[i],
+        ...(v('partA')?.[i] >= 0 ? { partA: v('partA')[i] } : {}),
+        ...(v('partB')?.[i] >= 0 ? { partB: v('partB')[i] } : {}),
         point: [v('x')[i], v('y')[i], v('z')[i]],
         normal: [v('nx')[i], v('ny')[i], v('nz')[i]],
         speed: v('speed')[i],
       }))
     },
-    snapshot: () => saveState(parts),
-    restore: saved => loadState(parts, saved),
+    snapshot: () => saveOwners(vm, saveState(parts)),
+    restore(saved) {
+      loadState(parts, saved)
+      restoreOwners(vm, saved)
+    },
   }
   return world
 }
@@ -332,9 +455,11 @@ export const world3Limits = Object.freeze({ bodies: 2048, pairs: 12288, joints: 
 let module
 /** A ready world for JavaScript games. Needs no compiler, also in a browser. */
 export function createWorld3(options) {
-  module ??= new WebAssembly.Module(Uint8Array.from(atob(bytes), c => c.charCodeAt(0)))
+  module ??= new WebAssembly.Module(moduleBytes(bytes))
   const world = bindPhysics3(instantiate(module))
   world.reset()
   if (options) world.configure(options)
   return world
 }
+
+export { createTriangleSurface } from './surface.mjs'

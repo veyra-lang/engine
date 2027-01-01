@@ -1,3 +1,5 @@
+import { fontStyle } from './font.mjs'
+import { drawSprite, spriteHit } from './sprite.mjs'
 import { decodeAsset } from '../assets/index.mjs'
 import { caption, clamp, dimensions, finite, tau, vertices } from './geometry.mjs'
 import { layer, mix } from './surface.mjs'
@@ -7,7 +9,7 @@ const disc = (g, x, y, r) => {
   g.beginPath()
   g.arc(x, y, r, 0, tau)
 }
-function shape(g, s, w, h, r) {
+export function shapePath(g, s, w, h, r) {
   g.beginPath()
   if (s.kind === 'disc' || s.kind === 'ring') g.arc(0, 0, r, 0, tau)
   else if (s.kind === 'rect') g.roundRect(-w * 0.5, -h * 0.5, w, h, r)
@@ -90,7 +92,7 @@ function material(g, s, w, h, r, scale) {
   if (ring && s.strokeWidth <= 0) return
   const c = s.color,
     finish = s.finish
-  shape(g, s, w, h, r)
+  shapePath(g, s, w, h, r)
   g.lineJoin = 'round'
   if (s.glow > 0) {
     g.save()
@@ -123,7 +125,7 @@ function material(g, s, w, h, r, scale) {
   const side = Math.min(w, h)
   if (finish === 'stone' && side > 3) {
     stone(g, s, w, h)
-    shape(g, s, w, h, r)
+    shapePath(g, s, w, h, r)
   }
   if (dressed && side > 2) {
     g.save()
@@ -183,7 +185,7 @@ function material(g, s, w, h, r, scale) {
       g.stroke()
     }
     g.restore()
-    shape(g, s, w, h, r)
+    shapePath(g, s, w, h, r)
   }
   if (s.stroke && s.strokeWidth > 0) {
     g.lineJoin = 'round'
@@ -259,7 +261,7 @@ function atlas(canvas) {
   }
 }
 
-export function painting(canvas) {
+export function painting(canvas, font) {
   const materials = atlas(canvas)
   const sprites = new Map()
   let project,
@@ -293,8 +295,7 @@ export function painting(canvas) {
   function sample(s, x, y) {
     const info = sprite(s.asset)
     if (!info || x < 0 || y < 0 || x >= 1 || y >= 1) return false
-    const { width, height } = info.sheet
-    return info.pixels[(Math.floor(x * width) + width * Math.floor(y * height)) * 4 + 3] > 0
+    return spriteHit(info, s, x, y)
   }
   function draw(g, s, unit) {
     if (s.alpha <= 0 || (s.kind === 'ring' && !(s.strokeWidth > 0))) return
@@ -308,7 +309,7 @@ export function painting(canvas) {
       g.save()
       g.translate(s.shadow * 0.28, s.shadow)
       if (s.angle) g.rotate(s.angle)
-      shape(g, s, w, h, r)
+      shapePath(g, s, w, h, r)
       if (s.kind === 'ring') {
         g.strokeStyle = '#06282c55'
         g.lineWidth = s.strokeWidth
@@ -324,7 +325,7 @@ export function painting(canvas) {
       const text = caption(s.text, s.value)
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      g.font = '700 ' + h + 'px system-ui, sans-serif'
+      g.font = fontStyle(font, h, 700)
       if (s.shadow || s.glow) {
         g.shadowColor = s.glow ? s.color : '#0d141a77'
         g.shadowBlur = Math.min(128, unit * (s.glow || s.shadow))
@@ -345,11 +346,11 @@ export function painting(canvas) {
           g.shadowBlur = Math.min(128, unit * (s.glow || s.shadow))
           g.shadowOffsetY = s.shadow * unit
         }
-        g.drawImage(image, -w * 0.5, -h * 0.5, w, h)
+        drawSprite(g, image, s, w, h)
       }
     } else {
       if (s.finish === 'stone' && water && s.kind !== 'ring') {
-        shape(g, s, w, h, r)
+        shapePath(g, s, w, h, r)
         surf(g, time, s.index, Math.min(w, h))
       }
       const cached =

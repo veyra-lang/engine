@@ -401,9 +401,30 @@ async function run(width, height, id) {
       const [chooser] = await Promise.all([p.waitForEvent('filechooser'), hit('#import')])
       await chooser.setFiles({ name: 'flag.png', mimeType: 'image/png', buffer: image })
       await p.locator('#prop-asset').waitFor()
+      for (const [key, val] of [
+        ['sheet-columns', '3'],
+        ['sheet-rows', '2'],
+        ['sheet-ticks', '6'],
+        ['slice-0', '4'],
+      ]) {
+        const field = p.locator('#prop-' + key)
+        await field.fill(val)
+        await field.press('Tab')
+      }
+      await p.locator('#prop-sheet-mode').selectOption('pingpong')
+      await layout('sprite settings')
       const changed = await readProject()
       assert.equal(changed.assets.length, 1)
       assert.equal(changed.graphics.at(-1).width, 72)
+      assert.deepEqual(changed.graphics.at(-1).sheet, {
+        columns: 3,
+        rows: 2,
+        first: 0,
+        count: 6,
+        ticks: 6,
+        mode: 'pingpong',
+      })
+      assert.deepEqual(changed.graphics.at(-1).slice, [4, 0, 0, 0])
       verify((await get('offline')).toString(), changed)
     } else if (id === 'prism') {
       await nav('tune')

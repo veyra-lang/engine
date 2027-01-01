@@ -1,7 +1,10 @@
+import { packModule, packVariants } from './lib/module-blocks.mjs'
+import { compoundKernel } from './compound-kernel.mjs'
 import { readFileSync as read, writeFileSync as write, existsSync } from 'node:fs'
 import { displaySource } from './style.mjs'
 import { compile } from '../vendor/veyra/src/index.mjs'
 import { directory } from './directory.mjs'
+import { withVehicles } from '../packages/engine/physics3/vehicle-layout.mjs'
 import { assemble } from '../packages/engine/physics3/layout.mjs'
 
 const root = new URL('../packages/engine/physics3/', import.meta.url)
@@ -20,8 +23,80 @@ persist('source.mjs', intro + 'export const physics3Kernel = ' + JSON.stringify(
 const sizes = { bodies: 2048, pairs: 12288, joints: 256, events: 256 }
 const program = compile(assemble(kernel, '', sizes), { simd: false, maxBytes: 64 << 20 })
 const bytes = directory(program.bytes, { library: true })
-persist(
-  'bytes.mjs',
-  intro + 'export const bytes = ' + JSON.stringify(Buffer.from(bytes).toString('base64')) + '\n',
-)
+persist('bytes.mjs', intro + 'export const bytes = ' + JSON.stringify(packModule(bytes)) + '\n')
 console.log('3D physics', bytes.length, 'bytes')
+
+const addition = displaySource(read(new URL('compound.vey', root), 'utf8'), 'compound.vey')
+persist('compound.vey', addition)
+const expanded = compoundKernel(kernel, addition)
+const compound = compile(assemble(expanded, '', sizes), { simd: false, maxBytes: 64 << 20 })
+const solid = directory(compound.bytes, { library: true })
+persist(
+  'compound-source.mjs',
+  intro + 'export const fullKernel = ' + JSON.stringify(expanded) + '\n',
+)
+persist(
+  'compound-bytes.mjs',
+  intro + 'export const bytes = ' + JSON.stringify(packModule(solid)) + '\n',
+)
+console.log('3D compound shapes', solid.length, 'bytes')
+const vehicles = displaySource(read(new URL('vehicle.vey', root), 'utf8'), 'vehicle.vey')
+persist('vehicle.vey', vehicles)
+persist(
+  'vehicle-source.mjs',
+  intro + 'export const vehicleKernel = ' + JSON.stringify(vehicles) + '\n',
+)
+const car = compile(
+  withVehicles(expanded, vehicles, '', { bodies: 256, pairs: 1536, joints: 128, events: 256 }),
+  { simd: false, maxBytes: 64 << 20 },
+)
+const bin = directory(car.bytes, { library: true })
+persist(
+  'vehicle-bytes.mjs',
+  intro + 'export const bytes = ' + JSON.stringify(packModule(bin)) + '\n',
+)
+console.log('3D vehicles', bin.length, 'bytes')
+
+// A small optional ray module uses the live kernel's exact same tests.
+// Pull in named functions with their entire body. A missing or repeated
+// symbol must fail generation rather than silently change a distribution.
+function declaration(source, name) {
+  const found = [...source.matchAll(new RegExp('^fn ' + name + '\\(', 'gm'))]
+  if (found.length !== 1) throw Error('Expected one physics function ' + name)
+  const offset = found[0].index
+  const end = source.indexOf('\n}', offset)
+  if (end < 0) throw Error('Missing end of ' + name)
+  return source.slice(offset, end + 2)
+}
+const rays = displaySource(read(new URL('rays.vey', root), 'utf8'), 'rays.vey')
+persist('rays.vey', rays)
+const common = [
+  ...['P3_SPHERE', 'P3_CAPSULE', 'P3_BOX', 'P3_PLANE', 'P3_COMPOUND', 'P3_FAR'].map(name => {
+    const value = expanded.match(new RegExp('^const ' + name + ' = .+$', 'm'))
+    if (!value) throw Error('Missing constant ' + name)
+    return value[0]
+  }),
+  ...[
+    'p3Axes',
+    'p3World',
+    'p3PartTransform',
+    'p3RayLength',
+    'p3RayResult',
+    'p3RayBall',
+    'p3RayBox',
+    'p3RayCapsule',
+    'p3RayShape',
+  ].map(name => declaration(expanded, name)),
+].join('\n')
+const kernels = {}
+for (const n of [256, 2048, 16384]) {
+  const code = rays.replace(/^const P3_BODIES = \d+$/m, 'const P3_BODIES = ' + n)
+  const raw = compile(code + '\n' + common, { simd: false, maxBytes: 8 << 20 })
+  const out = directory(raw.bytes, { library: true })
+  kernels[n] = out
+  console.log('Ray index', n, out.length, 'bytes')
+}
+persist(
+  'ray-bytes.mjs',
+  intro + 'export const kernels = ' + JSON.stringify(packVariants(kernels)) + '\n',
+)

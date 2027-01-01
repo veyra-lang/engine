@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#163e39">
+<link rel="icon" href="__FAVICON__">
+<title>Общая сцена · Veyra</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="brand"><!--MARK--><b>Veyra</b><span>Общая сцена</span></div>
+ <div class="people"><span id="badge">1</span><span id="who">Подключение</span></div>
+ <nav aria-label="Работа с проектом">
+ <button id="invite"><svg viewBox="0 0 24 24"><path d="M15 20q0-6-7-6t-7 6m17-5v-8m-4 4h8"/><circle cx="8" cy="7" r="4"/></svg><span>Второе окно</span></button>
+ <button id="load" title="Открыть сцену или проект Studio" aria-label="Открыть проект"><svg viewBox="0 0 24 24"><path d="M3 7v12h18V8H11L8 5H3zM3 11h18"/></svg><span>Открыть</span></button>
+ <input type="file" hidden accept="application/json,.json" id="file">
+ <button id="save" disabled title="Сохранить общую версию для Studio"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Сохранить</button>
+ </nav>
+</header>
+<main>
+ <aside id="library" aria-label="Дерево объектов">
+  <h2>Объекты <span id="count"></span></h2>
+  <div id="tree"></div>
+ </aside>
+ <section id="world" aria-label="Общая сцена">
+  <div id="viewport">
+    <div id="stage" tabindex="0" role="application" aria-label="Сцена. Поворот стрелками, масштаб плюсом и минусом"></div>
+    <div id="heading"><h1 id="title">Общая сцена</h1><div id="version">Загрузка</div></div>
+    <div class="camera">
+      <button id="in" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="out" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="home" aria-label="Исходный вид"><svg viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="4"/></svg></button>
+      <button id="grid" aria-label="Сетка" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 3v18m8-18v18M3 8h18M3 16h18"/></svg></button>
+    </div>
+    <div id="notice" role="status"></div>
+  </div>
+  <div id="ledger"><div class="bar">
+    <h2>История сцены</h2>
+    <div class="buttons">
+    <button id="undo" disabled title="Отменить свою правку (⌘ Z)"><svg viewBox="0 0 24 24"><path d="m9 6-5 5 5 5m-5-5h10q6 0 6 6v1"/></svg>Отменить</button>
+    <button id="redo" disabled title="Повторить свою правку (⌘ ⇧ Z)" aria-label="Повторить"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5m5-5H10q-6 0-6 6v1"/></svg></button>
+    </div>
+  </div><div id="protection"></div><ol id="log" aria-live="polite"></ol></div>
+ </section>
+ <aside id="inspector" aria-label="Свойства объекта">
+  <div id="compact"><label>Объект<select id="chooser"></select></label></div>
+  <h2>Свойства <span id="kind"></span></h2>
+  <form id="form">
+    <fieldset id="fields" disabled>
+    <label>Название<input type="text" id="name" maxlength="64" autocomplete="off" required></label>
+    <div class="colors">
+      <label>Цвет<input id="color" type="color" aria-label="Произвольный цвет"></label>
+      <div id="palette" aria-label="Палитра"></div>
+    </div>
+    <h3>Положение</h3>
+    <div class="triple">
+      <label>X<input id="x" type="number" step="any" min="-4096" max="4096" required></label>
+      <label>Y<input id="y" type="number" step="any" min="-4096" max="4096" required></label>
+      <label>Z<input id="z" type="number" step="any" min="-4096" max="4096" required></label>
+    </div>
+    <h3>Размер</h3>
+    <div class="triple">
+      <label>Ширина<input id="width" type="number" step="any" min="0.05" max="160" required></label>
+      <label>Высота<input id="height" type="number" step="any" min="0.05" max="160" required></label>
+      <label>Глубина<input id="depth" type="number" step="any" min="0.05" max="160" required></label>
+    </div>
+    </fieldset>
+    <div id="conflict" role="alert" hidden>
+      <b>Правки совпали по свойству</b>
+      <div id="diff"></div>
+      <button id="accept" type="button">Принять общее значение</button>
+      <button id="overwrite" type="button">Применить мой черновик</button>
+    </div>
+    <div id="actions"><button id="apply" type="submit" disabled>Применить</button><button id="cancel" type="button" disabled>Сбросить</button></div>
+  </form>
+  <p id="hint">Выберите предмет, потяните его по сцене или измените свойства. Нажмите «Применить», чтобы показать правку второму участнику.</p>
+  <details><summary>Как работать вдвоём</summary>
+   <p id="guide">Нажмите «Второе окно» и поставьте окна рядом. Оба работают на этом устройстве. Оставьте первое окно открытым до сохранения.</p>
+   <p>Можно менять разные свойства одновременно. При совпадении выберите нужное значение. Отмена затрагивает только ваши правки.</p>
+   <p>Чтобы повернуть камеру, потяните фон. Удерживайте Shift при перемещении объекта по высоте.</p>
+   <p>«Сохранить» скачивает общую версию в JSON. Откройте файл в Studio 3D, чтобы запустить игру.</p>
+   <details><summary>Лицензии</summary><pre>/*CREDITS*/</pre></details>
+  </details>
+ </aside>
+</main>
+<script>/*APP*/</script>
+</body></html>

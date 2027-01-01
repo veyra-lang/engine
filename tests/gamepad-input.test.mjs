@@ -288,3 +288,112 @@ test('the browser reader is lazy, single-owner and neutral across interruption',
     else globalThis.window = previous
   }
 })
+
+test('only the active standard controller receives local rumble and losing control cancels pending feedback', async () => {
+  const d = display(),
+    previous = globalThis.window
+  globalThis.window = d.host
+  const reader = watchGamepad()
+  try {
+    assert.equal(await reader.rumble(), false)
+    assert.equal(d.calls, 0)
+    const played = [],
+      finished = []
+    let stopped = 0
+    const motor = {
+      playEffect(kind, options) {
+        played.push([kind, options])
+        return new Promise(ok => finished.push(ok))
+      },
+      reset() {
+        stopped++
+        return Promise.reject(Error('No longer focused'))
+      },
+    }
+    const idle = pad(),
+      active = pad([0.7])
+    Object.defineProperty(idle, 'vibrationActuator', {
+      get() {
+        throw Error('not the active gamepad')
+      },
+    })
+    active.vibrationActuator = motor
+    d.host.pads = [idle, null, active]
+    d.send('gamepadconnected')
+    d.poll()
+    assert.equal(reader.read().move, Pad.right)
+    const frame = reader.read()
+    const first = reader.rumble({ duration: 90, weak: 0.2, strong: 0.6 })
+    const second = reader.rumble()
+    assert.deepEqual(played[0], [
+      'dual-rumble',
+      { duration: 90, weakMagnitude: 0.2, strongMagnitude: 0.6 },
+    ])
+    finished[0]('complete')
+    finished[1]('complete')
+    assert.equal(await first, false)
+    assert.equal(await second, true)
+    assert.deepEqual(reader.read(), frame)
+    for (const opt of [
+      { duration: 0 },
+      { duration: 5001 },
+      { weak: Infinity },
+      { strong: NaN },
+      { weak: -1 },
+      { strong: 2 },
+    ])
+      await assert.rejects(reader.rumble(opt), RangeError)
+    const cancelled = reader.rumble()
+    d.hide(true)
+    assert.equal(stopped, 1)
+    finished[2]('complete')
+    assert.equal(await cancelled, false)
+    assert.equal(await reader.rumble(), false)
+    d.hide(false)
+    d.host.pads[2] = pad()
+    d.poll()
+    d.host.pads[2] = active
+    d.poll()
+    const switched = reader.rumble()
+    d.send('pointerdown')
+    finished[3]('preempted')
+    assert.equal(await switched, false)
+    assert.equal(stopped, 2)
+    reader.stopRumble()
+    assert.equal(stopped, 2)
+  } finally {
+    reader.dispose()
+    if (previous === undefined) delete globalThis.window
+    else globalThis.window = previous
+  }
+})
+test('controller without haptics or a rejected request leaves the gameplay reader usable', async () => {
+  const d = display(),
+    previous = globalThis.window
+  globalThis.window = d.host
+  const reader = watchGamepad()
+  try {
+    const active = pad([1, 0])
+    d.host.pads = [active]
+    d.send('gamepadconnected')
+    d.poll()
+    assert.equal(await reader.rumble(), false)
+    active.vibrationActuator = {
+      playEffect: async () => {
+        throw Error('not supported')
+      },
+    }
+    assert.equal(await reader.rumble(), false)
+    active.vibrationActuator = {
+      playEffect: () => {
+        throw Error('denied')
+      },
+    }
+    assert.equal(await reader.rumble(), false)
+    assert.equal(reader.read().leftX, 1)
+  } finally {
+    reader.dispose()
+    if (previous === undefined) delete globalThis.window
+    else globalThis.window = previous
+  }
+})

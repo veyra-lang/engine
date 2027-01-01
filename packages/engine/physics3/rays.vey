@@ -1,0 +1,295 @@
+// A read-only view of the poses captured by refresh(). Movement in the
+// live world cannot change a running query. This separate module keeps
+// all tree storage and query scratch out of the physics replay state.
+// The build adds the shared shape and compound transform functions.
+const P3_BODIES = 2048
+const Q_WIDTH = 2
+const Q_CAPACITY = P3_BODIES / Q_WIDTH * 2
+const Q_BATCH = 256
+
+field p3Body[P3_BODIES] {
+    shape: int, alive: int, sensor: int, layer: int,
+    x: real, y: real, z: real,
+    qx: real, qy: real, qz: real, qw: real,
+    xx: real, xy: real, xz: real, yx: real, yy: real,
+    yz: real, zx: real, zy: real, zz: real,
+    hx: real, hy: real, hz: real, size: real
+}
+field p3Mount[P3_BODIES] {
+    host: int, ordinal: int, x: real, y: real, z: real,
+    qx: real, qy: real, qz: real, qw: real
+}
+
+state p3HitPart = -1
+state p3HitX = 0.0
+state p3HitY = 0.0
+state p3HitZ = 0.0
+state p3HitNX = 0.0
+state p3HitNY = 0.0
+state p3HitNZ = 0.0
+state p3HitDistance = 0.0
+state p3OutX = 0.0
+state p3OutY = 0.0
+state p3OutZ = 0.0
+state qCount = 0
+state qPlaneCount = 0
+state qLeaves = 1
+
+buffer qShapes: int[P3_BODIES]
+buffer qOrder: int[P3_BODIES]
+buffer qPlanes: int[P3_BODIES]
+
+field qTree[Q_CAPACITY] {
+    x0: real, y0: real, z0: real, x1: real, y1: real, z1: real, layers: int
+}
+
+fn qOwner(i: int) -> int = p3Mount[i].host == 0 ? i : p3Mount[i].host
+
+// The finite slot list determines whether the previous leaf order is
+// reusable. A part can have a new pose before its next physics tick.
+pub fn qCollect(high: int) -> bool {
+    var count = 0
+    var changed = false
+    qPlaneCount = 0
+    for i in 1..high {
+        let shape = p3Body[i].shape
+        if shape == 0 || shape == P3_COMPOUND || p3Body[i].alive == 0 {
+            continue
+        }
+        let owner = qOwner(i)
+        if p3Body[owner].sensor != 0 {
+            continue
+        }
+        if owner != i {
+            p3PartTransform(owner, i)
+        }
+        if shape == P3_PLANE {
+            qPlanes[qPlaneCount] = i
+            qPlaneCount += 1
+            continue
+        }
+        if qShapes[count] != i {
+            changed = true
+        }
+        qShapes[count] = i
+        count += 1
+    }
+    changed = changed || qCount != count
+    qCount = count
+    qLeaves = 1
+    while qLeaves * Q_WIDTH < count {
+        qLeaves *= 2
+    }
+    return changed
+}
+
+// Refit even for a restore or a direct edit in a live zero-copy lane.
+// The sum of half surface areas is a cheap signal for a degraded order.
+pub fn qRefit() -> double {
+    var cost = 0.0f64
+    var k = qLeaves * 2
+    while k > 1 {
+        k -= 1
+        var bits = 0
+        var x0 = 1.0e30
+        var y0 = 1.0e30
+        var z0 = 1.0e30
+        var x1 = -1.0e30
+        var y1 = -1.0e30
+        var z1 = -1.0e30
+        if k < qLeaves {
+            let a = k * 2
+            let b = a + 1
+            bits = qTree[a].layers | qTree[b].layers
+            x0 = min(qTree[a].x0, qTree[b].x0)
+            y0 = min(qTree[a].y0, qTree[b].y0)
+            z0 = min(qTree[a].z0, qTree[b].z0)
+            x1 = max(qTree[a].x1, qTree[b].x1)
+            y1 = max(qTree[a].y1, qTree[b].y1)
+            z1 = max(qTree[a].z1, qTree[b].z1)
+        } else {
+            let from = (k - qLeaves) * Q_WIDTH
+            for j in from..min(qCount, from + Q_WIDTH) {
+                let i = qOrder[j]
+                bits = bits | p3Body[qOwner(i)].layer
+                let x = p3Body[i].x
+                let y = p3Body[i].y
+                let z = p3Body[i].z
+                let hx = p3Body[i].hx
+                let hy = p3Body[i].hy
+                let hz = p3Body[i].hz
+                var ex = hx
+                var ey = hx
+                var ez = hx
+                if p3Body[i].shape == P3_CAPSULE {
+                    ex += abs(p3Body[i].yx) * hy
+                    ey += abs(p3Body[i].yy) * hy
+                    ez += abs(p3Body[i].yz) * hy
+                } else if p3Body[i].shape == P3_BOX {
+                    ex = abs(p3Body[i].xx) * hx +
+                        abs(p3Body[i].yx) * hy + abs(p3Body[i].zx) * hz
+                    ey = abs(p3Body[i].xy) * hx +
+                        abs(p3Body[i].yy) * hy + abs(p3Body[i].zy) * hz
+                    ez = abs(p3Body[i].xz) * hx +
+                        abs(p3Body[i].yz) * hy + abs(p3Body[i].zz) * hz
+                }
+                // Conservative rounding for f32 axes and world positions.
+                let pad = .00002 * p3Body[i].size +
+                    .0000003 * max(1.0, max(abs(x), max(abs(y), abs(z))))
+                x0 = min(x0, x - ex - pad)
+                y0 = min(y0, y - ey - pad)
+                z0 = min(z0, z - ez - pad)
+                x1 = max(x1, x + ex + pad)
+                y1 = max(y1, y + ey + pad)
+                z1 = max(z1, z + ez + pad)
+            }
+        }
+        qTree[k].x0 = x0
+        qTree[k].y0 = y0
+        qTree[k].z0 = z0
+        qTree[k].x1 = x1
+        qTree[k].y1 = y1
+        qTree[k].z1 = z1
+        qTree[k].layers = bits
+        if bits != 0 {
+            let x = double(x1 - x0)
+            let y = double(y1 - y0)
+            let z = double(z1 - z0)
+            cost += x * (y + z) + y * z
+        }
+    }
+    return cost
+}
+
+// The reciprocal of a zero component uses a finite sentinel. Its slab
+// is tested explicitly to preserve boundary hits and signed zero.
+fn qCross(k: int, x: double, y: double, z: double, u: double,
+    v: double, w: double, limit: double) -> bool {
+    var lo = 0.0f64
+    var hi = limit
+    if u == 0.0f64 {
+        if x < double(qTree[k].x0) || x > double(qTree[k].x1) {
+            return false
+        }
+    } else {
+        let a = (double(qTree[k].x0) - x) * u
+        let b = (double(qTree[k].x1) - x) * u
+        lo = max(lo, min(a, b))
+        hi = min(hi, max(a, b))
+        if lo > hi {
+            return false
+        }
+    }
+    if v == 0.0f64 {
+        if y < double(qTree[k].y0) || y > double(qTree[k].y1) {
+            return false
+        }
+    } else {
+        let a = (double(qTree[k].y0) - y) * v
+        let b = (double(qTree[k].y1) - y) * v
+        lo = max(lo, min(a, b))
+        hi = min(hi, max(a, b))
+        if lo > hi {
+            return false
+        }
+    }
+    if w == 0.0f64 {
+        return z >= double(qTree[k].z0) && z <= double(qTree[k].z1)
+    }
+    let a = (double(qTree[k].z0) - z) * w
+    let b = (double(qTree[k].z1) - z) * w
+    return max(lo, min(a, b)) <= min(hi, max(a, b))
+}
+
+pub fn qRay(ox: real, oy: real, oz: real, dx: real, dy: real, dz: real,
+    reach: real, layers: int, skip: int) -> int {
+    let d = p3RayLength(dx, dy, dz)
+    guard d > .000001f64 && d < double(P3_FAR) && reach > 0.0 else {
+        return -1
+    }
+    let ux = double(dx) / d
+    let uy = double(dy) / d
+    let uz = double(dz) / d
+    let u = dx == 0.0 ? 0.0f64 : 1.0f64 / ux
+    let v = dy == 0.0 ? 0.0f64 : 1.0f64 / uy
+    let w = dz == 0.0 ? 0.0f64 : 1.0f64 / uz
+    var best = -1
+    var limit = double(min(reach, P3_FAR))
+    // Visit the infinite planes once, then the finite leaves in Morton
+    // order. An exact tie always goes to the earlier original shape.
+    var k = 0
+    while true {
+        var first = 0
+        var last = qPlaneCount
+        if k > 0 {
+            last = 0
+            if (qTree[k].layers & layers) != 0 &&
+                qCross(k, double(ox), double(oy), double(oz), u, v, w, limit) {
+                if k < qLeaves {
+                    k *= 2
+                    continue
+                }
+                first = (k - qLeaves) * Q_WIDTH
+                last = min(qCount, first + Q_WIDTH)
+            }
+        }
+        for j in first..last {
+            let i = k == 0 ? qPlanes[j] : qOrder[j]
+            let owner = qOwner(i)
+            if owner == skip || (p3Body[owner].layer & layers) == 0 {
+                continue
+            }
+            let t = p3RayShape(i, p3Body[i].shape, ox, oy, oz, ux, uy, uz, limit)
+            if t >= 0.0f64 && (t < limit || (t == limit && i < best)) {
+                p3RayResult(t, ox, oy, oz, ux, uy, uz)
+                best = i
+                limit = t
+            }
+        }
+        if k == 0 {
+            k = 1
+        } else {
+            // Skip a rejected subtree without a stack or recursion.
+            while (k & 1) == 1 {
+                k = k >>> 1
+            }
+            if k == 0 {
+                break
+            }
+            k += 1
+        }
+    }
+    if best < 0 {
+        return -1
+    }
+    p3HitPart = p3Mount[best].ordinal
+    return qOwner(best)
+}
+
+buffer qIn: real[Q_BATCH * 6]
+buffer qOut: real[Q_BATCH * 9]
+
+pub fn qScan(n: int, reach: real, layers: int, skip: int) {
+    for i in 0..n {
+        let m = i * 6
+        let hit = qRay(qIn[m], qIn[m + 1], qIn[m + 2], qIn[m + 3],
+            qIn[m + 4], qIn[m + 5], reach, layers, skip)
+        let at = i * 9
+        qOut[at] = real(hit)
+        if hit < 0 {
+            qOut[at + 1] = -1.0
+            for j in 2..9 {
+                qOut[at + j] = 0.0
+            }
+            continue
+        }
+        qOut[at + 1] = real(p3HitPart)
+        qOut[at + 2] = p3HitDistance
+        qOut[at + 3] = p3HitX
+        qOut[at + 4] = p3HitY
+        qOut[at + 5] = p3HitZ
+        qOut[at + 6] = p3HitNX
+        qOut[at + 7] = p3HitNY
+        qOut[at + 8] = p3HitNZ
+    }
+}

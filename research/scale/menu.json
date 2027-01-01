@@ -1,0 +1,28 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "icons": 80,
+    "pages": 3,
+    "ticks": 283,
+    "exportBytes": 327529,
+    "history": true,
+    "settings": true,
+    "keyboard": true,
+    "touch": true,
+    "blockedCycle": true
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "icons": 80,
+    "pages": 3,
+    "ticks": 283,
+    "exportBytes": 327529,
+    "history": true,
+    "settings": true,
+    "keyboard": true,
+    "touch": true,
+    "blockedCycle": true
+  }
+]

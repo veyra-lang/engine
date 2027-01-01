@@ -8,6 +8,45 @@ A 2D and 3D game engine with a visual editor and local playtesting tools for cod
 
 **Export your first game.** Pick Orchard run in [Studio](https://veyra-lang.github.io/engine/studio/start.html#orchard), choose **Open in editor**, then **Export** and **Play offline**. Open the downloaded `index.html` to play without a server.
 
+## Explore this checkout offline
+
+For this working version use the local source or the supplied archive. The hosted links refer to the public project and can differ from this checkout. From the repository directory with Node.js 22.18 or later run
+
+```sh
+npm ci
+node tools/showcase.mjs
+```
+
+Open `.tmp/showcase/Veyra-Engine.html` for the comparison, test results and example launcher. Keep the generated pages together. `Veyra-Editors/start.html` opens Studio. No account or server is needed for individual play. The [measurement guide](research/scale/README.md) covers the input scenes, tools and limitations of each comparison. The separate [survey](research/landscape/README.md) records sources per criterion and keeps unverified capabilities visible.
+
+| Try | Open in the generated directory | Build or integrate |
+| --- | --- | --- |
+| Make a level and replay it | `Veyra-Editors/start.html` | [Studio](manual/studio.md), [reusable components](manual/prefabs.md) |
+| Explore a boat scene and compare two frames | `Veyra-Beacon.html` | [Rendering and picking](manual/rendering.md) |
+| Branch a delivery or play it in turns | `Veyra-Dispatch.html` or `Veyra-Dispatch.html#turns` | [Input and replay](manual/game-runtime.md) |
+| Try cloth, light, suspension and splats | `Veyra-Lab.html` | [Physics and scene queries](manual/physics3.md) |
+| Edit a particle effect | `Veyra-Garden.html` | [Particle authoring](examples/garden/README.md) |
+| Edit materials and a game menu | `Veyra-Maker.html` and `Veyra-Menu.html` | [Rendering](manual/rendering.md), [menu UI](manual/game-runtime.md) |
+| Edit a shared scene | `Veyra-Pair.html` | [Local collaboration](examples/pair/README.md) |
+| Solve a puzzle using buttons, swipes or the keyboard | `Veyra-Mosaic.html` | [Shared rules and independent renderers](examples/mosaic/README.md) |
+| Play a match | `Veyra-Match.html` | [Local rooms](examples/rooms/README.md) |
+
+To run all local source checks use `npm run verify`. The larger `npm run verify -- release` suite also uses installed browsers, graphics drivers and platform tools. The optional [native exports](manual/ports.md) and their test packages are tracked separately from the offline page build.
+
+## Compare the same frame
+
+Run `node tools/beacon.mjs` and open `.tmp/beacon.html`. In [Northern Bay](examples/beacon/README.md), steer a boat around the islands, switch between grouped and individual meshes and compare two readbacks at one camera position. The page runs offline. It prefers WebGPU and falls back to WebGL 2.
+
+- [Group geometry, accelerate ray queries and choose a graphics device](manual/rendering.md)
+- [Schedule a flow field across updates and move a crowd](manual/nav.md)
+- [Blend skeletal animations and animate morph targets](manual/assets.md) and [mix event groups](manual/game-runtime.md)
+- [Update typed components and replay a system](manual/game-runtime.md#entities-and-components)
+- [Reproduce the benchmarks](research/scale/README.md) and [inspect the engine comparison](research/landscape/README.md)
+
+## Take over an AI chase
+
+Run `node tools/dispatch.mjs` and open `.tmp/dispatch.html`. In [Night Post](examples/dispatch/README.md), collect the mail on a container quay. Watch a recorded delivery, rewind to a chase and drive the van along a different route. All rules run in Veyra. A single simulation combines component groups, behavior trees and pathfinding.
+
 ## Change the island
 
 [Run this function](https://veyra-lang.github.io/engine/#build) in Cala Luma. It cuts two stretches of canal and adds a bridge. The editor can undo the entire change at once.

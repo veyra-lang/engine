@@ -1,0 +1,484 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "focus": {
+      "d0": 4,
+      "d1": 10,
+      "front": [
+        21.9859,
+        6.2342
+      ],
+      "back": [
+        6.4865,
+        21.2958
+      ],
+      "halo": [
+        {
+          "changed": 0,
+          "peak": 0,
+          "pixels": 9360,
+          "mean": 0
+        },
+        {
+          "changed": 0,
+          "peak": 0,
+          "pixels": 9360,
+          "mean": 0
+        }
+      ],
+      "reset": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "image": {
+        "changes": 80695,
+        "peak": 190,
+        "left": 40126,
+        "right": 40569
+      }
+    },
+    "mirror": [
+      {
+        "visiblePixels": 558,
+        "nearest": 0.5784017519129032,
+        "changed": {
+          "changes": 43686,
+          "peak": 144,
+          "left": 21006,
+          "right": 22680
+        },
+        "hidden": {
+          "changes": 0,
+          "peak": 0,
+          "left": 0,
+          "right": 0
+        },
+        "passes": 1
+      },
+      {
+        "visiblePixels": 572,
+        "nearest": 0.21809584123780254,
+        "changed": {
+          "changes": 45650,
+          "peak": 144,
+          "left": 21896,
+          "right": 23754
+        },
+        "hidden": {
+          "changes": 0,
+          "peak": 0,
+          "left": 0,
+          "right": 0
+        },
+        "passes": 1
+      },
+      {
+        "visiblePixels": 580,
+        "nearest": 0.4902866590109507,
+        "changed": {
+          "changes": 48997,
+          "peak": 144,
+          "left": 18444,
+          "right": 30553
+        },
+        "hidden": {
+          "changes": 0,
+          "peak": 0,
+          "left": 0,
+          "right": 0
+        },
+        "passes": 1
+      }
+    ],
+    "instances": {
+      "trail": 840,
+      "rightEdge": 722,
+      "bytes": 128,
+      "passes": 1,
+      "delta": {
+        "changes": 1742,
+        "peak": 156,
+        "left": 1742,
+        "right": 0
+      },
+      "repeat": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "untrack": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "released": 0
+    },
+    "vertices": {
+      "trail": 840,
+      "rightEdge": 722,
+      "bytes": 288,
+      "passes": 1,
+      "delta": {
+        "changes": 1742,
+        "peak": 156,
+        "left": 1742,
+        "right": 0
+      },
+      "repeat": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "untrack": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "released": 0
+    },
+    "mesh": {
+      "trail": 840,
+      "rightEdge": 722,
+      "bytes": 0,
+      "passes": 1,
+      "delta": {
+        "changes": 1742,
+        "peak": 156,
+        "left": 1742,
+        "right": 0
+      },
+      "repeat": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "untrack": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "released": 0
+    },
+    "history": {
+      "size": [
+        477,
+        237
+      ],
+      "repeat": 0,
+      "edge": 436,
+      "hidden": [
+        0,
+        0,
+        0
+      ],
+      "revealed": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "release": 0
+    },
+    "cleanup": [
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      }
+    ],
+    "disposed": {
+      "buffers": 0,
+      "programs": 0,
+      "textures": 0,
+      "targets": 0,
+      "workspace": 0
+    }
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "focus": {
+      "d0": 4,
+      "d1": 10,
+      "front": [
+        21.9859,
+        6.2342
+      ],
+      "back": [
+        6.4865,
+        21.2958
+      ],
+      "halo": [
+        {
+          "changed": 0,
+          "peak": 0,
+          "pixels": 9360,
+          "mean": 0
+        },
+        {
+          "changed": 0,
+          "peak": 0,
+          "pixels": 9360,
+          "mean": 0
+        }
+      ],
+      "reset": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "image": {
+        "changes": 80695,
+        "peak": 190,
+        "left": 40126,
+        "right": 40569
+      }
+    },
+    "mirror": [
+      {
+        "visiblePixels": 558,
+        "nearest": 0.5784017519129032,
+        "changed": {
+          "changes": 43686,
+          "peak": 144,
+          "left": 21006,
+          "right": 22680
+        },
+        "hidden": {
+          "changes": 0,
+          "peak": 0,
+          "left": 0,
+          "right": 0
+        },
+        "passes": 1
+      },
+      {
+        "visiblePixels": 572,
+        "nearest": 0.21809584123780257,
+        "changed": {
+          "changes": 45650,
+          "peak": 144,
+          "left": 21896,
+          "right": 23754
+        },
+        "hidden": {
+          "changes": 0,
+          "peak": 0,
+          "left": 0,
+          "right": 0
+        },
+        "passes": 1
+      },
+      {
+        "visiblePixels": 580,
+        "nearest": 0.49028665901095075,
+        "changed": {
+          "changes": 48997,
+          "peak": 144,
+          "left": 18444,
+          "right": 30553
+        },
+        "hidden": {
+          "changes": 0,
+          "peak": 0,
+          "left": 0,
+          "right": 0
+        },
+        "passes": 1
+      }
+    ],
+    "instances": {
+      "trail": 840,
+      "rightEdge": 722,
+      "bytes": 128,
+      "passes": 1,
+      "delta": {
+        "changes": 1742,
+        "peak": 156,
+        "left": 1742,
+        "right": 0
+      },
+      "repeat": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "untrack": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "released": 0
+    },
+    "vertices": {
+      "trail": 840,
+      "rightEdge": 722,
+      "bytes": 288,
+      "passes": 1,
+      "delta": {
+        "changes": 1742,
+        "peak": 156,
+        "left": 1742,
+        "right": 0
+      },
+      "repeat": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "untrack": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "released": 0
+    },
+    "mesh": {
+      "trail": 840,
+      "rightEdge": 722,
+      "bytes": 0,
+      "passes": 1,
+      "delta": {
+        "changes": 1742,
+        "peak": 156,
+        "left": 1742,
+        "right": 0
+      },
+      "repeat": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "untrack": {
+        "changes": 0,
+        "peak": 0,
+        "left": 0,
+        "right": 0
+      },
+      "released": 0
+    },
+    "history": {
+      "size": [
+        477,
+        237
+      ],
+      "repeat": 0,
+      "edge": 436,
+      "hidden": [
+        0,
+        0,
+        0
+      ],
+      "revealed": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "release": 0
+    },
+    "cleanup": [
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      },
+      {
+        "buffers": 0,
+        "programs": 0,
+        "textures": 0,
+        "targets": 0,
+        "workspace": 1769472
+      }
+    ],
+    "disposed": {
+      "buffers": 0,
+      "programs": 0,
+      "textures": 0,
+      "targets": 0,
+      "workspace": 0
+    }
+  }
+]

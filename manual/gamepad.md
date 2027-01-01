@@ -55,3 +55,9 @@ node tools/gamepad-browser.mjs --webkit
 ```
 
 The browser tests use simulated standard gamepads. On a device, try a short press between two updates, hold the button across a menu change and disconnect while turning. Look for one jump, a clean start and a paused game, respectively.
+
+## Send feedback to an active controller
+
+After a player takes control, `await reader.rumble({ duration: 80, weak: 0.25, strong: 0.5 })` requests one dual-motor pulse on that device. The duration is in milliseconds, above zero and at most 5,000. Motor intensities range from 0 to 1. The result is true only for a completed effect. Device and browser support depend on [GamepadHapticActuator](https://developer.mozilla.org/en-US/docs/Web/API/GamepadHapticActuator/playEffect). Keep the game playable when it returns false.
+
+Call `reader.stopRumble()` to stop a pending effect. The reader also requests a stop on interruption, a switch to other controls, reset or disposal. Device loss can prevent a reset reaching the hardware. Trigger effects on confirmed gameplay events, outside simulation, and provide a player setting to disable them. The engine never starts a motor automatically. Input frames and recordings stay unchanged.

@@ -68,6 +68,15 @@ export interface Readout extends Named {
   digits: number
   unit: string
 }
+export interface SpriteSheet {
+  columns: number
+  rows?: number
+  first?: number
+  count?: number
+  ticks?: number
+  mode?: 'loop' | 'pingpong' | 'once' | 'value'
+}
+export type SpriteBorders = readonly [left: number, top: number, right: number, bottom: number]
 export interface Graphic extends Named, Partial<Record<NumericKey, Binding>> {
   kind: Kind
   color: string
@@ -79,6 +88,8 @@ export interface Graphic extends Named, Partial<Record<NumericKey, Binding>> {
   palette?: string[]
   text?: string
   asset?: string
+  sheet?: SpriteSheet
+  slice?: SpriteBorders
   sides?: number
   points?: number[]
 }
@@ -91,6 +102,8 @@ export interface Shape extends Named, Record<Exclude<NumericKey, 'active'>, numb
   object?: string
   stroke?: string
   asset?: string
+  sheet?: { columns: number; rows: number; frame: number }
+  slice?: SpriteBorders
   sides?: number
   points?: number[]
 }

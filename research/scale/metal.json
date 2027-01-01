@@ -1,0 +1,158 @@
+{
+  "platform": "darwin",
+  "cpu": "arm64",
+  "counts": {
+    "frames": 1438,
+    "locations": 23210,
+    "events": 5507,
+    "numbers": 207070,
+    "shots": 12,
+    "verifiedTapes": 4
+  },
+  "captures": [
+    {
+      "id": "orchard",
+      "tick": 0,
+      "finish": 366,
+      "score": 0,
+      "width": 1280,
+      "height": 720,
+      "colors": 2468,
+      "transparent": 0,
+      "triangles": 25128,
+      "sha256": "100cc26dd9f5d5ec721d6bc8998b6ace9c262f9d0953d04fe84d62f48fa5eade"
+    },
+    {
+      "id": "orchard",
+      "tick": 183,
+      "finish": 366,
+      "score": 100,
+      "width": 1280,
+      "height": 720,
+      "colors": 3178,
+      "transparent": 0,
+      "triangles": 25128,
+      "sha256": "a1d71e3753f8a026fbd01b5e0facf534cb8d8ba97e332b1190688cabd8c98bfc"
+    },
+    {
+      "id": "orchard",
+      "tick": 366,
+      "finish": 366,
+      "score": 500,
+      "width": 1280,
+      "height": 720,
+      "colors": 3094,
+      "transparent": 0,
+      "triangles": 25128,
+      "sha256": "300330645755ea78b29dd8c7b6d0e57698d21113a0bd5f6a9d4022c9ecf94b38"
+    },
+    {
+      "id": "crossing",
+      "tick": 0,
+      "finish": 604,
+      "score": 0,
+      "width": 1280,
+      "height": 720,
+      "colors": 3320,
+      "transparent": 0,
+      "triangles": 26776,
+      "sha256": "28c0498e2dd9a7d49d2759c6e5306a594e2aff1b60602cc8d07cc51c9676bd67"
+    },
+    {
+      "id": "crossing",
+      "tick": 302,
+      "finish": 604,
+      "score": 300,
+      "width": 1280,
+      "height": 720,
+      "colors": 3817,
+      "transparent": 0,
+      "triangles": 26776,
+      "sha256": "d0520872b75ac65c3da66413c44be53f335f7d7412ffa73ee287069d65c1f7ee"
+    },
+    {
+      "id": "crossing",
+      "tick": 604,
+      "finish": 604,
+      "score": 500,
+      "width": 1280,
+      "height": 720,
+      "colors": 3409,
+      "transparent": 0,
+      "triangles": 26776,
+      "sha256": "b09ea40af06c16e5f2aaa98c4a48dcf65fd0089ee9457e6e1e88f0d92bb30a08"
+    },
+    {
+      "id": "midnight",
+      "tick": 0,
+      "finish": 336,
+      "score": 0,
+      "width": 1280,
+      "height": 720,
+      "colors": 3448,
+      "transparent": 0,
+      "triangles": 15520,
+      "sha256": "0d6aa569522c8e20ee504a8b61818ff2a8c2051afe9518449e607c286e613489"
+    },
+    {
+      "id": "midnight",
+      "tick": 168,
+      "finish": 336,
+      "score": 200,
+      "width": 1280,
+      "height": 720,
+      "colors": 3658,
+      "transparent": 0,
+      "triangles": 15520,
+      "sha256": "384202be7fee13b7485271977ce3be8495d204fe4620dee8e8e70f883d8b148e"
+    },
+    {
+      "id": "midnight",
+      "tick": 336,
+      "finish": 336,
+      "score": 300,
+      "width": 1280,
+      "height": 720,
+      "colors": 3565,
+      "transparent": 0,
+      "triangles": 15520,
+      "sha256": "9438fed210f95b7c446fa8de0d1efecdae2c9587f44884ea63b67ebb705edc44"
+    },
+    {
+      "id": "art",
+      "tick": 0,
+      "finish": 124,
+      "score": 0,
+      "width": 1280,
+      "height": 720,
+      "colors": 1671,
+      "transparent": 10646,
+      "triangles": 9474,
+      "sha256": "3c37032ec40eac464dadb62a16b8d5bf979a4adc1856f610a6e9999c9fd75642"
+    },
+    {
+      "id": "art",
+      "tick": 62,
+      "finish": 124,
+      "score": 0,
+      "width": 1280,
+      "height": 720,
+      "colors": 1674,
+      "transparent": 10675,
+      "triangles": 9474,
+      "sha256": "f7ca469361031b74d4d70c51ad04dd09705b57ada87d85afafbdd5acc4d451c8"
+    },
+    {
+      "id": "art",
+      "tick": 124,
+      "finish": 124,
+      "score": 0,
+      "width": 1280,
+      "height": 720,
+      "colors": 1645,
+      "transparent": 10647,
+      "triangles": 9474,
+      "sha256": "63d518c28bb3af158b34ba87c465cc968ef5de6d7c761c6904aefcce58977299"
+    }
+  ]
+}

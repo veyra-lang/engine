@@ -1,3 +1,4 @@
+import { binary } from './binary.mjs'
 // The page around a game. It owns the clock, the devices, sound and the
 // small interface. Rules stay in the Veyra program, pictures in the view.
 import { createAudio } from '../audio.mjs'
@@ -6,6 +7,7 @@ import { compactCommands, expandCommands } from '../play/source.mjs'
 import { gameLimits } from '../play/format.mjs'
 import { Simulation } from './simulation.mjs'
 import { bindInput } from './input.mjs'
+export { Timeline, createTurns } from './timeline.mjs'
 export { Simulation, stateHash } from './simulation.mjs'
 
 const make = (tag, props = {}, ...children) => {
@@ -14,7 +16,7 @@ const make = (tag, props = {}, ...children) => {
   return node
 }
 const decode = data =>
-  typeof data === 'string' ? Uint8Array.from(atob(data), c => c.charCodeAt(0)) : data
+  typeof data === 'string' ? binary(data) : data
 const icons = {
   pause: 'M7 5v14M17 5v14',
   restart: 'M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4',
@@ -32,8 +34,14 @@ function icon(name, label) {
 }
 
 /** Draw the `graphics` of a 2D project with the engine's own painter. */
-export function paintView({ canvas, project, reducedMotion }) {
-  const painter = createPainter(canvas, project, { reducedMotion, letterbox: project.background })
+export function paintView({ canvas, project, reducedMotion, language, font, masks }) {
+  const painter = createPainter(canvas, project, {
+    language,
+    font,
+    masks,
+    reducedMotion,
+    letterbox: project.background,
+  })
   return {
     resize() {},
     draw: ({ sim }) => painter.draw(sim.frame()),
@@ -46,8 +54,18 @@ export function paintView({ canvas, project, reducedMotion }) {
  * Run a game in this page. `game` comes from the module `veyra:game`,
  * which the command line compiles from game.json and rules.vey.
  */
-export function startGame(game, { view: createView = paintView, root = document.body } = {}) {
+export function startGame(
+  game,
+  { view: createView = paintView, root = document.body, language, font, masks } = {},
+) {
   const { project } = game
+  const label = (name, original, values) => language?.text(name, values, original) ?? original
+  const valueText = v => {
+    const value = language ? language.number(v.value, v.digits) : v.value.toFixed(v.digits)
+    const unit = label('units.' + v.id, v.unit, { value: v.value })
+    return value + (unit ? ' ' + unit : '')
+  }
+  const valueName = v => label('values.' + v.id, v.label, { value: v.value })
   const capture = globalThis.veyraCapture ?? null
   const sim = new Simulation(project, decode(game.wasm), { fuel: game.fuel })
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -82,6 +100,9 @@ export function startGame(game, { view: createView = paintView, root = document.
     sim,
     capture: !!capture,
     reducedMotion: motion.matches,
+    language,
+    font,
+    masks,
   })
   if (typeof view?.draw !== 'function') throw TypeError('A view needs a draw(frame) function.')
 
@@ -117,19 +138,72 @@ export function startGame(game, { view: createView = paintView, root = document.
   })
   function readouts() {
     for (const [i, v] of sim.values.entries()) {
-      const text = v.value.toFixed(v.digits) + (v.unit ? ' ' + v.unit : '')
+      const text = valueText(v)
+      if (language) {
+        const node = rows[i].previousElementSibling
+        const name = valueName(v)
+        if (node.textContent !== name) node.textContent = name
+      }
       if (rows[i].textContent !== text) rows[i].textContent = text
     }
   }
   function fail(error) {
     mode = 'error'
     console.error(error)
-    heading.textContent = 'The game stopped'
+    heading.textContent = label('player.error', 'The game stopped')
     goal.textContent = String(error?.message ?? error)
     goal.setAttribute('role', 'alert')
     notes.textContent = 'Tick ' + sim.tick
-    play.textContent = 'Start again'
+    play.textContent = label('player.again', 'Start again')
     card.hidden = false
+  }
+  function menu(next) {
+    const ended = next === 'won' || next === 'lost'
+    heading.textContent =
+      next === 'won'
+        ? label('player.won', 'You won')
+        : next === 'lost'
+          ? label('player.lost', 'Not this time')
+          : next === 'paused'
+            ? label('player.paused', 'Paused')
+            : label('name', project.name)
+    goal.removeAttribute('role')
+    goal.textContent = ended
+      ? sim.values.map(v => valueName(v) + ' ' + valueText(v)).join(' · ')
+      : label('goal', project.goal)
+    notes.textContent = ended ? '' : label('instructions', project.instructions)
+    play.textContent = ended
+      ? label('player.replay', 'Play again')
+      : next === 'paused'
+        ? label('player.continue', 'Continue')
+        : label('player.play', 'Play')
+  }
+  function labels() {
+    if (!language) return
+    root.lang = language.locale
+    document.title = label('name', project.name)
+    canvas.setAttribute('aria-label', document.title)
+    for (const [control, key, original] of [
+      [pause, 'pause', 'Pause'],
+      [again, 'restart', 'Restart'],
+      [sound, 'sound', 'Mute'],
+    ]) {
+      const value = label('player.' + key, original)
+      control.button.title = value
+      control.button.setAttribute('aria-label', value)
+    }
+    for (const node of pad.querySelectorAll('button[data-action]')) {
+      const action = project.actions.find(a => a.id === node.dataset.action)
+      if (action) node.textContent = label('actions.' + action.id, action.label)
+    }
+    if (mode !== 'run' && mode !== 'error') menu(mode)
+  }
+  function setLocale(locale) {
+    if (!language) throw Error('Provide a translator to change the game language.')
+    const changed = language.use(locale)
+    labels()
+    draw()
+    return changed
   }
   function show(next) {
     mode = next
@@ -143,23 +217,7 @@ export function startGame(game, { view: createView = paintView, root = document.
       return
     }
     audio?.pause()
-    const ended = next === 'won' || next === 'lost'
-    heading.textContent =
-      next === 'won'
-        ? 'You won'
-        : next === 'lost'
-          ? 'Not this time'
-          : next === 'paused'
-            ? 'Paused'
-            : project.name
-    goal.removeAttribute('role')
-    goal.textContent = ended
-      ? sim.values
-          .map(v => v.label + ' ' + v.value.toFixed(v.digits) + (v.unit ? ' ' + v.unit : ''))
-          .join(' · ')
-      : project.goal
-    notes.textContent = ended ? '' : project.instructions
-    play.textContent = ended ? 'Play again' : next === 'paused' ? 'Continue' : 'Play'
+    menu(next)
     if (!capture) play.focus({ preventScroll: true })
   }
   // One simulation tick. The view may keep the previous pose for smoothing.
@@ -289,9 +347,12 @@ export function startGame(game, { view: createView = paintView, root = document.
     reset,
     draw,
     recording,
+    setLocale,
     pause: () => mode === 'run' && show('paused'),
     dispose,
   }
+  labels()
+  readouts()
   show('ready')
   resize()
   watcher.observe(canvas)

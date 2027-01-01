@@ -1,0 +1,1515 @@
+{
+  "browser": "webkit",
+  "version": "26.4",
+  "width": 1360,
+  "height": 688,
+  "rounds": 21,
+  "backend": "webgl2",
+  "software": null,
+  "tests": [
+    {
+      "name": "bay",
+      "mode": "single",
+      "diff": {
+        "changed": 0,
+        "peak": 0,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 16,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 15,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 18,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 14,
+          "cpu": 8.000000000000057,
+          "scene": 1,
+          "shadows": 3.000000000000057,
+          "main": 4
+        },
+        {
+          "sync": 14,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 3,
+          "main": 4
+        },
+        {
+          "sync": 17,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 3,
+          "main": 4
+        },
+        {
+          "sync": 15,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 16,
+          "cpu": 9.000000000000114,
+          "scene": 2,
+          "shadows": 3.0000000000001137,
+          "main": 4
+        },
+        {
+          "sync": 19,
+          "cpu": 10,
+          "scene": 1,
+          "shadows": 4,
+          "main": 5
+        },
+        {
+          "sync": 16,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 3,
+          "main": 5
+        },
+        {
+          "sync": 15,
+          "cpu": 11,
+          "scene": 2,
+          "shadows": 4,
+          "main": 5
+        },
+        {
+          "sync": 18,
+          "cpu": 11,
+          "scene": 1,
+          "shadows": 5,
+          "main": 5
+        },
+        {
+          "sync": 19,
+          "cpu": 12,
+          "scene": 2,
+          "shadows": 4,
+          "main": 6
+        },
+        {
+          "sync": 18.999999999999886,
+          "cpu": 10.999999999999886,
+          "scene": 1,
+          "shadows": 4.999999999999886,
+          "main": 5
+        },
+        {
+          "sync": 16,
+          "cpu": 12,
+          "scene": 1,
+          "shadows": 5,
+          "main": 6
+        },
+        {
+          "sync": 18,
+          "cpu": 12,
+          "scene": 1,
+          "shadows": 5,
+          "main": 6
+        },
+        {
+          "sync": 18,
+          "cpu": 11,
+          "scene": 2,
+          "shadows": 4,
+          "main": 5
+        },
+        {
+          "sync": 23.000000000000114,
+          "cpu": 12,
+          "scene": 2,
+          "shadows": 4,
+          "main": 6
+        },
+        {
+          "sync": 17.999999999999886,
+          "cpu": 10.999999999999886,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4.999999999999886
+        },
+        {
+          "sync": 18,
+          "cpu": 11,
+          "scene": 2,
+          "shadows": 4,
+          "main": 5
+        },
+        {
+          "sync": 19,
+          "cpu": 12,
+          "scene": 2,
+          "shadows": 4,
+          "main": 6
+        }
+      ],
+      "calls": 8382,
+      "triangles": 217854,
+      "cpu": {
+        "count": 21,
+        "median": 10.999999999999886,
+        "p95": 12
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 17.999999999999886,
+        "p95": 19
+      },
+      "scene": {
+        "count": 21,
+        "median": 1,
+        "p95": 2
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 4,
+        "p95": 5
+      },
+      "main": {
+        "count": 21,
+        "median": 5,
+        "p95": 6
+      },
+      "submit": null
+    },
+    {
+      "name": "bay",
+      "mode": "instances",
+      "diff": {
+        "changed": 0,
+        "peak": 0,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 8.000000000000057,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6.999999999999943,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 8,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 8,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 9,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 8,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 11,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 8,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 6.000000000000114,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 8,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 5,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        },
+        {
+          "sync": 8,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 5,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        },
+        {
+          "sync": 4,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        }
+      ],
+      "calls": 39,
+      "triangles": 226682,
+      "cpu": {
+        "count": 21,
+        "median": 1,
+        "p95": 1
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 6.000000000000114,
+        "p95": 9
+      },
+      "scene": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "main": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "submit": null
+    },
+    {
+      "name": "tower",
+      "mode": "single",
+      "diff": {
+        "changed": 0,
+        "peak": 0,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 22,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 18,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 15,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 14,
+          "cpu": 8,
+          "scene": 1,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 17,
+          "cpu": 8,
+          "scene": 1,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 15.999999999999773,
+          "cpu": 9.999999999999773,
+          "scene": 2,
+          "shadows": 3.9999999999997726,
+          "main": 4
+        },
+        {
+          "sync": 14,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 14,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 3,
+          "main": 4
+        },
+        {
+          "sync": 14,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 19,
+          "cpu": 11,
+          "scene": 3,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 15,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 14.999999999999773,
+          "cpu": 9.999999999999773,
+          "scene": 0.9999999999997726,
+          "shadows": 5,
+          "main": 4
+        },
+        {
+          "sync": 16,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 18,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 17,
+          "cpu": 11,
+          "scene": 2,
+          "shadows": 5,
+          "main": 4
+        },
+        {
+          "sync": 15,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 14.000000000000227,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 16,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 15,
+          "cpu": 8,
+          "scene": 1,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 18,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 15,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 5,
+          "main": 3
+        }
+      ],
+      "calls": 7371,
+      "triangles": 200003,
+      "cpu": {
+        "count": 21,
+        "median": 9,
+        "p95": 11
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 15,
+        "p95": 19
+      },
+      "scene": {
+        "count": 21,
+        "median": 2,
+        "p95": 2
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 4,
+        "p95": 5
+      },
+      "main": {
+        "count": 21,
+        "median": 4,
+        "p95": 4
+      },
+      "submit": null
+    },
+    {
+      "name": "tower",
+      "mode": "instances",
+      "diff": {
+        "changed": 1,
+        "peak": 3,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 8,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 6,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 8,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 8,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5.000000000000227,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 7,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 10,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 3,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 7,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        },
+        {
+          "sync": 3.0000000000002274,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 4,
+          "cpu": 0.9999999999997726,
+          "scene": 0,
+          "shadows": 0.9999999999997726,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 7,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 4.999999999999773,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 4,
+          "cpu": 1.0000000000002274,
+          "scene": 0,
+          "shadows": 1.0000000000002274,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 4,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        }
+      ],
+      "calls": 36,
+      "triangles": 226499,
+      "cpu": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 5.000000000000227,
+        "p95": 8
+      },
+      "scene": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "main": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "submit": null
+    },
+    {
+      "name": "boat",
+      "mode": "single",
+      "diff": {
+        "changed": 0,
+        "peak": 0,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 15,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 5,
+          "main": 3
+        },
+        {
+          "sync": 14,
+          "cpu": 9.000000000000227,
+          "scene": 2,
+          "shadows": 4,
+          "main": 3.0000000000002274
+        },
+        {
+          "sync": 17.000000000000227,
+          "cpu": 9.000000000000227,
+          "scene": 2,
+          "shadows": 4,
+          "main": 3.0000000000002274
+        },
+        {
+          "sync": 14,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 3,
+          "main": 3
+        },
+        {
+          "sync": 19,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 17,
+          "cpu": 8,
+          "scene": 1,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 20,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 15.000000000000227,
+          "cpu": 8,
+          "scene": 1.0000000000002274,
+          "shadows": 4,
+          "main": 2.9999999999997726
+        },
+        {
+          "sync": 19.999999999999773,
+          "cpu": 13.999999999999773,
+          "scene": 2,
+          "shadows": 4,
+          "main": 7.999999999999773
+        },
+        {
+          "sync": 17,
+          "cpu": 8,
+          "scene": 1,
+          "shadows": 4,
+          "main": 3
+        },
+        {
+          "sync": 15,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 4,
+          "main": 2
+        },
+        {
+          "sync": 20,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 3,
+          "main": 3
+        },
+        {
+          "sync": 17.000000000000227,
+          "cpu": 8,
+          "scene": 1.0000000000002274,
+          "shadows": 4,
+          "main": 2.9999999999997726
+        },
+        {
+          "sync": 16,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 3,
+          "main": 3
+        },
+        {
+          "sync": 20,
+          "cpu": 7,
+          "scene": 0,
+          "shadows": 5,
+          "main": 2
+        },
+        {
+          "sync": 20,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 3,
+          "main": 3
+        },
+        {
+          "sync": 19.000000000000227,
+          "cpu": 7.000000000000227,
+          "scene": 1,
+          "shadows": 4,
+          "main": 2.0000000000002274
+        },
+        {
+          "sync": 14.999999999999773,
+          "cpu": 7,
+          "scene": 0.9999999999997726,
+          "shadows": 3.0000000000002274,
+          "main": 3
+        },
+        {
+          "sync": 15,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 3,
+          "main": 3
+        },
+        {
+          "sync": 18,
+          "cpu": 8,
+          "scene": 2,
+          "shadows": 3,
+          "main": 3
+        },
+        {
+          "sync": 20,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 4,
+          "main": 2
+        }
+      ],
+      "calls": 7016,
+      "triangles": 193963,
+      "cpu": {
+        "count": 21,
+        "median": 8,
+        "p95": 10
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 17.000000000000227,
+        "p95": 20
+      },
+      "scene": {
+        "count": 21,
+        "median": 1,
+        "p95": 2
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 4,
+        "p95": 5
+      },
+      "main": {
+        "count": 21,
+        "median": 3,
+        "p95": 3.0000000000002274
+      },
+      "submit": null
+    },
+    {
+      "name": "boat",
+      "mode": "instances",
+      "diff": {
+        "changed": 0,
+        "peak": 0,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 7,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 3,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        },
+        {
+          "sync": 6.999999999999773,
+          "cpu": 0.9999999999997726,
+          "scene": 0.9999999999997726,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 7,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 4,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 9,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 11.000000000000227,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 9,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 12,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 7.999999999999773,
+          "cpu": 0.9999999999997726,
+          "scene": 0,
+          "shadows": 0.9999999999997726,
+          "main": 0
+        },
+        {
+          "sync": 15,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 13,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5.999999999999773,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6.000000000000227,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 11,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 9,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        }
+      ],
+      "calls": 35,
+      "triangles": 225706,
+      "cpu": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 7,
+        "p95": 13
+      },
+      "scene": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 0,
+        "p95": 0.9999999999997726
+      },
+      "main": {
+        "count": 21,
+        "median": 0,
+        "p95": 0
+      },
+      "submit": null
+    },
+    {
+      "name": "map",
+      "mode": "single",
+      "diff": {
+        "changed": 0,
+        "peak": 0,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 18,
+          "cpu": 7.000000000000455,
+          "scene": 1,
+          "shadows": 3,
+          "main": 3.0000000000004547
+        },
+        {
+          "sync": 15,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 16,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 3,
+          "main": 5
+        },
+        {
+          "sync": 31,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 16,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 32,
+          "cpu": 7,
+          "scene": 1,
+          "shadows": 3,
+          "main": 3
+        },
+        {
+          "sync": 43,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 3,
+          "main": 5
+        },
+        {
+          "sync": 18,
+          "cpu": 11,
+          "scene": 2,
+          "shadows": 5,
+          "main": 4
+        },
+        {
+          "sync": 16,
+          "cpu": 9,
+          "scene": 2,
+          "shadows": 3,
+          "main": 4
+        },
+        {
+          "sync": 17,
+          "cpu": 10,
+          "scene": 1,
+          "shadows": 5,
+          "main": 4
+        },
+        {
+          "sync": 17.000000000000455,
+          "cpu": 10,
+          "scene": 2,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 15,
+          "cpu": 9.000000000000455,
+          "scene": 1.0000000000004547,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 17.000000000000455,
+          "cpu": 9.000000000000455,
+          "scene": 1.0000000000004547,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 16,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 17,
+          "cpu": 10,
+          "scene": 1,
+          "shadows": 4,
+          "main": 5
+        },
+        {
+          "sync": 17,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        },
+        {
+          "sync": 17.000000000000455,
+          "cpu": 10,
+          "scene": 1.0000000000004547,
+          "shadows": 4,
+          "main": 4.999999999999545
+        },
+        {
+          "sync": 17,
+          "cpu": 10.000000000000455,
+          "scene": 2.0000000000004547,
+          "shadows": 2.9999999999995453,
+          "main": 5.000000000000455
+        },
+        {
+          "sync": 17,
+          "cpu": 10,
+          "scene": 1.0000000000004547,
+          "shadows": 4,
+          "main": 4.999999999999545
+        },
+        {
+          "sync": 17,
+          "cpu": 11,
+          "scene": 2,
+          "shadows": 4,
+          "main": 5
+        },
+        {
+          "sync": 16,
+          "cpu": 9,
+          "scene": 1,
+          "shadows": 4,
+          "main": 4
+        }
+      ],
+      "calls": 8201,
+      "triangles": 214703,
+      "cpu": {
+        "count": 21,
+        "median": 9.000000000000455,
+        "p95": 11
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 17,
+        "p95": 32
+      },
+      "scene": {
+        "count": 21,
+        "median": 1.0000000000004547,
+        "p95": 2
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 4,
+        "p95": 5
+      },
+      "main": {
+        "count": 21,
+        "median": 4,
+        "p95": 5
+      },
+      "submit": null
+    },
+    {
+      "name": "map",
+      "mode": "instances",
+      "diff": {
+        "changed": 0,
+        "peak": 0,
+        "total": 935680
+      },
+      "times": [
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 16,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        },
+        {
+          "sync": 9,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 12,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 6.000000000000455,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 10.999999999999545,
+          "cpu": 0.9999999999995453,
+          "scene": 0,
+          "shadows": 0.9999999999995453,
+          "main": 0
+        },
+        {
+          "sync": 28,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 22,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 4,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 1,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 4.999999999999545,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 1,
+          "main": 0
+        },
+        {
+          "sync": 4.999999999999545,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 6,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 4.999999999999545,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        },
+        {
+          "sync": 5,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 6,
+          "cpu": 1,
+          "scene": 0,
+          "shadows": 0,
+          "main": 1
+        },
+        {
+          "sync": 5,
+          "cpu": 0,
+          "scene": 0,
+          "shadows": 0,
+          "main": 0
+        }
+      ],
+      "calls": 39,
+      "triangles": 226682,
+      "cpu": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "gpu": null,
+      "sync": {
+        "count": 21,
+        "median": 6,
+        "p95": 22
+      },
+      "scene": {
+        "count": 21,
+        "median": 0,
+        "p95": 0
+      },
+      "prepare": null,
+      "shadows": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "main": {
+        "count": 21,
+        "median": 0,
+        "p95": 1
+      },
+      "submit": null
+    }
+  ]
+}

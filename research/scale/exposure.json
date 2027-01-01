@@ -1,0 +1,92 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "backend": "webgpu",
+    "lens": {
+      "single": 0,
+      "repeat": 0,
+      "center": [
+        0,
+        156
+      ],
+      "front": [
+        42.5,
+        7.75
+      ],
+      "back": [
+        42.5,
+        7.791666666666667
+      ]
+    },
+    "motion": {
+      "span": [
+        16,
+        72
+      ],
+      "cancelled": true,
+      "restored": 0,
+      "x": 1
+    }
+  },
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "backend": "webgl2",
+    "lens": {
+      "single": 0,
+      "repeat": 0,
+      "center": [
+        0,
+        156
+      ],
+      "front": [
+        42.5,
+        7.75
+      ],
+      "back": [
+        42.5,
+        7.791666666666667
+      ]
+    },
+    "motion": {
+      "span": [
+        16,
+        72
+      ],
+      "cancelled": true,
+      "restored": 0,
+      "x": 1
+    }
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "backend": "webgl2",
+    "lens": {
+      "single": 0,
+      "repeat": 0,
+      "center": [
+        0,
+        156
+      ],
+      "front": [
+        42.5,
+        7.75
+      ],
+      "back": [
+        42.5,
+        7.791666666666667
+      ]
+    },
+    "motion": {
+      "span": [
+        16,
+        72
+      ],
+      "cancelled": true,
+      "restored": 0,
+      "x": 1
+    }
+  }
+]

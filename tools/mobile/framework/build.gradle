@@ -1,0 +1,32 @@
+// Resolves only the optional JVM test harness. The exported app remains
+// independent of Robolectric and of this Gradle project.
+layout.buildDirectory = file(providers.gradleProperty('output').get() + '/../resolution')
+repositories {
+    google {
+        content { includeGroupByRegex 'androidx\\..*' }
+    }
+    mavenCentral()
+}
+configurations {
+    libraries {
+        canBeConsumed = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                      objects.named(TargetJvmEnvironment, TargetJvmEnvironment.STANDARD_JVM))
+        }
+    }
+    androidRuntime { canBeConsumed = false }
+
+}
+dependencies {
+    libraries 'org.robolectric:robolectric:4.18'
+    libraries 'junit:junit:4.13.2'
+    androidRuntime 'org.robolectric:android-all:15-robolectric-14663667-2@jar'
+    androidRuntime 'org.robolectric:android-all-instrumented:15-robolectric-14663667-2-i7@jar'
+}
+tasks.register('fetchTests', Sync) {
+    from configurations.libraries
+    from configurations.androidRuntime
+    into providers.gradleProperty('output').get()
+}

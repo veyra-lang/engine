@@ -1,0 +1,64 @@
+// A branch returns a positive leaf address, zero on success or -1 on
+// failure. The low byte identifies the action. Zero in that byte is a wait.
+const BT_AGENTS = 1024
+const BT_BITS = 0
+const BT_SUCCESS = 0
+const BT_FAILURE = -1
+const BT_RUNNING = -2
+const BT_INVALID = -3
+const BT_WAIT = 256
+
+buffer btCursor: int[BT_AGENTS]
+buffer btAge: int[BT_AGENTS]
+buffer btCancel: int[BT_AGENTS]
+
+// tree program
+fn btNode1(prev: int, result: int, facts: int, age: int) -> int = BT_SUCCESS
+// end program
+
+fn btAction(cursor: int) -> int {
+    if cursor <= 0 {
+        return cursor
+    }
+    return (cursor & 255) == 0 ? BT_WAIT : cursor & 255
+}
+
+pub fn btReset(i: int) -> bool {
+    if i < 0 || i >= BT_AGENTS {
+        return false
+    }
+    btCursor[i] = 0
+    btAge[i] = 0
+    btCancel[i] = 0
+    return true
+}
+
+// Supply a response only for an action requested by the last tick. An
+// internal wait advances itself. Re-evaluating a selector may interrupt it.
+pub fn btStep(i: int, facts: int, result: int) -> int {
+    guard i >= 0 && i < BT_AGENTS && facts >= 0 && facts <= BT_BITS &&
+        result >= BT_RUNNING && result <= BT_SUCCESS else {
+        return BT_INVALID
+    }
+    let prev = btCursor[i]
+    guard result == BT_RUNNING || (prev & 255) != 0 else {
+        return BT_INVALID
+    }
+    let next = btNode1(prev, result, facts, btAge[i])
+    btCancel[i] = 0
+    if prev != next && prev != 0 && result == BT_RUNNING {
+        btCancel[i] = btAction(prev)
+    }
+    if next <= 0 {
+        btCursor[i] = 0
+        btAge[i] = 0
+    } else {
+        if next != prev {
+            btAge[i] = 1
+        } else if btAge[i] < 2147483647 {
+            btAge[i] += 1
+        }
+        btCursor[i] = next
+    }
+    return btAction(next)
+}

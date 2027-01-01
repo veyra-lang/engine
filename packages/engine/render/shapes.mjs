@@ -398,7 +398,7 @@ export function extrude(
   for (let i = 0; i < bands; i++) copy(n * 4, api.sides(i, steps, depth, size, h, offset))
   return mesh
 }
-export const primitives = Object.freeze({
+export const primitives = /* @__PURE__ */ Object.freeze({
   box,
   roundedBox,
   cylinder,

@@ -13,6 +13,7 @@ import {
   instanceFor,
   prefabFormat,
   wired,
+  materialize,
 } from './format.mjs'
 
 const fileIds = level => new Set((level.assets ?? []).map(f => f.id))
@@ -21,7 +22,9 @@ const point = { parent: null, x: 0, y: 0, z: 0 }
 
 export function exportPrefab(input, id) {
   const project = readProject(input)
-  const template = templateFor(project, id)
+  // An individual component file is portable. The project retains the
+  // dependency graph, the stand-alone file carries only its expanded parts.
+  const { members, ...template } = templateFor(project, id)
   const ids = new Set(template.nodes.map(n => n.asset).filter(Boolean))
   const assets = (project.level.assets ?? []).filter(f => ids.has(f.id))
   return readPrefab({ format: prefabFormat, template, assets })
@@ -151,9 +154,23 @@ export function detach(input, nodeId) {
   project.instances.splice(project.instances.indexOf(owner), 1)
   return project
 }
+export function compose(input, name, members) {
+  const project = readProject(input)
+  const library = new Map(project.templates.map(t => [t.id, t]))
+  const spec = {
+    id: fresh(new Set(library.keys()), 'component'),
+    name: label(name),
+    version: 1,
+    members,
+  }
+  project.templates.push(materialize(library, spec, project.level.assets))
+  return readProject(project)
+}
 export function forget(input, id) {
   const project = readProject(input)
   templateFor(project, id)
+  const owner = project.templates.find(t => t.members?.some(m => m.template === id))
+  if (owner) fail('dependency', 'The component ' + owner.name + ' still needs this definition.')
   project.instances = project.instances.filter(i => i.template !== id)
   project.templates = project.templates.filter(t => t.id !== id)
   return project

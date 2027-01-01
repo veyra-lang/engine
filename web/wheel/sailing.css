@@ -517,7 +517,7 @@
     text-align: left;
   }
 }
-@media (max-width: 538px) {
+@media (max-width: 640px) {
   #voyageKit #outfit {
     height: 40px;
     width: 43px;
@@ -637,7 +637,7 @@
   text-shadow: 0 1px 3px #0f3c4a;
   pointer-events: none;
 }
-@media (max-aspect-ratio: 9/10) {
+@media (max-aspect-ratio: 9/10), (max-width: 770px), (max-height: 599px) {
   .edition {
     right: max(14px, env(safe-area-inset-right));
     bottom: calc(100% + 5px);

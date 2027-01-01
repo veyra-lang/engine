@@ -107,9 +107,9 @@ async function project() {
   add('CREDITS.txt', legal())
   return Buffer.from(zipSync(source, { mtime: new Date(2025, 0, 1), level: 9 })).toString('base64')
 }
-export async function buildStage() {
+export async function buildStage({ emit = true } = {}) {
   const dest = 'packages/studio/gen/'
-  mkdirSync(dest, { recursive: true })
+  if (emit) mkdirSync(dest, { recursive: true })
   const js = await bundle('player')
   const template = protect(
     text(studio + 'player.html')
@@ -118,15 +118,16 @@ export async function buildStage() {
       .replace('/*CREDITS*/', () => inline(legal())),
   )
   const archived = gzipSync(template, { level: 9 })
-  write(dest + 'player.html.gz', archived)
+  if (emit) write(dest + 'player.html.gz', archived)
   const compare = await bundle('compare-worker')
   const app = await bundle('app', {
     __COMPARE_WORKER__: JSON.stringify(compare),
+    __FBX_WORKER__: JSON.stringify(await bundle('fbx-worker')),
     __GAME_PAGE__: JSON.stringify(archived.toString('base64')),
     __GAME_SOURCES__: JSON.stringify(await project()),
   })
   const markup = withBrand(text(studio + 'index.html'))
-    .replace('/*CREDITS*/', () => inline(legal()))
+    .replace('/*CREDITS*/', () => inline(legal() + '\n\n' + text('packages/engine/fbx/LICENSE')))
     .replace('<!--ANIMATION-->', () => text(studio + 'animation.html'))
     .replace(
       '/*STYLES*/',
@@ -140,6 +141,7 @@ export async function buildStage() {
         text(studio + 'compare.css') +
         text(studio + 'rule-check.css') +
         text(studio + 'playback.css') +
+        text(studio + 'position-tools.css') +
         text(studio + 'playtest/style.css') +
         text(studio + 'prefabs/style.css') +
         text(studio + 'library.css') +
@@ -147,6 +149,7 @@ export async function buildStage() {
     )
     .replace('/*CODE*/', () => app)
   const page = protect(markup)
+  if (!emit) return page
   file('studio/index.html', page)
   write(dest + 'studio.html.gz', gzipSync(page, { level: 9 }))
   console.log('Studio', Buffer.byteLength(page), 'B · player', Buffer.byteLength(template), 'B')

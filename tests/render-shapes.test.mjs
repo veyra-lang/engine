@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync as read } from 'node:fs'
 import { compile } from '@veyra-lang/veyra'
 import { primitives as p, Path2 } from '../packages/engine/render/shapes.mjs'
+import { moduleBytes } from '../packages/engine/app/binary.mjs'
 import { bytes as shapeBytes } from '../packages/engine/render/shapes-bytes.mjs'
 const tau = 2 * Math.PI
 const near = (x, y, tol = 1e-5) => assert.ok(Math.abs(x - y) < tol, 'Expected ' + y + ', got ' + x)
@@ -54,7 +55,7 @@ function mesh(m, expected) {
 }
 test('the checked-in module is generated from Veyra and uses one scratch page', () => {
   const source = read(new URL('../packages/engine/render/shapes.vey', import.meta.url), 'utf8')
-  const saved = Buffer.from(shapeBytes, 'base64')
+  const saved = Buffer.from(moduleBytes(shapeBytes))
   const { bytes } = compile(source, { simd: false, metadata: false })
   assert.equal(Buffer.compare(bytes, saved), 0)
   const mod = new WebAssembly.Module(saved)

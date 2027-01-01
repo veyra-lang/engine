@@ -1,7 +1,8 @@
 // Count the Veyra and JavaScript lines of each part of the repository and
 // write the table in manual/languages.md. With --check, only compare them.
 import { execFileSync } from 'node:child_process'
-import { readFileSync as read, writeFileSync as write, existsSync } from 'node:fs'
+import { readFileSync as read, writeFileSync as write, existsSync, readdirSync } from 'node:fs'
+import { posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -18,10 +19,56 @@ const git = (args, input) =>
   execFileSync('git', args, { cwd: root, input, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\0')
 
 // Skip what a tool wrote, by the marks in .gitattributes, and empty lines.
-export function count() {
-  const files = git(['ls-files', '-z']).filter(f => /\.(vey|m?js)$/.test(f) && existsSync(root + f))
+function sources(files) {
   const marks = git(['check-attr', '-z', '--stdin', 'linguist-generated'], files.join('\0'))
-  const written = new Set(marks.filter((_, i) => i % 3 === 0 && marks[i + 2] === 'true'))
+  return new Set(marks.filter((_, i) => i % 3 === 0 && marks[i + 2] === 'true'))
+}
+
+// A source ZIP has no index. Traverse just the source directories, never
+// following links or neighbouring repositories. Its generated patterns
+// are anchored file globs from this repository's own attributes file.
+function archiveSources() {
+  const files = [],
+    written = new Set()
+  const matchers = read(root + '.gitattributes', 'utf8')
+    .split(/\r?\n/)
+    .map(line => line.trim().split(/\s+/))
+    .filter(
+      ([path, ...flags]) => !path.startsWith('#') && flags.includes('linguist-generated=true'),
+    )
+    .map(([pattern]) => pattern)
+  function visit(parent) {
+    for (const entry of readdirSync(root + parent, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || ['node_modules', '__pycache__'].includes(entry.name))
+        continue
+      const path = parent + '/' + entry.name
+      if (entry.isDirectory()) visit(path)
+      else if (entry.isFile() && /\.(vey|m?js)$/.test(entry.name)) {
+        files.push(path)
+        if (matchers.some(pattern => posix.matchesGlob(path, pattern))) written.add(path)
+      }
+    }
+  }
+  for (const dir of [
+    'packages/engine',
+    'packages/studio',
+    'web',
+    'gallery',
+    'examples',
+    'tools',
+    'tests',
+  ])
+    visit(dir)
+  return { files, written }
+}
+
+export function count({ archive = !existsSync(root + '.git') } = {}) {
+  const filesInGit = archive
+    ? null
+    : git(['ls-files', '-z']).filter(f => /\.(vey|m?js)$/.test(f) && existsSync(root + f))
+  const { files, written } = archive
+    ? archiveSources()
+    : { files: filesInGit, written: sources(filesInGit) }
   const rows = parts.map(([name]) => ({ name, veyra: 0, script: 0 }))
   for (const file of files) {
     const k = parts.findIndex(([, where]) => where.test(file))

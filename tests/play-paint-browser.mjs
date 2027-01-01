@@ -341,9 +341,59 @@ function setup(mobile) {
     )
     painter.draw({ ...frame, events: [] })
     check(differences(a, await pixels(1)) > 100, 'Expected visible particles')
+    const ink = document.createElement('canvas')
+    ink.width = ink.height = 10
+    const ctx = ink.getContext('2d')
+    for (let k = 0; k < 4; k++) {
+      const x = (k % 2) * 5,
+        y = (k >> 1) * 5
+      ctx.fillStyle = ['#ff0000', '#00ff00', '#0000ff', '#ff00ff'][k]
+      ctx.fillRect(x, y, 5, 5)
+      ctx.fillStyle = '#ffff00'
+      ctx.fillRect(x, y, 1, 1)
+      ctx.clearRect(x + 4, y + 4, 1, 1)
+    }
+    const assetFile = await new Promise(resolve => ink.toBlob(resolve))
+    fresh(
+      readGame({
+        ...p,
+        assets: [importAsset(await assetFile.arrayBuffer(), { id: 'chip' })],
+        graphics: [
+          {
+            kind: 'sprite',
+            id: 'card',
+            asset: 'chip',
+            width: 32,
+            height: 24,
+            x: 80,
+            y: 60,
+            slice: [1, 1, 1, 1],
+            sheet: { columns: 2, rows: 2, count: 4, ticks: 2, mode: 'pingpong' },
+          },
+        ],
+      }),
+    )
+    const sequence = [0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 1, 1, 0]
+    for (let tick = 0; tick < sequence.length; tick++) {
+      const f = game.frame()
+      painter.draw(f, { rotate: !!(tick % 2) })
+      const snap = await pixels(1)
+      const hex = (x, y) => {
+        const i = 4 * (y * snap.width + x)
+        return snap.data[i] * 65536 + snap.data[i + 1] * 256 + snap.data[i + 2]
+      }
+      check(hex(64, 48) === 0xffff00, 'stretched slice corner')
+      const expected = [0xff0000, 0x00ff00, 0x0000ff, 0xff00ff][sequence[tick]]
+      check(hex(65, 48) === expected && hex(80, 60) === expected, 'wrong frame at ' + tick)
+      check(pick(80, 60).id === 'card' && !pick(95.5, 71.5), 'nine-slice alpha hit test')
+      game.step()
+    }
+    game.seek(6)
+    painter.draw(game.frame())
+    check(pixel(80, 60)[0] > 245 && pixel(80, 60)[2] > 245, 'atlas seek')
     painter.dispose()
     game.dispose()
-    return { colours: 2, effects: effects.length }
+    return { colours: 2, effects: effects.length, atlas: sequence.length }
   }
   window.scene = { status, screen, settle, checkOptics, openSea, checkSea, checkSprites }
   return { box, scale: devicePixelRatio }

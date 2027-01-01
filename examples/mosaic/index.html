@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f131a">
+<title>Сдвиг · Veyra Engine</title>
+<link rel="icon" href="__FAVICON__">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true"><defs>
+  <filter id="palette" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix type="matrix" values=".94 .31 .33 0 .053 .37 .77 .48 0 .071 .25 .58 .88 0 .092 0 0 0 1 0"/>
+  </filter>
+  <symbol id="arrow" viewBox="0 0 32 32"><path d="M4 16h23M17 6l10 10-10 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="s0" viewBox="0 0 40 40"><path d="M20 2 38 20 20 38 2 20Z"/></symbol>
+  <symbol id="s1" viewBox="0 0 40 40"><path d="M20 1C22 13 27 18 39 20 27 22 22 27 20 39 18 27 13 22 1 20 13 18 18 13 20 1Z"/></symbol>
+  <symbol id="s2" viewBox="0 0 40 40"><circle r="16.5" cx="20" cy="20"/></symbol>
+  <symbol id="s3" viewBox="0 0 40 40"><path d="M14 3h12v11h11v12H26v11H14V26H3V14h11Z"/></symbol>
+</defs></svg>
+<header>
+ <div class="brand"><!--MARK-->Veyra <span>Engine</span></div>
+ <span id="platform">Готовим поле</span>
+ <button type="button" id="help" aria-label="Как играть"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4.1M12 16v.08"/></svg><span>Как играть</span></button>
+</header>
+<main>
+ <section class="intro">
+  <div class="level"><span id="course">УРОВЕНЬ 01 / 07</span><div id="rail" aria-hidden="true"></div></div>
+  <h1>Сдвиг<span>.</span></h1>
+  <p id="instructions">Соберите узор по образцу.<span> Стрелка сдвигает весь ряд или столбец по кругу.</span></p>
+ </section>
+ <section class="puzzle" aria-label="Поле четыре на четыре">
+  <div id="play">
+   <div id="cells" role="img" aria-label="Игровое поле">
+    <canvas width="512" height="512" id="canvas"></canvas>
+    <div id="pieces" aria-hidden="true"></div>
+   </div>
+  </div>
+ </section>
+ <section class="guide">
+  <div class="target"><div id="goal" aria-label="Образец" role="img"></div>
+   <div class="description"><strong>Образец</strong><span id="optimal"></span></div>
+  </div>
+  <div class="count"><span>Ходов</span><strong id="moves">0</strong></div>
+ </section>
+ <section class="actions">
+  <div class="row">
+   <button id="hint" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M9 15c0-3-4-3-4-7a7 7 0 0 1 14 0c0 4-4 4-4 7Z"/></svg>Подсказка</button>
+   <button id="undo" type="button" title="Отменить ход" aria-label="Отменить ход" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h10c4 0 6 2 6 6v2"/></svg></button>
+   <button id="again" type="button" title="Начать уровень заново" aria-label="Начать уровень заново"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v7h7"/></svg></button>
+   <button id="next" type="button" hidden>Дальше</button>
+  </div>
+  <p id="status" role="status" aria-atomic="true"></p>
+ </section>
+</main>
+<dialog id="manual" aria-labelledby="guideTitle">
+ <h2 id="guideTitle">Как играть</h2>
+ <p>Соберите четыре квадрата из одинаковых фигур. Их расположение показано на образце.</p>
+ <p>Нажмите стрелку у края поля. Последняя фигура в линии вернётся с другой стороны. Вы также можете провести пальцем вдоль ряда или столбца.</p>
+ <p>На клавиатуре выберите линию клавишами 1–4 и нажмите стрелку. Можно перейти к любой кнопке клавишей Tab и нажать Enter. Клавиша Z отменяет ход.</p>
+ <p>Подсказка подсветит один ход. Для сложных положений она может предложить вернуться назад.</p>
+ <button id="close" type="button">Понятно</button>
+</dialog>
+<script type="text/plain" id="notices">/*CREDITS*/</script>
+<script>/*APP*/</script>
+</body></html>

@@ -63,6 +63,7 @@ const actions = {
   gravity: 'Set gravity',
   enable: 'Show object',
   disable: 'Hide object',
+  win: 'Win level',
 }
 const sourceKinds = {
   JUMPED: ['player'],
@@ -122,6 +123,7 @@ export function panels(api) {
       try {
         if (typeof value === 'number' && !Number.isFinite(next)) throw Error('Enter a number.')
         if (onChange(next) === false) input.value = value
+        else value = next
       } catch (err) {
         input.value = value
         api.message(api.errorText(err), true)
@@ -176,7 +178,7 @@ export function panels(api) {
     first.append(kind, rename, referenceField(n.id, tr), element('p', tr(note), 'note'))
     if (n.kind !== 'group') {
       const install = button(
-        art ? 'Change artwork' : 'Use PNG, GLB or glTF',
+        art ? 'Change artwork' : 'Use PNG, GLB, glTF or FBX',
         () => api.artwork(true),
         'art',
         'bordered',
@@ -447,77 +449,279 @@ export function panels(api) {
       first.append(element('p', 'Stop play to edit objects. Script changes can run live.', 'note'))
     host.scrollTop = scroll
   }
-  function rules() {
+  function rules(edit = -1) {
     const host = $('rules')
+    const existing = Number.isInteger(edit) ? doc.level.actions[edit] : null
+    const counters = {
+      lights: 'Lights',
+      score: 'Score',
+      jumps: 'Jumps',
+      falls: 'Falls',
+      tick: 'Tick',
+    }
+    const relation = {
+      '>=': 'At least',
+      '==': 'Exactly',
+      '<=': 'At most',
+      '!=': 'Not equal to',
+      '>': 'More than',
+      '<': 'Less than',
+    }
+    const defaultValues = { lights: 1, score: 100, jumps: 1, falls: 0, tick: 120 }
+    const choices = obj => Object.entries(obj).map(([k, v]) => [k, tr(v)])
     host.replaceChildren()
     const list = section(host, 'Event rules')
     list.append(
-      element('p', 'Rules compile into the game. Your script runs after these actions.', 'note'),
+      element(
+        'p',
+        'Actions run in order. Win checks use the counters after the event script.',
+        'note',
+      ),
     )
     const name = id => doc.level.nodes.find(v => v.id === id)?.name
     doc.level.actions.forEach((v, i) => {
       const box = element('div', null, 'action')
+      box.dataset.rule = String(i)
+      const filters = (v.conditions ?? []).map(
+        c => tr(counters[c.field]) + ' ' + c.test + ' ' + c.value,
+      )
+      const title = tr(effectNames[v.when]) + (v.source ? ' · ' + name(v.source) : '')
+      box.append(element('strong', title))
+      if (filters.length)
+        box.append(
+          element('p', filters.join(v.match === 'any' ? ' or ' : ' and '), 'conditionsText'),
+        )
       box.append(
-        element('strong', tr(effectNames[v.when]) + (v.source ? ' · ' + name(v.source) : '')),
-        element('p', tr(actions[v.do]) + ' ' + (v.target ? name(v.target) : v.value)),
+        element(
+          'p',
+          tr(actions[v.do]) + (v.do === 'win' ? '' : ' ' + (v.target ? name(v.target) : v.value)),
+        ),
       )
-      const remove = button(
-        'Remove',
-        () =>
-          commit((s, l) => {
-            l.actions.splice(i, 1)
-          }),
-        'delete',
-        'danger',
-      )
-      remove.disabled = api.playing
-      box.append(remove)
+      const commands = element('div', null, 'ruleCommands')
+      const action = (label, key, run) => {
+        const btn = button(label, run, null, key === 'remove' ? 'danger' : 'bordered')
+        btn.dataset.command = key
+        btn.setAttribute('aria-label', label + ' · ' + (i + 1) + ' · ' + title)
+        btn.disabled = api.playing
+        commands.append(btn)
+        return btn
+      }
+      action('Edit', 'edit', () => rules(i))
+      if (doc.level.actions.length > 1) {
+        for (const [label, k, dir] of [
+          ['Earlier', 'up', -1],
+          ['Later', 'down', 1],
+        ]) {
+          const to = i + dir
+          const b = action(label, k, () =>
+            commit((_, l) => {
+              const [current] = l.actions.splice(i, 1)
+              l.actions.splice(to, 0, current)
+            }),
+          )
+          if (to < 0 || to >= doc.level.actions.length) b.disabled = true
+        }
+      }
+      action('Remove', 'remove', () => commit((_, l) => l.actions.splice(i, 1)))
+      box.append(commands)
       list.append(box)
     })
-    const form = section(host, 'New rule')
-    const rule = { when: 'COLLECTED', source: '', do: 'award', value: 50 }
+    const form = section(host, existing ? 'Edit rule' : 'New rule')
+    form.id = 'ruleEditor'
+    const rule = existing
+      ? structuredClone(existing)
+      : { when: 'COLLECTED', source: '', do: 'award', value: 50 }
+    rule.conditions ??= []
+    rule.match ??= 'all'
     const source = element('div'),
-      target = element('div')
-    const chooseSource = () => {
-      rule.source = ''
-      const choices = [
-        ['', 'Any'],
-        ...doc.level.nodes
-          .filter(n => sourceKinds[rule.when].includes(n.kind))
-          .map(n => [n.id, n.name]),
-      ]
-      source.replaceChildren(field('from', 'Object', '', v => (rule.source = v), { choices }))
-    }
-    const chooseTarget = () => {
-      const object = rule.do === 'enable' || rule.do === 'disable'
-      const choices = doc.level.nodes
-        .filter(n => ['door', 'hazard', 'wall', 'floor', 'pad'].includes(n.kind))
-        .map(n => [n.id, n.name])
-      rule.target = object ? choices[0]?.[0] : null
-      rule.value = rule.do === 'award' ? 50 : rule.do === 'open' ? 0 : 12
-      target.replaceChildren(
-        object
-          ? field('target', 'Target', rule.target ?? '', v => (rule.target = v), { choices })
-          : field(
-              'amount',
-              rule.do === 'open' ? 'Channel' : 'Value',
-              rule.value,
-              v => (rule.value = v),
-              { step: rule.do === 'award' || rule.do === 'open' ? 1 : 0.25 },
-            ),
-      )
-    }
+      target = element('div'),
+      criteria = element('div', null, 'ruleChecks')
     const add = button(
-      'Add rule',
+      existing ? 'Apply changes' : 'Add rule',
       () =>
         commit((_, level) => {
-          level.actions.push({ ...rule, source: rule.source || null })
+          const next = structuredClone({ ...rule, source: rule.source || null })
+          if (existing) level.actions.splice(edit, 1, next)
+          else level.actions.push(next)
         }),
-      'plus',
+      existing ? null : 'plus',
       'bordered',
     )
     add.id = 'addRule'
-    add.disabled = api.playing
+    const chooseSource = (keep = false) => {
+      if (!keep) rule.source = ''
+      const kinds = new Set(sourceKinds[rule.when])
+      if (rule.when === 'FINISHED')
+        for (const win of doc.level.actions)
+          if (win.do === 'win') for (const k of sourceKinds[win.when]) kinds.add(k)
+      const rows = [
+        ['', 'Any'],
+        ...doc.level.nodes
+          .filter(n => kinds.has(n.kind) || n.id === rule.source)
+          .map(n => [n.id, n.name]),
+      ]
+      source.replaceChildren(
+        field(
+          'from',
+          'Object',
+          rule.source ?? '',
+          v => {
+            rule.source = v
+          },
+          { choices: rows },
+        ),
+      )
+    }
+    function showCriteria(focus) {
+      criteria.replaceChildren()
+      if (rule.conditions.length > 1)
+        criteria.append(
+          field(
+            'match',
+            'Require',
+            rule.match,
+            v => {
+              rule.match = v
+            },
+            {
+              choices: [
+                ['all', 'All conditions'],
+                ['any', 'Any condition'],
+              ],
+            },
+          ),
+        )
+      rule.conditions.forEach((check, i) => {
+        const box = element('div', null, 'ruleCheck')
+        const key = 'check-' + i + '-'
+        const bar = element('div', null, 'ruleTools')
+        const remove = button(
+          'Remove',
+          () => {
+            rule.conditions.splice(i, 1)
+            showCriteria('addCondition')
+          },
+          null,
+          'danger',
+        )
+        remove.setAttribute('aria-label', 'Remove condition ' + (i + 1))
+        remove.disabled = api.playing
+        bar.append(element('b', 'Condition ' + (i + 1)), remove)
+        box.append(
+          bar,
+          field(
+            key + 'field',
+            'Counter',
+            check.field,
+            v => {
+              if (defaultValues[check.field] === check.value) check.value = defaultValues[v]
+              check.field = v
+              if (v !== 'score' && check.value < 0) check.value = 0
+              showCriteria('prop-' + key + 'field')
+            },
+            { choices: choices(counters) },
+          ),
+          field(
+            key + 'test',
+            'Compare',
+            check.test,
+            v => {
+              check.test = v
+            },
+            { choices: choices(relation) },
+          ),
+          field(
+            key + 'value',
+            'Amount',
+            check.value,
+            v => {
+              const min = check.field === 'score' ? -100000000 : 0
+              if (!Number.isInteger(v) || v < min || v > 100000000)
+                throw Error('Use a whole number from ' + min + ' to 100000000.')
+              check.value = v
+            },
+            { min: check.field === 'score' ? -100000000 : 0, max: 100000000, step: 1 },
+          ),
+        )
+        criteria.append(box)
+      })
+      if (rule.conditions.length < 4) {
+        const option = button(
+          'Add condition',
+          () => {
+            const counter = Object.keys(counters).find(
+              k => !rule.conditions.some(c => c.field === k),
+            )
+            rule.conditions.push({
+              field: counter,
+              test: counter === 'falls' ? '==' : '>=',
+              value: defaultValues[counter],
+            })
+            showCriteria('prop-check-' + (rule.conditions.length - 1) + '-field')
+          },
+          'plus',
+          'bordered',
+        )
+        option.id = 'addCondition'
+        option.disabled = api.playing
+        criteria.append(option)
+      }
+      if (focus) $(focus)?.focus()
+    }
+    function chooseTarget(keep = false) {
+      const object = rule.do === 'enable' || rule.do === 'disable'
+      const rows = object
+        ? doc.level.nodes
+            .filter(n => ['door', 'hazard', 'wall', 'floor', 'pad'].includes(n.kind))
+            .map(n => [n.id, n.name])
+        : []
+      if (!keep) {
+        rule.target = object ? rows[0]?.[0] : null
+        rule.value = rule.do === 'award' ? 50 : rule.do === 'open' || rule.do === 'win' ? 0 : 12
+      }
+      const bad = rule.do === 'win' && rule.when === 'FINISHED'
+      add.disabled = api.playing || bad || (object && !rows.length)
+      if (bad || rule.do === 'win') {
+        target.replaceChildren(
+          element(
+            'p',
+            bad
+              ? 'Choose an event before the finish.'
+              : 'Finish once at the end of this tick. A goal reached in the same tick takes priority.',
+            'note',
+          ),
+        )
+      } else if (object)
+        target.replaceChildren(
+          rows.length
+            ? field(
+                'target',
+                'Target',
+                rule.target ?? '',
+                v => {
+                  rule.target = v
+                },
+                { choices: rows },
+              )
+            : element('p', 'Add a solid object, spike or spring first.', 'note'),
+        )
+      else
+        target.replaceChildren(
+          field(
+            'amount',
+            rule.do === 'open' ? 'Channel' : 'Value',
+            rule.value,
+            v => {
+              rule.value = v
+            },
+            {
+              min: rule.do === 'award' ? -10000 : 0,
+              max: rule.do === 'award' ? 10000 : rule.do === 'open' ? 15 : 60,
+              step: rule.do === 'award' || rule.do === 'open' ? 1 : 0.25,
+            },
+          ),
+        )
+    }
     form.append(
       field(
         'when',
@@ -526,10 +730,12 @@ export function panels(api) {
         v => {
           rule.when = v
           chooseSource()
+          chooseTarget(true)
         },
         { choices: events.slice(1).map(k => [k, tr(effectNames[k])]) },
       ),
       source,
+      criteria,
       field(
         'do',
         'Then',
@@ -538,18 +744,26 @@ export function panels(api) {
           rule.do = v
           chooseTarget()
         },
-        { choices: Object.entries(actions).map(([v, s]) => [v, tr(s)]) },
+        { choices: choices(actions) },
       ),
       target,
-      add,
     )
-    chooseSource()
-    chooseTarget()
+    const toolbar = element('div', null, 'ruleCommands')
+    toolbar.append(add)
+    if (existing) toolbar.append(button('Cancel', () => rules(), null, 'bordered'))
+    form.append(toolbar)
+    chooseSource(true)
+    chooseTarget(true)
+    showCriteria()
     const code = section(host, 'Generated Veyra')
     const pre = element('pre')
     pre.tabIndex = 0
     pre.innerHTML = veyraCode(actionSource(doc.level))
     code.append(pre)
+    if (existing) {
+      form.scrollIntoView({ block: 'start' })
+      $('prop-when').focus({ preventScroll: true })
+    }
   }
   function tree() {
     const list = $('objects')

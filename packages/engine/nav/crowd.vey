@@ -1,0 +1,298 @@
+// Optional layer over nav.vey. All agents choose velocities from the same
+// snapshot, then commit in stable ID order. One tick is 1/60 second.
+const CR_AGENTS = 2048
+
+field crAgent[CR_AGENTS] {
+    alive: int, fieldId: int, x: real, z: real, radius: real, speed: real,
+    vx: real, vz: real, dx: real, dz: real, next: int, cell: int
+}
+
+buffer crHead: int[NV_CELLS]
+
+state crHigh = 0
+state crCount = 0
+state crTick = 0
+state crTests = 0
+
+pub fn crClear() {
+    for i in 0..crHigh {
+        crAgent[i].alive = 0
+    }
+    crHigh, crCount = 0, 0
+    crTick, crTests = 0, 0
+}
+
+fn crLive(i: int) -> bool = i >= 0 && i < crHigh && crAgent[i].alive == 1
+
+pub fn crRemove(i: int) -> bool {
+    guard crLive(i) else {
+        return false
+    }
+    crAgent[i].alive = 0
+    crCount -= 1
+    while crHigh > 0 && crAgent[crHigh - 1].alive == 0 {
+        crHigh -= 1
+    }
+    return true
+}
+
+// Limit travel to one fifth of a radius. Two agents with centres two
+// cells apart cannot touch before the next rebuild of the neighbour list.
+fn crValid(radius: real, speed: real) -> bool =
+    radius >= nvSize * .01 && radius <= nvSize * .35 &&
+    speed >= 0.0 && speed <= 12.0 * radius
+
+pub fn crAdd(f: int, x: real, z: real, radius: real, speed: real) -> int {
+    guard nvFieldOK(f) && nvNumber(x) && nvNumber(z) && nvOpen(nvCell(x, z)) &&
+        crValid(radius, speed) && crCount < CR_AGENTS else {
+        return -1
+    }
+    var i = crHigh
+    for j in 0..crHigh {
+        if crAgent[j].alive == 0 {
+            i = min(i, j)
+        } else if sqr(x - crAgent[j].x) +
+            sqr(z - crAgent[j].z) < sqr(radius + crAgent[j].radius) {
+            return -1
+        }
+    }
+    crHigh = max(crHigh, i + 1)
+    crCount += 1
+    crAgent[i].alive = 1
+    crAgent[i].fieldId = f
+    crAgent[i].x = x
+    crAgent[i].z = z
+    crAgent[i].speed = speed
+    crAgent[i].radius = radius
+    crAgent[i].vx = 0.0
+    crAgent[i].vz = 0.0
+    crAgent[i].dx = 0.0
+    crAgent[i].dz = 0.0
+    crAgent[i].next = -1
+    crAgent[i].cell = -1
+    return i
+}
+
+pub fn crRoute(i: int, f: int, speed: real) -> bool {
+    guard crLive(i) && nvFieldOK(f) && crValid(crAgent[i].radius, speed) else {
+        return false
+    }
+    crAgent[i].fieldId = f
+    crAgent[i].speed = speed
+    return true
+}
+
+fn crPrepare(i: int) {
+    let x = crAgent[i].x
+    let z = crAgent[i].z
+    let c = nvCell(x, z)
+    crAgent[i].cell = c
+    crAgent[i].next = crHead[c]
+    crHead[c] = i
+    var speed = crAgent[i].speed
+    if !nvSteer(crAgent[i].fieldId, x, z) {
+        speed = 0.0
+    } else if nvLeftCost == 0 {
+        speed = min(speed, 60.0 * sqrt(sqr(nvCellX(c) - x) + sqr(nvCellZ(c) - z)))
+    }
+    crAgent[i].vx = nvToX * speed
+    crAgent[i].vz = nvToZ * speed
+    crAgent[i].dx = 0.0
+    crAgent[i].dz = 0.0
+}
+
+// Estimate the closest point during the next 0.6 s. A symmetric head-on
+// encounter needs a handed choice. Both walkers pass on their right.
+fn crAvoid(i: int, j: int) {
+    let x = crAgent[i].x - crAgent[j].x
+    let z = crAgent[i].z - crAgent[j].z
+    let vx = crAgent[i].vx - crAgent[j].vx
+    let vz = crAgent[i].vz - crAgent[j].vz
+    let dot = x * vx + z * vz
+    if dot >= 0.0 {
+        return
+    }
+    let norm = vx * vx + vz * vz
+    if norm < 0.000000001 {
+        return
+    }
+    let time = min(.6, -dot / norm)
+    let px = x + time * vx
+    let pz = z + time * vz
+    let safe = (crAgent[i].radius + crAgent[j].radius) * 1.28
+    let gap = sqrt(px * px + pz * pz)
+    if gap >= safe {
+        return
+    }
+    let side = x * vz - z * vx
+    let weight = (side >= 0.0 ? 1.0 : -1.0) *
+        min(1.35, (safe - gap) / safe * 3.0) / sqrt(norm)
+    let a = weight * crAgent[i].speed
+    let b = weight * crAgent[j].speed
+    crAgent[i].dx += vz * a
+    crAgent[i].dz -= vx * a
+    crAgent[j].dx -= vz * b
+    crAgent[j].dz += vx * b
+}
+
+// Clip the planned step at the first contact. Earlier IDs have already
+// moved, so no two walkers can exchange places in a single tick.
+fn crClip(i: int, j: int, dx: real, dz: real, limit: real) -> real {
+    let x = crAgent[i].x - crAgent[j].x
+    let z = crAgent[i].z - crAgent[j].z
+    let dot = dx * x + dz * z
+    if dot >= 0.0 {
+        return limit
+    }
+    let norm = dx * dx + dz * dz
+    let radius = crAgent[i].radius + crAgent[j].radius + nvSize * .00001
+    let gap = x * x + z * z - radius * radius
+    let disc = dot * dot - norm * gap
+    if disc < 0.0 || norm == 0.0 {
+        return limit
+    }
+    return min(limit, max(0.0, (-dot - sqrt(disc)) / norm))
+}
+
+fn crFits(i: int, dx: real, dz: real) -> bool {
+    let x = crAgent[i].x
+    let z = crAgent[i].z
+    let to = nvCell(x + dx, z + dz)
+    let from = crAgent[i].cell
+    if !nvOpen(to) || !nvLevel(from, to) {
+        return false
+    }
+    let u = from % nvWide
+    let v = from / nvWide
+    if u != to % nvWide && v != to / nvWide {
+        if nvDiagonal == 0 ||
+            !nvPass(from, to, v * nvWide + to % nvWide, (to / nvWide) * nvWide + u) {
+            return false
+        }
+    }
+    return nvSee(x, z, x + dx, z + dz)
+}
+
+fn crNeighbours(i: int) {
+    let c = crAgent[i].cell
+    let cx = c % nvWide
+    let cz = c / nvWide
+    for z in max(0, cz - 1)..=min(nvDeep - 1, cz + 1) {
+        for x in max(0, cx - 1)..=min(nvWide - 1, cx + 1) {
+            var j = crHead[z * nvWide + x]
+            while j >= 0 {
+                if j > i {
+                    crTests += 1
+                    crAvoid(i, j)
+                }
+                j = crAgent[j].next
+            }
+        }
+    }
+}
+
+fn crMove(i: int) {
+    let c = crAgent[i].cell
+    let cx = c % nvWide
+    let cz = c / nvWide
+    var dx = 0.0
+    var dz = 0.0
+    var limit = 1.0
+    dx = crAgent[i].vx + crAgent[i].dx
+    dz = crAgent[i].vz + crAgent[i].dz
+    let speed = sqrt(dx * dx + dz * dz)
+    let scale = min(1.0, crAgent[i].speed / max(speed, .0000001)) / 60.0
+    dx *= scale
+    dz *= scale
+    if !crFits(i, dx, dz) {
+        if crFits(i, dx, 0.0) {
+            dz = 0.0
+        } else if crFits(i, 0.0, dz) {
+            dx = 0.0
+        } else {
+            dx, dz = 0.0, 0.0
+        }
+    }
+    // A queue arriving at one goal should spread along its edge.
+    // Project the step onto a blocking circle's tangent, then test it
+    // against all nearby circles once more before accepting the slide.
+    var retry = false
+    repeat 2 {
+        var blocker = -1
+        limit = 1.0
+        for z in max(0, cz - 1)..=min(nvDeep - 1, cz + 1) {
+            for x in max(0, cx - 1)..=min(nvWide - 1, cx + 1) {
+                var j = crHead[z * nvWide + x]
+                while j >= 0 {
+                    if j != i {
+                        let next = crClip(i, j, dx, dz, limit)
+                        if next < limit {
+                            blocker = j
+                            limit = next
+                        }
+                    }
+                    j = crAgent[j].next
+                }
+            }
+        }
+        if limit >= .5 || blocker < 0 || retry {
+            break
+        }
+        retry = true
+        let nx = crAgent[i].x - crAgent[blocker].x
+        let nz = crAgent[i].z - crAgent[blocker].z
+        let len = sqrt(nx * nx + nz * nz)
+        if len == 0.0 {
+            break
+        }
+        let dot = dx * nz - dz * nx
+        let side = (dot < 0.0 ? -1.0 : 1.0) * sqrt(dx * dx + dz * dz) / len
+        let sx = nz * side
+        let sz = -nx * side
+        if !crFits(i, sx, sz) {
+            break
+        }
+        dx, dz = sx, sz
+    }
+    dx *= limit
+    dz *= limit
+    if !crFits(i, dx, dz) {
+        dx, dz = 0.0, 0.0
+    }
+    crAgent[i].x += dx
+    crAgent[i].z += dz
+    crAgent[i].vx = dx * 60.0
+    crAgent[i].vz = dz * 60.0
+}
+
+pub fn crStep() -> bool {
+    // Reject a stale field, changed cell size or buried walker atomically.
+    for i in 0..crHigh {
+        if crAgent[i].alive == 1 && (nvFieldOld(crAgent[i].fieldId) ||
+                !crValid(crAgent[i].radius, crAgent[i].speed) ||
+                !nvOpen(nvCell(crAgent[i].x, crAgent[i].z))) {
+            return false
+        }
+    }
+    crTick += 1
+    crTests = 0
+    for i in 0..(nvWide * nvDeep) {
+        crHead[i] = -1
+    }
+    for i in 0..crHigh {
+        if crAgent[i].alive == 1 {
+            crPrepare(i)
+        }
+    }
+    for i in 0..crHigh {
+        if crAgent[i].alive == 1 {
+            crNeighbours(i)
+        }
+    }
+    for i in 0..crHigh {
+        if crAgent[i].alive == 1 {
+            crMove(i)
+        }
+    }
+    return true
+}

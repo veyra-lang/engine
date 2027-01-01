@@ -1,3 +1,4 @@
+import { binary } from '../app/binary.mjs'
 import { bytes } from './bytes.mjs'
 
 // Positions are independent of the symbols printed on a controller.
@@ -34,7 +35,7 @@ const neutral = Object.freeze({
 })
 let module
 function instance() {
-  module ??= new WebAssembly.Module(Uint8Array.from(atob(bytes), c => c.charCodeAt(0)))
+  module ??= new WebAssembly.Module(binary(bytes))
   return new WebAssembly.Instance(module, { math: Math }).exports
 }
 function zone(value) {
@@ -162,9 +163,60 @@ export function watchGamepad({ onInput, onUse, onLost, ...options } = {}) {
     awake = false,
     focused = !!doc?.hasFocus(),
     rearm = false
+  // Haptics are an explicit local output. Never place actuator data or
+  // completion times into the deterministic input frame or replay stream.
+  let effect = null
+  function stopRumble() {
+    if (!effect) return
+    const { motor } = effect
+    effect = null
+    try {
+      const stopped =
+        typeof motor.reset === 'function'
+          ? motor.reset()
+          : motor.playEffect('dual-rumble', { duration: 0, weakMagnitude: 0, strongMagnitude: 0 })
+      Promise.resolve(stopped).catch(() => {})
+    } catch {
+      // A disconnected or hidden page may no longer control the motor.
+    }
+  }
+  async function rumble({ duration = 100, weak = 0.35, strong = 0.2 } = {}) {
+    if (
+      ![duration, weak, strong].every(Number.isFinite) ||
+      duration <= 0 ||
+      duration > 5000 ||
+      weak < 0 ||
+      strong < 0 ||
+      weak > 1 ||
+      strong > 1
+    )
+      throw RangeError('Choose 0–1 intensities and a duration in (0,5000] ms.')
+    if (disposed || !using || !focused || doc.hidden) return false
+    let request
+    try {
+      const sample = host.navigator.getGamepads?.()[slot]
+      if (!supported(sample)) return false
+      const motor = sample.vibrationActuator
+      if (!motor || typeof motor.playEffect !== 'function') return false
+      if (effect && effect.motor !== motor) stopRumble()
+      const result = motor.playEffect('dual-rumble', {
+        duration,
+        weakMagnitude: weak,
+        strongMagnitude: strong,
+      })
+      request = effect = { motor }
+      const status = await result
+      return effect === request && status === 'complete'
+    } catch {
+      return false
+    } finally {
+      if (effect === request) effect = null
+    }
+  }
   function setUse(value) {
     if (using === value) return
     using = value
+    if (!using) stopRumble()
     onUse?.(value)
   }
   function stop(reason) {
@@ -268,6 +320,8 @@ export function watchGamepad({ onInput, onUse, onLost, ...options } = {}) {
     })
   }
   return {
+    rumble,
+    stopRumble,
     get connected() {
       return connected
     },
@@ -295,6 +349,7 @@ export function watchGamepad({ onInput, onUse, onLost, ...options } = {}) {
       if (using) slots.get(slot).consumeButtons()
     },
     reset(waitForNeutral = true) {
+      stopRumble()
       for (const reader of slots.values()) reader.reset(waitForNeutral)
     },
     dispose() {

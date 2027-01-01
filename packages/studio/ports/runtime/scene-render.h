@@ -120,13 +120,10 @@ static void triangle(const DrawContext *canvas, const Part *part, Point a, Point
 #undef INTERP
         }
 }
-static void sea(const DrawContext *canvas, const View *view, const vg_frame *frame, float t) {
-    /* Intersect camera rays with the playfield's mean water level. This also
-     * clips the lower parts of the islands, which extend below the sea. */
-    int wet = camera.backdrop == 0 && !camera.side && view->eye.y > .01f;
-    struct Bank {
-        float x, z, rx, rz;
-    } banks[18];
+typedef struct {
+    float x, z, rx, rz;
+} StageBank;
+static int stageBanks(const vg_frame *frame, StageBank banks[18]) {
     int count = 0;
     for (int k = 0; k < frame->nodeCount && count < 18; k++) {
         vg_node n = frame->nodes[k];
@@ -143,8 +140,16 @@ static void sea(const DrawContext *canvas, const View *view, const vg_frame *fra
                         fabsf(a.z) + fabsf(b.z) + fabsf(c.z)};
         }
         if (center.y - half.y <= -1.9f)
-            banks[count++] = (struct Bank){center.x, center.z, half.x + .05f, half.z + .05f};
+            banks[count++] = (StageBank){center.x, center.z, half.x + .05f, half.z + .05f};
     }
+    return count;
+}
+static void sea(const DrawContext *canvas, const View *view, const vg_frame *frame, float t) {
+    /* Intersect camera rays with the playfield's mean water level. This also
+     * clips the lower parts of the islands, which extend below the sea. */
+    int wet = camera.backdrop == 0 && !camera.side && view->eye.y > .01f;
+    StageBank banks[18];
+    int count = stageBanks(frame, banks);
     for (int y = 0; y < canvas->height; y++) {
         float f = (float)y / canvas->height;
         Pixel row = mix(camera.sky, camera.horizon, sat(f * 1.6f));
@@ -241,7 +246,15 @@ static int pose(const vg_frame *f, const Part *p, float t, V3 player, Basis body
     *origin = plus(world, pivot);
     return 1;
 }
-static void paint(const DrawContext *canvas, const vg_frame *f) {
+/* Software and optional Vulkan passes use the same camera, articulated
+ * transforms and shoreline bounds for each immutable simulation frame. */
+typedef struct {
+    float t, speed, stride;
+    V3 player, light;
+    Basis body;
+    View view, sun;
+} StagePose;
+static StagePose stagePose(const DrawContext *canvas, const vg_frame *f) {
     float t = (float)f->tick / f->hz;
     const double *v = f->values;
     V3 player = {v[5], v[6], v[7]};
@@ -250,7 +263,13 @@ static void paint(const DrawContext *canvas, const vg_frame *f) {
     V3 eye = {sinf(camera.yaw) * cosf(camera.pitch), sinf(camera.pitch),
               cosf(camera.yaw) * cosf(camera.pitch)};
     V3 right = {cosf(camera.yaw), 0, -sinf(camera.yaw)};
-    float halfWidth = (camera.automatic ? fminf(camera.width, 16) : camera.width) * .5f;
+    float followWidth = 16;
+#ifndef VG_DESKTOP
+    /* Match the compact follow camera in StageView. Fixed shots keep
+     * the authored width, even with a tall presentation surface. */
+    if (canvas->height > canvas->width) followWidth = 11;
+#endif
+    float halfWidth = (camera.automatic ? fminf(camera.width, followWidth) : camera.width) * .5f;
     float halfHeight =
         fmaxf(camera.automatic ? 3.5f : 3.75f, halfWidth * (float)canvas->height / canvas->width) / camera.zoom;
     View view = {aim, right, cross3(eye, right), eye, .5f * canvas->height / halfHeight, canvas->width, canvas->height};
@@ -262,6 +281,14 @@ static void paint(const DrawContext *canvas, const vg_frame *f) {
     float stride = v[11] ? sinf(f->tick * .16f) * fminf(1, speed * .25f) : .25f;
     Basis face = turn(0, speed > .12f ? atan2f(v[8], v[10]) : 1.13f, 0);
     Basis body = compose(face, turn(fminf(.026f * speed, .24f), 0, sinf(t * 3) * .022f));
+    return (StagePose){t, speed, stride, player, light, body, view, sun};
+}
+static void paint(const DrawContext *canvas, const vg_frame *f) {
+    StagePose world = stagePose(canvas, f);
+    const float t = world.t, speed = world.speed, stride = world.stride;
+    const V3 player = world.player, light = world.light;
+    const Basis body = world.body;
+    const View view = world.view, sun = world.sun;
     sea(canvas, &view, f, t);
     for (int i = 0; i < SHADOW * SHADOW; i++)
         canvas->lightMap[i] = -FLT_MAX;

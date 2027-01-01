@@ -99,29 +99,77 @@ export const bloom = `
 `
 export const movementVertex = `
   uniform mat4 previous;
+  #ifdef HISTORY_INSTANCES
+    in mat4 instanceMatrix;
+    in vec4 oldColumn0,oldColumn1,oldColumn2,oldColumn3;
+    uniform float oldCount;
+  #endif
+  #ifdef HISTORY_VERTICES
+    in vec3 oldPosition;
+  #endif
   varying vec4 currentClip, oldClip;
   void main(){
     vec4 p=vec4(position,1.);
+    vec4 prior=p;
+    #ifdef HISTORY_VERTICES
+      prior=vec4(oldPosition,1.);
+    #endif
+    #ifdef HISTORY_INSTANCES
+      p=instanceMatrix*p;
+      prior=mat4(oldColumn0,oldColumn1,oldColumn2,oldColumn3)*prior;
+    #endif
     currentClip=projectionMatrix*modelViewMatrix*p;
-    oldClip=previous*p;
+    oldClip=previous*prior;
+    #ifdef HISTORY_INSTANCES
+      if(float(gl_InstanceID)>=oldCount)oldClip=currentClip;
+    #endif
     gl_Position=currentClip;
   }
 `
 export const movementFragment = `
   uniform sampler2D vyDepth;
+  uniform float strength;
   varying vec4 currentClip,oldClip;
   void main(){
     vec2 uv=currentClip.xy/currentClip.w*.5+.5;
     float nearest=texture2D(vyDepth,uv).r;
-    if(gl_FragCoord.z>nearest+.000002) discard;
-    vec2 flow=uv-(oldClip.xy/oldClip.w*.5+.5);
-    gl_FragColor=vec4(clamp(.5+flow*3.,0.,1.),0.,1.);
+    if(abs(gl_FragCoord.z-nearest)>.000002) discard;
+    vec2 flow=oldClip.w>1e-5?uv-(oldClip.xy/oldClip.w*.5+.5):vec2(0.);
+    // Encode final displacement in eighths of a pixel. Quantising UV instead
+    // would erase several pixels of motion on high resolution displays.
+    vec2 px=flow*strength*vec2(textureSize(vyDepth,0));
+    px*=min(1.,15.5/max(length(px),.0001));
+    gl_FragColor=vec4((128.+8.*px)/255.,0.,1.);
+  }
+`
+// Reduce 16x16 velocity blocks once. This bounds the search to nine
+// neighbouring tiles per untracked pixel, even at high resolutions.
+export const velocityMax = `
+  uniform sampler2D velocity;
+  void main(){
+    ivec2 origin=ivec2(gl_FragCoord.xy)*16;
+    ivec2 size=textureSize(velocity,0);
+    float peak=0.;
+    vec4 best=vec4(0.);
+    for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+      ivec2 at=origin+ivec2(x,y);
+      if(at.x>=size.x||at.y>=size.y)continue;
+      vec4 v=texelFetch(velocity,at,0);
+      vec2 move=v.rg-128./255.;
+      float q=dot(move,move);
+      if(v.a>.5&&q>peak){
+        peak=q;
+        best=v;
+      }
+    }
+    gl_FragColor=best;
   }
 `
 export const composite =
   common +
   `
-  uniform sampler2D photo,fields,velocity,bloomImage;
+  uniform sampler2D photo,fields,velocity,velocityTiles,bloomImage;
+  uniform float hasMotion;
   uniform vec2 fieldStep;
   uniform vec3 haze;
   uniform float exposure,style,focus,focusDistance,grade,vignette,grain,time,blur,occlusion,shafts,bloomAmount;
@@ -138,32 +186,100 @@ export const composite =
     }
     return sum/weight;
   }
+  float radiusAt(float z){
+    return focus*min(1.,max(0.,abs(z-focusDistance)-.81)/max(z,.001)*2.);
+  }
+  // A mip may contain part of a nearer, sharp surface. Detect this
+  // discontinuity before using the prefiltered footprint at the edge.
+  bool nearBoundary(float z,float disk){
+    vec2 r=vec2(texel.x/texel.y,1.)*(disk*.031+texel.y*2.);
+    for(int i=0;i<8;i++){
+      vec2 v=vec2(float(i%3-1),float(i/3-1));
+      if(i==4)v=vec2(1.);
+      float other=-viewPoint(uv0+v*r).z;
+      if(other<z*.99&&radiusAt(other)<disk)return true;
+    }
+    return false;
+  }
+  vec2 speedOf(vec2 code){
+    return (code*255.-128.)*.125*texel;
+  }
+  vec2 fastest(){
+    ivec2 tile=ivec2(gl_FragCoord.xy)/16;
+    ivec2 size=textureSize(velocityTiles,0);
+    vec2 best=vec2(0.);
+    float peak=0.;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+      ivec2 place=clamp(tile+ivec2(x,y),ivec2(0),size-1);
+      vec4 v=texelFetch(velocityTiles,place,0);
+      vec2 pixels=v.rg-128./255.;
+      float score=dot(pixels,pixels);
+      if(v.a>.5&&score>peak){
+        best=v.rg;
+        peak=score;
+      }
+    }
+    return peak>0.?speedOf(best):vec2(0.);
+  }
   vec3 lens(vec3 p){
     float z=-p.z;
     vec2 movement=vec2(0.);
-    float disk=0.;
+    bool borrowed=false;
+    float disk=focus>0.?radiusAt(z):0.;
     if(blur>0.){
-      vec4 speed=texture2D(velocity,uv0);
+      vec4 speed=hasMotion>.5?texelFetch(velocity,ivec2(gl_FragCoord.xy),0):vec4(0.);
       vec4 old=priorView*vec4(p,1.);
-      movement=(speed.a>.5?(speed.rg-.5)/3.:(uv0-(old.xy/old.w*.5+.5)))*blur;
+      vec2 cameraFlow=old.w>1e-5?uv0-(old.xy/old.w*.5+.5):vec2(0.);
+      movement=speed.a>.5?speedOf(speed.rg):cameraFlow*blur;
+      vec2 flow=movement/texel;
+      if(hasMotion>.5&&speed.a<.5&&dot(flow,flow)<1.){
+        movement=fastest();
+        borrowed=true;
+      }
     }
-    if(focus>0.)disk=focus*min(1.,max(0.,abs(z-focusDistance)-.81)/max(z,.001)*2.);
-    float level=clamp(log2(1.+disk*.010/texel.y),0.,3.4);
-    vec3 result=textureLod(photo,uv0,level).rgb;
-    if(dot(movement,movement)<texel.y*texel.y && disk<.015)return result;
+    vec2 flow=movement/texel;
+    bool moving=dot(flow,flow)>=1.;
+    if(!moving&&disk<.015)return textureLod(photo,uv0,0.).rgb;
+    bool edge=disk>.015&&nearBoundary(z,disk);
+    float level=edge?0.:clamp(log2(1.+disk*.010/texel.y),0.,3.4);
+    vec3 base=textureLod(photo,uv0,level).rgb;
+    vec3 result=base;
     float count=1.;
     for(int i=0;i<18;i++){
       if(i>=samples)break;
       float f=(float(i)+.5)/float(samples);
       float theta=float(i)*2.3999632+noise(gl_FragCoord.xy)*.05;
       vec2 offset=vec2(cos(theta),sin(theta))*sqrt(f)*disk*.031*vec2(texel.x/texel.y,1.);
-      vec2 point=uv0+offset+(f-.5)*movement;
+      vec2 point=uv0+offset+f*movement;
+      if(edge)point=(floor(point/texel)+.5)*texel;
       float other=-viewPoint(point).z;
-      float w=mix(other<z-1.2?.025:1.,1.,smoothstep(.10,.36,disk));
-      result+=min(textureLod(photo,point,level).rgb,vec3(3.5))*w;count+=w;
+      bool closer=other<z-max(.002,.01*z);
+      if(borrowed&&moving){
+        // A neighbouring object's trail may cover this background pixel.
+        // Charge it only when the local velocity actually reaches us.
+        vec4 source=texelFetch(velocity,clamp(ivec2(point/texel),ivec2(0),textureSize(velocity,0)-1),0);
+        vec2 candidate=speedOf(source.rg)/texel;
+        vec2 travel=flow*f;
+        float along=dot(candidate,travel)/max(.001,dot(candidate,candidate));
+        if(!closer||source.a<.5||along<0.||along>1.05||length(candidate*along-travel)>1.5){
+          point=uv0+offset;
+          if(edge)point=(floor(point/texel)+.5)*texel;
+          other=-viewPoint(point).z;
+          closer=other<z-max(.002,.01*z);
+        }else{
+          result+=min(textureLod(photo,point,0.).rgb,vec3(3.5));
+          count+=1.;
+          continue;
+        }
+      }
+      // Focused foreground cannot bleed into defocused background.
+      if(closer&&radiusAt(other)<=sqrt(f)*disk)continue;
+      result+=min(textureLod(photo,point,level).rgb,vec3(3.5));
+      count+=1.;
     }
     return result/count;
   }
+
   vec3 display(vec3 x){
     x=max(vec3(0.),x);
     return mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(vec3(.0031308),x));

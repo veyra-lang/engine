@@ -136,13 +136,28 @@ fn inFrame(index: int, k: int) -> bool {
     return true
 }
 
+// A common scene root only collects objects. Test it once for this
+// page instead of multiplying every direct child by an identity matrix.
+fn plainRoot() -> bool {
+    for j in 0..16 {
+        if models[j] != (j % 5 == 0 ? 1.0 : 0.0) {
+            return false
+        }
+    }
+    return true
+}
+
 pub fn place(count: int) {
     assert count >= 0 && count <= LIMIT
+    var plain = false
     for i in 0..count {
         let parent = ancestors[i]
         assert parent >= -1 && parent < i
         compose(i * 16)
-        locate(i * 16, parent)
+        locate(i * 16, parent == 0 && plain ? -1 : parent)
+        if i == 0 && count > 1 {
+            plain = plainRoot()
+        }
     }
 }
 
@@ -202,4 +217,90 @@ test "a sphere reaching inside a clip plane remains visible" {
     assert project(1) == 1
     bounds[3] = .5
     assert project(1) == 0
+}
+
+test "a plain root fast path does not survive a move or leak to grandchildren" {
+    ancestors[0] = -1
+    ancestors[1] = 0
+    ancestors[2] = 1
+    for i in 0..3 {
+        for j in 0..16 {
+            pose[16 * i + j] = j % 5 == 0 ? 1.0 : 0.0
+        }
+    }
+    pose[28] = 4.0
+    pose[44] = 3.0
+    place(3)
+    assert models[44] == 7.0
+    pose[12] = 6.0
+    place(3)
+    assert models[28] == 10.0
+    assert models[44] == 13.0
+}
+
+// Optional solid blockers. Each record stores a minimum eye distance and
+// up to six inward-facing half spaces. The centre and supporting radius of
+// the transformed ball have to clear every plane of one and the same wall.
+const WALL_LIMIT = 32
+const WALL_STRIDE = 26
+
+buffer barriers: real[WALL_LIMIT * WALL_STRIDE]
+
+fn masked(i: int, count: int) -> bool {
+    let r = bounds[i * 4 + 3]
+    if !(r >= 0.0) {
+        return false
+    }
+    let k = i * 16
+    if eyes[k + 3] != 0.0 || eyes[k + 7] != 0.0 ||
+        eyes[k + 11] != 0.0 || eyes[k + 15] != 1.0 {
+        return false
+    }
+    let a = bounds[i * 4]
+    let b = bounds[i * 4 + 1]
+    let c = bounds[i * 4 + 2]
+    let x = eyes[k] * a + eyes[k + 4] * b + eyes[k + 8] * c + eyes[k + 12]
+    let y = eyes[k + 1] * a + eyes[k + 5] * b + eyes[k + 9] * c + eyes[k + 13]
+    let z = eyes[k + 2] * a + eyes[k + 6] * b + eyes[k + 10] * c + eyes[k + 14]
+    let r2 = r * r
+    let extent = r2 * (sqr(eyes[k + 2]) + sqr(eyes[k + 6]) + sqr(eyes[k + 10]))
+    for j in 0..count {
+        let first = j * WALL_STRIDE
+        let gap = -z - barriers[first]
+        if !(gap > 0.0 && gap * gap > extent) {
+            continue
+        }
+        let sides = int(barriers[first + 1])
+        var inside = sides >= 3 && sides <= 6
+        for s in 0..6 {
+            if s >= sides {
+                break
+            }
+            let p = first + 2 + s * 4
+            let nx = barriers[p]
+            let ny = barriers[p + 1]
+            let nz = barriers[p + 2]
+            let d = x * nx + y * ny + z * nz + barriers[p + 3]
+            let sx = nx * eyes[k] + ny * eyes[k + 1] + nz * eyes[k + 2]
+            let sy = nx * eyes[k + 4] + ny * eyes[k + 5] + nz * eyes[k + 6]
+            let sz = nx * eyes[k + 8] + ny * eyes[k + 9] + nz * eyes[k + 10]
+            if !(d > 0.0 && d * d > r2 * (sx * sx + sy * sy + sz * sz) + .000001) {
+                inside = false
+                break
+            }
+        }
+        if inside {
+            return true
+        }
+    }
+    return false
+}
+
+pub fn occlude(count: int, walls: int) {
+    assert count >= 0 && count <= LIMIT && walls >= 0 && walls <= WALL_LIMIT
+    for i in 0..count {
+        if shown[i] == 1 && masked(i, walls) {
+            shown[i] = 2
+        }
+    }
 }

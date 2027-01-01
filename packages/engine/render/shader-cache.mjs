@@ -165,7 +165,10 @@ export class ShaderCache {
       (node.instanceColor ? 2 : 0) |
       (shadow ? 4 : 0) |
       (linear ? 8 : 0) |
-      (depth ? 16 : 0)
+      (depth ? 16 : 0) |
+      (material.flatShading ? 32 : 0) |
+      (material.vertexColors ? 64 : 0) |
+      (material.map ? (material.map.channel === 1 ? 256 : 128) : 0)
     let list = this.variants.get(material)
     if (list && (list.version !== material.version || list.patch !== material.patch)) {
       this.release(material)
@@ -199,7 +202,24 @@ export class ShaderCache {
       this.library.set(key, program)
       this.stats.programs++
     }
-    result = { key, program, uniforms: source.uniforms }
+    // On a repeated material only object matrices, sprite anchors and
+    // user-supplied uniforms change. Sampler slots must keep their indices
+    // even when preceding default bindings can be skipped.
+    let slot = 0
+    const perObject = []
+    for (const entry of program.uniforms) {
+      const name = entry.key
+      if (
+        name === 'modelMatrix' ||
+        name === 'modelViewMatrix' ||
+        name === 'normalMatrix' ||
+        name === 'anchor' ||
+        source.uniforms[name] !== undefined
+      )
+        perObject.push({ entry, slot })
+      if (entry.sampler) slot++
+    }
+    result = { key, program, uniforms: source.uniforms, perObject }
     program.owners++
     list.set(code, result)
     return result

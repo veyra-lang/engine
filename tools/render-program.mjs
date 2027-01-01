@@ -1,3 +1,4 @@
+import { packModule } from './lib/module-blocks.mjs'
 import { readFileSync as read, writeFileSync as write, existsSync } from 'node:fs'
 import { compile } from '../vendor/veyra/src/index.mjs'
 import { displaySource } from './style.mjs'
@@ -43,7 +44,7 @@ for (const name of ['render/space', 'render/quality', 'render/shapes', 'mesh/pac
       path.split('/').at(-1) +
       '\n' +
       'export const bytes = ' +
-      JSON.stringify(Buffer.from(release).toString('base64')) +
+      JSON.stringify(packModule(release)) +
       '\n' +
       'export const layout = ' +
       JSON.stringify(slots) +

@@ -1,5 +1,5 @@
 import { readSounds } from '../audio/settings.mjs'
-import { readAssets, assetLimits } from '../assets/index.mjs'
+import { readAssets, assetInfo, assetLimits } from '../assets/index.mjs'
 
 // A project is data plus Veyra sources. UI strings and filenames never
 // participate in the generated program. Rebuild only the documented keys.
@@ -199,6 +199,34 @@ function graphic(g) {
   if (g.asset !== undefined) row.asset = text(g.asset, 'asset ID', 48)
   if (kind === 'sprite' && !row.asset)
     throw TypeError('Choose an embedded PNG for sprite ' + g.id + '.')
+  if ((g.sheet !== undefined || g.slice !== undefined) && kind !== 'sprite')
+    throw TypeError('Sprite sheets and slice borders need a sprite layer.')
+  if (g.sheet !== undefined) {
+    const a = record(g.sheet, 'an atlas description')
+    const columns = integer(a.columns, 'Sprite columns', 1, 2048),
+      rows = integer(a.rows ?? 1, 'Sprite rows', 1, 2048)
+    const first = integer(a.first ?? 0, 'First sprite', 0, columns * rows - 1)
+    const count = integer(
+      a.count ?? columns * rows - first,
+      'Sprite count',
+      1,
+      columns * rows - first,
+    )
+    const ticks = integer(a.ticks ?? 1, 'Ticks per frame', 1, 2147483647)
+    row.sheet = {
+      columns,
+      rows,
+      first,
+      count,
+      ticks,
+      mode: one(a.mode ?? 'loop', ['loop', 'pingpong', 'once', 'value'], 'a sprite mode'),
+    }
+  }
+  if (g.slice !== undefined) {
+    const margins = list(g.slice, 4, 'slice edges')
+    if (margins.length !== 4) throw RangeError('Supply left, top, right and bottom borders.')
+    row.slice = Array.from(margins, v => integer(v, 'Sprite border', 0, 2047))
+  }
   if (g.palette !== undefined)
     row.palette = Array.from(list(g.palette, 256, 'palette colours'), color)
   if (kind === 'polygon') row.sides = integer(g.sides ?? 6, 'Polygon sides', 3, 12)
@@ -269,6 +297,16 @@ export function readGame(input) {
   const assets = readAssets(input.assets, graphics)
   if (assets.some(asset => asset.kind !== 'png'))
     throw TypeError('Use PNG sprites on a two-dimensional game canvas.')
+  for (const g of graphics)
+    if (g.sheet || g.slice) {
+      const image = assetInfo(assets.find(a => a.id === g.asset))
+      const w = image.width / (g.sheet?.columns ?? 1),
+        h = image.height / (g.sheet?.rows ?? 1)
+      if (!Number.isInteger(w) || !Number.isInteger(h))
+        throw RangeError('Sprite grid must divide the PNG dimensions exactly.')
+      if (g.slice && (g.slice[0] + g.slice[2] >= w || g.slice[1] + g.slice[3] >= h))
+        throw RangeError('Leave at least one pixel between the borders in each sprite cell.')
+    }
   return {
     format: 'veyra.game.1',
     name: text(input.name ?? 'Untitled', 'project name'),

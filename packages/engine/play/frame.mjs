@@ -1,3 +1,4 @@
+import { spriteFrame } from './sprite.mjs'
 import { gameLimits, numericKeys } from './format.mjs'
 
 const cache = new WeakMap()
@@ -121,6 +122,13 @@ function compileReader(p, vm) {
         }
         if (g.stroke) item.stroke = g.stroke
         if (g.asset) item.asset = g.asset
+        if (g.sheet)
+          item.sheet = {
+            columns: g.sheet.columns,
+            rows: g.sheet.rows,
+            frame: spriteFrame(g.sheet, e.playTick.value, item.value),
+          }
+        if (g.slice) item.slice = g.slice.slice()
         if (g.sides) item.sides = g.sides
         if (g.points) item.points = g.points.slice()
         if (g.field === 'playObject') item.object = p.objects[i].id

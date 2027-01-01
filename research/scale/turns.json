@@ -1,0 +1,52 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "widths": [
+      320,
+      390,
+      568,
+      768,
+      1230
+    ],
+    "turns": 48,
+    "tick": 283,
+    "moves": 48,
+    "hash": "23f6632a",
+    "branch": "d463cfc7",
+    "cells": 117,
+    "violations": [
+      0,
+      0
+    ],
+    "keyboardOnly": true,
+    "graphicsAtStart": 0,
+    "restored": true,
+    "fallback": true
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "widths": [
+      320,
+      390,
+      568,
+      768,
+      1230
+    ],
+    "turns": 48,
+    "tick": 283,
+    "moves": 48,
+    "hash": "23f6632a",
+    "branch": "d463cfc7",
+    "cells": 117,
+    "violations": [
+      0,
+      0
+    ],
+    "keyboardOnly": true,
+    "graphicsAtStart": 0,
+    "restored": true,
+    "fallback": true
+  }
+]

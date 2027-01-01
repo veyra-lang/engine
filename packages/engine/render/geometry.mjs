@@ -42,6 +42,7 @@ export class Attribute extends Resource {
     )
       throw RangeError('Expected a typed array of complete vertex attributes')
     this.array = array
+    this.edits = 0
     this.itemSize = itemSize
     this.normalized = normalized
     this.usage = 35044
@@ -92,6 +93,7 @@ export class Attribute extends Resource {
     return this.array[i * this.stride + this.offset + j]
   }
   setComponent(i, j, v) {
+    ;(this.data ?? this).edits++
     this.array[i * this.stride + this.offset + j] = v
     return this
   }
@@ -108,24 +110,29 @@ export class Attribute extends Resource {
     return this.array[i * this.stride + this.offset + 3]
   }
   setX(i, n) {
+    ;(this.data ?? this).edits++
     this.array[i * this.stride + this.offset] = n
     return this
   }
   setY(i, n) {
+    ;(this.data ?? this).edits++
     this.array[i * this.stride + this.offset + 1] = n
     return this
   }
   setZ(i, n) {
+    ;(this.data ?? this).edits++
     this.array[i * this.stride + this.offset + 2] = n
     return this
   }
   setXY(i, x, y) {
+    ;(this.data ?? this).edits++
     const k = i * this.stride + this.offset
     this.array[k] = x
     this.array[k + 1] = y
     return this
   }
   setXYZ(i, x, y, z) {
+    ;(this.data ?? this).edits++
     const k = i * this.stride + this.offset
     this.array[k] = x
     this.array[k + 1] = y
@@ -138,6 +145,7 @@ export class Attribute extends Resource {
     return this
   }
   set(array, offset = 0) {
+    ;(this.data ?? this).edits++
     this.array.set(array, offset)
     return this
   }
@@ -272,7 +280,8 @@ export class Geometry extends Resource {
   setAttribute(name, a) {
     if (!(a instanceof Attribute)) throw TypeError('Expected a vertex attribute for ' + name)
     if (name === 'position') {
-      this.boundingBox = this.boundingSphere = null
+      this.boundingBox = this.boundingSphere = this.boxArray = null
+      this.boxStamp = undefined
     }
     this.attributes[name] = a
     this.version++
@@ -285,6 +294,10 @@ export class Geometry extends Resource {
     return !!this.attributes[name]
   }
   deleteAttribute(name) {
+    if (name === 'position') {
+      this.boundingBox = this.boundingSphere = this.boxArray = null
+      this.boxStamp = undefined
+    }
     delete this.attributes[name]
     this.version++
     return this
@@ -308,16 +321,50 @@ export class Geometry extends Resource {
     }
     return this.setAttribute('position', new Attribute(pos, 3))
   }
+  // Attribute setters invalidate CPU queries even before the next GPU upload.
+  // Raw typed-array writes follow the renderer contract (needsUpdate = true).
+  ensureBounds() {
+    const p = this.attributes.position
+    if (!p) return null
+    const stamp = (p.data ?? p).version + (p.data ?? p).edits
+    if (
+      this.boundingBox &&
+      this.boxStamp !== undefined &&
+      (this.boxStamp !== stamp ||
+        this.boxArray !== p.array ||
+        this.boxStride !== p.stride ||
+        this.boxOffset !== p.offset)
+    ) {
+      this.boundingBox = this.boundingSphere = null
+    }
+    return this.boundingBox ?? this.computeBoundingBox()
+  }
   computeBoundingBox() {
+    const p = this.attributes.position
+    if (p) {
+      const stamp = (p.data ?? p).version + (p.data ?? p).edits
+      if (
+        this.boxStamp !== undefined &&
+        (this.boxStamp !== stamp ||
+          this.boxArray !== p.array ||
+          this.boxStride !== p.stride ||
+          this.boxOffset !== p.offset)
+      )
+        this.boundingSphere = null
+      this.boxStamp = stamp
+      this.boxArray = p.array
+      this.boxStride = p.stride
+      this.boxOffset = p.offset
+    }
     const b = (this.boundingBox ??= new Box3())
     if (!this.attributes.position) return b.makeEmpty()
     return b.setFromBufferAttribute(this.attributes.position)
   }
   computeBoundingSphere() {
+    const b = this.ensureBounds() ?? this.computeBoundingBox()
     const ball = (this.boundingSphere ??= new Sphere()),
       v = new Vec3(),
       a = this.attributes.position
-    const b = this.boundingBox ?? this.computeBoundingBox()
     b.getCenter(ball.center)
     let d = 0
     if (a)
@@ -444,21 +491,21 @@ const primitive =
   create =>
   (...args) =>
     new Geometry(create(...args))
-export const plane = primitive(shape.plane),
-  box = primitive(shape.box),
-  roundedBox = primitive(shape.roundedBox),
-  cylinder = primitive(shape.cylinder),
-  cone = primitive(shape.cone),
-  sphere = primitive(shape.sphere),
-  ring = primitive(shape.ring),
-  circle = primitive(shape.circle),
-  torus = primitive(shape.torus),
-  lathe = primitive(shape.lathe),
-  tetrahedron = primitive(shape.tetrahedron),
-  octahedron = primitive(shape.octahedron),
-  icosahedron = primitive(shape.icosahedron),
-  dodecahedron = primitive(shape.dodecahedron),
-  extrude = primitive(shape.extrude)
+export const plane = /* @__PURE__ */ primitive(shape.plane),
+  box = /* @__PURE__ */ primitive(shape.box),
+  roundedBox = /* @__PURE__ */ primitive(shape.roundedBox),
+  cylinder = /* @__PURE__ */ primitive(shape.cylinder),
+  cone = /* @__PURE__ */ primitive(shape.cone),
+  sphere = /* @__PURE__ */ primitive(shape.sphere),
+  ring = /* @__PURE__ */ primitive(shape.ring),
+  circle = /* @__PURE__ */ primitive(shape.circle),
+  torus = /* @__PURE__ */ primitive(shape.torus),
+  lathe = /* @__PURE__ */ primitive(shape.lathe),
+  tetrahedron = /* @__PURE__ */ primitive(shape.tetrahedron),
+  octahedron = /* @__PURE__ */ primitive(shape.octahedron),
+  icosahedron = /* @__PURE__ */ primitive(shape.icosahedron),
+  dodecahedron = /* @__PURE__ */ primitive(shape.dodecahedron),
+  extrude = /* @__PURE__ */ primitive(shape.extrude)
 export const Path2 = shape.Path2
 export function edges(g, threshold = 1) {
   const source =

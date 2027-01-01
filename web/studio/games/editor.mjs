@@ -1,3 +1,5 @@
+import { positionTools } from '../position-tools.mjs'
+import { attachWatch } from '../watch.mjs'
 import { liveFault } from '../live-message.mjs'
 import { gameTestSource } from '@veyra-lang/engine/play'
 import { createPainter } from '@veyra-lang/engine/paint'
@@ -105,6 +107,15 @@ async function start() {
     input,
     dirty = true
   const playback = new Playback()
+  const debug = attachWatch({
+    game: () => doc.engine,
+    pause,
+    playback,
+    step: $('step'),
+    edit: () => mode === 'edit',
+    done: () => mode === 'done',
+    hz: () => doc.project.hz,
+  })
   const sound = studioAudio()
   const playbackStatus = playbackBar({
     playback,
@@ -122,6 +133,19 @@ async function start() {
   const api = {
     doc,
     painter,
+    positionTools: () =>
+      positionTools({
+        items: () => doc.project.objects,
+        selection: list === 'objects' ? current : null,
+        dimensions: 2,
+        workerSource: () => gameWorker,
+        limit: 1e8,
+        board: true,
+        commit: update =>
+          edit(project => {
+            project.objects = update(project.objects)
+          }),
+      }),
     shelf,
     tr,
     notify,
@@ -331,6 +355,7 @@ async function start() {
     for (const id of ['pin', 'pinCode']) put(id, pin ? 'Unpin' : 'Pin run')
   }
   function refresh() {
+    debug.sync()
     root.dataset.mode = mode
     const active = playing(),
       running = mode === 'run',
@@ -430,6 +455,7 @@ async function start() {
   function step() {
     const g = doc.engine
     if (!playback.following && g.tick < g.loop.latest) events = events.filter(e => e.tick <= g.tick)
+    const frame = debug.before()
     playback.advance(g, playback.following ? 0 : input.read(true))
     const finished = g.result !== 'running'
     if (playback.complete(g, finished, tr, notify) && !finished) {
@@ -440,6 +466,7 @@ async function start() {
       mode = 'done'
       refresh()
     }
+    debug.after(frame)
     dirty = true
   }
   function onError(error) {

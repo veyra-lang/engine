@@ -220,6 +220,19 @@ export function menus(api) {
         'open',
       ),
     )
+    const tools = option(
+      'positionTools',
+      'Position tools',
+      'Preview a Veyra extension and apply a batch of moves as one edit.',
+      () => {
+        close()
+        api.positionTools()
+        return false
+      },
+      'code',
+    )
+    tools.disabled = api.playing || !doc.project.objects.length
+    body.append(tools)
     body.append(node('h3', 'New project'))
     const examples = node('div', undefined, 'choices')
     for (const id of ['tidepost', 'prism', 'sparks', 'empty']) {

@@ -1,0 +1,206 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "budget": {
+      "charged": 68912,
+      "rejected": true,
+      "after": 0
+    },
+    "backend": "webgpu",
+    "kernel": {
+      "iterations": 11,
+      "uploaded": 4208,
+      "downloaded": 56,
+      "storageBytes": 2076,
+      "readbackBytes": 48
+    },
+    "rows": 16372,
+    "drift": 0.0000010749512193722386,
+    "velocity": 9.70407733629044e-7,
+    "ageMismatch": 0,
+    "results": [
+      {
+        "tick": 100,
+        "mean": 0.0005696614583333334,
+        "max": 1,
+        "off": 0,
+        "lit": 52967,
+        "total": 196608
+      },
+      {
+        "tick": 600,
+        "mean": 0.0006256103515625,
+        "max": 1,
+        "off": 0,
+        "lit": 57904,
+        "total": 196608
+      },
+      {
+        "tick": 1500,
+        "mean": 0.0006612141927083334,
+        "max": 1,
+        "off": 0,
+        "lit": 56294,
+        "total": 196608
+      },
+      {
+        "tick": 2401,
+        "mean": 0.00067138671875,
+        "max": 1,
+        "off": 0,
+        "lit": 55929,
+        "total": 196608
+      }
+    ],
+    "repeated": {
+      "mean": 0.0006663004557291666,
+      "max": 1,
+      "off": 0,
+      "lit": 61887,
+      "total": 196608
+    },
+    "trails": {
+      "mean": 0.0006663004557291666,
+      "max": 1,
+      "off": 0,
+      "lit": 61887,
+      "total": 196608
+    },
+    "rotated": {
+      "mean": 0.0006510416666666666,
+      "max": 1,
+      "off": 0,
+      "lit": 45999,
+      "total": 196608
+    },
+    "blocked": {
+      "mean": 0,
+      "max": 0,
+      "off": 0,
+      "lit": 0,
+      "total": 196608
+    },
+    "impact": {
+      "mean": 0.0005645751953125,
+      "max": 1,
+      "off": 0,
+      "lit": 51104,
+      "total": 196608
+    },
+    "large": {
+      "count": 65536,
+      "steps": 120,
+      "initial": 3145728,
+      "extra": 80,
+      "downloads": 0,
+      "vertexUploads": 0,
+      "storage": 3145728,
+      "slice": 48
+    },
+    "resets": 1,
+    "msaa": true
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "budget": {
+      "charged": 67840,
+      "rejected": true,
+      "after": 0
+    },
+    "backend": "webgl2",
+    "kernel": {
+      "iterations": 11,
+      "uploaded": 0,
+      "downloaded": 0,
+      "storageBytes": 0,
+      "readbackBytes": 0
+    },
+    "rows": 16372,
+    "drift": 0,
+    "velocity": 0,
+    "ageMismatch": 0,
+    "results": [
+      {
+        "tick": 100,
+        "mean": 0,
+        "max": 0,
+        "off": 0,
+        "lit": 52967,
+        "total": 196608
+      },
+      {
+        "tick": 600,
+        "mean": 0,
+        "max": 0,
+        "off": 0,
+        "lit": 57904,
+        "total": 196608
+      },
+      {
+        "tick": 1500,
+        "mean": 0,
+        "max": 0,
+        "off": 0,
+        "lit": 56294,
+        "total": 196608
+      },
+      {
+        "tick": 2401,
+        "mean": 0,
+        "max": 0,
+        "off": 0,
+        "lit": 55928,
+        "total": 196608
+      }
+    ],
+    "repeated": {
+      "mean": 0,
+      "max": 0,
+      "off": 0,
+      "lit": 61887,
+      "total": 196608
+    },
+    "trails": {
+      "mean": 0,
+      "max": 0,
+      "off": 0,
+      "lit": 61887,
+      "total": 196608
+    },
+    "rotated": {
+      "mean": 0,
+      "max": 0,
+      "off": 0,
+      "lit": 45999,
+      "total": 196608
+    },
+    "blocked": {
+      "mean": 0,
+      "max": 0,
+      "off": 0,
+      "lit": 0,
+      "total": 196608
+    },
+    "impact": {
+      "mean": 0,
+      "max": 0,
+      "off": 0,
+      "lit": 51104,
+      "total": 196608
+    },
+    "large": {
+      "count": 65536,
+      "steps": 120,
+      "initial": 0,
+      "extra": 0,
+      "downloads": 0,
+      "vertexUploads": 1572864,
+      "storage": 0,
+      "slice": 0
+    },
+    "resets": 0,
+    "msaa": true
+  }
+]

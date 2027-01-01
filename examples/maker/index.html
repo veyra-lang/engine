@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161a24">
+<link rel="icon" href="__FAVICON__">
+<title>Материалы · Veyra</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="brand"><!--MARK--><b>Veyra</b><span>Материалы</span></div>
+ <div class="actions">
+  <label class="field"><span>Образец</span><select id="presets" aria-label="Образец"></select></label>
+  <button id="undo" title="Отменить (⌘ Z)" aria-label="Отменить" class="icon"><svg viewBox="0 0 24 24"><path d="m9 6-5 5 5 5m-5-5h10q6 0 6 6v1"/></svg></button>
+  <button id="redo" title="Повторить (⌘ ⇧ Z)" aria-label="Повторить" class="icon"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5m5-5H10q-6 0-6 6v1"/></svg></button>
+ </div>
+ <div class="files">
+  <button id="load" title="Открыть JSON"><svg viewBox="0 0 24 24"><path d="M2 7v12h20V8H11L8 5H2zM2 11h20"/></svg>Открыть</button><input type="file" hidden accept=".json,application/json" id="file">
+  <button id="save" class="primary" title="Сохранить граф в JSON"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Сохранить</button>
+ </div>
+</header>
+<main>
+ <section id="left" aria-label="Просмотр">
+  <div id="stage" tabindex="0" aria-label="Потяните модель или нажмите стрелки для поворота" role="application">
+   <div id="host"></div>
+   <div class="stageTitle"><h1 id="name"></h1><small id="backend" role="status">Подключение</small></div>
+   <button class="icon" id="reset" aria-label="Вернуть ракурс" title="Вернуть ракурс"><svg viewBox="0 0 24 24"><path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4"/><circle cx="12" cy="12" r="4"/></svg></button>
+   <div id="shapes" role="group" aria-label="Форма модели">
+    <button data-form="0" aria-pressed="true">Шар</button>
+    <button data-form="1">Куб</button>
+    <button data-form="2">Кольцо</button>
+    <button data-form="3">Плита</button>
+   </div>
+  </div>
+  <div id="studio">
+    <div class="studioRow"><label for="sun">Свет</label><input type="range" id="sun" min="-135" max="135" value="-38"><output id="degree" for="sun"></output></div>
+    <div class="studioRow"><button id="rotate" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 10a7.5 7.5 0 1 0-1 7m1-12v5h-5"/></svg>Вращать</button><button id="snapshot"><svg viewBox="0 0 24 24"><path d="m2 8 5-1 2-3h6l2 3 5 1v12H2z"/><circle cx="12" cy="13" r="4"/></svg>Снимок PNG</button></div>
+  </div>
+ </section>
+ <section id="right" aria-label="Граф">
+  <div class="tools">
+   <button id="viewMap" aria-expanded="false" aria-controls="board">Схема</button><h2>Узлы <small id="count"></small></h2>
+   <div>
+    <select id="add" aria-label="Добавить узел"><option value="">＋ Добавить</option></select>
+    <button id="minus" class="icon" aria-label="Уменьшить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="fit" title="Показать все узлы" aria-label="Показать все узлы"></button>
+    <button id="plus" class="icon" aria-label="Увеличить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+   </div>
+  </div>
+  <div id="board">
+    <div id="paper"><svg id="wires" width="1" height="1" overflow="visible" aria-hidden="true"></svg><div id="nodes"></div></div>
+    <div id="hint" role="status"></div>
+  </div>
+  <aside>
+   <div class="row">
+    <label class="field"><span>Узел</span><select id="choose" aria-label="Выбранный узел"></select></label>
+    <button id="copy">Копия</button><button id="delete">Удалить</button>
+   </div>
+   <div id="props"></div>
+  </aside>
+ </section>
+</main>
+<div id="info" role="alert" hidden></div>
+<template id="license">/*CREDITS*/</template>
+<script>/*APP*/</script>
+</body>
+</html>

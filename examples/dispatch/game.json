@@ -1,0 +1,47 @@
+{
+  "format":"veyra.app.1",
+  "name":"Ночная почта",
+  "goal":"Соберите три посылки и отвезите их на зелёный причал.",
+  "instructions":"Нажмите на плитку или используйте стрелки. За контейнером дрон теряет вас из вида.",
+  "width":13, "height":9,"hz":20,"pointer":true,"background":"#111d30",
+  "libraries":{
+    "nav":{"cells":117,"fields":1,"blockers":1,"points":117},
+    "ecs":{
+      "capacity":6,
+      "components":{
+        "rover":{"cell":"int","from":"int","since":"int","direction":"int"},
+        "watch":{"left":"int","right":"int","goal":"int","seen":"int","memory":"int","task":"int"},
+        "parcel":{"cell":"int","picked":"int"}
+      },
+      "groups":{"guards":{"include":["rover","watch"]},"boxes":{"include":["parcel"]}}
+    },
+    "behavior":{
+      "agents":3,
+      "tree":{"selector":[
+        {"sequence":[{"if":"visible"},{"action":"chase"}]},
+        {"sequence":[{"if":"trail"},{"action":"search"}]},
+        {"action":"patrol"}
+      ]}
+    }
+  },
+  "actions":[
+    {"id":"left","keys":["ArrowLeft","KeyA"]},
+    {"id":"right","keys":["ArrowRight","KeyD"]},
+    {"id":"up","keys":["ArrowUp","KeyW"]},
+    {"id":"down","keys":["ArrowDown","KeyS"]},
+    {"id":"stop","keys":["Space"]}
+  ],
+  "values":[
+    {"id":"count","label":"Посылки","read":"delivered"},
+    {"id":"moves","label":"Шаги","read":"distance"},
+    {"id":"place","label":"Ячейка","read":"playerCell","hidden":true},
+    {"id":"route","label":"Цель","read":"routeGoal","hidden":true},
+    {"id":"guardA","label":"Дрон 1","read":"taskA","hidden":true},
+    {"id":"guardB","label":"Дрон 2","read":"taskB","hidden":true}
+  ],
+  "outcome":{"read":"outcome","win":1,"lose":2},
+  "events":[
+    {"id":"cargo","label":"Погрузка","color":"#ffc544","effect":"spark","duration":0.3},
+    {"id":"finish","label":"Доставка","color":"#a8ffdf","effect":"burst","duration":0.6}
+  ]
+}

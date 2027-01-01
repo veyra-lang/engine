@@ -34,3 +34,73 @@ export class TerrainView {
   glb(): Promise<ArrayBuffer>
   dispose(): void
 }
+export interface Heightfield {
+  readonly segments: number
+  readonly spacing: number
+  /** Height samples and the shared edge errors only. */
+  readonly bytes: number
+  /** Leave error undefined for every triangle. Zero removes only coplanar detail. */
+  geometry(error?: number): import('./render/index.mjs').Geometry
+  lod(
+    material: Paint,
+    steps: readonly { distance: number; error?: number }[],
+    options?: { hysteresis?: number; castShadow?: boolean; receiveShadow?: boolean },
+  ): {
+    group: import('./render/index.mjs').LOD
+    bytes: number
+    meshes: readonly Mesh[]
+    dispose(): void
+  }
+}
+export function createHeightfield(
+  heights: ArrayLike<number>,
+  options?: {
+    spacing?: number
+    /** Keep every boundary sample so adjacent tiles can use independent levels. */
+    lockEdges?: boolean
+    pins?: ArrayLike<boolean | number>
+  },
+): Heightfield
+
+export interface TerrainTile {
+  group: import('./render/index.mjs').Node
+  /** Retained bytes counted against maxBytes. */
+  bytes: number
+  dispose(): void
+}
+export interface StreamStats {
+  x?: number
+  z?: number
+  visible: number
+  queued: number
+  retained: number
+  bytes: number
+  pending: number
+  limited: number
+  failures: number
+  loaded: number
+  released: number
+  cancelled: number
+  closed: boolean
+  lastDisposalError: unknown
+}
+export interface TerrainStream {
+  readonly group: Group
+  readonly stats: StreamStats
+  /** Move focus in world coordinates relative to group. */
+  move(x: number, z: number): boolean
+  idle(): Promise<StreamStats>
+  /** Discard one entry by integer tile index. */
+  invalidate(i: number, j: number): void
+  retry(): void
+  failures(): Map<string, unknown>
+  dispose(): void
+}
+export function createTerrainStream(options: {
+  tileSize: number
+  load: (i: number, j: number, signal: AbortSignal) => TerrainTile | Promise<TerrainTile>
+  radius?: number
+  concurrency?: number
+  maxTiles?: number
+  maxBytes?: number
+}): TerrainStream

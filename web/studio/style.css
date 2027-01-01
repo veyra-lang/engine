@@ -1449,3 +1449,57 @@ dialog > .heading {
     padding-inline: 4px;
   }
 }
+
+#rules .ruleCommands,
+#rules .ruleTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+#rules .ruleTools {
+  justify-content: space-between;
+  color: #cdd8da;
+  font-size: 12px;
+}
+#rules .action .ruleCommands {
+  margin-top: 11px;
+}
+#rules .action button {
+  margin-top: 0;
+  font-size: 12px;
+  padding-inline: 9px;
+}
+#rules .ruleCheck {
+  padding: 10px;
+  background: #191e24;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#rules .ruleCheck > * + *,
+#rules .ruleChecks > * + * {
+  margin-top: 8px;
+}
+#rules .ruleCheck select {
+  width: 62%;
+}
+#rules .ruleCheck .danger {
+  font-size: 12px;
+  padding-inline: 6px;
+  min-height: 30px;
+}
+#rules .conditionsText {
+  font-variant-numeric: tabular-nums;
+  color: #8de4da;
+  font-size: 13px;
+}
+#rules .ruleCommands #addRule {
+  background: #99e8d2;
+  color: #0b2925;
+  border-color: transparent;
+  font-weight: 700;
+}
+#rules .ruleCommands #addRule:disabled {
+  background: #333a46;
+  color: #b3bdc7;
+}

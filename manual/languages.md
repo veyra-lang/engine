@@ -5,12 +5,12 @@ The rules of a game are in Veyra. The program around them, which talks to the br
 <!-- node tools/languages.mjs -->
 | Part | Veyra lines | JavaScript lines | Veyra share |
 | --- | --- | --- | --- |
-| Engine | 12,000 | 27,600 | 30 % |
+| Engine | 14,500 | 40,600 | 26 % |
 | Mimo & the Moonwheel | 10,500 | 21,000 | 33 % |
-| Studio | 100 | 22,000 | 1 % |
-| Other games and pages | 1,900 | 13,200 | 13 % |
-| Tools and tests | 0 | 34,200 | 0 % |
-| Together | 24,500 | 117,900 | 17 % |
+| Studio | 100 | 23,500 | 1 % |
+| Other games and pages | 2,200 | 22,300 | 9 % |
+| Tools and tests | 0 | 53,700 | 0 % |
+| Together | 27,400 | 161,000 | 15 % |
 <!-- end -->
 
 The table counts written code and skips empty lines. It leaves out files that a tool wrote, the compiler in `vendor/`, style sheets, type declarations and the native code of the ports. Shader text inside a JavaScript file counts as JavaScript. `node tools/languages.mjs` counts again and a test fails when the table is out of date.

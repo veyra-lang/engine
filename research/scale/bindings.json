@@ -1,0 +1,78 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "stored": true,
+    "keyboard": 91,
+    "gamepad": 105,
+    "swapped": true,
+    "cancelled": true,
+    "reset": true,
+    "languages": [
+      "ru",
+      "en"
+    ],
+    "screens": [
+      [
+        320,
+        568
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        568,
+        320
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        1280,
+        840
+      ]
+    ],
+    "victory": 283,
+    "moves": 48
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "stored": true,
+    "keyboard": 91,
+    "gamepad": 105,
+    "swapped": true,
+    "cancelled": true,
+    "reset": true,
+    "languages": [
+      "ru",
+      "en"
+    ],
+    "screens": [
+      [
+        320,
+        568
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        568,
+        320
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        1280,
+        840
+      ]
+    ],
+    "victory": 283,
+    "moves": 48
+  }
+]

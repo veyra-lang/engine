@@ -157,6 +157,8 @@ static NSURL *LocalFile(NSString *name) {
     _title.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold];
     _title.textColor = Paint(0xeffbf2);
     _title.text = _profile[@"name"];
+    _title.adjustsFontSizeToFitWidth = YES;
+    _title.minimumScaleFactor = .65;
     [self.view addSubview:_title];
     _play = [self button:@"Play" tint:0x8ce7c3 action:@selector(toggle)];
     _reset = [self button:@"Reset" tint:0x17343e action:@selector(reset)];
@@ -240,10 +242,19 @@ static NSURL *LocalFile(NSString *name) {
     _replay.frame = CGRectMake(right - 200, y, 66, 44);
     _title.frame = CGRectMake(x + 2, y, MAX(0,width - (_replay.hidden ? 138 : 208)), 44);
     _status.frame = CGRectMake(x + 2, y + 45, width - 4, 25);
+    BOOL stage = [_profile[@"mode"] hasPrefix:@"stage-"];
+    CGFloat top = y + 72;
+    CGFloat room = CGRectGetMaxY(box) - top;
+    BOOL pad = stage && width >= 260 && room >= 208 && _buttons.count <= 5;
     NSInteger cols = MAX(2, MIN(5, (NSInteger)floor(width / 54)));
     NSInteger rows = ((NSInteger)_buttons.count + cols - 1) / cols;
     NSDictionary *turns = @{@"left":@"Up", @"right":@"Down", @"up":@"Right", @"down":@"Left"};
-    CGFloat bottom = CGRectGetMaxY(box) - 52 * rows;
+    CGFloat bottom = CGRectGetMaxY(box) - (pad ? 0 : 52 * rows);
+    const CGFloat sizePad = MIN(63, MAX(44, floor(MIN(width - 98, room*.42 - 15) / 3)));
+    const CGFloat step = sizePad + 3;
+    const CGFloat edge = CGRectGetMaxY(box) - sizePad - 9;
+    const CGFloat left = x + 9;
+    NSDictionary *arrows = @{@"left":@"←", @"right":@"→", @"up":@"↑", @"down":@"↓"};
     NSInteger i = 0;
     for (UIButton *button in _buttons) {
         NSInteger row = i / cols, count = MIN(cols, (NSInteger)_buttons.count - row * cols);
@@ -251,15 +262,73 @@ static NSURL *LocalFile(NSString *name) {
         button.frame = CGRectMake(x + size * (i % cols) + 2, bottom + 52 * row + 4, size - 4, 46);
         NSDictionary *entry = _profile[@"actions"][button.tag];
         NSString *caption = turn && turns[entry[@"touch"]] ? turns[entry[@"touch"]] : entry[@"label"];
+        button.accessibilityLabel = caption;
+        NSString *kind = entry[@"touch"];
+        if (pad && arrows[kind]) {
+            BOOL vertical = [kind isEqual:@"up"] || [kind isEqual:@"down"];
+            BOOL side = _buttons.count == 3;
+            CGFloat dx = vertical ? 1 : [kind isEqual:@"right"] ? (side ? 1 : 2) : 0;
+            CGFloat dy = !vertical ? (side ? 0 : 1) : [kind isEqual:@"up"] ? 2 : 0;
+            button.frame = CGRectMake(left + step*dx, edge - step*dy, sizePad, sizePad);
+            button.backgroundColor = [Paint(0x0c2434) colorWithAlphaComponent:.88];
+            button.titleLabel.font = [UIFont systemFontOfSize:24 weight:UIFontWeightBold];
+            button.layer.cornerRadius = 15;
+            caption = arrows[kind];
+        } else if (pad) {
+            CGFloat diameter = MIN(82, sizePad + 18);
+            button.frame = CGRectMake(right - diameter - 9, edge + sizePad - diameter - 9,
+                                      diameter, diameter);
+            button.layer.cornerRadius = diameter * .5;
+            button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
+        } else {
+            button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+            button.layer.cornerRadius = 13;
+            button.backgroundColor = Paint([kind isEqual:@"button"] ? 0xffd288 : 0x17343e);
+        }
         [button setTitle:caption forState:UIControlStateNormal];
         ++i;
     }
+    if (width <= 0 || bottom <= top) return;
+    if (stage) {
+        const vgp_layout old = *vgp_size(self.game);
+        CGFloat density = MAX(1, self.view.traitCollection.displayScale);
+        uint32_t w = (uint32_t)MAX(1, round(width*density));
+        uint32_t h = (uint32_t)MAX(1, round((bottom-top)*density));
+        vgp_viewport(_main,w,h);
+        if (_preview) vgp_viewport(_preview,w,h);
+        const vgp_layout *next = vgp_size(self.game);
+        if (old.width != next->width || old.height != next->height) {
+            _surface.contact = nil;
+            [_heldKeys removeAllObjects];
+            vgp_clear(self.game);
+            _surface.image = Picture(self.game, NO);
+        }
+    }
     const vgp_layout *layout = vgp_size(self.game);
     CGFloat a = turn ? layout->height : layout->width, b = turn ? layout->width : layout->height;
-    CGFloat top = y + 72;
     CGFloat scale = MAX(0, MIN(width / a, (bottom - top) / b));
     _surface.frame = CGRectMake(x + (width - a * scale) / 2, top + (bottom - top - b * scale) / 2,
                                 a * scale, b * scale);
+#ifdef VEYRA_TEST
+    if (_testing && _preview && width > 0 && room > 0) {
+        BOOL separated = YES;
+        for (UIButton *control in _buttons) {
+            if (!CGRectContainsRect(box,control.frame) ||
+                CGRectGetWidth(control.frame)<44 || CGRectGetHeight(control.frame)<44 ||
+                CGRectContainsPoint(control.frame,_surface.center)) separated=NO;
+            for (UIButton *other in _buttons) {
+                if (other!=control && CGRectIntersectsRect(control.frame,other.frame)) separated=NO;
+            }
+        }
+        NSDictionary *details = @{@"width":@(layout->width),@"height":@(layout->height),
+            @"visible":@(CGRectGetHeight(_surface.frame)/CGRectGetHeight(self.view.bounds)),
+            @"stage":@(stage),@"separated":@(separated),@"tick":@(vgp_read(_preview)->tick),
+            @"frameWidth":@(CGRectGetWidth(_surface.frame)),@"frameHeight":@(CGRectGetHeight(_surface.frame)),
+            @"deviceWidth":@(CGRectGetWidth(self.view.bounds)),@"deviceHeight":@(CGRectGetHeight(self.view.bounds))};
+        NSData *json = [NSJSONSerialization dataWithJSONObject:details options:0 error:nil];
+        [json writeToURL:LocalFile(@"viewport.json") atomically:YES];
+    }
+#endif
 }
 - (BOOL)ended {
     const vg_frame *f = vgp_read(self.game);
@@ -351,6 +420,7 @@ static NSURL *LocalFile(NSString *name) {
         return;
     }
     [self setPaused:NO];
+    [self.view setNeedsLayout];
 }
 - (void)touch:(UITouch *)touch phase:(int)phase {
     if (vgp_paused(self.game)) {
@@ -443,7 +513,7 @@ static NSURL *LocalFile(NSString *name) {
     const vgp_layout *size=vgp_size(_preview);
     uint32_t hash=2166136261u;
     for(size_t i=0;i<(size_t)size->width*size->height;i++) hash=(hash^pixels[i])*16777619u;
-    NSDictionary *proof=@{@"tick":@(frame->tick),@"result":@(frame->result),
+    NSDictionary *proof=@{@"tick":@(frame->tick),@"result":@(frame->result),@"viewportSupported":@YES,
         @"frame":[NSString stringWithFormat:@"%08x",hash],@"match":(vgp_verify(_preview)==VGP_OK ? @YES : @NO)};
     NSData *json=[NSJSONSerialization dataWithJSONObject:proof options:0 error:nil];
     [json writeToURL:LocalFile(@"verify.json") atomically:YES];

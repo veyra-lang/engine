@@ -1,3 +1,4 @@
+import { positionMessage } from './position-worker.mjs'
 import { testRules } from './rule-worker.mjs'
 import { sceneSources } from '../../packages/engine/scene.mjs'
 import { TileMap } from '../../packages/engine/tiles/index.mjs'
@@ -8,7 +9,7 @@ import { compareRuns } from '../../packages/engine/compare.mjs'
 // A comparison uses fresh instances with their own budgets. The parent
 // disposes the worker on close or timeout, including during compilation.
 self.onmessage = ({ data }) => {
-  if (timingMessage(data)) return
+  if (positionMessage(data) || timingMessage(data)) return
   try {
     if (data.op === 'review') {
       const checked = testRules(data, sceneSources, scene => new Stage(scene).dispose())

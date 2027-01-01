@@ -122,11 +122,54 @@ export function node(kind, data = {}) {
     channel: int(data.channel ?? 0, 'Channel', 0, 15),
   }
 }
+const fields = Object.freeze(['score', 'lights', 'jumps', 'falls', 'tick'])
+const tests = Object.freeze(['>=', '==', '<=', '!=', '<', '>'])
+function conditionsFor(action) {
+  const source = action.conditions ?? []
+  if (!Array.isArray(source) || source.length > 4)
+    throw RangeError('Use up to four checks per event rule.')
+  const match = one(action.match ?? 'all', ['all', 'any'], 'match mode')
+  if (!source.length) return {}
+  return {
+    match,
+    conditions: Array.from(source, c => {
+      if (!c || typeof c !== 'object' || Array.isArray(c))
+        throw TypeError('Expected an event condition.')
+      const field = one(c.field, fields, 'event counter')
+      const test = one(c.test, tests, 'comparison')
+      const value = int(c.value, 'Rule comparison', field === 'score' ? -100000000 : 0, 100000000)
+      return { field, test, value }
+    }),
+  }
+}
+function conditionSource(rule, ids) {
+  const parts = ['event == ' + rule.when]
+  if (rule.source) parts.push('object == ' + ids.get(rule.source))
+  if (rule.conditions?.length) {
+    const group = rule.conditions.map(c => c.field + ' ' + c.test + ' ' + c.value)
+    parts.push('(' + group.join(rule.match === 'any' ? ' || ' : ' && ') + ')')
+  }
+  return parts.join(' && ')
+}
+
+// Preserve the original program, exported state and recording hashes for
+// every scene without an alternate victory. Only opt-in scenes need a
+// pending event between the callback and the end of the physics tick.
+function withVictory(source, active) {
+  if (!active) return source
+  const event = '    onEvent(kind, node)'
+  const step = 'pub fn advance(buttons: int) {'
+  if (source.split(event).length !== 2 || source.split(step).length !== 2)
+    throw Error('Stage event or step signature changed.')
+  return source
+    .replace(event, event + '\n    stageWinCheck(kind, node)')
+    .replace(step, 'fn stageRunTick(buttons: int) {')
+}
 function checkAction(action, by) {
   if (!action || typeof action !== 'object') throw TypeError('Expected an event rule.')
   const op = one(
     action.do,
-    ['award', 'open', 'launch', 'speed', 'gravity', 'enable', 'disable'],
+    ['award', 'open', 'launch', 'speed', 'gravity', 'enable', 'disable', 'win'],
     'action',
   )
   const target = action.target == null ? null : identifier(action.target)
@@ -138,13 +181,20 @@ function checkAction(action, by) {
     (!target || !['door', 'hazard', 'wall', 'floor', 'pad'].includes(by.get(target).kind))
   )
     throw Error('Choose a solid, hazard or spring as the action target.')
+  const when = one(action.when, events.slice(1), 'event')
+  const checks = conditionsFor(action)
+  if (op === 'win') {
+    if (when === 'FINISHED') throw TypeError('A finish cannot trigger another win.')
+    if (target !== null) throw TypeError('A win uses the event source. Remove the target.')
+    return { when, source, do: op, target: null, value: 0, ...checks }
+  }
   const value =
     op === 'open'
       ? int(action.value ?? 0, 'Channel', 0, 15)
       : op === 'award'
         ? int(action.value ?? 50, 'Award', -10000, 10000)
         : finite(action.value ?? 12, 'Rule value', 0, 60)
-  return { when: one(action.when, events.slice(1), 'event'), source, do: op, target, value }
+  return { when, source, do: op, target, value, ...checks }
 }
 // Rebuild fresh plain objects from the documented fields only. An imported
 // file never provides HTML, image URLs, module paths or executable JS.
@@ -260,6 +310,7 @@ export function actionSource(level) {
   const ids = new Map(ordered(level).map((obj, i) => [obj.id, i]))
   const lines = ['fn visualEvent(event: int, object: int) {']
   for (const rule of level.actions) {
+    if (rule.do === 'win') continue
     const value = rule.value
     const code = {
       award: 'score += ' + value,
@@ -270,16 +321,42 @@ export function actionSource(level) {
       enable: 'item[' + ids.get(rule.target) + '].enabled = true',
       disable: 'item[' + ids.get(rule.target) + '].enabled = false',
     }[rule.do]
-    lines.push(
-      '    if event == ' +
-        rule.when +
-        (rule.source ? ' && object == ' + ids.get(rule.source) : '') +
-        ' {',
-      '        ' + code,
-      '    }',
-    )
+    lines.push('    if ' + conditionSource(rule, ids) + ' {', '        ' + code, '    }')
   }
   lines.push('}')
+  const wins = level.actions.filter(rule => rule.do === 'win')
+  if (wins.length) {
+    lines.push(
+      '',
+      'state stageWinNode = -1',
+      '',
+      'fn stageWinCheck(event: int, object: int) {',
+      '    if won || stageWinNode >= 0 { return }',
+    )
+    for (const rule of wins)
+      lines.push(
+        '    if ' + conditionSource(rule, ids) + ' {',
+        '        stageWinNode = object',
+        '        return',
+        '    }',
+      )
+    lines.push(
+      '}',
+      '',
+      'pub fn advance(buttons: int) {',
+      '    if won { return }',
+      '    stageWinNode = -1',
+      '    stageRunTick(buttons)',
+      '    if !won && stageWinNode >= 0 {',
+      '        let finalNode = stageWinNode',
+      '        stageWinNode = -1',
+      '        won = true',
+      '        send(FINISHED, finalNode)',
+      '    }',
+      '    stageWinNode = -1',
+      '}',
+    )
+  }
   return lines.join('\n')
 }
 export function sceneSources(input) {
@@ -336,7 +413,10 @@ export function sceneSources(input) {
   return [
     {
       name: 'stage.vey',
-      source: stage
+      source: withVictory(
+        stage,
+        level.actions.some(a => a.do === 'win'),
+      )
         .replace('const CAPACITY = 128', 'const CAPACITY = ' + capacity)
         .replace('const HAS_BASIS = false', 'const HAS_BASIS = ' + framed)
         .replace('const FRAME_COUNT = 1', 'const FRAME_COUNT = ' + (framed ? capacity : 1))

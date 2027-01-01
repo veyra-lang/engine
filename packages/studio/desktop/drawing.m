@@ -583,7 +583,38 @@ static CGPathRef VGBorder(const vg_shape *s, NSDictionary *spec) {
     return path;
 }
 
-static void paint(CGContextRef c, const vg_shape *s, NSDictionary *spec, double time) {
+static void spriteCells(CGContextRef c, CGImageRef image, const vg_shape *s, NSDictionary *spec,
+                        int tick) {
+    NSDictionary *sheet = spec[@"sheet"];
+    NSArray *slice = spec[@"slice"];
+    NSString *mode = sheet[@"mode"];
+    vg_sheet layout = { [sheet[@"columns"] intValue], [sheet[@"rows"] intValue],
+                        [sheet[@"first"] intValue], [sheet[@"count"] intValue],
+                        [sheet[@"ticks"] intValue],
+                        [mode isEqual:@"value"] ? 3 : [mode isEqual:@"pingpong"] ? 2 :
+                        [mode isEqual:@"once"] ? 1 : 0,
+                        [slice[0] intValue], [slice[1] intValue],
+                        [slice[2] intValue], [slice[3] intValue] };
+    int w = (int)CGImageGetWidth(image), h = (int)CGImageGetHeight(image);
+    vg_slice u, v;
+    vg_sprite_layout(&layout, tick, s, w, h, &u, &v);
+    CGContextSetInterpolationQuality(c, kCGInterpolationNone);
+    for (int j = 0; j < 3; j++)
+        for (int i = 0; i < 3; i++) {
+            double dw = u.dst[i + 1] - u.dst[i], dh = v.dst[j + 1] - v.dst[j];
+            double sw = u.src[i + 1] - u.src[i], sh = v.src[j + 1] - v.src[j];
+            if (dw <= 0 || dh <= 0 || sw <= 0 || sh <= 0)
+                continue;
+            double x = u.dst[i] - s->width / 2, y = s->height / 2 - v.dst[j + 1];
+            double kx = dw / sw, ky = dh / sh;
+            CGContextSaveGState(c);
+            CGContextClipToRect(c, CGRectMake(x, y, dw, dh));
+            CGContextDrawImage(c, CGRectMake(x - u.src[i] * kx, y - (h - v.src[j + 1]) * ky,
+                                             w * kx, h * ky), image);
+            CGContextRestoreGState(c);
+        }
+}
+static void paint(CGContextRef c, const vg_shape *s, NSDictionary *spec, double time, int tick) {
     if (s->alpha <= 0)
         return;
     CGContextSetAlpha(c, s->alpha);
@@ -599,7 +630,10 @@ static void paint(CGContextRef c, const vg_shape *s, NSDictionary *spec, double 
         CGImageRef image = sprite(spec[@"asset"]);
         if (image) {
             CGContextScaleCTM(c, 1, -1);
-            CGContextDrawImage(c, CGRectMake(-w / 2, -h / 2, w, h), image);
+            if (spec[@"sheet"] || spec[@"slice"])
+                spriteCells(c, image, s, spec, tick);
+            else
+                CGContextDrawImage(c, CGRectMake(-w / 2, -h / 2, w, h), image);
         }
         return;
     }
@@ -747,7 +781,7 @@ static void paintRange(CGContextRef c, const vg_frame *f, NSArray *layers, int f
     const double seconds = (double)f->tick / f->hz;
     for (int i = from; i < end; i++) {
         CGContextSaveGState(c);
-        paint(c, &f->shapes[i], layers[f->shapes[i].layer], seconds);
+        paint(c, &f->shapes[i], layers[f->shapes[i].layer], seconds, f->tick);
         CGContextRestoreGState(c);
     }
 }
@@ -775,6 +809,15 @@ static int fixedLayer(CGContextRef c, const vg_frame *f, NSDictionary *data, NSA
         return -1;
     }
     int keep = sea ? 0 : MIN(MaxPrefix, f->shapeCount);
+    // A sheet can change its source rectangle with an identical vg_shape.
+    // Stop the static prefix before the first tick-driven layer.
+    for (int i = 0; i < keep; i++) {
+        NSDictionary *sheet = layers[f->shapes[i].layer][@"sheet"];
+        if ([sheet[@"count"] intValue] > 1 && ![sheet[@"mode"] isEqual:@"value"]) {
+            keep = i;
+            break;
+        }
+    }
     if (bg->image) {
         keep = MIN(keep, cache.retained);
         for (int i = 0; i < keep; i++)

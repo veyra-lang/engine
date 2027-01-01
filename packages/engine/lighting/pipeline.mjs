@@ -1,3 +1,5 @@
+import { focusDepth } from './optics.mjs'
+import { motionLayer } from './motion.mjs'
 import * as R from '../render/index.mjs'
 import { channels, qualities, looks, lightingSize, resolveLighting } from './presets.mjs'
 import { surfaceControls, reflectedCamera } from './surfaces.mjs'
@@ -92,64 +94,6 @@ function lightingRig(bounds) {
   return { sun, direction, colour, air, group, update }
 }
 
-function motionLayer() {
-  const scene = new R.Scene(),
-    tracked = new Map(),
-    tmp = new R.RGB()
-  function track(root) {
-    root.traverse(o => {
-      if (!(o instanceof R.Mesh) || o instanceof R.Instances || tracked.has(o)) return
-      const previous = new R.Mat4()
-      const material = new R.Program({
-        uniforms: { previous: { value: previous }, vyDepth: { value: null } },
-        vertexShader: passes.movementVertex,
-        fragmentShader: passes.movementFragment,
-        depthWrite: false,
-        depthTest: false,
-
-        side: 'both',
-      })
-      const proxy = new R.Mesh(o.geometry, material)
-      proxy.matrixAutoUpdate = false
-      scene.add(proxy)
-      tracked.set(o, { proxy, previous })
-    })
-  }
-  function capture(matrix) {
-    for (const [o, { previous }] of tracked) previous.multiplyMatrices(matrix, o.matrixWorld)
-  }
-  function render(renderer, camera, depth, target) {
-    if (!tracked.size) return false
-    for (const [o, { proxy }] of tracked) {
-      proxy.matrix.copy(o.matrixWorld)
-      proxy.matrixWorldNeedsUpdate = true
-      proxy.material.uniforms.vyDepth.value = depth
-      proxy.visible = true
-      for (let node = o; node; node = node.parent) if (!node.visible) proxy.visible = false
-    }
-    const alpha = renderer.getClearAlpha()
-    renderer.getClearColor(tmp)
-    try {
-      renderer.setRenderTarget(target)
-      renderer.setClearColor(0, 0)
-      renderer.render(scene, camera)
-    } finally {
-      renderer.setClearColor(tmp, alpha)
-    }
-    return true
-  }
-  return {
-    track,
-    capture,
-    render,
-    dispose() {
-      for (const { proxy } of tracked.values()) proxy.material.dispose()
-      tracked.clear()
-      for (const node of [...scene.children]) scene.remove(node)
-    },
-  }
-}
-
 function validateRig(bounds) {
   if (
     !Array.isArray(bounds.center) ||
@@ -178,7 +122,13 @@ export function createLighting(renderer, scene, camera, options = {}) {
   lightingSize(1, 1, 1, quality)
   if (program && typeof program.sample !== 'function')
     throw TypeError('Expected a lighting program.')
-  const focusDistance = options.focusDistance ?? 7
+  let shutter = options.shutterSeconds ?? 0.181
+  const motionBudget = options.motionBudget ?? 64 << 20
+  if (!Number.isFinite(shutter) || shutter < 0 || shutter > 10)
+    throw RangeError('Set shutter time between 0 and 10 seconds.')
+  if (!Number.isSafeInteger(motionBudget) || motionBudget < 0)
+    throw RangeError('Use a non-negative motion history budget.')
+  let focusDistance = options.focusDistance ?? 7
   if (!Number.isFinite(focusDistance) || focusDistance <= 0)
     throw RangeError('Focus distance must be positive.')
   const gl = renderer.getContext(),
@@ -224,7 +174,7 @@ export function createLighting(renderer, scene, camera, options = {}) {
     autoClear: renderer.autoClear,
   }
   const surfaces = surfaceControls(),
-    motion = motionLayer(),
+    motion = motionLayer(scene, motionBudget),
     rig = lightingRig(bounds)
   const dust = options.dust === false ? null : dustCloud()
   scene.add(rig.group)
@@ -256,6 +206,7 @@ export function createLighting(renderer, scene, camera, options = {}) {
     steps: 0,
   })
   const bloomPass = fullscreen(passes.bloom, { photo: null, texel, threshold: 0 })
+  const reduceVelocity = fullscreen(passes.velocityMax, { velocity: null })
   const composite = fullscreen(passes.composite, {
     vyDepth: null,
     texel,
@@ -263,6 +214,8 @@ export function createLighting(renderer, scene, camera, options = {}) {
     photo: null,
     fields: null,
     velocity: null,
+    velocityTiles: null,
+    hasMotion: 0,
     bloomImage: null,
     fieldStep,
     haze: rig.air,
@@ -283,7 +236,9 @@ export function createLighting(renderer, scene, camera, options = {}) {
   })
   const display = fullscreen(passes.show, { first: null, second: null, divider: 0, gain: 0, texel })
   let mirror = null,
-    planeY = 0
+    mirrorPlane = null,
+    localPlane = null
+  const mirrorNormal = new R.Mat3()
   let width = 0,
     height = 0,
     logicalWidth = 0,
@@ -311,8 +266,13 @@ export function createLighting(renderer, scene, camera, options = {}) {
     values: patch,
     quality: next = quality,
     program: script = program,
+    focusDistance: focus = focusDistance,
+    shutterSeconds: interval = shutter,
   } = {}) {
     ensure()
+    if (!Number.isFinite(interval) || interval < 0 || interval > 10)
+      throw RangeError('Set shutter time between 0 and 10 seconds.')
+    if (!(focus > 0 && Number.isFinite(focus))) throw RangeError('Focus distance must be positive.')
     if (!Object.hasOwn(looks, name) || !Object.hasOwn(qualities, next))
       throw RangeError('Unknown lighting preset or quality.')
     if (script !== null && typeof script?.sample !== 'function')
@@ -322,6 +282,8 @@ export function createLighting(renderer, scene, camera, options = {}) {
       patch === undefined ? (name === preset ? values : {}) : patch,
     )
     if (script !== program && script) resolveLighting(name, script.sample(0).values)
+    shutter = interval
+    focusDistance = focus
     preset = name
     values = resolved
     program = script
@@ -345,9 +307,10 @@ export function createLighting(renderer, scene, camera, options = {}) {
   }
   function reserve(name, scale, kind, depth = false, depthTexture = false) {
     if (resources.has(name)) return resources.get(name)
+    const pixels = name === 'velocityTiles' ? Math.ceil : Math.round
     const buffer = renderTarget(
-      Math.max(1, Math.round(width * scale)),
-      Math.max(1, Math.round(height * scale)),
+      Math.max(1, pixels(width * scale)),
+      Math.max(1, pixels(height * scale)),
       kind,
       depth,
       depthTexture,
@@ -407,15 +370,29 @@ export function createLighting(renderer, scene, camera, options = {}) {
     cached = false
     return [x, y]
   }
-  function reflect(mesh, y = 0) {
+  function reflect(mesh, plane = 0) {
     ensure()
-    if (!(mesh instanceof R.Mesh) || !Number.isFinite(y))
-      throw TypeError('Expected a horizontal mesh and plane height.')
-    if (mirror) throw Error('This pipeline supports one horizontal reflection plane.')
-    mirror = mesh
-    planeY = y
+    if (!(mesh instanceof R.Mesh)) throw TypeError('Expected a reflecting mesh.')
+    if (mirror) throw Error('This pipeline supports one reflection plane.')
+    let local = null
+    if (plane instanceof R.Plane) {
+      const n = plane.normal
+      if (!Number.isFinite(plane.constant) || !Number.isFinite(n.length()) || n.length() < 1e-10)
+        throw RangeError('Choose a nonzero finite mirror normal and constant.')
+      local = new R.Plane(n.clone(), plane.constant).normalize()
+    } else if (!Number.isFinite(plane)) throw TypeError('Choose a world height or a local Plane.')
     surfaces.attach(mesh.material, { mirror: true })
+    localPlane = local
+    mirrorPlane = local ? new R.Plane() : new R.Plane(new R.Vec3(0, 1, 0), -plane)
+    mirror = mesh
     cached = false
+  }
+  function focusAt(target) {
+    ensure()
+    const z = focusDepth(camera, target)
+    focusDistance = z
+    cached = false
+    return z
   }
   function sample(time) {
     if (program) {
@@ -444,17 +421,27 @@ export function createLighting(renderer, scene, camera, options = {}) {
     surfaces.apply(cfg, rig.direction, rig.colour, environment)
     if (dust) dust.update(time, height, cfg.particles, q.dust, rig.air)
     if (mirror && cfg.reflection > 0 && mirror.visible) {
-      const reflection = reserve('mirror', q.mirror, type, true)
-      reflectedCamera(camera, pinhole, planeY, surfaces.uniforms.vyProject.value)
-      mirror.visible = false
-      try {
-        renderer.setRenderTarget(reflection)
-        renderer.render(scene, pinhole)
-        counts.mirror++
-      } finally {
-        mirror.visible = true
+      if (localPlane) {
+        mirrorNormal.getNormalMatrix(mirror.matrixWorld)
+        mirrorPlane
+          .set(localPlane.normal, localPlane.constant)
+          .applyMatrix4(mirror.matrixWorld, mirrorNormal)
       }
-      surfaces.uniforms.vyMirror.value = reflection.texture
+      if (reflectedCamera(camera, pinhole, mirrorPlane, surfaces.uniforms.vyProject.value)) {
+        const reflection = reserve('mirror', q.mirror, type, true)
+        mirror.visible = false
+        try {
+          renderer.setRenderTarget(reflection)
+          renderer.render(scene, pinhole)
+          counts.mirror++
+        } finally {
+          mirror.visible = true
+        }
+        surfaces.uniforms.vyMirror.value = reflection.texture
+      } else {
+        surfaces.uniforms.vyReflection.value = 0
+        surfaces.uniforms.vyMirror.value = surfaces.blank
+      }
     }
     renderer.setRenderTarget(photo)
     renderer.render(scene, camera)
@@ -490,12 +477,17 @@ export function createLighting(renderer, scene, camera, options = {}) {
       glow = second.texture
       counts.bloom += 2
     }
-    let speed = null
-    if (cfg.blur > 0 && velocity) {
+    let speed = null,
+      tiles = null
+    if (cfg.blur > 0 && shutter > 0 && velocity) {
       const motionMap = reserve('motion', 1, 'byte')
-      if (motion.render(renderer, camera, photo.depthTexture, motionMap)) {
+      if (motion.render(renderer, camera, photo.depthTexture, motionMap, cfg.blur)) {
         speed = motionMap.texture
+        const tileMap = reserve('velocityTiles', 1 / 16, 'byte')
+        reduceVelocity.draw(renderer, tileMap, { velocity: speed })
+        tiles = tileMap.texture
         counts.motion++
+        counts.velocityTiles++
       }
     }
     composite.draw(renderer, final, {
@@ -503,15 +495,18 @@ export function createLighting(renderer, scene, camera, options = {}) {
       vyDepth: photo.depthTexture,
       fields: fields ?? surfaces.blank,
       velocity: speed ?? surfaces.blank,
+      velocityTiles: tiles ?? surfaces.blank,
+      hasMotion: tiles ? 1 : 0,
       bloomImage: glow ?? surfaces.blank,
       exposure: look.exposure,
       style: look.style,
       focus: cfg.focus,
+      focusDistance,
       grade: cfg.grade,
       vignette: cfg.vignette,
       grain: cfg.grain,
       time,
-      blur: cfg.blur,
+      blur: shutter > 0 ? cfg.blur : 0,
       occlusion: ao,
       shafts: rays,
       bloomAmount: cfg.bloom,
@@ -556,6 +551,7 @@ export function createLighting(renderer, scene, camera, options = {}) {
       field: 0,
       bloom: 0,
       motion: 0,
+      velocityTiles: 0,
       lens: 0,
       display: 1,
     }
@@ -571,8 +567,8 @@ export function createLighting(renderer, scene, camera, options = {}) {
       environmentMap(looks[preset])
       renderer.info.reset()
       clock.begin()
-      if (current.blur > 0 && options.animate) {
-        const earlier = time - 0.181
+      if (current.blur > 0 && shutter > 0 && options.animate) {
+        const earlier = time - shutter
         setFrame(earlier, sample(earlier))
         previous.copy(projection)
         motion.capture(previous)
@@ -617,6 +613,7 @@ export function createLighting(renderer, scene, camera, options = {}) {
 
     const memory = {
       ...costs,
+      motionBytes: motion.bytes,
       sceneWorkspaceBytes: renderer.info.memory.workspace ?? 0,
       materialWorkspaceBytes: 65536,
       skyBytes: environment?.sourceBytes ?? 0,
@@ -640,6 +637,8 @@ export function createLighting(renderer, scene, camera, options = {}) {
       ...clock.read(),
       values: { ...current },
       comparison: compare,
+      shutterSeconds: shutter,
+      focusDistance,
     }
   }
   // Textures can be uploaded again after restoration. Rendered targets,
@@ -691,7 +690,7 @@ export function createLighting(renderer, scene, camera, options = {}) {
     environment?.dispose()
     surfaces.dispose()
     motion.dispose()
-    for (const pass of [fieldPass, bloomPass, composite, display]) pass.dispose()
+    for (const pass of [fieldPass, bloomPass, reduceVelocity, composite, display]) pass.dispose()
   }
   return {
     apply,
@@ -701,13 +700,20 @@ export function createLighting(renderer, scene, camera, options = {}) {
     stats,
     dispose,
     reflect,
+    focusAt,
     surface(material, flags) {
       ensure()
       return surfaces.attach(material, flags)
     },
-    track(root) {
+    track(root, settings) {
       ensure()
-      motion.track(root)
+      motion.track(root, settings)
+      cached = false
+    },
+    untrack(root) {
+      ensure()
+      motion.untrack(root)
+      cached = false
     },
     observe(interval) {
       ensure()

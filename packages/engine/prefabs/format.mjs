@@ -187,6 +187,115 @@ function readTemplate(raw, assets) {
     ports,
   }
 }
+
+// Nested definitions are expanded into a single template. A scene object
+// still has exactly one owner. Each member adds a stable prefix; generated
+// scene ids and display names never participate in resolving a dependency.
+function nestedKey(member, local) {
+  const key = member + '_' + local
+  if (key.length > 48) fail('nest-depth', 'Use shorter component keys or fewer levels of nesting.')
+  return identifier(key)
+}
+export function materialize(templates, source, assets) {
+  const { id, name, version } = source
+  const members = [],
+    nodes = [],
+    ports = [],
+    actions = []
+  const seen = new Map()
+  for (const raw of entries(source.members, 64)) {
+    object(raw, ['key', 'template', 'parent', 'part', 'at', 'channels'])
+    if (
+      typeof raw.key !== 'string' ||
+      !/^[a-zA-Z][a-zA-Z0-9]{0,11}$/.test(raw.key) ||
+      seen.has(raw.key)
+    )
+      fail(
+        'member',
+        'Use distinct member keys of at most 12 letters and digits, starting with a letter.',
+      )
+    const template = templates.get(raw.template)
+    if (!template || template.id === id)
+      fail('dependency', 'Each member needs a different, existing component definition.')
+    if (nodes.length + template.nodes.length > prefabLimits.parts) overBudget()
+    if (
+      actions.length + template.actions.length > 128 ||
+      ports.length + template.ports.length > 128
+    )
+      fail('budget', 'Keep a nested component within 128 events and 128 targets.')
+    const member = { key: raw.key, template: template.id }
+    const key = value => nestedKey(raw.key, value)
+    let attachment = {}
+    if (!members.length) {
+      if (raw.parent !== undefined || raw.part !== undefined || raw.at !== undefined) invalid()
+    } else {
+      const parent = seen.get(raw.parent)
+      if (!parent) fail('parent', 'Attach a nested member to an earlier member of this component.')
+      const anchor = raw.part === undefined ? parent.nodes[0].id : identifier(raw.part)
+      if (!parent.nodes.some(n => n.id === anchor))
+        fail(
+          'member-part',
+          'Another component is attached to a missing part. Keep the attachment point.',
+        )
+      const at = raw.at === undefined ? {} : raw.at
+      object(at, ['x', 'y', 'z'])
+      const point = {}
+      for (const k of ['x', 'y', 'z']) {
+        const x = at[k] === undefined ? 0 : at[k]
+        if (!Number.isFinite(x) || Math.abs(x) > 4096)
+          fail('position', 'Choose local coordinates between −4,096 and 4,096.')
+        point[k] = x
+      }
+      Object.assign(member, { parent: raw.parent, part: anchor, at: point })
+      attachment = { parent: nestedKey(raw.parent, anchor), ...point }
+    }
+    if (raw.channels !== undefined)
+      member.channels = links(raw.channels, channelsIn(template), channel)
+    const map = new Map(member.channels ?? [])
+    const wire = k => map.get(k) ?? k
+    for (const n of template.nodes) {
+      nodes.push({
+        ...n,
+        id: key(n.id),
+        ...(n.parent ? { parent: key(n.parent) } : attachment),
+        ...(wired(n) ? { channel: wire(n.channel) } : {}),
+      })
+    }
+    for (const p of template.ports)
+      ports.push({ ...p, key: key(p.key), name: (raw.key + ' · ' + p.name).slice(0, 64) })
+    for (const a of template.actions)
+      actions.push({
+        ...a,
+        source: key(a.source),
+        target: a.target == null ? null : key(a.target),
+        ...(a.do === 'open' ? { value: wire(a.value) } : {}),
+      })
+    members.push(member)
+    seen.set(raw.key, template)
+  }
+  if (members.length < 2) fail('member', 'A nested component needs at least two members.')
+  const result = readTemplate({ id, name, version, nodes, actions, ports }, assets)
+  return { ...result, members }
+}
+
+export function dependencyOrder(templates) {
+  const state = new Map(),
+    order = []
+  function visit(t) {
+    if (!t) fail('dependency', 'A component used by this library is missing.')
+    if (state.get(t.id) === 1) fail('dependency', 'Nested components must not form a cycle.')
+    if (state.has(t.id)) return
+    state.set(t.id, 1)
+    if (t.members !== undefined) {
+      for (const row of entries(t.members, 64)) visit(templates.get(row?.template))
+      order.push(t)
+    }
+    state.set(t.id, 2)
+  }
+  for (const t of templates.values()) visit(t)
+  return order
+}
+
 export function readPrefab(input) {
   const data = parse(input, prefabLimits.fileBytes)
   object(data, ['format', 'template', 'assets'])
@@ -249,12 +358,21 @@ export function readProject(input) {
   const templates = entries(data.templates, prefabLimits.templates).map(raw => {
     total += raw?.nodes?.length ?? 0
     if (total > prefabLimits.parts) overBudget()
-    const template = readTemplate(raw, level.assets)
+    const { members, ...base } = raw ?? {}
+    const template = readTemplate(base, level.assets)
+    if (members !== undefined) template.members = members
     if (ids.has(template.id)) invalid()
     ids.add(template.id)
     return template
   })
   const lookup = new Map(templates.map(t => [t.id, t]))
+  for (const t of dependencyOrder(lookup)) {
+    const assembled = materialize(lookup, t, level.assets)
+    for (const key of ['nodes', 'actions', 'ports'])
+      if (JSON.stringify(assembled[key]) !== JSON.stringify(t[key]))
+        fail('dependency', 'A nested component is out of date. Rebuild it from the same library.')
+    t.members = assembled.members
+  }
   const owned = new Set()
   const instances = entries(data.instances, limit - 1).map(entry => {
     object(entry, ['root', 'template', 'parts', 'channels', 'targets'])

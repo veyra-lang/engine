@@ -1,0 +1,400 @@
+// Optional compound bodies. Combined with physics3.vey at build time.
+// Parts live in private body slots (alive == 2) so all of the exact
+// shape tests can be shared. Only the parent has momentum, motion,
+// filtering, contact ownership, sleep, joints and a public body ID.
+const P3_COMPOUND = 5
+const P3_PIECES = 16
+
+field p3Piece[P3_PIECES] {
+    shape: int, x: real, y: real, z: real, qx: real, qy: real, qz: real, qw: real,
+    hx: real, hy: real, hz: real, weight: real
+}
+field p3Mount[P3_BODIES] {
+    host: int, next: int, ordinal: int,
+    x: real, y: real, z: real, qx: real, qy: real, qz: real, qw: real,
+    xx: real, xy: real, xz: real, yy: real, yz: real, zz: real,
+    kxy: real, kxz: real, kyz: real
+}
+
+state p3HitPart = -1
+
+// Each part's default share of the mass is proportional to its volume.
+// A positive weight substitutes a relative share for the volume.
+fn p3Portion(i: int) -> double {
+    let w = double(p3Piece[i].weight)
+    if w > 0.0f64 {
+        return w
+    }
+    let r = double(p3Piece[i].hx)
+    let h = double(p3Piece[i].hy)
+    if p3Piece[i].shape == P3_BOX {
+        return 8.0f64 * r * h * double(p3Piece[i].hz)
+    }
+    let half = p3Piece[i].shape == P3_CAPSULE ? h : 0.0f64
+    return 3.141592653589793f64 * r * r * (2.0f64 * half + 4.0f64 * r / 3.0f64)
+}
+
+// Fill p3Piece[0..n] using half extents and unit rotations. Position
+// locates the mass centre. The authored offsets may have any common origin.
+pub fn p3Compound(x: real, y: real, z: real, mass: real, n: int) -> int {
+    guard n > 0 && n <= P3_PIECES && p3Number(x) && p3Number(y) && p3Number(z)
+    && mass >= 0.0 && p3Number(mass) else {
+        return -1
+    }
+    var free = 0
+    for j in 1..P3_BODIES {
+        if p3Body[j].alive == 0 {
+            free += 1
+            if free > n {
+                break
+            }
+        }
+    }
+    if free <= n {
+        p3Overflow = true
+        return -1
+    }
+    var total = 0.0f64
+    var sx = 0.0f64
+    var sy = 0.0f64
+    var sz = 0.0f64
+    for j in 0..n {
+        let shape = p3Piece[j].shape
+        let r = p3Piece[j].hx
+        let h = p3Piece[j].hy
+        let d = p3Piece[j].hz
+        let q = sqr(p3Piece[j].qx) + sqr(p3Piece[j].qy) +
+            sqr(p3Piece[j].qz) + sqr(p3Piece[j].qw)
+        guard shape >= P3_SPHERE && shape <= P3_BOX && q > .000001 && q < P3_FAR
+        && r > .0001 && r <= 10000.0 && h >= 0.0 &&
+            h <= 10000.0 && d >= 0.0 && d <= 10000.0
+        && (shape != P3_BOX || min(h, d) > .0001)
+        && p3Piece[j].weight >= 0.0 && p3Number(p3Piece[j].weight)
+        && abs(p3Piece[j].x) <= 10000.0 && abs(p3Piece[j].y) <= 10000.0
+        && abs(p3Piece[j].z) <= 10000.0 else {
+            return -1
+        }
+        let w = p3Portion(j)
+        total += w
+        sx += w * double(p3Piece[j].x)
+        sy += w * double(p3Piece[j].y)
+        sz += w * double(p3Piece[j].z)
+    }
+    sx /= total
+    sy /= total
+    sz /= total
+    // R I R^T per piece, plus the full parallel-axis term about the
+    // common centre. Accumulate in f64 before converting the six entries.
+    var xx = 0.0f64
+    var xy = 0.0f64
+    var xz = 0.0f64
+    var yy = 0.0f64
+    var yz = 0.0f64
+    var zz = 0.0f64
+    for j in 0..n {
+        let w = p3Portion(j) / total
+        let x0 = double(p3Piece[j].x) - sx
+        let y0 = double(p3Piece[j].y) - sy
+        let z0 = double(p3Piece[j].z) - sz
+        let r = double(p3Piece[j].hx)
+        let h = double(p3Piece[j].hy)
+        let d = double(p3Piece[j].hz)
+        let r2 = r * r
+        var a = .4f64 * r2
+        var b = a
+        var c = a
+        if p3Piece[j].shape == P3_BOX {
+            a = (h * h + d * d) / 3.0f64
+            b = (r2 + d * d) / 3.0f64
+            c = (r2 + h * h) / 3.0f64
+        } else if p3Piece[j].shape == P3_CAPSULE {
+            let cm = 2.0f64 * r / (2.0f64 * r + 3.0f64 * h)
+            let tm = 1.0f64 - cm
+            b = tm * r2 * .5f64 + cm * r2 * .4f64
+            a = tm * (h * h / 3.0f64 + r2 * .25f64)
+            + cm * (.4f64 * r2 + h * h + .75f64 * h * r)
+            c = a
+        }
+        let u = double(p3Piece[j].qx)
+        let v = double(p3Piece[j].qy)
+        let t = double(p3Piece[j].qz)
+        let s = double(p3Piece[j].qw)
+        let k = 2.0f64 / (u * u + v * v + t * t + s * s)
+        let ax = 1.0f64 - k * (v * v + t * t)
+        let ay = k * (u * v + s * t)
+        let az = k * (u * t - s * v)
+        let bx = k * (u * v - s * t)
+        let by = 1.0f64 - k * (u * u + t * t)
+        let bz = k * (v * t + s * u)
+        let cx = k * (u * t + s * v)
+        let cy = k * (v * t - s * u)
+        let cz = 1.0f64 - k * (u * u + v * v)
+        xx += w * (a * ax * ax + b * bx * bx + c * cx * cx + y0 * y0 + z0 * z0)
+        xy += w * (a * ax * ay + b * bx * by + c * cx * cy - x0 * y0)
+        xz += w * (a * ax * az + b * bx * bz + c * cx * cz - x0 * z0)
+        yy += w * (a * ay * ay + b * by * by + c * cy * cy + x0 * x0 + z0 * z0)
+        yz += w * (a * ay * az + b * by * bz + c * cy * cz - y0 * z0)
+        zz += w * (a * az * az + b * bz * bz + c * cz * cz + x0 * x0 + y0 * y0)
+    }
+    let determinant = xx * (yy * zz - yz * yz) -
+        xy * (xy * zz - yz * xz) + xz * (xy * yz - xz * yy)
+    let trace = xx + yy + zz
+    // Tensors beyond the resolution of f32 cannot be simulated reliably.
+    if mass > 0.0 && (mass < .000001 ||
+            determinant <= trace * trace * trace * .000000001f64) {
+        return -1
+    }
+    let id = p3Add(P3_COMPOUND, x, y, z)
+    if id < 0 {
+        return -1
+    }
+    var last = id
+    var bound = 0.0
+    for j in 0..n {
+        let shape = p3Piece[j].shape
+        let k = p3Add(shape, x, y, z)
+        p3Body[k].alive = 2
+        p3Count -= 1
+        p3Mount[last].next = k
+        last = k
+        p3Mount[k].host = id
+        p3Mount[k].ordinal = j
+        p3Mount[k].x = real(double(p3Piece[j].x) - sx)
+        p3Mount[k].y = real(double(p3Piece[j].y) - sy)
+        p3Mount[k].z = real(double(p3Piece[j].z) - sz)
+        let inv = 1.0 / sqrt(sqr(p3Piece[j].qx) + sqr(p3Piece[j].qy) +
+                sqr(p3Piece[j].qz) + sqr(p3Piece[j].qw))
+        p3Mount[k].qx = p3Piece[j].qx * inv
+        p3Mount[k].qy = p3Piece[j].qy * inv
+        p3Mount[k].qz = p3Piece[j].qz * inv
+        p3Mount[k].qw = p3Piece[j].qw * inv
+        let rx = p3Piece[j].hx
+        let ry = p3Piece[j].hy
+        let rz = p3Piece[j].hz
+        p3Body[k].hx = rx
+        p3Body[k].hy = ry
+        p3Body[k].hz = rz
+        let size = shape == P3_BOX ? sqrt(rx * rx + ry * ry + rz * rz) :
+        rx + (shape == P3_CAPSULE ? ry : 0.0)
+        p3Body[k].size = size
+        bound = max(bound, size +
+                sqrt(sqr(p3Mount[k].x) + sqr(p3Mount[k].y) + sqr(p3Mount[k].z)))
+    }
+    p3Body[id].size = bound
+    if mass > 0.0 {
+        let m = double(mass)
+        let v = 1.0f64 / (m * determinant)
+        p3Body[id].kind = P3_DYNAMIC
+        p3Body[id].mass = mass
+        p3Body[id].im = 1.0 / mass
+        p3Body[id].ix = real(v * (yy * zz - yz * yz))
+        p3Body[id].iy = real(v * (xx * zz - xz * xz))
+        p3Body[id].iz = real(v * (xx * yy - xy * xy))
+        p3Mount[id].kxy = real(v * (xz * yz - xy * zz))
+        p3Mount[id].kxz = real(v * (xy * yz - xz * yy))
+        p3Mount[id].kyz = real(v * (xz * xy - xx * yz))
+        p3Mount[id].xx = real(xx * m)
+        p3Mount[id].xy = real(xy * m)
+        p3Mount[id].xz = real(xz * m)
+        p3Mount[id].yy = real(yy * m)
+        p3Mount[id].yz = real(yz * m)
+        p3Mount[id].zz = real(zz * m)
+        p3Inertia(id)
+    }
+    return id
+}
+
+fn p3PartTransform(i: int, c: int) {
+    let x = p3Body[i].qx
+    let y = p3Body[i].qy
+    let z = p3Body[i].qz
+    let w = p3Body[i].qw
+    let a = p3Mount[c].qx
+    let b = p3Mount[c].qy
+    let d = p3Mount[c].qz
+    let r = p3Mount[c].qw
+    p3Body[c].qx = w * a + x * r + y * d - z * b
+    p3Body[c].qy = w * b - x * d + y * r + z * a
+    p3Body[c].qz = w * d + x * b - y * a + z * r
+    p3Body[c].qw = w * r - x * a - y * b - z * d
+    p3Axes(c)
+    p3World(i, p3Mount[c].x, p3Mount[c].y, p3Mount[c].z)
+    p3Body[c].x = p3Body[i].x + p3OutX
+    p3Body[c].y = p3Body[i].y + p3OutY
+    p3Body[c].z = p3Body[i].z + p3OutZ
+}
+
+fn p3PartPose(i: int, c: int) {
+    p3PartTransform(i, c)
+    p3Body[c].vx = p3Body[i].vx + p3Body[i].wy * p3OutZ - p3Body[i].wz * p3OutY
+    p3Body[c].vy = p3Body[i].vy + p3Body[i].wz * p3OutX - p3Body[i].wx * p3OutZ
+    p3Body[c].vz = p3Body[i].vz + p3Body[i].wx * p3OutY - p3Body[i].wy * p3OutX
+}
+
+// One outer bound participates in the spatial hash. Child pairs use
+// individual swept bounds, so a hollow frame leaves a real opening.
+fn p3ObjectBox(i: int, dt: real) {
+    if p3Body[i].shape != P3_COMPOUND {
+        p3Box3(i, dt)
+        return
+    }
+    var c = p3Mount[i].next
+    while c != 0 {
+        p3PartPose(i, c)
+        p3Box3(c, dt)
+        if c == p3Mount[i].next {
+            p3Body[i].x0 = p3Body[c].x0
+            p3Body[i].x1 = p3Body[c].x1
+            p3Body[i].y0 = p3Body[c].y0
+            p3Body[i].y1 = p3Body[c].y1
+            p3Body[i].z0 = p3Body[c].z0
+            p3Body[i].z1 = p3Body[c].z1
+        } else {
+            p3Body[i].x0 = min(p3Body[i].x0, p3Body[c].x0)
+            p3Body[i].x1 = max(p3Body[i].x1, p3Body[c].x1)
+            p3Body[i].y0 = min(p3Body[i].y0, p3Body[c].y0)
+            p3Body[i].y1 = max(p3Body[i].y1, p3Body[c].y1)
+            p3Body[i].z0 = min(p3Body[i].z0, p3Body[c].z0)
+            p3Body[i].z1 = max(p3Body[i].z1, p3Body[c].z1)
+        }
+        c = p3Mount[c].next
+    }
+}
+
+fn p3MeetParts(i: int, j: int) {
+    var c = p3Body[i].shape == P3_COMPOUND ? p3Mount[i].next : i
+    while c != 0 {
+        var d = p3Body[j].shape == P3_COMPOUND ? p3Mount[j].next : j
+        while d != 0 {
+            if p3Body[c].x1 >= p3Body[d].x0 && p3Body[c].x0 <= p3Body[d].x1 &&
+                p3Body[c].y1 >= p3Body[d].y0 && p3Body[c].y0 <= p3Body[d].y1 &&
+                p3Body[c].z1 >= p3Body[d].z0 && p3Body[c].z0 <= p3Body[d].z1 {
+                p3RegisterPair(i, j, c, d)
+            }
+            d = p3Mount[d].next
+        }
+        c = p3Mount[c].next
+    }
+}
+
+// Multiply spin by the inertia tensor in body coordinates.
+fn p3Momentum(i: int, x: real, y: real, z: real) {
+    p3OutX = p3Mount[i].xx * x + p3Mount[i].xy * y + p3Mount[i].xz * z
+    p3OutY = p3Mount[i].xy * x + p3Mount[i].yy * y + p3Mount[i].yz * z
+    p3OutZ = p3Mount[i].xz * x + p3Mount[i].yz * y + p3Mount[i].zz * z
+}
+
+fn p3Angular(i: int, x: real, y: real, z: real) {
+    p3OutX = x * p3Body[i].ix
+    p3OutY = y * p3Body[i].iy
+    p3OutZ = z * p3Body[i].iz
+    if p3Body[i].shape == P3_COMPOUND {
+        p3OutX += p3Mount[i].kxy * y + p3Mount[i].kxz * z
+        p3OutY += p3Mount[i].kxy * x + p3Mount[i].kyz * z
+        p3OutZ += p3Mount[i].kxz * x + p3Mount[i].kyz * y
+    }
+}
+
+fn p3OffDiagonal(i: int) {
+    let a = p3Body[i].ix
+    let xx = p3Body[i].xx
+    let xy = p3Body[i].xy
+    let xz = p3Body[i].xz
+    let yx = p3Body[i].yx
+    let yy = p3Body[i].yy
+    let yz = p3Body[i].yz
+    let zx = p3Body[i].zx
+    let zy = p3Body[i].zy
+    let zz = p3Body[i].zz
+    if p3Body[i].shape == P3_COMPOUND && a > 0.0 {
+        let u = p3Mount[i].kxy
+        let v = p3Mount[i].kxz
+        let t = p3Mount[i].kyz
+        p3Body[i].jxx += u * (xx * yx + yx * xx) +
+            v * (xx * zx + zx * xx) +
+            t * (yx * zx + zx * yx)
+        p3Body[i].jxy += u * (xx * yy + yx * xy) +
+            v * (xx * zy + zx * xy) +
+            t * (yx * zy + zx * yy)
+        p3Body[i].jxz += u * (xx * yz + yx * xz) +
+            v * (xx * zz + zx * xz) +
+            t * (yx * zz + zx * yz)
+        p3Body[i].jyy += u * (xy * yy + yy * xy) +
+            v * (xy * zy + zy * xy) +
+            t * (yy * zy + zy * yy)
+        p3Body[i].jyz += u * (xy * yz + yy * xz) +
+            v * (xy * zz + zy * xz) +
+            t * (yy * zz + zy * yz)
+        p3Body[i].jzz += u * (xz * yz + yz * xz) +
+            v * (xz * zz + zz * xz) +
+            t * (yz * zz + zz * yz)
+    }
+}
+
+fn p3FreePieces(i: int) {
+    var c = p3Mount[i].next
+    while c != 0 {
+        p3Body[c].alive = 0
+        p3Body[c].shape = 0
+        p3FirstFree = min(p3FirstFree, c)
+        c = p3Mount[c].next
+    }
+    p3Mount[i].next = 0
+}
+
+fn p3AssemblyTumble(i: int, h: real) {
+    let qx = p3Body[i].qx
+    let qy = p3Body[i].qy
+    let qz = p3Body[i].qz
+    let qw = p3Body[i].qw
+    let wx = p3Body[i].wx
+    let wy = p3Body[i].wy
+    let wz = p3Body[i].wz
+    p3Axes(i)
+    p3Local(i, wx, wy, wz)
+    let sx = p3OutX
+    let sy = p3OutY
+    let sz = p3OutZ
+    p3Momentum(i, sx, sy, sz)
+    let before = sx * p3OutX + sy * p3OutY + sz * p3OutZ
+    p3World(i, p3OutX, p3OutY, p3OutZ)
+    let lx = p3OutX
+    let ly = p3OutY
+    let lz = p3OutZ
+    p3Swing(i, wx * h * .5, wy * h * .5, wz * h * .5)
+    p3Axes(i)
+    p3Local(i, lx, ly, lz)
+    p3Angular(i, p3OutX, p3OutY, p3OutZ)
+    p3World(i, p3OutX, p3OutY, p3OutZ)
+    let mx = p3OutX * h
+    let my = p3OutY * h
+    let mz = p3OutZ * h
+    p3Body[i].qx = qx
+    p3Body[i].qy = qy
+    p3Body[i].qz = qz
+    p3Body[i].qw = qw
+    p3Swing(i, mx, my, mz)
+    p3Body[i].ax += mx
+    p3Body[i].ay += my
+    p3Body[i].az += mz
+    p3Axes(i)
+    p3Local(i, lx, ly, lz)
+    let ax = p3OutX
+    let ay = p3OutY
+    let az = p3OutZ
+    p3Angular(i, ax, ay, az)
+    let after = ax * p3OutX + ay * p3OutY + az * p3OutZ
+    let k = after > before ? sqrt(before / after) : 1.0
+    p3World(i, p3OutX * k, p3OutY * k, p3OutZ * k)
+    p3Body[i].wx = p3OutX
+    p3Body[i].wy = p3OutY
+    p3Body[i].wz = p3OutZ
+}
+
+fn p3AssemblyEnergy(i: int) -> real {
+    let x = p3OutX
+    let y = p3OutY
+    let z = p3OutZ
+    p3Momentum(i, x, y, z)
+    return .5 * (x * p3OutX + y * p3OutY + z * p3OutZ)
+}

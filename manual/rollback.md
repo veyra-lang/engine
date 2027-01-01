@@ -131,3 +131,33 @@ At four seats the example budgets **48,366 bytes per seat** for input, verificat
 The 32-bit checksums help locate differences in commands and game state. They provide no authentication or protection against a dishonest player. Use this example for trusted games. It does not provide matchmaking, a public internet relay or an authoritative tournament server.
 
 The repository tests exercise two to four players, reordered packets, prolonged disconnection, replay and fresh-room recovery. The WebRTC browser tests use the isolated loopback relay in `tools/rtc` when local host name resolution is unavailable. This tests browser data channels and reconnection on one computer. Actual reachability between two physical devices depends on their browser and network.
+
+## Authoritative matches
+
+The `@veyra-lang/engine/rooms` service is a separate option for the same Veyra rules and recording format. With a server, only the server advances confirmed time. Each client can predict its own controls up to a bounded lead. A confirmed frame that differs from a prediction restores the checkpoint before that tick, applies the server command and replays pending local controls. Remote input is predicted as zero. The confirmed state hash is checked at every step.
+
+### Run the example
+
+Run `node examples/rooms/server.mjs` from a source checkout with dependencies installed. Open the printed loopback address in two browser windows. Choose the matchmaking button in each. The server pairs them for a 1,200-tick game of Lantern Circuit. Try a lane change with W or Up and a dash with Space. Download the recording at the end. Open it in the regular Lantern Circuit recording inspector. Stop the sample server with Control-C.
+
+For a self-contained offline practice race run `node tools/rooms.mjs .tmp/race.html`. A dedicated Worker hosts the same match with a practice pilot, even when opened as a local file. The separate WebSocket example listens only on 127.0.0.1. It pairs local connections without accounts and uses unencrypted local WebSockets. It has no public relay or production identity service. Use your own authenticated transport and access policy for a real deployment.
+
+### Host a room
+
+```js
+import { prepareGame, createArena, connectMatch } from '@veyra-lang/engine/rooms'
+const game = prepareGame(source, { players: 2, frames: 1200, hz: 60,
+  prediction: 36, inputMask: 3 })
+const service = createArena(game, { maxRooms: 16, maxWaiting: 64 })
+service.join(connectionA, 'duel')
+service.join(connectionB, 'duel')
+for (const { peer, welcome } of service.pair()) sendStart(peer, welcome)
+```
+
+Supply the trusted transport handle directly to `service.submit(peer, command)`. The wire command consists only of room, tick and buttons. The seat is derived from the handle. Within each named pool the first waiting connections fill the next available room. Only the first valid command for a given tick and seat counts. Duplicates are reported, conflicting replacements fail. Commands outside the prediction window, after the deadline or using bits outside the permitted mask are rejected. If a player leaves, call `leave(peer)`. Future commands from that seat are cleared. Other players finish against neutral input. An empty room is discarded. Call `pair()` again after seats become available.
+
+Call `service.advance()` once per server tick. Each event includes the peers for delivery. Send only the frame, in order, to those peers. The final event also holds the authoritative snapshot and recording. Persist them if needed before discarding that event. A rules fault stops only the affected room. The sample shows the wiring and limits in `examples/rooms/service.mjs` and `server.mjs`.
+
+Use `connectMatch(game, welcome)` in the client with the same application-owned rules. Send each command returned by `predict(buttons)` once. A null return means the prediction limit or the last step was reached. Feed ordered server frames to `receive(frame)`. An early frame with a gap is rejected without advancing the confirmed tick. A state mismatch stops the client. `snapshot()` returns a detached view, `recording()` includes only confirmed steps. Call `dispose()` on clients and the service when done.
+
+A service compiles game rules once and instantiates a separate fixed-memory WebAssembly module instance for each room. Up to four seats use one byte each. The engine bounds a match to 36,000 ticks and prediction to 120 steps. Choose memory and concurrency limits for your workload. The example has no automatic transfer of a disconnected player's seat, persistent ranking, cross-process queue or recovery from a host restart. Checksums diagnose state differences only.

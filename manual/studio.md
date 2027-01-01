@@ -46,6 +46,8 @@ The project name at the top opens the project menu. **New stage** starts with a 
 
 Open the project menu and choose **Save a copy**. Edit the new project. The original remains under **On this device**. A template gets a separate draft on its first edit. Loading a template from a guide leaves the saved project alone.
 
+To keep a milestone, open **Saved versions** in the project menu. Type a name and choose **Save version**. Both editors keep up to twelve named versions per local project. Saving a version includes any unapplied code draft separately from the working rules. **Open as copy** restores the chosen version to a new project and keeps the current one. Removing a local project removes its versions too. A change in another tab can make a version request stale. Reopen the saved project before trying again.
+
 Local drafts use IndexedDB. A link containing `#draft/` identifies a project in that browser profile. Send a downloaded scene file to another person. If two tabs edit the same saved revision, Studio saves the later edit under a separate ID and shows a notice. A pending edit to `rules.vey` stays separate from the last working code until you apply or discard it.
 
 Download a copy before clearing site data or working in a private window. If the browser runs out of storage, choose **Export** and **Working copy with draft** to preserve the scene and unfinished code together. Undo retains up to 90 revisions within a size limit. Opening another project starts a fresh undo history. Closing the tab ends a live recording.
@@ -128,6 +130,8 @@ In `scene.json`, the optional `shot` object records `mode`, `x`, `y`, `z`, `yaw`
 5. Choose **See Veyra** to inspect and save the generated [curves](motion.md). The path contains a separate function for each axis that moves. **Cancel** discards all the changes in the preview.
 6. Apply the edit and play the game. The flag, light and spring travel with the group. Your character has to catch the moving deck. Use **Undo** to recover the original, static course.
 
+**Duration** sets the time from the first to the final key in seconds. All key times scale together, keeping at least one simulation tick between neighbours. Out and back takes twice that time for a full round trip. Use **Undo** to return to the previous key positions.
+
 The preview evaluates movement in a copy of the scene. Gameplay input, contact resolution, event rules and custom callbacks run when you play. A jump between two positions can carry a passenger through another object, so test fast movements in the game as well.
 
 Each object can use a simple oscillation or an editable path. Applying a path replaces the oscillation. The first key is an offset of zero. Drag the object in the main scene to move the whole path. Paths accept up to 64 keys, 180 seconds per one-way trip and offsets of up to 160 metres per axis. The editor stores integer ticks and exports an ordinary Veyra module. The compiler counts each moving axis separately toward its 4,096-key budget.
@@ -137,6 +141,14 @@ Each object can use a simple oscillation or an editable path. Applying a path re
 Open **Rules**. Select **Light collected**, choose a specific light and set **Add points** to 50. Add the rule. The Veyra code below the controls shows the condition and the state change. Play that level and collect the light. The default script grants 100 points, so that light is now worth 150.
 
 Rules can award points, open a numbered channel, launch a player, change running speed or gravity, and enable or disable selected colliders. A switch opens every door on its channel. Channels run from 0 to 15. Use a checkpoint to change the return position after a fall. Collected lights stay collected.
+
+### Finish without writing a script
+
+Start with Orchard run. Under **Rules**, keep the existing finish bonus. Choose **Light collected**, select **First light** and press **Add condition** twice. Leave the first counter at **Lights** and choose **At least** with a value of 1. For the second counter choose **Score**, **Exactly**, 100. Leave **Require** at **All conditions**. Set **Then** to **Win level** and press **Add rule**.
+
+Play and walk right. Collecting the first light grants 100 points and the finish rule adds 200. The game ends with 300 points. On a fresh run with Right held from the first tick this occurs at tick 45. Remove the new rule to restore the original finish. Use **Edit**, **Earlier** and **Later** for changes to existing rules. The ordinary portal remains a valid way to finish.
+
+Each rule can compare up to four integer counters with **All conditions** or **Any condition**. The counters are lights, score, jumps, falls and simulation ticks. Actions other than winning run in list order before the script's event handler. They see earlier changes. Win checks see the counters immediately after the event handler. A matching check remembers the first matching source, even when many more events arrive in the same tick. At the end of the tick the game emits one finish event. An ordinary portal reached on that tick takes priority. A finish event cannot request another win.
 
 ## Refer to one object in a rule
 
@@ -179,6 +191,20 @@ Change `score += 100` to `score += 250`. Press **Apply** while paused. Previous 
 Live replacement requires compatible state. Changing a field type or shrinking a buffer can require stopping the run. Applying a script mid-run starts a new timeline at that moment. Restart from the beginning with the new rules before exporting a test.
 
 **Ask an agent** prepares a request with the current script, recent events and the selected changes. Review it before copying. The editor sends no prompts. Paste a complete replacement into **Code**, apply it and play the result.
+
+## Pause on a value
+
+Choose **Debug** next to **Timing** in either editor. Select a field, a condition and the threshold, then choose **Add stop**. Close the inspector to keep the stops. In Orchard run, choose `score`, **Reaches or exceeds**, `50`, then **Show a run**. The inspector should stop at tick 45, with the score changing from 0 to 100. In Five Sparks try `lit` reaching 2. The recording stops at tick 37.
+
+**Changed only** filters the displayed state. **Step once** consumes one ordinary input from the selected live or replay stream. **Resume** continues it. **Save JSON** captures the two states, matched stops, step frequency and list of active conditions. This download describes the stop. Use **Save run** to keep a playable recording.
+
+The inspector checks transitions after a committed tick. Equality triggers on entering a value. A crossing may jump over the threshold. Up to 16 conditions can be armed. Simultaneous matches share one pause. Moving the timeline alone never triggers a condition. Replaying the transition after a rewind can trigger it again. Replacing the underlying project clears the stops. The panel keeps the watch list outside the exported game.
+
+## Apply a position tool
+
+Open the project menu and choose **Position tools** while editing. Use **Move the selected object** for a single horizontal offset, **Repeat spacing across a group** to space siblings with the same kind or tag, **Snap to a square grid** to round local X and Y, or **Fan out from the selection** to scale spacing about an anchor. Groups use their local coordinate system. Check every page of changes, then choose **Apply**. A single undo reverses the whole batch. **Cancel** leaves the scene unchanged.
+
+Use **Save .vey** to keep your own tool before closing. **Open .vey** loads text without running it. **Preview** sends a numeric copy to a disposable worker. Only the local position columns can return as edits. The editor checks the current project again before replacing any objects. A syntax error, invalid coordinate, out-of-bounds edit, exhausted budget or stale preview discards the proposed batch. See [the integration example](studio.md#extend-the-editor) for the Veyra entry point.
 
 ## Find the tick that changed the result
 
@@ -319,3 +345,42 @@ loop.dispose()
 The shortest path here is from a recorded input to a source-level test. A single simulation drives the preview, exported game and headless test. In the browser, Veyra draws boards with Canvas 2D and stages through its WebGL 2 renderer. A software view covers a missing WebGL context. It has simpler lighting and no free orbit.
 
 The editor focuses on small scenes, a kinematic character and box contacts. The separate Kite Post character motor accepts axis-aligned scenery with its own floor rise controls. Use the terrain adapter for a sculpted landscape and the engine's particle solver for deformable 2D structures. Studio's paths animate object positions. For a Mac with Metal, use [native stage export](desktop.md). The browser supports imported skeletal clips. Choose a [held pose](assets.md#choose-a-model-animation) before baking fixed native geometry.
+
+## Extend the editor
+
+A position extension supplies the following entry point. Studio declares `points`, with one row per scene node or game object. Each row exposes double-precision `x`, `y` and `z`, an integer group and an integer parent. Parent −1 marks a root. A 2D project may only change X and Y. This example offsets the selected group vertically.
+
+```veyra
+pub fn arrange(count: int, selected: int, amount: double) {
+    for i in 0..count {
+        if points[i].group == points[selected].group &&
+            points[i].parent == points[selected].parent {
+            points[i].y += amount
+        }
+    }
+}
+```
+
+Hosts can import `toolInput`, `runPositionTool` and `applyPositionTool` from `@veyra-lang/engine/extensions`. Pass `toolInput(objects, selectedId, 3)` a stable ID list. Keep the IDs on the host and send the numeric rows, dimensions and selected index to the worker. In the worker call `runPositionTool(source, input, amount)`. On approval call `applyPositionTool(currentObjects, fullInput, preview)` on the host. It returns an array with the changed rows copied. Submit that array through normal whole-project validation. Studio caps the source at 16 KiB, working memory at 1 MiB, rows at 4,096 and execution at 250,000 fuel units. Studio can terminate the worker during compilation or preview.
+
+To use stops outside Studio, import `createBreakpoints` from `@veyra-lang/engine/debug`. Call it once on an initial state, then pass adjacent public states to `check`. A match gives the tick, condition indices and both values. It is the caller's responsibility to stop advancing the clock.
+
+```js
+import { createBreakpoints } from '@veyra-lang/engine/debug'
+
+const stops = createBreakpoints(game.state, [
+  { field: 'score', when: 'minimum', value: 50 },
+  { field: 'won', when: 'equal', value: true }
+])
+for (const input of commands) {
+  const prior = game.state
+  if (!game.step(input)) break
+  const hit = stops.check(prior, game.state)
+  if (hit) {
+    console.log(hit)
+    break
+  }
+}
+```
+
+Supported conditions are `change`, `increase`, `decrease`, `equal`, `minimum` and `maximum`. Use change or equality for booleans. Fields must already exist in the supplied state. No watch expression is evaluated as code.

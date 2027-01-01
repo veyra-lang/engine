@@ -1,6 +1,8 @@
 import { limit, ordered, readScene, defaultRules } from '../scene.mjs'
 import {
   channel,
+  dependencyOrder,
+  materialize,
   channelsIn,
   descendants,
   fail,
@@ -276,6 +278,23 @@ function refresh(project, from, to, instance, options = {}) {
     targets: linked.targets,
   }
 }
+function cascade(project, published, share, copies) {
+  const map = new Map(project.templates.map(t => [t.id, t]))
+  const updates = new Map([[published.template.id, share ? published.instance.targets : []]])
+  for (const old of dependencyOrder(map)) {
+    if (!old.members.some(m => updates.has(m.template))) continue
+    const next = materialize(map, { ...old, version: old.version + 1 }, project.level.assets)
+    const targets = old.members.flatMap(m =>
+      (updates.get(m.template) ?? []).map(([key, id]) => [m.key + '_' + key, id]),
+    )
+    for (const linked of project.instances.slice())
+      if (linked.template === old.id)
+        copies.push(refresh(project, old, next, linked, { sharedTargets: targets }))
+    project.templates[project.templates.indexOf(old)] = next
+    map.set(old.id, next)
+    updates.set(next.id, targets)
+  }
+}
 function update(project, command) {
   const instance = requireInstance(project, command.root)
   const old = templateFor(project, instance.template)
@@ -288,6 +307,11 @@ function update(project, command) {
     return { template: old, copies: [result], selection: instance.root, templateChanges: [] }
   }
   if (command.kind !== 'publish') invalid()
+  if (old.members)
+    fail(
+      'dependency',
+      'Publish a source component, or save the edited assembly as a separate variant.',
+    )
   const templateChanges = variation(project.level, old, instance).details
   if (!templateChanges.length)
     fail('unchanged', 'Edit a part of this copy first. Moving the root only changes its position.')
@@ -306,6 +330,7 @@ function update(project, command) {
       )
     }
   project.templates[project.templates.indexOf(old)] = next.template
+  cascade(project, next, command.shareNewTargets === true, copies)
   return { template: next.template, copies, selection: instance.root, templateChanges }
 }
 

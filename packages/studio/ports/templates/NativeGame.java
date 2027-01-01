@@ -8,6 +8,7 @@ public final class NativeGame implements AutoCloseable {
     public final int width, height, hz, recordedTicks;
     public final int[] pixels;
     public final double[] values;
+    private final int[] size = new int[2];
     private final int[] state = new int[5];
     private long handle;
     private boolean paused;
@@ -20,6 +21,8 @@ public final class NativeGame implements AutoCloseable {
         try {
             width = info[0];
             height = info[1];
+            size[0] = width;
+            size[1] = height;
             hz = info[2];
             recordedTicks = info[3];
             values = new double[info[4]];
@@ -41,6 +44,11 @@ public final class NativeGame implements AutoCloseable {
     public synchronized void read(boolean paint) {
         require(nFrame(id(), state, values, paint ? pixels : null));
     }
+    /** Original width and height describe capacity. Only the active
+     * viewWidth * viewHeight prefix is valid after read(true). */
+    public synchronized int viewWidth() { return size[0]; }
+    public synchronized int viewHeight() { return size[1]; }
+    public synchronized void viewport(int w, int h) { require(nViewport(id(),w,h,size)); }
     public synchronized int tick() { return state[0]; }
     public synchronized int result() { return state[1]; }
     public synchronized int eventCount() { return state[4]; }
@@ -85,6 +93,7 @@ public final class NativeGame implements AutoCloseable {
     private static native long nCreate(byte[] art, int width, int height, long budget, int[] info);
     private static native int nControl(long game, int operation, long value);
     private static native int nContact(long game, int id, int action, int phase, double u, double v);
+    private static native int nViewport(long game, int w, int h, int[] output);
     private static native int nFrame(long game, int[] state, double[] values, int[] pixels);
     private static native byte[] nSave(long game);
     private static native int nRestore(long game, byte[] input);

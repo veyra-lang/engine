@@ -1,3 +1,5 @@
+import { positionTools } from './position-tools.mjs'
+import { attachWatch } from './watch.mjs'
 import { liveFault, liveNotice } from './live-message.mjs'
 import { referencePicker, codeDiagnostic } from './object-reference.mjs'
 import { drawChart } from './tiles/editor.mjs'
@@ -77,6 +79,15 @@ async function openStudio() {
     inputs,
     unmountTrace
   const playback = new Playback()
+  const debug = attachWatch({
+    game: () => doc.game,
+    pause,
+    playback,
+    step: $('one'),
+    edit: () => mode === 'edit',
+    done: () => mode === 'done',
+    hz: () => 120,
+  })
   const sound = studioAudio()
   const playbackStatus = playbackBar({
     playback,
@@ -116,6 +127,24 @@ async function openStudio() {
     pause,
     animate: () => animate(api),
     drawChart: () => drawChart(api),
+    positionTools: () =>
+      positionTools({
+        items: () => doc.level.nodes,
+        selection: doc.id,
+        dimensions: doc.level.mode === '2d' ? 2 : 3,
+        workerSource: stageWorker,
+        limit: 4096,
+        board: false,
+        commit: update =>
+          change(
+            () =>
+              doc.edit((_, level) => {
+                level.nodes = update(level.nodes)
+              }),
+            false,
+            true,
+          ),
+      }),
     artwork: attach => menu.artwork(attach),
     editClip: () => menu.editClip(),
     saveShot: () => {
@@ -466,6 +495,7 @@ async function openStudio() {
     }
   }
   function refreshMode() {
+    debug.sync()
     countBefore = -1
     const playing = mode !== 'edit',
       running = mode === 'run'
@@ -578,9 +608,11 @@ async function openStudio() {
   function step() {
     const game = doc.game
     try {
+      const frame = debug.before()
       playback.advance(game, inputs.mask)
       if (playback.complete(game, game.won, tr, message) && !game.won) pause()
       if (game.won) finish()
+      debug.after(frame)
     } catch (err) {
       failedStep(err)
     }

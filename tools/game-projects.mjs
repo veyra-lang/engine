@@ -18,7 +18,7 @@ const games = {
     title: 'Kite Post',
     start:
       'Open web/character/circuit.mjs to see the three legs of each delivery. Change the crosswind on a route, rebuild, and try it with ?campaign=1. The rules for mandatory seals live in web/character/air.vey.',
-    tools: ['directory', 'character-source'],
+    tools: ['directory', 'character-source', 'lib/module-blocks'],
     tests: ['character-motor', 'character-routes', 'character-rally'],
     fixtures: ['tests/character-rally.fixture.mjs'],
   },
@@ -101,6 +101,8 @@ function collect(files, folder) {
     else if (
       /\.(?:mjs|mts|vey|wasm|html|css|bin|webp)$/.test(name) ||
       ['LICENSE', 'package.json', 'README.md', 'UNICODE-LICENSE.txt'].includes(name) ||
+      // The local menu catalog includes the original MIT notice.
+      path === 'packages/engine/ui/bootstrap-icons.json' ||
       // Starter games of the command line.
       (folder.startsWith('packages/engine/cli/templates/') &&
         /\.(?:json|md)$|^gitignore$/.test(name))

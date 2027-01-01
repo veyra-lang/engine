@@ -67,7 +67,13 @@ export interface SceneNode extends Position {
 export interface EventRule {
   when: StageEvent
   source?: string | null
-  do: 'award' | 'open' | 'launch' | 'speed' | 'gravity' | 'enable' | 'disable'
+  do: 'award' | 'open' | 'launch' | 'speed' | 'gravity' | 'enable' | 'disable' | 'win'
+  match?: 'all' | 'any'
+  conditions?: {
+    field: 'score' | 'lights' | 'falls' | 'jumps' | 'tick'
+    test: '>=' | '==' | '<=' | '!=' | '<' | '>'
+    value: number
+  }[]
   value?: number
   target?: string | null
 }

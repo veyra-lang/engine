@@ -1,5 +1,8 @@
 import { viewport, pointer, projectPoint, contains, dimensions } from './geometry.mjs'
 import { backdrop, layer } from './surface.mjs'
+import { masks, drawClipped, insideMasks } from './masks.mjs'
+import { fontStyle } from './font.mjs'
+export { loadGameFont } from './font.mjs'
 import { painting } from './shapes.mjs'
 import { effect } from './effects.mjs'
 export { glassProject, glassRun } from './glass.mjs'
@@ -104,7 +107,10 @@ export function createPainter(canvas, project, options = {}) {
   const g = canvas?.getContext?.('2d')
   if (!g) throw TypeError('Expected a canvas with a 2D context.')
   const base = backdrop(canvas, options.reducedMotion)
-  const ink = painting(canvas)
+  const font = options.font
+  if (font) fontStyle(font, 16, 700)
+  const ink = painting(canvas, font)
+  let lastMasks = null
   const cap = valid(options.maxPixels ?? 6000000, 'pixel budget')
   let width = 1,
     height = 1,
@@ -128,6 +134,7 @@ export function createPainter(canvas, project, options = {}) {
     ink.setProject(project)
     box = viewport(project, width, height, dpr, camera, rotate)
     last = null
+    lastMasks = null
   }
   function resize(w, h, density) {
     alive()
@@ -162,7 +169,7 @@ export function createPainter(canvas, project, options = {}) {
     box = viewport(project, width, height, dpr, camera, rotate)
     return box
   }
-  function render(ctx, frame, view, b, ratio) {
+  function render(ctx, frame, view, b, ratio, clips) {
     const x = b.x * ratio,
       y = b.y * ratio,
       unit = b.scale * ratio
@@ -178,8 +185,12 @@ export function createPainter(canvas, project, options = {}) {
       ctx.clip()
       base.draw(ctx, frame)
       ink.begin(frame, options.reducedMotion)
-      for (const s of frame.graphics) ink.draw(ctx, s, unit)
-      for (const e of frame.events ?? []) effect(ctx, e, options.reducedMotion)
+      for (const s of frame.graphics) {
+        const stack = clips?.[s.id]
+        if (stack) drawClipped(ctx, ink, s, unit, stack)
+        else ink.draw(ctx, s, unit)
+      }
+      for (const e of frame.events ?? []) effect(ctx, e, options.reducedMotion, font)
       if (view.grid) grid(ctx, frame.width, frame.height, view.grid, b.scale, project.grid)
       if (view.selected) markSelection(ctx, frame.graphics, view.selected, b.scale)
     } finally {
@@ -190,11 +201,14 @@ export function createPainter(canvas, project, options = {}) {
     alive()
     if (frame.width !== project.width || frame.height !== project.height)
       throw Error('Use setProject before drawing a different world size.')
+    const current = masks(view.masks === undefined ? options.masks : view.masks)
+    if (options.language) frame = options.language.frame(frame)
     camera = view.camera ?? {}
     rotate = view.rotate === true
     if (manual) box = viewport(project, width, height, dpr, camera, rotate)
     else resize()
-    render(g, frame, view, box, dpr)
+    render(g, frame, view, box, dpr, current)
+    lastMasks = current
     last = frame
     return box
   }
@@ -220,7 +234,12 @@ export function createPainter(canvas, project, options = {}) {
     if (!p || !last) return null
     for (let i = last.graphics.length - 1; i >= 0; i--) {
       const s = last.graphics[i]
-      if ((!objectsOnly || s.object) && contains(s, p.x, p.y, ink.sample)) return s
+      if (
+        (!objectsOnly || s.object) &&
+        insideMasks(lastMasks?.[s.id], p.x, p.y) &&
+        contains(s, p.x, p.y, ink.sample)
+      )
+        return s
     }
     return null
   }
@@ -233,7 +252,7 @@ export function createPainter(canvas, project, options = {}) {
       throw RangeError('Choose a scale up to 16 megapixels and 8192 pixels per edge.')
     const target = layer(canvas, w, h)
     try {
-      render(target.getContext('2d'), last, {}, viewport(project, w, h, 1), 1)
+      render(target.getContext('2d'), last, {}, viewport(project, w, h, 1), 1, lastMasks)
       return await new Promise((resolve, reject) =>
         target.toBlob(
           blob => (blob ? resolve(blob) : reject(Error('Could not encode the frame.'))),
@@ -247,6 +266,7 @@ export function createPainter(canvas, project, options = {}) {
   function dispose() {
     if (dead) return
     dead = true
+    lastMasks = null
     last = project = null
     base.dispose()
     ink.dispose()

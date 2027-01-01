@@ -12,7 +12,7 @@ export function readTrack(track) {
   if (!Array.isArray(track.keys) || track.keys.length < 2 || track.keys.length > maxKeys)
     throw RangeError('Give each path 2 to ' + maxKeys + ' keys.')
   let last = -1
-  const keys = track.keys.map((raw, i) => {
+  const keys = Array.from(track.keys, (raw, i) => {
     const frame = raw?.frame
     if (!Number.isInteger(frame) || frame <= last || frame > maxFrame || (!i && frame !== 0))
       throw RangeError('Start at frame zero. Key times must increase, up to 180 seconds.')
@@ -115,4 +115,38 @@ export function motionSource(nodes) {
         '\n}',
     ].join('\n\n') + '\n'
   )
+}
+
+// Least-squares retiming on the fixed clock. Subtracting the key index
+// changes strict ordering into ordinary monotonicity. Pool adjacent
+// violating blocks before rounding. A rounded nondecreasing fit remains
+// nondecreasing. Endpoints pin the allowed offset to [0,frames-last].
+// Sums and cross-products stay exact at 64 keys and 21600 ticks.
+export function retimeTrack(input, frames) {
+  const track = readTrack(input)
+  const { keys } = track,
+    last = keys.length - 1
+  if (!Number.isInteger(frames) || frames < last || frames > maxFrame)
+    throw RangeError('Use ' + last + ' to ' + maxFrame + ' ticks. Each key needs its own time.')
+  const duration = keys[last].frame
+  if (duration === frames) return track
+  const blocks = []
+  for (let i = 1; i < last; i++) {
+    const next = { sum: keys[i].frame * frames - i * duration, count: 1 }
+    while (blocks.length) {
+      const prev = blocks.at(-1)
+      if (prev.sum * next.count <= next.sum * prev.count) break
+      next.sum += prev.sum
+      next.count += prev.count
+      blocks.pop()
+    }
+    blocks.push(next)
+  }
+  let offset = 1
+  for (const { sum, count } of blocks) {
+    const gap = Math.max(0, Math.min(frames - last, Math.round(sum / (duration * count))))
+    for (let k = 0; k < count; k++, offset++) keys[offset].frame = gap + offset
+  }
+  keys[last].frame = frames
+  return track
 }

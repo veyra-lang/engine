@@ -339,3 +339,27 @@ node tests/play-paint-browser.mjs --firefox
 After an intentional change to the original solver or either adapter source, run `node tools/glass-template.mjs` to regenerate the bundled text and the nine optimal move lists. The build checks the original puzzle tests. The Node suite plays every solution and exercises custom layouts, incorrect timing, input history, picking, replay and generated Veyra assertions.
 
 The browser suite uses mouse and touch events on isolated synthetic scenes. It solves the puzzle, steers the boat on a rotated phone-sized canvas, tests alpha picking and sprite replacement, and compares every exported pixel before and after rewind with a different camera. This checks repeatability within each browser. Different browsers can rasterise the same outlines and fonts differently. Device emulation leaves physical touchscreen and mobile graphics performance unmeasured.
+
+## Play an atlas and preserve the corners of a panel
+
+Import a PNG, select its sprite layer and edit **Sprite sheet**. Divide the image into equal columns and rows. Frames start at zero, move left to right, then continue on the next row. Set the first frame, frame count, playback and ticks per frame. The same controls appear in a 2D project under `graphics`.
+
+For a 4 × 2 sheet, `sheet: { columns: 4, rows: 2, first: 1, count: 5, ticks: 6, mode: 'pingpong' }` visits cells 1, 2, 3, 4, 5, 4, 3, 2 and repeats. At 60 game ticks per second, six ticks show one image for 100 ms. Use `loop` to wrap, `once` to freeze on the final frame or `value` to select a relative frame using a bound numeric layer value. A value is truncated and clamped to the chosen range. Time follows the simulation across a pause, seek and replay.
+
+For a scalable panel set `slice: [left, top, right, bottom]` in source pixels. Leave at least one pixel of centre in both dimensions. A border occupies the same number of world units, so corners keep their shape as the centre stretches. A panel too small for both borders shrinks them proportionally. The four values apply inside the selected frame. Atlas and sliced images use nearest sampling so neighbouring cells do not leak into one another. Pointer tests use the same cell and border geometry. To use this with an unmodified sprite, omit both properties.
+
+The HTML player, native C renderer and macOS Quartz player use the same frame order. The helper `node tools/sprite-native.mjs` compiles a small project and checks thirteen rendered ticks, including an asymmetric transparent corner.
+
+## Clip a layer and pick the visible portion
+
+Pass a `masks` map to the painter or a draw call. Keys are graphic IDs. A mask can be a disc, a rectangle with an optional corner radius, a regular polygon or a closed path. Co-ordinates use project units, with an optional rotation in radians around the mask centre. An array of up to eight masks clips to their intersection. The hit test and image snapshot use a copy of the masks from the last drawn frame.
+
+```js
+const masks = {
+  portrait: { kind: 'disc', x: 60, y: 60, radius: 35 },
+  gauge: { kind: 'rect', x: 240, y: 30, width: 120, height: 16, radius: 4 },
+}
+painter.draw(frame, { masks })
+```
+
+Load an in-memory font with `await loadGameFont(bytes, { weight: 700 })` from `@veyra-lang/engine/paint` in a browser with FontFace support. Pass the resulting `font` to the painter or player. Each load has an independent family. Call `font.dispose()` when done. The byte length is capped at 8 MiB. Browser fonts and masks are host options and are not included automatically in native desktop builds.

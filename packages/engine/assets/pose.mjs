@@ -1,5 +1,8 @@
+import { poseAccess } from './pose-access.mjs'
 import { Mat3, Mat4, Quat, Vec3 } from '../render/math.mjs'
 import { fail } from './bounds.mjs'
+import { describeRig, retarget, constraints, applyConstraints } from './rig.mjs'
+import { deform } from './morph.mjs'
 
 const sources = new WeakMap()
 const identity = new Mat4()
@@ -51,6 +54,10 @@ function evaluate(track, time, target) {
 }
 function animated(track, time, node, tmp) {
   // Convert the selected key or interpolated values into a reusable TRS.
+  if (track.path === 'weights') {
+    evaluate(track, time, node.weights)
+    return
+  }
   evaluate(track, time, tmp)
   const value = node[track.path]
   value.fromArray(tmp)
@@ -58,6 +65,7 @@ function animated(track, time, node, tmp) {
     // A malformed spline can pass through an all-zero quaternion. Keep its
     // rest direction instead of producing NaNs or a random orientation.
     if (value.dot(value) < 1e-20) value.fromArray(node.rest.rotation)
+    else if (track.offset) value.premultiply(track.offset)
     value.normalize()
   }
 }
@@ -68,6 +76,7 @@ function makeTransforms(rig) {
       parent: n.parent,
       world: new Mat4(),
       rest: n,
+      weights: n.weights?.slice(),
       translation: new Vec3(),
       rotation: new Quat(),
       scale: new Vec3(),
@@ -76,21 +85,53 @@ function makeTransforms(rig) {
   }
   const palettes = rig.skins.map(s => s.joints.map(() => new Mat4()))
   const tmp = new Float64Array(4)
-  function update(clip, time) {
+  let target
+  function channels(set, clip, time) {
     for (const n of rig.nodes) {
+      const state = set[n.index]
+      if (n.weights) state.weights.set(n.weights)
       if (n.fixed) continue
-      const state = nodes[n.index]
       state.translation.fromArray(n.translation)
       state.rotation.fromArray(n.rotation)
       state.scale.fromArray(n.scale)
     }
-    if (clip) for (const track of clip.tracks) animated(track, time, nodes[track.node], tmp)
+    if (clip) for (const track of clip.tracks) animated(track, time, set[track.node], tmp)
+  }
+  function update(clip, time, other, otherTime, amount, overrides, limbs, driver) {
+    channels(nodes, clip, time)
+    if (other) {
+      // Both clips start from rest, including properties that only one
+      // clip animates. Blend in local space before applying parents, inverse
+      // bind matrices or vertex weights. Skin each vertex exactly once.
+      target ??= nodes.map(row => ({
+        rest: row.rest,
+        weights: row.weights?.slice(),
+        translation: new Vec3(),
+        rotation: new Quat(),
+        scale: new Vec3(),
+      }))
+      channels(target, other, otherTime)
+      for (const n of rig.nodes) {
+        if (n.fixed) continue
+        const a = nodes[n.index],
+          b = target[n.index]
+        a.translation.lerp(b.translation, amount)
+        a.rotation.slerp(b.rotation, amount).normalize()
+        a.scale.lerp(b.scale, amount)
+        if (a.weights)
+          for (let i = 0; i < a.weights.length; i++)
+            a.weights[i] += amount * (b.weights[i] - a.weights[i])
+      }
+    }
     for (const n of rig.nodes) {
       const row = nodes[n.index]
+      if (overrides?.has(n.index)) row.weights.set(overrides.get(n.index))
       if (n.fixed || !clip) row.world.copy(n.local)
       else row.world.compose(row.translation, row.rotation, row.scale)
       if (n.parent !== null) row.world.premultiply(nodes[n.parent].world)
     }
+    if (limbs?.length) applyConstraints(nodes, rig, limbs)
+    if (driver) driver(nodes)
     for (let i = 0; i < rig.skins.length; i++) {
       const s = rig.skins[i],
         output = palettes[i]
@@ -155,32 +196,37 @@ function projector(rig) {
   const parts = rig.parts.map(makePart)
   const bounds = { min: new Vec3(), max: new Vec3() }
   const side = []
-  function sample(clip, time) {
-    transform.update(clip, time)
+  function sample(clip, time, other, otherTime, amount, overrides, limbs, driver) {
+    transform.update(clip, time, other, otherTime, amount, overrides, limbs, driver)
     bounds.min.setScalar(Infinity)
     bounds.max.setScalar(-Infinity)
     for (let i = 0; i < parts.length; i++) {
-      const { node, skin } = rig.bindings[i]
+      const { node, skin, targets } = rig.bindings[i]
       const palette = transform.palettes[skin]
       // glTF skins map straight from mesh-local to scene space. The mesh
       // node's own transform must not be multiplied in a second time.
       const fixed = palette ? identity : transform.nodes[node].world
       const mirrored = !palette && fixed.signedVolume() < 0
       const { attrs, order } = parts[i]
-      const source = rig.parts[i].attrs
+      const base = rig.parts[i].attrs
+      const source = targets ? deform(base, attrs, targets, transform.nodes[node].weights) : base
       if (side[i] !== mirrored) {
         winding(rig.parts[i].order, order, mirrored)
         side[i] = mirrored
       }
+      let previous = null
       if (attrs.NORMAL && !palette) normal.getNormalMatrix(fixed)
       for (let j = 0, v = 0; j < source.POSITION.length; j += 3, v++) {
-        const matrix = palette ? blend(source, palette, v, mixed) : fixed
+        const matrix = palette ? blend(base, palette, v, mixed) : fixed
         point.fromArray(source.POSITION, j).applyMatrix4(matrix)
         point.toArray(attrs.POSITION, j)
         bounds.min.min(point)
         bounds.max.max(point)
         if (attrs.NORMAL) {
-          if (palette) normal.getNormalMatrix(matrix)
+          // Adjacent rigid vertices often follow the same bone. A blended
+          // matrix is mutable scratch and must always recompute its inverse.
+          if (palette && (matrix === mixed || matrix !== previous)) normal.getNormalMatrix(matrix)
+          previous = matrix
           point.fromArray(source.NORMAL, j).applyMatrix3(normal).normalize()
           if (point.lengthSq() === 0) point.set(0, 1, 0)
           point.toArray(attrs.NORMAL, j)
@@ -196,7 +242,7 @@ function projector(rig) {
       }
     }
   }
-  return { sample, parts, bounds }
+  return { sample, parts, bounds, nodes: transform.nodes }
 }
 
 export function embedRig(model, rig) {
@@ -215,19 +261,51 @@ export function embedRig(model, rig) {
   model.joints = rig.skins.reduce((n, skin) => n + skin.joints.length, 0)
   model.poseNodes = rig.nodes.length + model.joints
   model.poseBytes = base.parts.reduce((n, p) => n + p.bytes, 0)
-  if (rig.clips.length) sources.set(model, rig)
+  const morphs = rig.nodes.filter(n => n.weights)
+  if (morphs.length) {
+    model.morphs = Object.freeze(
+      morphs.map(n =>
+        Object.freeze({ node: n.index, weights: Object.freeze(Array.from(n.weights)) }),
+      ),
+    )
+    // Live values, an optional second clip, and an optional manual override.
+    model.poseBytes += 3 * morphs.reduce((sum, n) => sum + n.weights.byteLength, 0)
+  }
+  sources.set(model, rig)
 }
 
 // A player owns its own mutable frame and palettes. Static UVs, colours
 // and materials are shared with the decoded model. Allocate one per view
 // or playback schedule, never one per rendered frame.
-export function createPose(model) {
+function rigFor(model) {
   const rig = sources.get(model)
-  if (!rig) fail('Choose a decoded GLB with animation clips.')
-  const { parts, bounds, sample } = projector(rig)
+  if (!rig) fail('Choose a decoded GLB with a skin, animation clips or morph targets.')
+  return rig
+}
+export function rigNodes(model) {
+  return describeRig(rigFor(model))
+}
+export function createRetargetedPose(source, destination, options) {
+  return poseForRig(retarget(rigFor(source), rigFor(destination), options))
+}
+export function createPose(model) {
+  return poseForRig(rigFor(model))
+}
+function poseForRig(rig) {
+  let limbs = []
+  const { parts, bounds, sample: project, nodes } = projector(rig)
+  let driven = false
+  function sample(clip, time, other, otherTime, amount, overrides, limbs, driver) {
+    project(clip, time, other, otherTime, amount, overrides, limbs, driver)
+    driven = !!driver
+  }
+  const overrides = new Map()
   let current = -1,
-    at = 0
-  function seek(index, seconds) {
+    at = 0,
+    second = -1,
+    nextTime = 0,
+    weight = 0
+  function clamped(index, seconds) {
     if (
       !Number.isInteger(index) ||
       index < 0 ||
@@ -235,23 +313,81 @@ export function createPose(model) {
       !Number.isFinite(seconds)
     )
       fail('Use a valid clip number and time in seconds.')
-    const clip = rig.clips[index]
-    const t = Math.fround(Math.max(0, Math.min(seconds, clip.duration)))
-    if (current === index && at === t) return false
-    sample(clip, t)
+    return Math.fround(Math.max(0, Math.min(seconds, rig.clips[index].duration)))
+  }
+  function seek(index, seconds) {
+    const t = clamped(index, seconds)
+    if (!driven && current === index && at === t && !weight) return false
+    sample(rig.clips[index], t, null, 0, 0, overrides, limbs)
+    weight = 0
+    second = -1
     current = index
     at = t
     return true
   }
+  function mix(from, seconds, to, toSeconds, amount) {
+    const a = clamped(from, seconds),
+      b = clamped(to, toSeconds)
+    if (!Number.isFinite(amount) || amount < 0 || amount > 1)
+      fail('Use a blend weight from 0 to 1.')
+    if (amount === 0 || (from === to && a === b)) return seek(from, a)
+    if (amount === 1) return seek(to, b)
+    if (
+      !driven &&
+      current === from &&
+      at === a &&
+      second === to &&
+      nextTime === b &&
+      weight === amount
+    )
+      return false
+    sample(rig.clips[from], a, rig.clips[to], b, amount, overrides, limbs)
+    current = from
+    at = a
+    second = to
+    nextTime = b
+    weight = amount
+    return true
+  }
   function rest() {
-    if (current === -1) return false
+    if (!driven && current === -1 && !overrides.size && !limbs.length) return false
+    overrides.clear()
+    limbs = []
     sample(null, 0)
     current = -1
+    second = -1
+    weight = 0
     at = 0
     return true
   }
+  function weights(node) {
+    if (!Number.isInteger(node) || !nodes[node]?.weights) fail('Choose a node with morph targets.')
+    return nodes[node].weights
+  }
+  function setMorph(node, values) {
+    const size = weights(node).length
+    if (values === null) {
+      if (!overrides.delete(node)) return false
+    } else {
+      if (!values || values.length !== size) fail('Provide one weight per target.')
+      let same = true
+      const old = overrides.get(node)
+      const updated = new Float64Array(size)
+      for (let i = 0; i < size; i++) {
+        const value = values[i]
+        if (!Number.isFinite(value) || Math.abs(value) > 1)
+          fail('Manual morph weights must be between -1 and 1.')
+        if (value !== old?.[i]) same = false
+        updated[i] = value
+      }
+      if (same) return false
+      overrides.set(node, updated)
+    }
+    sample(rig.clips[current], at, rig.clips[second], nextTime, weight, overrides, limbs)
+    return true
+  }
   sample(null, 0)
-  return {
+  const api = {
     parts,
     bounds,
     get index() {
@@ -260,7 +396,36 @@ export function createPose(model) {
     get seconds() {
       return at
     },
+    get blend() {
+      return weight ? { index: second, seconds: nextTime, weight } : null
+    },
+    setMorph,
+    setIK(list) {
+      const next = constraints(rig, list)
+      limbs = next
+      sample(rig.clips[current], at, rig.clips[second], nextTime, weight, overrides, limbs)
+      return limbs.map(x => x.status)
+    },
+    get ikStatus() {
+      return limbs.map(x => x.status)
+    },
+    nodePosition(index) {
+      if (!Number.isSafeInteger(index) || !nodes[index]) fail('Unknown node index.')
+      return Array.from(nodes[index].world.elements.slice(12, 15))
+    },
+    morphWeights(node) {
+      return Array.from(weights(node))
+    },
     seek,
+    mix,
     rest,
   }
+  poseAccess.set(api, {
+    rig,
+    nodes,
+    apply(driver) {
+      sample(rig.clips[current], at, rig.clips[second], nextTime, weight, overrides, limbs, driver)
+    },
+  })
+  return api
 }

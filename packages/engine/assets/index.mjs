@@ -14,7 +14,7 @@ import { embeddedGLB } from './embedded.mjs'
 import { decodePNG, isPNG } from './png.mjs'
 import { readClip, accountPose, poseBudget } from './clips.mjs'
 export { AssetError, assetLimits } from './bounds.mjs'
-export { createPose } from './pose.mjs'
+export { createPose, createRetargetedPose, rigNodes } from './pose.mjs'
 export { modelFrame, frozenClip, remapClip } from './clips.mjs'
 const empty = Object.freeze([])
 

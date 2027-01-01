@@ -1,13 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { count, parse, stale } from '../tools/languages.mjs'
 
 const root = new URL('../', import.meta.url)
 const text = readFileSync(new URL('manual/languages.md', root), 'utf8')
-const skip = existsSync(new URL('.git', root)) ? false : 'The count needs the Git repository.'
 
-test('the language table is up to date', { skip }, () => {
+test('the language table is up to date', () => {
   assert.deepEqual(stale(parse(text), count()), [], 'Refresh with node tools/languages.mjs')
 })
 test('a table that is out of date is found', () => {

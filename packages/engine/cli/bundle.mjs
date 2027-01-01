@@ -63,7 +63,15 @@ export async function bundleGame(folder, { live = false, minify = !live } = {}) 
       legalComments: 'none',
       logLevel: 'silent',
       sourcemap: live ? 'inline' : false,
-      loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl', '.glb': 'binary' },
+      loader: {
+        '.png': 'dataurl',
+        '.jpg': 'dataurl',
+        '.webp': 'dataurl',
+        '.glb': 'binary',
+        '.woff2': 'binary',
+        '.woff': 'binary',
+        '.ttf': 'binary',
+      },
       plugins: [
         {
           name: 'veyra-game',

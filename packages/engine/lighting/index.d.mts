@@ -1,5 +1,7 @@
 import type {
   RGB,
+  Plane,
+  Vec3,
   Texture,
   Mesh,
   Standard,
@@ -88,6 +90,9 @@ export function lightingSize(
 ): [number, number]
 
 export interface LightingOptions {
+  focusDistance?: number
+  /** Exposure interval for an absolute-time animation callback. Zero disables blur. */
+  shutterSeconds?: number
   preset?: Preset
   values?: Partial<Values>
   quality?: Quality
@@ -95,7 +100,7 @@ export interface LightingOptions {
 }
 export interface SceneOptions extends LightingOptions {
   bounds?: { center: [number, number, number]; radius: number }
-  focusDistance?: number
+  motionBudget?: number
   dust?: boolean
   /** Set absolute transforms. The renderer can sample both shutter poses at any time. */
   animate?: (seconds: number, orbit: number) => void
@@ -104,6 +109,7 @@ export interface MemoryEstimate {
   sceneWorkspaceBytes: number
   materialWorkspaceBytes: number
   geometryBytes: number
+  motionBytes: number
   sourceTextureBytes: number
   skyBytes: number
   targetsBytes: number
@@ -128,12 +134,22 @@ export interface LightingStats {
   gpuQueries: number
   values: Values
   comparison: Channel | null
+  focusDistance: number
+  shutterSeconds: number
   cpuMs?: number
   calls?: number
   triangles?: number
   points?: number
   passes?: Record<
-    'colour' | 'shadow' | 'mirror' | 'field' | 'motion' | 'bloom' | 'lens' | 'display',
+    | 'colour'
+    | 'shadow'
+    | 'mirror'
+    | 'field'
+    | 'motion'
+    | 'velocityTiles'
+    | 'bloom'
+    | 'lens'
+    | 'display',
     number
   >
 }
@@ -141,8 +157,12 @@ export interface Lighting {
   apply(options?: LightingOptions): void
   resize(width: number, height: number, ratio?: number): [number, number]
   surface<T extends Standard>(material: T, flags?: { amber?: boolean }): T
-  reflect(mesh: Mesh, height?: number): void
-  track(object: Node): void
+  /** A numeric world height, or a plane relative to the mesh. */
+  reflect(mesh: Mesh, plane?: number | Plane): void
+  /** Set axial focus depth from a world point or node origin. */
+  focusAt(target: Vec3 | Node): number
+  track(object: Node, options?: { vertices?: boolean }): void
+  untrack(object: Node): void
   render(seconds: number): LightingStats
   compare(channel?: Channel | null, split?: number, difference?: boolean): void
   stats(): LightingStats

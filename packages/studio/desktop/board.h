@@ -19,6 +19,50 @@ typedef struct {
     double angle, alpha, value, strokeWidth, glow, shadow;
 } vg_shape;
 
+/* Shared tick selection for the portable renderer and Quartz. Sprite
+ * metadata is per layer, so vg_shape and the public frame ABI stay fixed. */
+typedef struct {
+    int columns, rows, first, count, ticks, mode;
+    int left, top, right, bottom;
+} vg_sheet;
+typedef struct {
+    double src[4], dst[4];
+} vg_slice;
+
+static inline int vg_sprite_cell(const vg_sheet *s, int tick, double value) {
+    if (s->count <= 1 || s->ticks < 1)
+        return s->first;
+    int n = tick > 0 ? tick / s->ticks : 0;
+    if (s->mode == 3)
+        n = !(value > 0) ? 0 : value >= s->count ? s->count - 1 : (int)value;
+    else if (s->mode == 2) {
+        int span = (s->count - 1) * 2;
+        n %= span;
+        if (n >= s->count)
+            n = span - n;
+    } else if (s->mode == 1)
+        n = n >= s->count ? s->count - 1 : n;
+    else
+        n %= s->count;
+    return s->first + n;
+}
+static inline vg_slice vg_sprite_axis(int origin, int size, double target, int start, int end) {
+    double scale = target < start + end && start + end ? target / (start + end) : 1;
+    double first = start * scale, last = target - end * scale;
+    const double u = (double)origin;
+    vg_slice axis = {{u, u + start, u + size - end, u + size},
+                     {0, first, last < first ? first : last, target}};
+    return axis;
+}
+static inline void vg_sprite_layout(const vg_sheet *sheet, int tick, const vg_shape *s, int width,
+                                    int height, vg_slice *x, vg_slice *y) {
+    int cell = vg_sprite_cell(sheet, tick, s->value);
+    int columns = sheet->columns > 0 ? sheet->columns : 1;
+    int w = width / columns, h = height / (sheet->rows > 0 ? sheet->rows : 1);
+    *x = vg_sprite_axis((cell % columns) * w, w, s->width, sheet->left, sheet->right);
+    *y = vg_sprite_axis((cell / columns) * h, h, s->height, sheet->top, sheet->bottom);
+}
+
 typedef struct {
     int32_t kind, tick, serial;
     uint32_t seed;

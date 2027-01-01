@@ -68,6 +68,10 @@ export interface WatchGamepadOptions extends GamepadOptions {
 export interface GamepadReader {
   readonly connected: boolean
   readonly using: boolean
+  /** Only drives the controller currently in use. False when unsupported or preempted. */
+  rumble(options?: { duration?: number; weak?: number; strong?: number }): Promise<boolean>
+  /** Best effort. Also runs on blur, disconnection, reset or a change of input method. */
+  stopRumble(): void
   deadzone: number
   triggerZone: number
   read(): PadFrame

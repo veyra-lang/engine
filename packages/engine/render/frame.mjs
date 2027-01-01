@@ -14,11 +14,14 @@ class Page {
   constructor() {
     this.a = workspace(bytes, layout)
     this.items = []
-    this.drawables = []
+    this.drawables = new Uint32Array(this.a.ancestors.length)
+    this.count = 0
+    this.lastBounds = null
     this.flushed = false
   }
   reset() {
-    this.items.length = this.drawables.length = 0
+    this.items.length = this.count = 0
+    this.lastBounds = null
     this.flushed = false
   }
   place() {
@@ -45,7 +48,7 @@ class Page {
       // An imported branch or a branch crossing the page boundary.
       if (item.matrixAutoUpdate) item.updateMatrix()
       local.multiplyMatrices(item.parent.matrixWorld, item.matrix).toArray(pose, k)
-    } else if (!item.matrixAutoUpdate) item.matrix.toArray(pose, k)
+    } else if (!item.matrixAutoUpdate) pose.set(item.matrix.elements, k)
     else {
       item.position.toArray(pose, k)
       item.quaternion.toArray(pose, k + 3)
@@ -61,6 +64,12 @@ class Page {
     ) {
       // Moving instances are cheaply depth-tested in one GPU call. Optional
       // aggregate bounds can be supplied by a static chunk or by the caller.
+      // No render callbacks run during collection. Consecutive copies
+      // can validate the same bounds just once, never across frames.
+      if (item.frustumCulled && !item.instanceMatrix && this.lastBounds !== geom) {
+        this.lastBounds = geom
+        if (geom.boundingSphere && geom.boxStamp !== undefined) geom.ensureBounds()
+      }
       const sphere =
         item.frustumCulled &&
         (item.instanceMatrix || geom.instanceCount !== undefined
@@ -70,20 +79,25 @@ class Page {
         sphere.center.toArray(bounds, i * 4)
         radius = sphere.radius
       }
-      this.drawables.push(i)
+      this.drawables[this.count++] = i
     }
     bounds[i * 4 + 3] = radius
     return i
   }
-  project(camera, shadows, accept) {
+  project(camera, shadows, accept, mask, barriers) {
     const { api, view, projection, shown, eyes } = this.a
     view.set(camera.matrixWorldInverse.elements)
     projection.set(camera.projectionMatrix.elements)
     api.project(this.items.length)
-    for (let j = 0; j < this.drawables.length; j++) {
+    if (barriers) {
+      this.a.barriers.set(barriers)
+      api.occlude(this.items.length, mask.active)
+    }
+    for (let j = 0; j < this.count; j++) {
       const i = this.drawables[j],
         node = this.items[i]
       if (!shown[i] || !node.layers.test(camera.layers) || (shadows && !node.castShadow)) continue
+      if (shown[i] === 2 && mask.skip(node)) continue
       copyMatrix(node.modelViewMatrix, eyes, i * 16)
       accept(node)
     }
@@ -97,9 +111,11 @@ export class Frame {
     this.parents = []
     this.stack = []
   }
-  collect(root) {
+  collect(root, camera) {
     this.index = 0
     this.lights.length = 0
+    this.root = root
+    this.callbacks = false
     let page = this.pages[0]
     page.reset()
     if (root.parent) root.parent.updateWorldMatrix(true, false)
@@ -112,6 +128,8 @@ export class Frame {
       count--
       const item = stack[count]
       if (!item.visible) continue
+      if (root.occlusion && (item.onBeforeRender || item.onAfterRender)) this.callbacks = true
+      if (item.isLOD && camera) item.update(camera)
       if (page.items.length === capacity) {
         page.place()
         page = this.pages[++this.index] ??= new Page()
@@ -129,9 +147,12 @@ export class Frame {
     page.place()
     this.pages.length = this.index + 1
   }
-  project(camera, shadows, accept) {
+  project(camera, shadows, accept, depthBuffer = true) {
     camera.updateWorldMatrix(true, false)
-    for (let i = 0; i <= this.index; i++) this.pages[i].project(camera, shadows, accept)
+    const mask = shadows ? null : this.root?.occlusion
+    const barriers = mask?.prepare(this.root, camera, this.callbacks || !depthBuffer)
+    for (let i = 0; i <= this.index; i++)
+      this.pages[i].project(camera, shadows, accept, mask, barriers)
   }
   get bytes() {
     let b = 0

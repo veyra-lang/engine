@@ -1,3 +1,4 @@
+import { Timer } from './webgl-timer.mjs'
 import { RGB, Mat3, Mat4, Vec2, Vec3, Vec4 } from './math.mjs'
 import { Target, DepthTexture } from './paint.mjs'
 import { Frame } from './frame.mjs'
@@ -95,6 +96,7 @@ export class Renderer {
       })
     if (!gl) throw Error('This scene needs WebGL 2. Check hardware acceleration in your browser.')
     this.gl = gl
+    this.profile = options.profile
     this.domElement = canvas
     this.width = canvas.width
     this.height = canvas.height
@@ -152,6 +154,7 @@ export class Renderer {
   }
   init() {
     const { gl, info } = this
+    this.timer = this.profile ? new Timer(gl, this.profile) : null
     this.surfaces = new Surfaces(gl, info.memory)
     this.streams = new Streams(gl, info.memory)
     this.shaders = new ShaderCache(gl, this.streams, info.memory)
@@ -174,6 +177,7 @@ export class Renderer {
     return out.set(this.width, this.height)
   }
   getDrawingBufferSize(out = new Vec2()) {
+    if (this.eye) return out.set(this.eye.width, this.eye.height)
     return out.set(this.gl.drawingBufferWidth, this.gl.drawingBufferHeight)
   }
   setPixelRatio(d) {
@@ -273,7 +277,7 @@ export class Renderer {
     gl.blendEquation(gl.FUNC_ADD)
     gl.useProgram(null)
     gl.bindVertexArray(null)
-    this.current = null
+    this.current = this.bound = this.sharedGeometry = this.sharedIndex = null
     this.state = {
       depth: true,
       write: true,
@@ -399,7 +403,13 @@ export class Renderer {
   }
   push(node, material, group = null) {
     if (!material?.visible) return
-    const slot = (this.pool[this.used] ??= Object.create(null))
+    const slot = (this.pool[this.used] ??= {
+      node: null,
+      material: null,
+      group: null,
+      order: 0,
+      depth: 0,
+    })
     this.used++
     slot.node = node
     slot.material = material
@@ -413,16 +423,22 @@ export class Renderer {
     this.depthPass = depth
     this.used = 0
     this.opaque.length = this.blended.length = 0
-    this.frame.project(camera, depth, this.queue)
+    const hasDepth =
+      !this.scene.occlusion ||
+      (this.target
+        ? this.target.depthBuffer || !!this.target.depthTexture
+        : this.gl.getContextAttributes()?.depth === true)
+    this.frame.project(camera, depth, this.queue, hasDepth && !this.eye)
     const u = this.uniforms
     u.cameraPosition.setFromMatrixPosition(camera.matrixWorld)
     u.viewMatrix = camera.matrixWorldInverse
     u.projectionMatrix = camera.projectionMatrix
-    u.heightScale = 0.5 * (this.target ? this.target.height : this.gl.drawingBufferHeight)
+    u.heightScale =
+      0.5 * (this.target ? this.target.height : (this.eye?.height ?? this.gl.drawingBufferHeight))
     this.opaque.sort(nearFirst)
     this.blended.sort(farFirst)
     this.bound = null
-    this.lastProgram = null
+    this.sharedGeometry = this.sharedIndex = null
     for (let i = 0; i < this.opaque.length; i++) this.issue(this.opaque[i], camera, depth)
     for (let i = 0; i < this.blended.length; i++) this.issue(this.blended[i], camera, depth)
     for (let i = 0; i < this.used; i++) {
@@ -431,31 +447,56 @@ export class Renderer {
       x.material = null
       x.group = null
     }
+    this.sharedGeometry = this.sharedIndex = null
     this.gl.bindVertexArray(null)
   }
   render(scene, camera) {
     return this.draw(scene, camera)
   }
-  draw(scene, camera) {
+  draw(scene, camera, destination) {
     if (this.disposed) throw Error('Renderer has been disposed')
     if (this.lost || this.gl.isContextLost()) return
     if (!camera?.isCamera) throw TypeError('Expected a Veyra camera')
     if (this.info.autoReset) this.info.reset()
+    const frameId = this.profile?.begin()
+    this.timer?.begin(frameId)
     this.scene = scene
-    this.frame.collect(scene)
-    this.info.memory.workspace = this.frame.bytes
-    this.caster = this.lights(camera)
-    if (this.caster) this.shadow(this.caster)
-    if (this.target) this.setRenderTarget(this.target)
-    if (this.autoClear || scene.background instanceof RGB)
-      this.clear(
-        this.autoClearColor,
-        this.autoClearDepth,
-        false,
-        scene.background instanceof RGB ? scene.background : null,
-      )
-    this.pass(camera, false)
-    this.scene = null
+    try {
+      this.frame.collect(scene, camera)
+      this.info.memory.workspace = this.frame.bytes
+      this.caster = this.lights(camera)
+      this.profile?.mark('scene')
+      if (this.caster) this.shadow(this.caster)
+      this.profile?.mark('shadows')
+      // A WebXR layer owns its framebuffer. Bind it only after the ordinary
+      // shadow pass and confine clear/draw to this view's rectangle.
+      if (destination) {
+        const { framebuffer, x, y, width, height } = destination,
+          gl = this.gl
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
+        gl.viewport(x, y, width, height)
+        gl.enable(gl.SCISSOR_TEST)
+        gl.scissor(x, y, width, height)
+        this.eye = destination
+      } else if (this.target) this.setRenderTarget(this.target)
+      if (this.autoClear || scene.background instanceof RGB)
+        this.clear(
+          this.autoClearColor,
+          this.autoClearDepth,
+          false,
+          scene.background instanceof RGB ? scene.background : null,
+        )
+      this.pass(camera, false)
+      this.profile?.mark('main')
+      this.profile?.end()
+    } finally {
+      if (destination) {
+        this.gl.disable(this.gl.SCISSOR_TEST)
+        this.eye = null
+      }
+      this.timer?.end()
+      this.scene = null
+    }
   }
 
   configure(node, mat, depth) {
@@ -575,7 +616,7 @@ export class Renderer {
       gl.useProgram(program.id)
       this.current = program
     }
-    const repeat = this.bound === active
+    const repeat = this.bound === active && !node.onBeforeRender
     if (!repeat) {
       this.bound = active
       this.paint(node, material)
@@ -585,21 +626,12 @@ export class Renderer {
     if (program.hasNormal) u.normalMatrix.getNormalMatrix(u.modelViewMatrix)
     u.anchor = node.center ?? u.defaultAnchor
     let slot = 0
-    for (let i = 0; i < program.uniforms.length; i++) {
-      const entry = program.uniforms[i],
-        name = entry.key
+    const fields = repeat ? active.perObject : program.uniforms
+    for (let i = 0; i < fields.length; i++) {
+      const entry = repeat ? fields[i].entry : fields[i]
+      const name = entry.key
       const item = uniforms[name]
-      if (
-        repeat &&
-        item === undefined &&
-        name !== 'modelMatrix' &&
-        name !== 'modelViewMatrix' &&
-        name !== 'normalMatrix' &&
-        name !== 'anchor'
-      ) {
-        if (entry.sampler) slot++
-        continue
-      }
+      if (repeat) slot = fields[i].slot
       const value =
         item !== undefined && item !== null
           ? typeof item === 'object' && 'value' in item
@@ -618,7 +650,20 @@ export class Renderer {
       entry.upload(value, this, slot)
       if (entry.sampler) slot++
     }
-    const index = this.streams.bind(node, program, instanceCount)
+    // Only reuse a VAO within a contiguous run of pure, non-instanced
+    // built-in draws. A callback can rewrite a buffer or issue GL commands.
+    const shared =
+      !instanced &&
+      !node.onBeforeRender &&
+      !node.onAfterRender &&
+      !material.patch &&
+      material.kind !== 'program'
+    const index =
+      shared && repeat && this.sharedGeometry === g
+        ? this.sharedIndex
+        : this.streams.bind(node, program, instanceCount)
+    this.sharedGeometry = shared ? g : null
+    this.sharedIndex = shared ? index : null
     if (index) {
       const offset = start * index.source.array.BYTES_PER_ELEMENT
       if (instanced) gl.drawElementsInstanced(node.mode, n, index.type, offset, instanceCount)
@@ -635,11 +680,16 @@ export class Renderer {
       if (node.mode === 4) stat.triangles += vertices / 3
       else if (node.mode === 0) stat.points += vertices
       else stat.lines += node.mode === 1 ? vertices / 2 : Math.max(0, n - 1) * instanceCount
-      node.onAfterRender?.(this, this.scene, camera, g, material, group)
+      if (node.onAfterRender) {
+        this.bound = null
+        node.onAfterRender(this, this.scene, camera, g, material, group)
+      }
     }
   }
   free(abandon = this.lost) {
-    this.current = this.bound = null
+    this.sharedGeometry = this.sharedIndex = this.current = this.bound = null
+    if (!abandon) this.timer?.dispose()
+    this.timer = null
     this.shaders.abandon = this.streams.abandon = this.surfaces.abandon = abandon
     this.shaders.dispose()
     this.streams.dispose()

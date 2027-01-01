@@ -19,3 +19,5 @@ export function trackAxes(track: MotionTrack): Array<keyof Position>
 export function trackSource(track: MotionTrack, name?: string): string
 export function trackFrame(track: MotionTrack, frame: number): number
 export function motionSource(nodes: SceneNode[]): string
+/** Fit all keys onto a new duration in 120 Hz ticks without merging keys. */
+export function retimeTrack(track: MotionTrack, frames: number): MotionTrack

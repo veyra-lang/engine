@@ -1,0 +1,1171 @@
+{
+  "devices": [
+    {
+      "tag": "iphone",
+      "name": "iPhone 17",
+      "os": "iOS 26.2",
+      "native": [
+        {
+          "name": "orchard",
+          "result": 1,
+          "frame": "ff864a03",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 366,
+          "viewport": {
+            "height": 973,
+            "frameHeight": 698,
+            "visible": 0.7986270022883295,
+            "tick": 366,
+            "width": 532,
+            "deviceHeight": 874,
+            "frameWidth": 381.64028776978415,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 402
+          }
+        },
+        {
+          "name": "crossing",
+          "result": 1,
+          "frame": "ef498754",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 604,
+          "viewport": {
+            "height": 973,
+            "frameHeight": 698,
+            "visible": 0.7986270022883295,
+            "tick": 604,
+            "width": 532,
+            "deviceHeight": 874,
+            "frameWidth": 381.64028776978415,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 402
+          }
+        },
+        {
+          "name": "midnight",
+          "result": 1,
+          "frame": "d442ddad",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 336,
+          "viewport": {
+            "height": 973,
+            "frameHeight": 698,
+            "visible": 0.7986270022883295,
+            "tick": 336,
+            "width": 532,
+            "deviceHeight": 874,
+            "frameWidth": 381.64028776978415,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 402
+          }
+        },
+        {
+          "name": "tidepost",
+          "result": 1,
+          "frame": "11d33f93",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 7200,
+          "viewport": {
+            "height": 540,
+            "frameHeight": 646,
+            "visible": 0.7391304347826086,
+            "tick": 7200,
+            "width": 960,
+            "deviceHeight": 874,
+            "frameWidth": 363.375,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 402
+          }
+        },
+        {
+          "name": "prism",
+          "result": 1,
+          "frame": "61831951",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 227,
+          "viewport": {
+            "height": 640,
+            "frameHeight": 382,
+            "visible": 0.43707093821510296,
+            "tick": 227,
+            "width": 640,
+            "deviceHeight": 874,
+            "frameWidth": 382,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 402
+          }
+        },
+        {
+          "name": "sparks",
+          "result": 1,
+          "frame": "a5e8f143",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 145,
+          "viewport": {
+            "height": 570,
+            "frameHeight": 226.81249999999997,
+            "visible": 0.25951086956521735,
+            "tick": 145,
+            "width": 960,
+            "deviceHeight": 874,
+            "frameWidth": 382,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 402
+          }
+        }
+      ],
+      "web": [
+        {
+          "name": "orchard",
+          "title": "Orchard run",
+          "width": 1206,
+          "height": 2334,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "crossing",
+          "title": "Signal crossing",
+          "width": 1206,
+          "height": 2334,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "midnight",
+          "title": "Night ferry",
+          "width": 804,
+          "height": 1556,
+          "touch": 3,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "tidepost",
+          "title": "Tidepost",
+          "width": 1206,
+          "height": 1881,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "prism",
+          "title": "Prism Foundry",
+          "width": 1206,
+          "height": 1989,
+          "touch": 2,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "sparks",
+          "title": "Five sparks",
+          "width": 1206,
+          "height": 2163,
+          "touch": 0,
+          "error": "",
+          "wasm": true
+        }
+      ]
+    },
+    {
+      "tag": "phone-small",
+      "name": "iPhone SE (3rd generation)",
+      "os": "iOS 26.2",
+      "native": [
+        {
+          "name": "orchard",
+          "result": 1,
+          "frame": "ff864a03",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 366,
+          "viewport": {
+            "height": 925,
+            "frameHeight": 587,
+            "visible": 0.8800599700149925,
+            "tick": 366,
+            "width": 559,
+            "deviceHeight": 667,
+            "frameWidth": 354.73837837837834,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 375
+          }
+        },
+        {
+          "name": "crossing",
+          "result": 1,
+          "frame": "ef498754",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 604,
+          "viewport": {
+            "height": 925,
+            "frameHeight": 587,
+            "visible": 0.8800599700149925,
+            "tick": 604,
+            "width": 559,
+            "deviceHeight": 667,
+            "frameWidth": 354.73837837837834,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 375
+          }
+        },
+        {
+          "name": "midnight",
+          "result": 1,
+          "frame": "d442ddad",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 336,
+          "viewport": {
+            "height": 925,
+            "frameHeight": 587,
+            "visible": 0.8800599700149925,
+            "tick": 336,
+            "width": 559,
+            "deviceHeight": 667,
+            "frameWidth": 354.73837837837834,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 375
+          }
+        },
+        {
+          "name": "tidepost",
+          "result": 1,
+          "frame": "11d33f93",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 7200,
+          "viewport": {
+            "height": 540,
+            "frameHeight": 535,
+            "visible": 0.8020989505247377,
+            "tick": 7200,
+            "width": 960,
+            "deviceHeight": 667,
+            "frameWidth": 300.9375,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 375
+          }
+        },
+        {
+          "name": "prism",
+          "result": 1,
+          "frame": "61831951",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 227,
+          "viewport": {
+            "height": 640,
+            "frameHeight": 355,
+            "visible": 0.5322338830584707,
+            "tick": 227,
+            "width": 640,
+            "deviceHeight": 667,
+            "frameWidth": 355,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 375
+          }
+        },
+        {
+          "name": "sparks",
+          "result": 1,
+          "frame": "a5e8f143",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 145,
+          "viewport": {
+            "height": 570,
+            "frameHeight": 210.78125,
+            "visible": 0.31601386806596704,
+            "tick": 145,
+            "width": 960,
+            "deviceHeight": 667,
+            "frameWidth": 355,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 375
+          }
+        }
+      ],
+      "web": [
+        {
+          "name": "orchard",
+          "title": "Orchard run",
+          "width": 750,
+          "height": 1294,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "crossing",
+          "title": "Signal crossing",
+          "width": 750,
+          "height": 1294,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "midnight",
+          "title": "Night ferry",
+          "width": 750,
+          "height": 1294,
+          "touch": 3,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "tidepost",
+          "title": "Tidepost",
+          "width": 750,
+          "height": 992,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "prism",
+          "title": "Prism Foundry",
+          "width": 750,
+          "height": 1064,
+          "touch": 2,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "sparks",
+          "title": "Five sparks",
+          "width": 750,
+          "height": 1180,
+          "touch": 0,
+          "error": "",
+          "wasm": true
+        }
+      ]
+    },
+    {
+      "tag": "tablet",
+      "name": "iPad mini (A17 Pro)",
+      "os": "iOS 26.2",
+      "native": [
+        {
+          "name": "orchard",
+          "result": 1,
+          "frame": "ff864a03",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 366,
+          "viewport": {
+            "height": 860,
+            "frameHeight": 1033,
+            "visible": 0.911738746690203,
+            "tick": 366,
+            "width": 602,
+            "deviceHeight": 1133,
+            "frameWidth": 723.1,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 744
+          }
+        },
+        {
+          "name": "crossing",
+          "result": 1,
+          "frame": "ef498754",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 604,
+          "viewport": {
+            "height": 860,
+            "frameHeight": 1033,
+            "visible": 0.911738746690203,
+            "tick": 604,
+            "width": 602,
+            "deviceHeight": 1133,
+            "frameWidth": 723.1,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 744
+          }
+        },
+        {
+          "name": "midnight",
+          "result": 1,
+          "frame": "d442ddad",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 336,
+          "viewport": {
+            "height": 860,
+            "frameHeight": 1033,
+            "visible": 0.911738746690203,
+            "tick": 336,
+            "width": 602,
+            "deviceHeight": 1133,
+            "frameWidth": 723.1,
+            "separated": true,
+            "stage": true,
+            "deviceWidth": 744
+          }
+        },
+        {
+          "name": "tidepost",
+          "result": 1,
+          "frame": "11d33f93",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 7200,
+          "viewport": {
+            "height": 540,
+            "frameHeight": 981.0000000000001,
+            "visible": 0.8658428949691087,
+            "tick": 7200,
+            "width": 960,
+            "deviceHeight": 1133,
+            "frameWidth": 551.8125,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 744
+          }
+        },
+        {
+          "name": "prism",
+          "result": 1,
+          "frame": "61831951",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 227,
+          "viewport": {
+            "height": 640,
+            "frameHeight": 724,
+            "visible": 0.6390114739629302,
+            "tick": 227,
+            "width": 640,
+            "deviceHeight": 1133,
+            "frameWidth": 724,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 744
+          }
+        },
+        {
+          "name": "sparks",
+          "result": 1,
+          "frame": "a5e8f143",
+          "match": true,
+          "viewportSupported": true,
+          "tick": 145,
+          "viewport": {
+            "height": 570,
+            "frameHeight": 429.875,
+            "visible": 0.37941306266548985,
+            "tick": 145,
+            "width": 960,
+            "deviceHeight": 1133,
+            "frameWidth": 724,
+            "separated": true,
+            "stage": false,
+            "deviceWidth": 744
+          }
+        }
+      ],
+      "web": [
+        {
+          "name": "orchard",
+          "title": "Orchard run",
+          "width": 1488,
+          "height": 2162,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "crossing",
+          "title": "Signal crossing",
+          "width": 1488,
+          "height": 2162,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "midnight",
+          "title": "Night ferry",
+          "width": 1488,
+          "height": 2162,
+          "touch": 3,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "tidepost",
+          "title": "Tidepost",
+          "width": 1488,
+          "height": 1862,
+          "touch": 5,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "prism",
+          "title": "Prism Foundry",
+          "width": 1488,
+          "height": 1964,
+          "touch": 2,
+          "error": "",
+          "wasm": true
+        },
+        {
+          "name": "sparks",
+          "title": "Five sparks",
+          "width": 1488,
+          "height": 2080,
+          "touch": 0,
+          "error": "",
+          "wasm": true
+        }
+      ]
+    }
+  ],
+  "resize": {
+    "device": "iPhone 17",
+    "originalHeight": 874,
+    "beforePoints": 214.875,
+    "afterPoints": 698,
+    "before": 0.24585240274599543,
+    "after": 0.7986270022883295
+  },
+  "results": [
+    {
+      "id": "orchard",
+      "expected": {
+        "name": "orchard",
+        "projectSHA256": "bee59031ab626d938bf806cf10561e6d41fd540066e0dcc0b203d23a6c4635e3",
+        "abi": 65536,
+        "tick": 366,
+        "result": 1,
+        "start": "7430af5d",
+        "finish": "ff864a03",
+        "checkpointBytes": 1516,
+        "memoryBytes": 8236056,
+        "restorePeakBytes": 8243400,
+        "jni": true,
+        "activity": true,
+        "iosBuild": false
+      },
+      "android": {
+        "native": {
+          "id": "orchard",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [
+            {
+              "cpu": "arm64-v8a",
+              "bytes": 69256,
+              "loadSegments": 4,
+              "sha256": "c4b203f3f0be88ac6526a30e37bb1e3f345c60ea9b9d575b3faa926aba39856c"
+            },
+            {
+              "cpu": "x86_64",
+              "bytes": 74512,
+              "loadSegments": 4,
+              "sha256": "67c230cc68579b3fba5b7f1fdededdc9e8c7c14de451a79d4b600817e120791b"
+            }
+          ],
+          "sha256": "8599fc72686adbbac38b0acfabed90d9b44891df42d3872dfd5404c7b6cedb6b",
+          "bytes": 500271,
+          "activity": {
+            "id": "orchard",
+            "api": 35,
+            "game": {
+              "tick": 366,
+              "match": true,
+              "result": 1,
+              "frame": "ff864a03"
+            },
+            "controls": 8,
+            "replayControl": true,
+            "layouts": 3
+          }
+        },
+        "web": {
+          "id": "orchard",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [],
+          "sha256": "1da6050cfea43419a5c180a7c83231d6cfe31af14b1643474c75b05c7b1c3a69",
+          "bytes": 131419,
+          "activity": {
+            "id": "orchard",
+            "api": 35,
+            "htmlBytes": 286431
+          }
+        }
+      },
+      "captures": [
+        {
+          "device": "iPhone 17",
+          "version": "native",
+          "sha256": "b4badac33fc384dd46f135e97857fbe0233a04fea56ec6da5d2f8a516e37a1cc"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "native",
+          "sha256": "7579fc66ace1813f440c26941b320053c48ba977d42164df30d1155fd98c13c9"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "native",
+          "sha256": "e280470815d97c4303527bd055ffe978b33eab4b297850fe276dbebe66b3340b"
+        },
+        {
+          "device": "iPhone 17",
+          "version": "web",
+          "sha256": "9aa186056053cf1c3b96590d3b08fd9413805fc188157cc710a3bc66c23a7360"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "web",
+          "sha256": "585c28507c54a41c9e5f646ef4695930363290587178279e43a29687e53cf8b9"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "web",
+          "sha256": "9666891bbf2f77f35060760ef0812e04837f2396b8753f1cdecac14d97f65827"
+        }
+      ]
+    },
+    {
+      "id": "crossing",
+      "expected": {
+        "name": "crossing",
+        "projectSHA256": "a5150a36b03161468e9afcf755d42d2a5b3b5e6b5a508b126c635269eed29386",
+        "abi": 65536,
+        "tick": 604,
+        "result": 1,
+        "start": "c6516e8f",
+        "finish": "ef498754",
+        "checkpointBytes": 2468,
+        "memoryBytes": 8433720,
+        "restorePeakBytes": 8440968,
+        "jni": true,
+        "activity": true,
+        "iosBuild": false
+      },
+      "android": {
+        "native": {
+          "id": "crossing",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [
+            {
+              "cpu": "arm64-v8a",
+              "bytes": 67592,
+              "loadSegments": 4,
+              "sha256": "2dc576285fe5615c03d2f6fdf4967b0799f3c0a3d12cf8174020794a635ec108"
+            },
+            {
+              "cpu": "x86_64",
+              "bytes": 72976,
+              "loadSegments": 4,
+              "sha256": "862d71fdc688bfd263b4c79e1a6fea9e27aad9192f47cee58fde80fcfc254659"
+            }
+          ],
+          "sha256": "94ea02c069849b6235ed17dc02efad6454b5867d9460e7488e93a2911bbcc448",
+          "bytes": 512559,
+          "activity": {
+            "id": "crossing",
+            "api": 35,
+            "game": {
+              "tick": 604,
+              "match": true,
+              "result": 1,
+              "frame": "ef498754"
+            },
+            "controls": 8,
+            "replayControl": true,
+            "layouts": 3
+          }
+        },
+        "web": {
+          "id": "crossing",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [],
+          "sha256": "4e93bc2e23b92ec0c8e6d7a24fb4c077dc45dbbf63d43c5425c94099a7391293",
+          "bytes": 131419,
+          "activity": {
+            "id": "crossing",
+            "api": 35,
+            "htmlBytes": 284912
+          }
+        }
+      },
+      "captures": [
+        {
+          "device": "iPhone 17",
+          "version": "native",
+          "sha256": "841687c3b6bd7482bb21295d01b24bf98c35903be089cc6175218c02c5fea375"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "native",
+          "sha256": "f9f9d1f8c861aa5914487fbff9c1bcdbf727ec6d1ed3983f8db2ed9b6289cd27"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "native",
+          "sha256": "67f08df01f9119c5f3187e35be3b82d2d9b3d37c726eef43594b0c5984c0afee"
+        },
+        {
+          "device": "iPhone 17",
+          "version": "web",
+          "sha256": "1fe2a084f592ea344c470e8a52d2d61a7ecee147a267c6538a7cfdf7a63e8ef9"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "web",
+          "sha256": "d9b6d8fa95495d9b6017cfca446288bd4f02d5ae557da361824cec0e56ea7bd6"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "web",
+          "sha256": "14017bb4df79631051a57025865534fe76d0e3382a89138f8fde9f165a9be5da"
+        }
+      ]
+    },
+    {
+      "id": "midnight",
+      "expected": {
+        "name": "midnight",
+        "projectSHA256": "bc3fc8b2e11e9f6a987ffb01122f3bb433032bf172bcdacd5c63122d77680642",
+        "abi": 65536,
+        "tick": 336,
+        "result": 1,
+        "start": "fca835c6",
+        "finish": "d442ddad",
+        "checkpointBytes": 1396,
+        "memoryBytes": 7081296,
+        "restorePeakBytes": 7086840,
+        "jni": true,
+        "activity": true,
+        "iosBuild": false
+      },
+      "android": {
+        "native": {
+          "id": "midnight",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [
+            {
+              "cpu": "arm64-v8a",
+              "bytes": 62120,
+              "loadSegments": 4,
+              "sha256": "53b839324e8f66611c6dbaea80ffd7089416363663504d1a4dc07e5f25c39069"
+            },
+            {
+              "cpu": "x86_64",
+              "bytes": 66896,
+              "loadSegments": 4,
+              "sha256": "8959dd80dbe69a1327aed28c134a3734c60aefba2fa876d689ce308aac5038c2"
+            }
+          ],
+          "sha256": "a864b961033ae8953b62b468dd7123896eb74c8695ee8f785f539f9466a853f0",
+          "bytes": 340527,
+          "activity": {
+            "id": "midnight",
+            "api": 35,
+            "game": {
+              "tick": 336,
+              "match": true,
+              "result": 1,
+              "frame": "d442ddad"
+            },
+            "controls": 6,
+            "replayControl": true,
+            "layouts": 3
+          }
+        },
+        "web": {
+          "id": "midnight",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [],
+          "sha256": "c6a1eb46d6dce1ca92c6a75a1a94ceb74e51790cd100b2dfc891d5cf127f08c6",
+          "bytes": 131419,
+          "activity": {
+            "id": "midnight",
+            "api": 35,
+            "htmlBytes": 283271
+          }
+        }
+      },
+      "captures": [
+        {
+          "device": "iPhone 17",
+          "version": "native",
+          "sha256": "7dd3fc20c4097cca043670e37b2c05bfdb111dbcf67d50c35427093aee23dd66"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "native",
+          "sha256": "34e81914693fa1c331b23f764493240b9a2943de83d2b9579c50b9076239c22f"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "native",
+          "sha256": "fd896032b45123ccb1327dce28ef09b25917840179809025bbc767968eb871a9"
+        },
+        {
+          "device": "iPhone 17",
+          "version": "web",
+          "sha256": "dff114b1ad7faffa6ec076ab6d7c05bd02782a31dee449e5829990c65af1885b"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "web",
+          "sha256": "4f43f1296286b305b789f206128ffe6f2b0f954e137db1a4c80a3c3ba6831aba"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "web",
+          "sha256": "3e3cca67e3a608897605c63f8531ed47402f1df3e77f952685a7ee483b55a746"
+        }
+      ]
+    },
+    {
+      "id": "tidepost",
+      "expected": {
+        "name": "tidepost",
+        "projectSHA256": "9a53977668d1878601e716e3776d4668ab9df2e28275e52bf48588df68bb3c06",
+        "abi": 65536,
+        "tick": 7200,
+        "result": 1,
+        "start": "0a5ab69f",
+        "finish": "11d33f93",
+        "checkpointBytes": 28852,
+        "memoryBytes": 2269961,
+        "restorePeakBytes": 2321777,
+        "jni": true,
+        "activity": true,
+        "iosBuild": false
+      },
+      "android": {
+        "native": {
+          "id": "tidepost",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [
+            {
+              "cpu": "arm64-v8a",
+              "bytes": 99768,
+              "loadSegments": 4,
+              "sha256": "80b600ccda4fdb6f2f3676da196d01a2970772a8f02916ecfd144b64d93d9086"
+            },
+            {
+              "cpu": "x86_64",
+              "bytes": 103112,
+              "loadSegments": 4,
+              "sha256": "f9f54c4221aaeea951495157c6ba995071bedfa710f2e6179df68fc1e23de63c"
+            }
+          ],
+          "sha256": "ec338ecc4868f6da402ec28ff29c701cc9a7702d36dfd86b9ef34253954e0872",
+          "bytes": 94767,
+          "activity": {
+            "id": "tidepost",
+            "api": 35,
+            "game": {
+              "tick": 7200,
+              "match": true,
+              "result": 1,
+              "frame": "11d33f93"
+            },
+            "controls": 8,
+            "replayControl": true,
+            "layouts": 3
+          }
+        },
+        "web": {
+          "id": "tidepost",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [],
+          "sha256": "1dc923961ec41b4169daca852ea99cd083aaa3d33cb065c0e986310898bae113",
+          "bytes": 82267,
+          "activity": {
+            "id": "tidepost",
+            "api": 35,
+            "htmlBytes": 159231
+          }
+        }
+      },
+      "captures": [
+        {
+          "device": "iPhone 17",
+          "version": "native",
+          "sha256": "b0501df7cf1cadd56c3e83b1d4db7fe80eb9ecb47bcc3cc92c967b5796d84dc5"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "native",
+          "sha256": "db86322f9e31e510292497555d859c9be176994bbef2f7bd811ffa731e453743"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "native",
+          "sha256": "90bfb7a7912a0c9f22e53e246c493497e7ece30a0e734e53fdc29f43a39e4567"
+        },
+        {
+          "device": "iPhone 17",
+          "version": "web",
+          "sha256": "f7b267e1d4f1b5c6fed24a8bca9fe64dab604629060cf8a019806cf095bccc20"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "web",
+          "sha256": "a612c80043c30431745e28e8d754756fa170c254e7adcdacc36005af63a58794"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "web",
+          "sha256": "55e5dd10c33792751d9626504fe73140614be30a24538e4d82da1580af11d98f"
+        }
+      ]
+    },
+    {
+      "id": "prism",
+      "expected": {
+        "name": "prism",
+        "projectSHA256": "25221336f022afc68c0a0b2b6160d8d13b10e09fe25d310bfba8a09500966b59",
+        "abi": 65536,
+        "tick": 227,
+        "result": 1,
+        "start": "0d1745b5",
+        "finish": "61831951",
+        "checkpointBytes": 960,
+        "memoryBytes": 1944417,
+        "restorePeakBytes": 2105889,
+        "jni": true,
+        "activity": true,
+        "iosBuild": false
+      },
+      "android": {
+        "native": {
+          "id": "prism",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [
+            {
+              "cpu": "arm64-v8a",
+              "bytes": 128120,
+              "loadSegments": 4,
+              "sha256": "a72fba8dba45b522eb5120561d73c5ade066121d212428d1e716badc355da66f"
+            },
+            {
+              "cpu": "x86_64",
+              "bytes": 135864,
+              "loadSegments": 4,
+              "sha256": "a9020e5cfd17a2b1cd03d22d41c06988c67de4e351163edb273d3f35cfbbb5f3"
+            }
+          ],
+          "sha256": "d0f711ba36054fe03c20e1fadc2d197d34e7c3e479b7b1d999737548efc9387d",
+          "bytes": 119343,
+          "activity": {
+            "id": "prism",
+            "api": 35,
+            "game": {
+              "tick": 227,
+              "match": true,
+              "result": 1,
+              "frame": "61831951"
+            },
+            "controls": 5,
+            "replayControl": true,
+            "layouts": 3
+          }
+        },
+        "web": {
+          "id": "prism",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [],
+          "sha256": "332d931bafd50216cbefe868cf1b9b105b9e9bfcead38723e008f0407ea438b6",
+          "bytes": 90459,
+          "activity": {
+            "id": "prism",
+            "api": 35,
+            "htmlBytes": 195561
+          }
+        }
+      },
+      "captures": [
+        {
+          "device": "iPhone 17",
+          "version": "native",
+          "sha256": "84c1ffa0ba3d3ed86e85ce70477be8b8aa666f9d58b27372b17860bbe8171c70"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "native",
+          "sha256": "177db79f85a5d554d709124a678ccfdde9a9af16b6d95c05fd91f14d874fb877"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "native",
+          "sha256": "fa2b349025fa129b5f5db4493cda1ee4143bd0cb57097dd6e8937a724a3d4688"
+        },
+        {
+          "device": "iPhone 17",
+          "version": "web",
+          "sha256": "2c7c9cbdb7d7cae7af231b5e6c3a5d8737541337b8426f5874bc6f8ce6fbb0ac"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "web",
+          "sha256": "ffce02b3c6e78cb84fdec9325da32d8e4671f337424b821956544c8b5bd47151"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "web",
+          "sha256": "747b58bf944389b4b0997b6eee41af59f9d040afdd5a468d5d8839ea254e6167"
+        }
+      ]
+    },
+    {
+      "id": "sparks",
+      "expected": {
+        "name": "sparks",
+        "projectSHA256": "8ef377d9c1193e099d2d45b5bae4235b71b474e3ef8c6a51d1d9f628e7827c41",
+        "abi": 65536,
+        "tick": 145,
+        "result": 1,
+        "start": "fecc50cb",
+        "finish": "a5e8f143",
+        "checkpointBytes": 632,
+        "memoryBytes": 2351665,
+        "restorePeakBytes": 2369985,
+        "jni": true,
+        "activity": true,
+        "iosBuild": false
+      },
+      "android": {
+        "native": {
+          "id": "sparks",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [
+            {
+              "cpu": "arm64-v8a",
+              "bytes": 42504,
+              "loadSegments": 4,
+              "sha256": "ed56102719dcf6ecb97937c4f486877dc4b5dc41adf356687e017563b47fea5d"
+            },
+            {
+              "cpu": "x86_64",
+              "bytes": 44296,
+              "loadSegments": 4,
+              "sha256": "c4290d78c53fd98d66594bb023516b96765ef1154692ea06061464b94d8ecf44"
+            }
+          ],
+          "sha256": "87cd262e064f75ced30aaac261eca7510c2149b5b479bc7d156f4185ca68c818",
+          "bytes": 74287,
+          "activity": {
+            "id": "sparks",
+            "api": 35,
+            "game": {
+              "tick": 145,
+              "match": true,
+              "result": 1,
+              "frame": "a5e8f143"
+            },
+            "controls": 3,
+            "replayControl": true,
+            "layouts": 3
+          }
+        },
+        "web": {
+          "id": "sparks",
+          "startup": null,
+          "builder": "provided-debug-apk",
+          "signatures": "apksig-v2-v3",
+          "libraries": [],
+          "sha256": "64f8ee95c45426e471d17fc83ea036c0e32df571944616c9609fe9066287b0a1",
+          "bytes": 74075,
+          "activity": {
+            "id": "sparks",
+            "api": 35,
+            "htmlBytes": 135754
+          }
+        }
+      },
+      "captures": [
+        {
+          "device": "iPhone 17",
+          "version": "native",
+          "sha256": "1b90f54fccd46320a2986f57ede7c5d68f7a859111a70e1cbe859e8c1368025f"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "native",
+          "sha256": "89d38a2d087e394556365548125b77682bc056ea5a07b6ffcb62014f80ff72b2"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "native",
+          "sha256": "7a8c92905d65fcbb0ea92e441d867fc942bbf14cb1abe3622660212642759bed"
+        },
+        {
+          "device": "iPhone 17",
+          "version": "web",
+          "sha256": "f2b316c0c8bf873fdc17d760df107c5f145252957c56a91ceb753e0586a1eaec"
+        },
+        {
+          "device": "iPhone SE (3rd generation)",
+          "version": "web",
+          "sha256": "d2ec288d46d34d49f4c5e800f69db6a36103f91fac20d9c47ae402384f24d6db"
+        },
+        {
+          "device": "iPad mini (A17 Pro)",
+          "version": "web",
+          "sha256": "d9c324cb11ee493e83a73f2be9a3b15dd59eca89a36d43e7a0d1330ba6ea673f"
+        }
+      ]
+    }
+  ],
+  "framework": "4.18",
+  "execution": "desktop JVM"
+}

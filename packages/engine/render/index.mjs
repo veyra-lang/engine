@@ -7,3 +7,7 @@ export { Renderer } from './renderer.mjs'
 export { DisplayQuality } from './quality.mjs'
 
 export { openSurface, serveSurface } from './surface.mjs'
+export { batchMeshes, LOD } from './batch.mjs'
+export { FrameProfiler } from './profiler.mjs'
+export { OcclusionCuller } from './occlusion.mjs'
+export { RenderGraph } from './graph.mjs'

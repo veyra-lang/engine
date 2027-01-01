@@ -53,8 +53,13 @@ export interface BodyOptions extends SurfaceOptions {
   angularDamping?: number
   gravityScale?: number
 }
+export type CompoundPart = { offset?: Vec3; rotation?: Quaternion; weight?: number } & (
+  | { shape: 'sphere'; radius?: number }
+  | { shape: 'box'; size?: Vec3 }
+  | { shape: 'capsule'; radius?: number; height?: number }
+)
 export interface BodyState {
-  shape: 'none' | 'sphere' | 'capsule' | 'box' | 'plane'
+  shape: 'none' | 'sphere' | 'capsule' | 'box' | 'plane' | 'compound'
   kind: 'static' | 'dynamic' | 'kinematic'
   mass: number
   position: [number, number, number]
@@ -94,12 +99,15 @@ export interface DistanceOptions extends JointOptions3 {
   damping?: number
 }
 export interface RayHit {
+  part?: number
   body: number
   distance: number
   point: [number, number, number]
   normal: [number, number, number]
 }
 export interface Touch3 {
+  partA?: number
+  partB?: number
   a: number
   b: number
   point: [number, number, number]
@@ -192,3 +200,48 @@ export interface World3 {
 export function bindPhysics3(vm: VM): World3
 /** A ready world with `world3Limits`. Needs no compiler, also in a browser. */
 export function createWorld3(options?: World3Options): World3
+
+export interface SurfaceHit {
+  face: number
+  /** Fraction along the requested displacement in [0,1]. */
+  fraction: number
+  distance: number
+  feature: 'face' | 'edge' | 'vertex'
+  center: [number, number, number]
+  point: [number, number, number]
+  normal: [number, number, number]
+  /** Initial penetration, otherwise zero. */
+  depth: number
+}
+export interface SurfaceBall {
+  position: Vec3
+  radius: number
+  velocity?: Vec3
+  /** Radians per second about world axes. */
+  spin?: Vec3
+}
+export interface SurfaceStep {
+  position: [number, number, number]
+  velocity: [number, number, number]
+  spin: [number, number, number]
+  radius: number
+  contacts: SurfaceHit[]
+  /** Seconds left when the contact budget was reached. */
+  remaining: number
+}
+export interface TriangleSurface {
+  readonly faces: number
+  readonly indexBytes: number
+  ray(origin: Vec3, displacement: Vec3): SurfaceHit | null
+  sweepSphere(origin: Vec3, displacement: Vec3, radius: number): SurfaceHit | null
+  stepSphere(
+    ball: SurfaceBall,
+    seconds?: number,
+    options?: { gravity?: Vec3; restitution?: number; friction?: number; maxHits?: number },
+  ): SurfaceStep
+}
+/** A two-sided static triangle soup, separate from a world of interacting rigid bodies. */
+export function createTriangleSurface(data: {
+  positions: ArrayLike<number>
+  indices?: ArrayLike<number>
+}): TriangleSurface

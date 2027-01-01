@@ -28,9 +28,29 @@
       "types": "./render/index.d.mts",
       "import": "./render/index.mjs"
     },
+    "./render/xr": {
+      "types": "./render/xr.d.mts",
+      "import": "./render/xr.mjs"
+    },
+    "./render/device": {
+      "types": "./render/device.d.mts",
+      "import": "./render/device.mjs"
+    },
     "./island": {
       "types": "./island/index.d.mts",
       "import": "./island/index.mjs"
+    },
+    "./splats": {
+      "types": "./splats/index.d.mts",
+      "import": "./splats/index.mjs"
+    },
+    "./lightmap": {
+      "types": "./lighting/lightmap.d.mts",
+      "import": "./lighting/lightmap.mjs"
+    },
+    "./optics": {
+      "types": "./lighting/optics.d.mts",
+      "import": "./lighting/optics.mjs"
     },
     "./lighting": {
       "types": "./lighting/index.d.mts",
@@ -44,15 +64,60 @@
       "types": "./physics/index.d.mts",
       "import": "./physics/index.mjs"
     },
+    "./extensions": {
+      "types": "./extensions/index.d.mts",
+      "import": "./extensions/index.mjs"
+    },
+    "./debug": {
+      "types": "./app/debug.d.mts",
+      "import": "./app/debug.mjs"
+    },
+    "./rays": {
+      "types": "./physics3/rays.d.mts",
+      "import": "./physics3/rays.mjs"
+    },
     "./physics3": {
       "types": "./physics3/index.d.mts",
       "import": "./physics3/index.mjs"
+    },
+    "./cloth": {
+      "types": "./cloth/index.d.mts",
+      "import": "./cloth/index.mjs"
+    },
+    "./ragdoll": {
+      "types": "./physics3/ragdoll.d.mts",
+      "import": "./physics3/ragdoll.mjs"
+    },
+    "./vehicle": {
+      "types": "./physics3/vehicle.d.mts",
+      "import": "./physics3/vehicle.mjs"
     },
     "./physics3.vey": "./physics3/physics3.vey",
     "./nav": {
       "types": "./nav/index.d.mts",
       "import": "./nav/index.mjs"
     },
+    "./behavior": {
+      "types": "./nav/behavior.d.mts",
+      "import": "./nav/behavior.mjs"
+    },
+    "./ecs": {
+      "types": "./ecs.d.mts",
+      "import": "./ecs.mjs"
+    },
+    "./crowd": {
+      "types": "./nav/crowd.d.mts",
+      "import": "./nav/crowd.mjs"
+    },
+    "./routes": {
+      "types": "./nav/routes.d.mts",
+      "import": "./nav/routes.mjs"
+    },
+    "./navmesh": {
+      "types": "./nav/navmesh.d.mts",
+      "import": "./nav/navmesh.mjs"
+    },
+    "./navmesh.vey": "./nav/navmesh.vey",
     "./nav.vey": "./nav/nav.vey",
     "./assets": {
       "types": "./assets/index.d.mts",
@@ -94,6 +159,18 @@
     "./motion": {
       "types": "./motion.d.mts",
       "import": "./motion.mjs"
+    },
+    "./locale": {
+      "types": "./locale.d.mts",
+      "import": "./locale.mjs"
+    },
+    "./input": {
+      "types": "./input.d.mts",
+      "import": "./input.mjs"
+    },
+    "./spatial": {
+      "types": "./audio/spatial.d.mts",
+      "import": "./audio/spatial.mjs"
     },
     "./audio": {
       "types": "./audio.d.mts",
@@ -137,6 +214,38 @@
     "./cli": {
       "types": "./cli/index.d.mts",
       "import": "./cli/index.mjs"
+    },
+    "./ui": {
+      "types": "./ui/index.d.mts",
+      "import": "./ui/index.mjs"
+    },
+    "./material": {
+      "types": "./material/index.d.mts",
+      "import": "./material/index.mjs"
+    },
+    "./rooms": {
+      "types": "./rooms/index.d.mts",
+      "import": "./rooms/index.mjs"
+    },
+    "./fbx": {
+      "types": "./fbx/index.d.mts",
+      "import": "./fbx/index.mjs"
+    },
+    "./compound": {
+      "types": "./physics3/compound.d.mts",
+      "import": "./physics3/compound.mjs"
+    },
+    "./coedit": {
+      "types": "./coedit/index.d.mts",
+      "import": "./coedit/index.mjs"
+    },
+    "./compute": {
+      "types": "./compute.d.mts",
+      "import": "./compute.mjs"
+    },
+    "./particles": {
+      "types": "./particles/index.d.mts",
+      "import": "./particles/index.mjs"
     }
   },
   "dependencies": {
@@ -165,6 +274,12 @@
     "transforms.mjs",
     "stage-layout.mjs",
     "stage-data.mjs",
+    "ecs.mjs",
+    "ecs.d.mts",
+    "locale.mjs",
+    "locale.d.mts",
+    "input.mjs",
+    "input.d.mts",
     "audio.mjs",
     "audio.d.mts",
     "audio",
@@ -188,13 +303,18 @@
     "kernels",
     "physics",
     "physics3",
+    "cloth",
     "nav",
     "assets",
+    "fbx",
     "play",
     "paint",
     "playtest",
     "prefabs",
+    "coedit",
+    "extensions",
     "rollback",
+    "rooms",
     "tiles",
     "lighting",
     "character",
@@ -202,6 +322,12 @@
     "island",
     "render",
     "mesh",
+    "compute.mjs",
+    "compute.d.mts",
+    "particles",
+    "splats",
+    "material",
+    "ui",
     "LICENSE",
     "README.md"
   ],

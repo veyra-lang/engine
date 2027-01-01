@@ -75,3 +75,16 @@ export function audioBank(
       clips: string[]
     }
   | undefined
+
+/** Applies per-event levels to newly scheduled effects and offline renders. */
+export interface SoundMixer extends SoundOutput {
+  setVolume(name: string, gain: number): void
+  mute(name: string, muted?: boolean): void
+  state(name: string): { gain: number; muted: boolean }
+  mix(cue: SoundCue): SoundCue | null
+  renderPCM(cues: Iterable<SoundCue>, frames: number): Int16Array
+}
+export function createMixer(
+  groups: Record<string, readonly string[]>,
+  output?: SoundOutput,
+): SoundMixer

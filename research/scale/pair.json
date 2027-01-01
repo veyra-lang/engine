@@ -1,0 +1,46 @@
+{
+  "browsers": [
+    "147.0.7727.15",
+    "26.4"
+  ],
+  "widths": [
+    1360,
+    1000,
+    768,
+    390,
+    320
+  ],
+  "result": [
+    {
+      "name": "chromium",
+      "linked": false,
+      "revisions": 11,
+      "identical": true,
+      "blockedUndo": true,
+      "merge": true,
+      "conflictChoices": 2
+    },
+    {
+      "name": "webkit",
+      "linked": false,
+      "revisions": 11,
+      "identical": true,
+      "blockedUndo": true,
+      "merge": true,
+      "conflictChoices": 2
+    },
+    {
+      "name": "cross-browser",
+      "linked": true,
+      "revisions": 11,
+      "identical": true,
+      "blockedUndo": true,
+      "merge": true,
+      "conflictChoices": 2
+    }
+  ],
+  "drag": true,
+  "disconnect": true,
+  "typedProjectReload": true,
+  "errors": []
+}

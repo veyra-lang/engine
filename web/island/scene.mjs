@@ -5,7 +5,6 @@ const clamp = (x, a, b) => Math.max(a, Math.min(x, b)),
   tau = 2 * Math.PI
 const point = new R.Vec3(),
   spot = new R.Vec3(),
-  raycaster = new R.Raycaster(),
   uv = new R.Vec2()
 const night = new R.RGB(0x567fc9),
   golden = new R.RGB(0xffab5a),
@@ -145,6 +144,8 @@ export function createScene(canvas, vm, { low = false, detail = false, quality =
   const shore = terrain(vm.a),
     library = geometrySet(shore.lighting),
     ocean = sea(shore.shore)
+  const raycaster = new R.Raycaster()
+  let prepared = false
   const fixed = new Instances(scene, library, true),
     moving = new Instances(scene, library, false)
   scene.add(shore.mesh, ocean.plane, ocean.sky)
@@ -275,6 +276,7 @@ export function createScene(canvas, vm, { low = false, detail = false, quality =
     const n = e.buildVillage()
     shore.sync()
     fixed.fill(a.part, 0, n)
+    prepared = false
     lamps.arrange(vm)
     oldRevision = s.revision
     gl.shadowMap.needsUpdate = true
@@ -452,7 +454,13 @@ export function createScene(canvas, vm, { low = false, detail = false, quality =
     if (!hit || hit.y < 0)
       hit = raycaster.ray.intersectPlane(new R.Plane(new R.Vec3(0, 1, 0), 0), point)
     let house = -1
-    if (select)
+    if (select) {
+      // Rebuild only on the first selection following a village edit.
+      // Painting the ground and walking do not need a village index.
+      if (!prepared) {
+        raycaster.prepare(fixed.pickable, false)
+        prepared = true
+      }
       for (const item of raycaster.intersectObjects(fixed.pickable, false)) {
         const owner = item.object.userData.owners[item.instanceId]
         if (owner >= 0) {
@@ -461,6 +469,7 @@ export function createScene(canvas, vm, { low = false, detail = false, quality =
         }
         if (item.distance >= (floorHit?.distance ?? 1e5)) break
       }
+    }
     if (!hit) return null
     const x = hit.x,
       z = hit.z,
@@ -478,6 +487,7 @@ export function createScene(canvas, vm, { low = false, detail = false, quality =
     }
   }
   function dispose() {
+    raycaster.clearIndex()
     display.dispose()
     lamps.dispose()
     post.dispose()

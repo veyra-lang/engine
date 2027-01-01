@@ -3,7 +3,7 @@
 Start with a PNG of a character on a transparent background. Pick a small one with the feet close to its bottom edge. Open [Orchard run](https://veyra-lang.github.io/engine/studio/index.html#orchard) and stop play.
 
 1. Select **Pip** in the scene tree. On a phone, open **Scene** first.
-2. In **Inspect** choose **Use PNG, GLB or glTF**, then choose the file button with the same label. Pick a local PNG. Pip keeps the same controls, jump height and collision box.
+2. In **Inspect** choose **Use PNG, GLB, glTF or FBX**, then choose the file button with the same label. Pick a local PNG. Pip keeps the same controls, jump height and collision box.
 3. Choose **Play** and run to the first light. If the feet appear above the ground, crop transparent padding from the image. Use **Artwork** and **Replace** to try the revised file.
 4. Choose **Export** and **Snapshot** for a PNG of this view, or **Play offline** for the game. Open the saved HTML file with the network disconnected. The character travels with the level.
 5. Choose **Editable scene** to keep building. **Restore original** in the inspector returns just the selected object to its built-in appearance.
@@ -16,7 +16,7 @@ Start with a PNG of a character on a transparent background. Pick a small one wi
 
 Open [Orchard run](https://veyra-lang.github.io/engine/studio/index.html#orchard) in the scene editor. You can try the built-in character without preparing any art.
 
-1. Select **Pip** and choose **Use PNG, GLB or glTF**, then **Try an animated hero**. A harbour tern appears with a canvas satchel, scarf and four movements.
+1. Select **Pip** and choose **Use PNG, GLB, glTF or FBX**, then **Try an animated hero**. A harbour tern appears with a canvas satchel, scarf and four movements.
 2. Select **Idle**, **Run** and **Air** in the preview. Use **Play** to start a paused preview. Drag the time slider to inspect a pose. **Turn** changes only the preview angle.
 3. Choose **Use as hero** and press **Play** in Studio. Move right with D or the on-screen arrows. Hold jump near the first gap. The bird switches from **Lookout** to **Run** on the ground and **Glide** in the air. Its collision box and jump rules match Pip's.
 4. Pause and move Studio's timeline back across the jump. The wings return to their earlier pose. Stop play, reopen **Edit animation** and try **Signal** as the default. The other movements stay assigned to running and jumping.
@@ -26,7 +26,7 @@ A clip is a set of movements stored in the model. A skeleton is a group of joint
 
 ## Place a model
 
-Open **Artwork** and choose **Import PNG, GLB or glTF**. You can also drop one file onto the canvas. A new item enters the scene as scenery. The player can walk through it. To give a platform a new surface, select the platform first and use **Apply to selection** on a file in **Artwork**.
+Open **Artwork** and choose **Import PNG, GLB, glTF or FBX**. You can also drop one file onto the canvas. A new item enters the scene as scenery. The player can walk through it. To give a platform a new surface, select the platform first and use **Apply to selection** on a file in **Artwork**.
 
 Studio preserves the original proportions. It fits the unrotated model inside the object's dimensions and applies the **Scale** multiplier. A scale of 1 uses the fitted size. A larger multiplier can extend beyond the collision box. Rotation keeps that size. The inspector uses degrees, from −360° to 360°, and accepts scales from 0.05 to 12.
 
@@ -65,7 +65,7 @@ The browser game and the editable archive preserve live animation. The Metal pla
 | Replace            | Update all objects that refer to this file. The inspector retains each object's rotation and scale. Animated files reconnect uniquely named clips if their order changes. Keep anonymous or repeated clip names at the same indices. |
 | Restore original   | Remove the appearance override on one object. Keep the file available.                                                                                                                                                               |
 | Remove file        | After confirmation, restore every attached object to its built-in appearance and remove the file from this scene. Undo can recover the change while it remains in history.                                                           |
-| Save original file | Retrieve the imported PNG or GLB bytes, including embedded metadata. A text glTF is available as the packed GLB.                                                                                                                     |
+| Save original file | Retrieve the imported PNG or GLB bytes, including embedded metadata. Text glTF and FBX are stored as GLB. Keep the input files separately.                                                                                                                     |
 
 A [linked component](prefabs.md) carries the artwork, clip selections and event bindings for its parts. Clip settings travel together with the artwork and fitting angles when you update another copy. A saved group carries the files its objects use. Pasting into another scene reuses matching artwork and gives unrelated files distinct IDs. Up to 20 groups fit in the list. Large groups may remain available only in the current tab. The editor warns you when a group could not be saved to browser storage. Download an editable scene before closing the tab.
 
@@ -77,7 +77,7 @@ For sprites, export a static, non-interlaced PNG with eight bits per channel. RG
 
 For models, export a self-contained glTF 2.0 file. A binary `.glb` stores its geometry and PNG textures in the binary chunk. In a text `.gltf`, embed every binary buffer and PNG image as base64 data. Studio packs that document into a GLB locally. A model referencing separate `.bin` files, external images or remote addresses is rejected.
 
-Triangulate the geometry and include a default scene containing all the joints and animated nodes. Studio supports a subset of [Khronos glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#animations). You can animate translation, rotation and scale using step, linear or cubic spline interpolation. Quaternion rotation follows the shortest arc for linear tracks. Each track needs strictly increasing non-negative timestamps in seconds, with bounds on the time accessor. Use up to two sets of four joint indices and weights per vertex. A vertex's positive weights must point at distinct joints and sum to one. Keep the joint order consistent with the inverse bind matrices. Morph targets, sparse accessors and compression extensions are unsupported.
+Triangulate the geometry and include a default scene containing all the joints and animated nodes. Studio supports a subset of [Khronos glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#animations). You can animate translation, rotation, scale and morph weights using step, linear or cubic spline interpolation. Quaternion rotation follows the shortest arc for linear tracks. Each track needs strictly increasing non-negative timestamps in seconds, with bounds on the time accessor. Use up to two sets of four joint indices and weights per vertex. A vertex's positive weights must point at distinct joints and sum to one. Keep the joint order consistent with the inverse bind matrices. Sparse accessors are supported with or without a base view. Omit compression extensions.
 
 The 3D view uses vertex colours, normals, tangents, the first two UV sets, base colour, metallic and roughness values, emission, normal and occlusion maps, alpha modes and double-sided materials. It accepts `KHR_materials_unlit` and `KHR_texture_transform`. External references, script fields and other extensions are rejected. The software view uses simpler lighting and displays a depth-tested projection. Transparent layers and surface reflections can look different there.
 
@@ -92,6 +92,7 @@ The 3D view uses vertex colours, normals, tangents, the first two UV sets, base 
 | Model metadata                           | 512 KiB after packing embedded resources. Up to 256 nodes and 32 hierarchy levels                                                 |
 | Text glTF                                | Up to 32 embedded buffers and 16 PNG images                                                                                       |
 | Skinning                                 | 16 skins per file, 128 joints per skin and 8 weights per vertex                                                                   |
+| Morph targets                            | Up to 32 targets per mesh and 1,048,576 sparse replacements per file, within the decoded geometry budget                           |
 | Animation                                | 32 clips of up to one hour, 512 channels and 65,536 keys per file                                                                 |
 | Placed model clips and held poses        | 64 objects, 160,000 vertices, 100,000 triangles, 4,096 nodes and joint transforms, 4,096 active tracks and 12 MiB of pose buffers |
 | All stored models                        | 300,000 vertices and 24 MiB of decoded geometry                                                                                   |
@@ -177,3 +178,58 @@ When you replace a file in your own tools, use `remapClip(node.clip, assetInfo(o
 ## Rebuild with local files
 
 In an exported project, `assets/skipper.png` is an editable copy. Keep the ID and extension when replacing a file there. The Node build reads the loose file first and falls back to the embedded copy when it is absent. Run `npm test` and `npm run build`, then open `dist/stage.json` in Studio for the merged result. A file you share may include embedded source metadata. Remove private metadata before import.
+
+## Blend two clips in a custom view
+
+For a decoded animated GLB, call `const pose = createPose(model)` from `@veyra-lang/engine/assets`. The call `pose.mix(0, 0.25, 1, 0.7, 0.4)` samples clip 0 at 0.25 seconds and clip 1 at 0.7 seconds. The second pose contributes 40 percent. The two clocks clamp independently. The result replaces the contents of the same position and normal arrays as `seek`.
+
+Compute the weight from the simulation tick when a transition must survive rewind. Translations and scales interpolate locally. Rotations take the short arc before applying the parent transforms and skinning the mesh once. Unanimated channels start at rest. A weight of zero or one gives the corresponding exact sample. `pose.blend` describes the second sample while inside the transition. Existing Studio clip switching and native frozen poses keep their previous behaviour.
+
+## Animate a mesh with morph targets
+
+An expression can change even while a joint is rotating. The importer accepts the position, normal and tangent displacement streams of [glTF morph targets](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#reference-morph-targets). Each primitive in one mesh must use the same number and order of targets. A tangent displacement has three components and preserves the original handedness. Animation tracks contain scalar weights in target order. A node's weights override the mesh defaults, which otherwise start at zero.
+
+Read `model.morphs` to find the node indices and rest weights in a decoded model. A model with targets can use `createPose` even without a clip. To drive the first expression by hand, use `const {node, weights} = model.morphs[0]`, then `pose.setMorph(node, weights.map((v,i) => i === 0 ? 0.7 : v))`. Supply one finite value from −1 to 1 for each target. This overrides that node's weights across seeks. Other nodes and bone tracks continue to move. Read a copy with `pose.morphWeights(node)` and resume the clip with `pose.setMorph(node, null)`. Calling `pose.rest()` clears all overrides.
+
+The player interpolates clip weights, applies overrides and deforms vertices in local space before skinning them. Samples reuse vertex buffers. Color and UV targets are outside this subset. A sparse view saves storage in the source file. Budget for dense displacements in the decoded model, including copies of a mesh on different nodes.
+
+## Transfer a motion between rigs
+
+Use `rigNodes(model)` to list names, original glTF node indices, parents and joint membership. A skin without clips can receive motion. The two skeletons need compatible joint axes and hierarchy. Each retargeted player owns its pose and keeps the destination geometry, scale, rest translations and inverse bind matrices.
+
+```js
+import { createRetargetedPose, rigNodes } from '@veyra-lang/engine/assets'
+
+console.table(rigNodes(avatar))
+const pose = createRetargetedPose(actor, avatar, {
+  links: [['Hip','Pelvis'], ['Upper','Arm'], ['Lower','Forearm'], ['End','Hand']],
+})
+pose.seek(0, 0.35)
+pose.setIK([{chain:['Arm','Forearm','Hand'], target:[0.8,1.1,0.1], pole:[0,0,1]}])
+console.log(pose.ikStatus)
+```
+
+Omit `links` to match unique nonempty names. In an explicit pair the source comes first. Use numeric indices to disambiguate names. Duplicate destinations, contradictory ancestry and maps with no usable motion fail at construction. Each sampled rotation is the destination rest rotation multiplied by the local change from the source rest rotation. The source clip indices and durations remain valid. The player skips unmapped nodes, scale, morph channels and non-root translations. A clip containing only skipped tracks gives the rest pose. To transfer displacement between scene roots, set `rootMotion` to a positive translation multiplier such as 1 or 0.5. It defaults to zero.
+
+## Keep a hand or foot in place
+
+Both `createPose` and `createRetargetedPose` accept up to eight two-bone constraints. Provide three consecutive nodes, a goal and a pole point that determines the bend plane. Positions use decoded model coordinates. Read them with `pose.nodePosition(index)`. Call `setIK` with the complete list whenever the goals change. Constraints persist through clip seeks and blends and run before skinning. Clear them with `setIK([])`. The `rest()` method clears these and manual morph overrides.
+
+Each status is `solved`, `clamped` for a goal outside the reach interval, `degenerate` for a zero-length segment, `unsupported` for a nonuniform, mirrored or matrix-authored parent chain, or `disabled` for zero weight. A weight below one blends towards the solution, so the tip may stop short. The solver preserves segment lengths and has no joint-angle limits. It processes chains in order, so put parent chains first and drive each joint only once.
+
+## Convert FBX in Studio
+
+Choose **Artwork**, set the FBX animation sampling rate and open a local .fbx file. Import uses a dedicated Worker with its own fixed memory limit and a 15-second timeout. An animated model opens in the clip inspector. Scrub through the clip, choose **Save GLB** for the converted file or apply it to the scene. The downloaded game needs only the normal GLB reader. Keep the FBX separately if you plan to change the source.
+
+```js
+import { convertFBX, importFBX } from '@veyra-lang/engine/fbx'
+
+const { glb, stats, warnings } = convertFBX(bytes, { sampleRate: 60 })
+const { asset } = importFBX(bytes, { id: 'prop', name: 'arm.fbx' })
+```
+
+Use one function per import. The first returns GLB bytes for a file or external tool. The second returns a compressed scene asset. Both synchronous functions accept an ArrayBuffer or Uint8Array. Use a Worker to keep an interactive editor responsive. The file reader uses [ufbx 0.25.0](https://github.com/ufbx/ufbx/tree/v0.25.0) compiled to WebAssembly without host imports. It reads binary and ASCII FBX. Coordinates are converted to right-handed Y-up metres. Meshes are triangulated and indexed by their full attributes. Polygons can be split by material. Normals, vertex colours, primary UVs and embedded base-colour PNGs are supported. External paths are never opened.
+
+The converter retains node transforms, linear or rigid skins, up to eight normalized influences per vertex and baked translation, rotation and scale tracks. A rigid fallback keeps unweighted vertices attached to the mesh node. Choose 30, 60 or 120 Hz to resample non-linear curves. More keys can improve motion accuracy and increase file size. Baked tracks use linear interpolation in glTF. Dual-quaternion weights and multiple skins on one mesh fail explicitly. FBX blend shapes, material animation and external images are outside this conversion. Inspect the warnings and exported poses when moving between tools. The native glTF morph support is independent.
+
+Input can be up to 10 MiB. Studio still enforces the regular 6 MiB output and 2 MiB packed scene budgets and limits on nodes, keys and skins. The 128 MiB WebAssembly ceiling includes the source, scratch and result. The host also holds the converted geometry. Each conversion gets a clean instance. Normal users do not need Zig or a native importer.

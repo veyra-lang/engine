@@ -1,0 +1,78 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "passes": [
+      {
+        "w": 96,
+        "h": 48,
+        "bad": 0,
+        "active": 2,
+        "bytes": 36864,
+        "separateBytes": 147456
+      },
+      {
+        "w": 501,
+        "h": 257,
+        "bad": 0,
+        "active": 2,
+        "bytes": 1030056,
+        "separateBytes": 4120224
+      },
+      {
+        "w": 512,
+        "h": 384,
+        "bad": 0,
+        "active": 2,
+        "bytes": 1572864,
+        "separateBytes": 6291456
+      },
+      {
+        "w": 96,
+        "h": 48,
+        "bad": 0,
+        "active": 2,
+        "bytes": 36864,
+        "separateBytes": 147456
+      }
+    ]
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "passes": [
+      {
+        "w": 96,
+        "h": 48,
+        "bad": 0,
+        "active": 2,
+        "bytes": 36864,
+        "separateBytes": 147456
+      },
+      {
+        "w": 501,
+        "h": 257,
+        "bad": 0,
+        "active": 2,
+        "bytes": 1030056,
+        "separateBytes": 4120224
+      },
+      {
+        "w": 512,
+        "h": 384,
+        "bad": 0,
+        "active": 2,
+        "bytes": 1572864,
+        "separateBytes": 6291456
+      },
+      {
+        "w": 96,
+        "h": 48,
+        "bad": 0,
+        "active": 2,
+        "bytes": 36864,
+        "separateBytes": 147456
+      }
+    ]
+  }
+]

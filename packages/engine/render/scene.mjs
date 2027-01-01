@@ -226,6 +226,7 @@ export class Scene extends Group {
     this.fog = null
     this.environment = null
     this.overrideMaterial = null
+    this.occlusion = null
   }
 }
 class Camera extends Node {
@@ -352,6 +353,7 @@ export class Instances extends Mesh {
   setMatrixAt(i, mat) {
     this.check(i)
     mat.toArray(this.instanceMatrix.array, i * 16)
+    this.instanceMatrix.edits++
     this.boundingSphere = null
     return this
   }

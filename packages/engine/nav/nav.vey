@@ -119,6 +119,11 @@ pub fn nvCellZ(i: int) -> real = nvTop + (real(i / nvWide) + .5) * nvSize
 pub fn nvOpen(i: int) -> bool =
     i >= 0 && i < nvWide * nvDeep && nvCost[i] > 0 && nvBusy[i] == 0
 
+// After a host edits the zero-copy weight or floor lanes directly.
+pub fn nvChanged() {
+    nvVersion += 1
+}
+
 pub fn nvSet(i: int, weight: int) -> bool {
     guard i >= 0 && i < nvWide * nvDeep && weight >= 0 && weight <= NV_WEIGHT else {
         return false
@@ -711,6 +716,41 @@ fn nvPull(from: int) {
     }
 }
 
+fn nvTrace(end: int) -> int {
+    // The cells of the way, from start to end.
+    var n = 1
+    var i = end
+    while nvFrom[i] >= 0 {
+        i = nvFrom[i]
+        n += 1
+    }
+    i = end
+    var k = n - 1
+    while k >= 0 {
+        nvTrail[k] = i
+        i = nvFrom[i]
+        k -= 1
+    }
+    return n
+}
+
+// Every visited tile along the solution, without projecting endpoints or
+// smoothing corners. IDs are row-major. Blocked endpoints do not snap.
+pub fn nvCellPath(start: int, goal: int) -> int {
+    nvPoints, nvTotal = 0, 0
+    nvLength = 0.0
+    nvFound = false
+    guard nvOpen(start) && nvOpen(goal) else {
+        return 0
+    }
+    if nvSolve(start, goal) != goal {
+        return 0
+    }
+    nvFound = true
+    nvTotal = nvG[goal]
+    return nvTrace(goal)
+}
+
 fn nvWalk(x0: real, z0: real, x1: real, z1: real, partly: bool) -> int {
     nvPoints, nvTotal = 0, 0
     nvFound = false
@@ -729,20 +769,7 @@ fn nvWalk(x0: real, z0: real, x1: real, z1: real, partly: bool) -> int {
         return 0
     }
     nvTotal = nvG[end]
-    // The cells of the way, from start to end.
-    var n = 1
-    var i = end
-    while nvFrom[i] >= 0 {
-        i = nvFrom[i]
-        n += 1
-    }
-    i = end
-    var k = n - 1
-    while k >= 0 {
-        nvTrail[k] = i
-        i = nvFrom[i]
-        k -= 1
-    }
+    let n = nvTrace(end)
     // The path begins and ends at the exact points where they are open.
     let inside = nvCell(x0, z0) == start
     let exact = nvFound && nvCell(x1, z1) == goal
@@ -850,31 +877,46 @@ pub fn nvFieldGoal(f: int, x: real, z: real) -> bool {
 // Has the grid changed since the last flood?
 pub fn nvFieldOld(f: int) -> bool = nvFieldOK(f) && nvFieldAt[f] != nvVersion
 
-// Returns the number of cells from which a goal can be reached.
-pub fn nvFieldFlood(f: int) -> int {
-    guard nvFieldOK(f) else {
-        return 0
-    }
+// A search owns the same heap as nvPath. Nothing touches the last
+// published field until completion. Keep the search and grid revision with
+// the caller, so yielding adds no buffers or globals to saved games.
+pub fn nvFloodBegin() -> int {
     nvSearch += 1
     nvHeaped, nvVisited = 0, 0
+    return nvSearch
+}
+
+// Seed in cell order to make equal-cost choices the same for every budget.
+pub fn nvFloodSeed(search: int, i: int) {
+    if search == nvSearch && nvVisited == 0 && nvOpen(i) {
+        nvReachCell(i, -1, 0, 0)
+    }
+}
+
+// Reuse the existing goals. A goal inside a closed door keeps its mark.
+pub fn nvFloodGather(search: int, f: int, start: int, end: int) {
+    if !nvFieldOK(f) || search != nvSearch || nvVisited != 0 {
+        return
+    }
     let base = f * NV_CELLS
-    for i in 0..NV_CELLS {
-        if i >= nvWide * nvDeep {
-            break
-        }
+    for i in max(0, start)..min(end, nvWide * nvDeep) {
         if nvAway[base + i] == 0 && nvOpen(i) {
             nvReachCell(i, -1, 0, 0)
-        } else if nvAway[base + i] != 0 {
-            nvAway[base + i] = -1
-            nvFlow[base + i] = -1
         }
     }
-    while nvHeaped > 0 {
+}
+
+// -1 means the shared heap or the map changed. 0 means more work.
+// 1 means all final costs are in nvG and can be published together.
+pub fn nvFloodAdvance(search: int, version: int, budget: int) -> int {
+    guard search == nvSearch && version == nvVersion && budget > 0 else {
+        return -1
+    }
+    let stop = nvVisited + min(budget, NV_CELLS)
+    while nvHeaped > 0 && nvVisited < stop {
         let i = nvPop()
         nvSeen[i] = nvSearch * 2 + 1
         nvVisited += 1
-        nvAway[base + i] = nvG[i]
-        nvFlow[base + i] = nvFrom[i]
         let cx = i % nvWide
         let cz = i / nvWide
         for d in 0..(nvDiagonal == 0 ? 4 : 8) {
@@ -885,8 +927,38 @@ pub fn nvFieldFlood(f: int) -> int {
             }
         }
     }
+    return nvHeaped == 0 ? 1 : 0
+}
+
+pub fn nvFloodPublish(search: int, version: int, f: int, replace: bool) -> int {
+    guard nvFieldOK(f) && search == nvSearch &&
+        version == nvVersion && nvHeaped == 0 else {
+        return -1
+    }
+    let base = f * NV_CELLS
+    let done = nvSearch * 2 + 1
+    for i in 0..(nvWide * nvDeep) {
+        if nvSeen[i] == done {
+            nvAway[base + i] = nvG[i]
+            nvFlow[base + i] = nvFrom[i]
+        } else if replace || nvAway[base + i] != 0 {
+            nvAway[base + i] = -1
+            nvFlow[base + i] = -1
+        }
+    }
     nvFieldAt[f] = nvVersion
     return nvVisited
+}
+
+// Returns the number of cells from which a goal can be reached.
+pub fn nvFieldFlood(f: int) -> int {
+    guard nvFieldOK(f) else {
+        return 0
+    }
+    let search = nvFloodBegin()
+    nvFloodGather(search, f, 0, nvWide * nvDeep)
+    nvFloodAdvance(search, nvVersion, NV_CELLS)
+    return nvFloodPublish(search, nvVersion, f, false)
 }
 
 fn nvHead(x: real, z: real) -> bool {

@@ -19,6 +19,7 @@ typedef struct {
     int style, asset;
     const char *text;
     float xy[128];
+    vg_sheet sheet;
 } Layer;
 typedef struct {
     int index, digits;

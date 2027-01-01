@@ -1,6 +1,7 @@
 import { readFileSync as read, writeFileSync as write, existsSync } from 'node:fs'
 import { createCompiler } from '@veyra-lang/veyra/compiler'
 import { fileURLToPath } from 'node:url'
+import { packModule } from './lib/module-blocks.mjs'
 import { directory } from './directory.mjs'
 const compiler = createCompiler(
   read(fileURLToPath(import.meta.resolve('@veyra-lang/veyra/veyrac.wasm'))),
@@ -29,7 +30,7 @@ const source =
   JSON.stringify(logic) +
   '\n' +
   'export const bytecode = ' +
-  JSON.stringify(Buffer.from(packed).toString('base64')) +
+  JSON.stringify(packModule(packed)) +
   '\n'
 const target = new URL('source.mjs', root)
 if (process.argv.includes('--check')) {

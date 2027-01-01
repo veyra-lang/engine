@@ -82,6 +82,15 @@ declare const saved: unique symbol
 export interface NavSnapshot {
   readonly [saved]: true
 }
+export type FlowStatus = 'pending' | 'done' | 'stale' | 'cancelled'
+export interface FlowTask {
+  readonly status: FlowStatus
+  /** Settled cells, excluding the initial goal scan. */
+  readonly visited: number
+  /** Up to 262144 cells per call. A final linear pass publishes the result. */
+  step(budget?: number): FlowStatus
+  cancel(): void
+}
 export interface Nav {
   readonly vm: VM
   /** Zero-copy arrays with one entry per cell. */
@@ -110,12 +119,19 @@ export interface Nav {
   /** Is the straight line between two places free? */
   see(from: Point, to: Point): boolean
   /** The cheapest path, or null. */
+  /** Every cell in a route including both endpoints. No snapping or corner smoothing. */
+  cellPath(from: number, to: number): Int32Array | null
   path(from: Point, to: Point): NavPath | null
   /** Like `path`, but without a way it leads to the closest reachable cell. */
   approach(from: Point, to: Point): NavPath | null
   block(obstacle: Obstacle): number
   move(id: number, position: Point, turn?: Pick<Obstacle, 'rotation' | 'yaw'>): boolean
   unblock(id: number): void
+  /** Notify searches and fields after editing the weight or floor arrays directly. */
+  changed(): void
+  /** Spread new goals, or refresh existing goals if omitted. The old field stays readable.
+   * One active search per grid. A new search, restore or map edit makes this one stale. */
+  planFlow(field: number, goals?: Iterable<Point>): FlowTask
   /** Point a flow field at its goals. Returns the number of cells that reach one. */
   flow(field: number, goals: Iterable<Point>): number
   /** Renew a field if the grid changed. Returns true if it did. */

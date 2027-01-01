@@ -1,3 +1,4 @@
+import { moduleBytes } from '../app/binary.mjs'
 import { instantiate } from '@veyra-lang/veyra'
 import { loadState, saveState, stateHash, stateParts } from '../app/state.mjs'
 import { navKernel } from './source.mjs'
@@ -62,6 +63,69 @@ export function bindNav(vm) {
       length: get('nvLength'),
       visited: get('nvVisited'),
     }
+  }
+  let generation = 0
+  // Consume and validate the iterable before touching the current goals or
+  // claiming the shared heap. A bad last point must not destroy a live field.
+  function targets(goals) {
+    const cells = new Set()
+    const version = nav.version
+    for (const goal of goals) {
+      const i = e.nvNear(...point(goal, 'goal'))
+      if (i >= 0) cells.add(i)
+    }
+    if (version !== nav.version) throw Error('The grid changed while reading goals.')
+    return [...cells].sort((a, b) => a - b)
+  }
+  function planFlow(field, goals) {
+    slot(field)
+    if (!e.nvFloodBegin) throw Error('Rebuild the navigation module to schedule a field.')
+    const fresh = goals !== undefined
+    const seeds = fresh ? targets(goals) : null
+    const size = seeds ? seeds.length : nav.width * nav.depth
+    const version = nav.version,
+      search = e.nvFloodBegin(),
+      token = ++generation
+    let status = 'pending',
+      cursor = 0,
+      visited = 0
+    function current() {
+      if (
+        status === 'pending' &&
+        (generation !== token || version !== nav.version || search !== get('nvSearch'))
+      )
+        status = 'stale'
+      return status
+    }
+    return Object.freeze({
+      get status() {
+        return current()
+      },
+      get visited() {
+        return visited
+      },
+      cancel() {
+        if (current() === 'pending') status = 'cancelled'
+      },
+      step(budget = 2048) {
+        integer(budget, 'budget', 1, 262144)
+        if (current() !== 'pending') return status
+        if (cursor < size) {
+          const end = Math.min(cursor + budget, size)
+          if (seeds) for (let i = cursor; i < end; i++) e.nvFloodSeed(search, seeds[i])
+          else e.nvFloodGather(search, field, cursor, end)
+          budget -= end - cursor
+          cursor = end
+          if (!budget) return status
+        }
+        const result = e.nvFloodAdvance(search, version, budget)
+        visited = get('nvVisited')
+        if (result < 0) status = 'stale'
+        else if (result > 0)
+          status = e.nvFloodPublish(search, version, field, fresh ? 1 : 0) < 0 ? 'stale' : 'done'
+        return status
+      },
+    })
   }
   const nav = {
     vm,
@@ -158,6 +222,11 @@ export function bindNav(vm) {
       return keep ? e.nvKeep(...point(keep, 'keep')) : open
     },
     see: (from, to) => !!e.nvSee(...point(from, 'from'), ...point(to, 'to')),
+    cellPath(from, to) {
+      const last = nav.width * nav.depth - 1
+      const count = e.nvCellPath(integer(from, 'from', 0, last), integer(to, 'to', 0, last))
+      return count ? a.nvTrail.slice(0, count) : null
+    },
     path: (from, to) => walk(e.nvPath, from, to),
     approach: (from, to) => walk(e.nvApproach, from, to),
     block({ position, size, radius, rotation, yaw }) {
@@ -187,12 +256,27 @@ export function bindNav(vm) {
     unblock(id) {
       if (!e.nvUnblock(id)) throw RangeError('Obstacle ' + id + ' does not exist.')
     },
+    changed() {
+      if (e.nvChanged) e.nvChanged()
+      else e.nvVersion.value++
+    },
+    planFlow,
     /** Point a field at one or more goals. Returns the number of cells that reach one. */
     flow(field, goals) {
       slot(field)
-      e.nvFieldClear(field)
-      for (const goal of goals) e.nvFieldGoal(field, ...point(goal, 'goal'))
-      return e.nvFieldFlood(field)
+      if (goals === undefined) throw TypeError('Expected an iterable of goals.')
+      if (!e.nvFloodBegin) {
+        // Games compiled before sliced searches still support the original API.
+        const points = Array.from(goals, p => point(p, 'goal'))
+        e.nvFieldClear(field)
+        for (const [x, z] of points) e.nvFieldGoal(field, x, z)
+        return e.nvFieldFlood(field)
+      }
+      const job = planFlow(field, goals)
+      while (job.step(262144) === 'pending') {
+        // At the maximum capacity the goals and the traversal may take two passes.
+      }
+      return job.visited
     },
     /** Spread the same goals again after the grid changed. */
     refresh(field) {
@@ -209,7 +293,10 @@ export function bindNav(vm) {
       }
     },
     snapshot: () => saveState(parts),
-    restore: saved => loadState(parts, saved),
+    restore(saved) {
+      loadState(parts, saved)
+      generation++
+    },
   }
   return nav
 }
@@ -224,7 +311,7 @@ export const readyNavLimits = Object.freeze({
 let module
 /** A ready grid for JavaScript games. Needs no compiler, also in a browser. */
 export function createNav(options) {
-  module ??= new WebAssembly.Module(Uint8Array.from(atob(bytes), c => c.charCodeAt(0)))
+  module ??= new WebAssembly.Module(moduleBytes(bytes))
   const nav = bindNav(instantiate(module))
   nav.reset(options)
   return nav

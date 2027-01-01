@@ -46,7 +46,14 @@ static void background2(const DrawContext *canvas, const vg_frame *f) {
         }
     }
 }
-static void shape2(const DrawContext *canvas, const vg_shape *s, const Layer *l) {
+static int spriteCoord(const vg_slice *axis, double x) {
+    int k = x < axis->dst[1] ? 0 : x < axis->dst[2] ? 1 : 2;
+    double size = axis->dst[k + 1] - axis->dst[k];
+    double t = size > 0 ? (x - axis->dst[k]) / size : 0;
+    double at = axis->src[k] + t * (axis->src[k + 1] - axis->src[k]);
+    return (int)fmax(axis->src[0], fmin(axis->src[3] - 1, at));
+}
+static void shape2(const DrawContext *canvas, const vg_shape *s, const Layer *l, int tick) {
     if (s->alpha <= 0 || fabs(s->x) > 1e8 || fabs(s->y) > 1e8 || !isfinite(s->angle) ||
         (l->kind == 3 && (fabs(s->x2) > 1e8 || fabs(s->y2) > 1e8)))
         return;
@@ -77,6 +84,12 @@ static void shape2(const DrawContext *canvas, const vg_shape *s, const Layer *l)
         return;
     if (l->kind == 8 && (!(hw > 0) || !(hh > 0) || l->asset < 0 || l->asset >= IMAGE_COUNT))
         return;
+    vg_slice sx, sy;
+    const Image *art = NULL;
+    if (l->kind == 8) {
+        art = textures + l->asset;
+        vg_sprite_layout(&l->sheet, tick, s, art->width, art->height, &sx, &sy);
+    }
     float pad = 2 + stroke + glow * 1.7f + shadow;
     float rx = l->kind < 2 ? r : l->kind == 3 ? hw : fabsf(hw * cs) + fabsf(hh * sn);
     float ry = l->kind < 2 ? r : l->kind == 3 ? hw : fabsf(hw * sn) + fabsf(hh * cs);
@@ -92,8 +105,10 @@ static void shape2(const DrawContext *canvas, const vg_shape *s, const Layer *l)
             if (l->kind == 8) {
                 if (fabsf(u) > hw || fabsf(v) > hh)
                     continue;
+                const int tx = spriteCoord(&sx, s->width * (.5 + u / (2 * hw)));
+                const int ty = spriteCoord(&sy, s->height * (.5 + v / (2 * hh)));
                 float opacity;
-                tint = sample(canvas, l->asset, .5f + u / (2 * hw), .5f + v / (2 * hh), &opacity);
+                tint = sample(canvas, l->asset, (tx + .5f) / art->width, (ty + .5f) / art->height, &opacity);
                 dot2(canvas, i, j, tint, alpha * opacity);
                 continue;
             }
@@ -143,7 +158,7 @@ static void paint(const DrawContext *canvas, const vg_frame *f) {
     for (int k = 0; k < f->shapeCount; k++) {
         const vg_shape *s = f->shapes + k;
         if (s->layer >= 0 && s->layer < LAYER_COUNT)
-            shape2(canvas, s, layers + s->layer);
+            shape2(canvas, s, layers + s->layer, f->tick);
     }
     for (int k = 0; k < f->eventCount; k++) {
         const vg_event *e = f->events + k;
@@ -161,7 +176,7 @@ static void paint(const DrawContext *canvas, const vg_frame *f) {
                              .y = e->y + sinf(th) * r,
                              .radius = fx->kind == 2 ? 4 + 36 * a : (1 - a) * 3 + .6,
                              .strokeWidth = 2};
-            shape2(canvas, &item, &brush);
+            shape2(canvas, &item, &brush, f->tick);
         }
     }
 }

@@ -488,3 +488,16 @@
     background-image: none;
   }
 }
+.fbxRate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.fbxRate select {
+  min-height: 36px;
+  min-width: 88px;
+  max-width: 100%;
+}

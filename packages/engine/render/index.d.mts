@@ -716,7 +716,41 @@ export class Node extends Resource {
   clone(recursive?: boolean): this
 }
 export class Group extends Node {}
+export interface StaticBatch {
+  readonly group: Group
+  readonly stats: Readonly<{ meshes: number; batches: number; matrixBytes: number }>
+  /** Recover the original mesh from a ray hit on the batch. */
+  source(hit: Hit): Mesh | null
+  /** Replace the snapshot after edits, preserving group identity. */
+  rebuild(): this
+  /** Release instance buffers. The source still owns its materials and geometry. */
+  dispose(): void
+}
+export function batchMeshes(
+  root: Node,
+  options?: { cellSize?: number; maxInstances?: number; mergeColors?: boolean },
+): StaticBatch
+export class LOD extends Group {
+  constructor(hysteresis?: number)
+  readonly isLOD: true
+  readonly levels: readonly number[]
+  readonly level: number
+  readonly hysteresis: number
+  addLevel(node: Node, distance?: number): this
+  update(camera: Camera): number
+}
+/** Conservative main-camera occlusion. Register up to 32 solid box meshes. */
+export class OcclusionCuller {
+  enabled: boolean
+  readonly active: number
+  readonly culled: number
+  readonly size: number
+  add(mesh: Mesh): this
+  remove(mesh: Mesh): boolean
+  clear(): void
+}
 export class Scene extends Group {
+  occlusion: OcclusionCuller | null
   background: RGB | null
   fog: Fog | FogExp2 | null
   overrideMaterial: Paint | null
@@ -853,6 +887,13 @@ export type Hit = {
   uv1?: Vec2
 }
 export class Raycaster {
+  /** Use bounded acceleration for repeated picks. False selects linear traversal. */
+  indexed: boolean
+  /** Bytes retained in index buffers. Does not include source geometry. */
+  readonly indexBytes: number
+  /** Build eligible trees before interaction. Optional for repeated queries. */
+  prepare(roots: Node | readonly Node[], recursive?: boolean): this
+  clearIndex(): this
   constructor(origin?: Vec3, direction?: Vec3, near?: number, far?: number)
   ray: Ray
   layers: Layers
@@ -863,7 +904,28 @@ export class Raycaster {
   intersectObject(node: Node, recursive?: boolean, hits?: Hit[]): Hit[]
   intersectObjects(nodes: Node[], recursive?: boolean, hits?: Hit[]): Hit[]
 }
+export interface TimingSummary {
+  count: number
+  median: number
+  p95: number
+  max: number
+}
+/** Rolling CPU phases and optional asynchronous GPU pass durations in milliseconds. */
+export class FrameProfiler {
+  constructor(capacity?: number, clock?: () => number)
+  readonly capacity: number
+  readonly count: number
+  readonly latest: number
+  begin(): number
+  mark(phase: string): void
+  end(): number
+  recordGPU(id: number, milliseconds: number): boolean
+  sample(id?: number): ({ cpu: number; gpu?: number } & Record<string, number | undefined>) | null
+  summary(): Partial<Record<string, TimingSummary>>
+  reset(): void
+}
 export interface RendererOptions extends WebGLContextAttributes {
+  profile?: FrameProfiler
   canvas?: HTMLCanvasElement | OffscreenCanvas
   context?: WebGL2RenderingContext
   onLost?: (renderer: Renderer) => void
@@ -880,6 +942,7 @@ export interface FrameStatistics {
 }
 export class Renderer {
   constructor(options?: RendererOptions)
+  readonly profile?: FrameProfiler
   readonly domElement: HTMLCanvasElement | OffscreenCanvas
   readonly lost: boolean
   autoClear: boolean
@@ -968,3 +1031,42 @@ export class DisplayQuality {
 }
 
 export * from './surface.mjs'
+
+export interface PassTarget {
+  scale?: number
+  depth?: boolean | 'texture'
+  samples?: 0 | 2 | 4 | 8
+  format?: 'red' | 'rg' | 'rgba'
+  type?: 'byte' | 'half' | 'float'
+  filter?: 'linear' | 'nearest'
+  colorSpace?: 'linear' | 'srgb'
+}
+export interface RenderPass<Data = undefined> {
+  name: string
+  reads?: readonly string[]
+  target?: PassTarget
+  draw(context: {
+    renderer: Renderer
+    textures: Readonly<Record<string, Texture>>
+    depths: Readonly<Record<string, DepthTexture | undefined>>
+    output: Target | null
+    width: number
+    height: number
+    data: Data
+  }): void
+}
+export interface RenderPlan {
+  passes: { name: string; reads: string[]; slot: number }[]
+  skipped: string[]
+  targets: number
+  bytes: number
+  separateBytes: number
+  sizes: { w: number; h: number; bytes: number }[]
+}
+export class RenderGraph<Data = undefined> {
+  constructor(passes: readonly RenderPass<Data>[], options?: { output?: string; maxBytes?: number })
+  readonly bytes: number
+  describe(width: number, height: number): RenderPlan
+  render(renderer: Renderer, ...args: undefined extends Data ? [data?: Data] : [data: Data]): void
+  dispose(): void
+}

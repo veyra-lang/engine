@@ -1,0 +1,114 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "width": 1440,
+    "tick": 45,
+    "result": "300 points · 0.52 s · 0 falls",
+    "score": 300,
+    "checks": [
+      {
+        "field": "lights",
+        "test": ">=",
+        "value": 1
+      },
+      {
+        "field": "score",
+        "test": "==",
+        "value": 100
+      }
+    ],
+    "frames": [
+      0,
+      96,
+      552,
+      606,
+      660
+    ],
+    "replayed": true
+  },
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "width": 320,
+    "tick": 45,
+    "result": "300 points · 0.45 s · 0 falls",
+    "score": 300,
+    "checks": [
+      {
+        "field": "lights",
+        "test": ">=",
+        "value": 1
+      },
+      {
+        "field": "score",
+        "test": "==",
+        "value": 100
+      }
+    ],
+    "frames": [
+      0,
+      96,
+      552,
+      606,
+      660
+    ],
+    "replayed": true
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "width": 1440,
+    "tick": 45,
+    "result": "300 points · 0.42 s · 0 falls",
+    "score": 300,
+    "checks": [
+      {
+        "field": "lights",
+        "test": ">=",
+        "value": 1
+      },
+      {
+        "field": "score",
+        "test": "==",
+        "value": 100
+      }
+    ],
+    "frames": [
+      0,
+      96,
+      552,
+      606,
+      660
+    ],
+    "replayed": true
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "width": 320,
+    "tick": 45,
+    "result": "300 points · 0.44 s · 0 falls",
+    "score": 300,
+    "checks": [
+      {
+        "field": "lights",
+        "test": ">=",
+        "value": 1
+      },
+      {
+        "field": "score",
+        "test": "==",
+        "value": 100
+      }
+    ],
+    "frames": [
+      0,
+      96,
+      552,
+      606,
+      660
+    ],
+    "replayed": true
+  }
+]

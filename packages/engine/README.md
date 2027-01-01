@@ -12,6 +12,18 @@ The [project chooser](https://veyra-lang.github.io/engine/studio/start.html) run
 - [Connect fields to drawing layers](https://veyra-lang.github.io/engine/guide/game-drawing.html)
 - [Test a change against recorded inputs](https://veyra-lang.github.io/engine/guide/compare.html)
 
+## Scale a scene
+
+Import `batchMeshes`, `LOD` and `Raycaster` from `@veyra-lang/engine/render`. Use `openRenderer` from `@veyra-lang/engine/render/device` for an opt-in WebGPU surface with WebGL 2 fallback. See [the rendering guide](../../manual/rendering.md) for supported materials, buffer lifetimes and picking after edits.
+
+Use `nav.planFlow(field, goals)` from a grid to spread a large search over several ticks. For local avoidance use `createCrowd` from `@veyra-lang/engine/crowd`. That module includes its own navigation grid. [Compare the two movement APIs](../../manual/nav.md).
+
+Use `createRayIndex(world)` from `@veyra-lang/engine/rays` to run many physics queries over one captured world. Pass six floats per ray to `index.scan` and reuse a caller-owned output of nine floats per result. Refresh the index after movement or a restore. An occasional ray can use `world.ray` directly. See [the physics guide](../../manual/physics3.md) for compound bodies, vehicles, high-speed contacts and optional triangle surfaces.
+
+Attach `createEmitter(renderer, settings).node` to a scene for an effect simulated with WebGPU or WebAssembly. Keep the emitter so you can step it at 120 Hz, sample a slice and release it. The [particle example](../../examples/garden/README.md) includes JSON presets and an offline page.
+
+The [shared scene API](../../manual/prefabs.md) uses `@veyra-lang/engine/coedit` for atomic property changes with per-editor undo. For actual multiplayer matches, `@veyra-lang/engine/rooms` queues authenticated player inputs under a server-owned simulation. The sample servers are for local use.
+
 ## Replay a level
 
 ```js

@@ -16,6 +16,9 @@ xcrun --sdk iphonesimulator clang -target "$target" \
   -framework Foundation -framework CoreGraphics -framework UIKit -framework QuartzCore \
   -lm -o "$out/Game"
 cp Info.plist Native/art.bin Native/profile.json "$out/"
+# Match the Xcode target's phone and tablet families. This standalone
+# clang build does not have Xcode's Info.plist processing step.
+plutil -insert UIDeviceFamily -json '[1,2]' "$out/Info.plist"
 plutil -lint "$out/Info.plist"
 codesign --force --sign - "$out"
 codesign --verify --strict "$out"

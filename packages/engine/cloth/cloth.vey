@@ -1,0 +1,321 @@
+// Fixed-step XPBD grid. Each spring carries its own multiplier through
+// solver iterations. It is reset at the next substep. Y points up.
+const CL_POINTS = 4096
+const CL_LINKS = CL_POINTS * 6
+const CL_BALLS = 16
+
+field clPoint[CL_POINTS] {
+    x: real, y: real, z: real,
+    px: real, py: real, pz: real,
+    vx: real, vy: real, vz: real, im: real,
+    fx: real, fy: real, fz: real
+}
+field clLink[CL_LINKS] {
+    a: int, b: int, kind: int, rest: real, multiplier: real
+}
+field clBall[CL_BALLS] { x: real, y: real, z: real, radius: real }
+
+state clColumns = 0
+state clRows = 0
+state clCount = 0
+state clEdges = 0
+state clTick = 0
+state clRate = 60
+state clSteps = 2
+state clIterations = 5
+state clDrag = 1.0
+state clGravityX = 0.0
+state clGravityY = -9.81
+state clGravityZ = 0.0
+state clFloor = -1000000.0
+state clMassInv = 0.0
+state clStretch = .000001
+state clShear = .000005
+state clBend = .0005
+state clSpheres = 0
+
+fn clValid(v: real) -> bool = abs(v) <= 10000.0
+
+fn clXYZ(x: real, y: real, z: real) -> bool = clValid(x) && clValid(y) && clValid(z)
+
+fn clBetween(i: int, j: int, kind: int, rest: real) {
+    clLink[clEdges].a = i
+    clLink[clEdges].b = j
+    clLink[clEdges].kind = kind
+    clLink[clEdges].rest = rest
+    clLink[clEdges].multiplier = 0.0
+    clEdges += 1
+}
+
+fn clPlace(i: int, x: real, y: real, z: real) {
+    clPoint[i].x = x
+    clPoint[i].y = y
+    clPoint[i].z = z
+    clPoint[i].px = x
+    clPoint[i].py = y
+    clPoint[i].pz = z
+    clPoint[i].vx = 0.0
+    clPoint[i].vy = 0.0
+    clPoint[i].vz = 0.0
+}
+// Initially along +X and either -Y (hanging) or +Z (horizontal).
+pub fn clReset(cols: int, rows: int, x: real, y: real, z: real, width: real,
+    height: real, mass: real, horizontal: bool) -> bool {
+    guard cols >= 2 && cols <= 512 && rows >= 2 && rows <= 512 &&
+        cols * rows <= CL_POINTS && clXYZ(x, y, z) && width >= .01 && width <= 1000.0 &&
+        height >= .01 && height <= 1000.0 && mass >= .001 && mass <= 10000.0 else {
+        return false
+    }
+    let previous = clEdges
+    for i in 0..clCount {
+        if i >= rows * cols {
+            clPlace(i, 0.0, 0.0, 0.0)
+            clPoint[i].im = 0.0
+            clPoint[i].fx = 0.0
+            clPoint[i].fy = 0.0
+            clPoint[i].fz = 0.0
+        }
+    }
+    clColumns, clRows = cols, rows
+    clCount = rows * cols
+    clMassInv = real(clCount) / mass
+    clEdges, clTick = 0, 0
+    clFloor = -1000000.0
+    clSpheres = 0
+    each ball in clBall {
+        ball.x = 0.0
+        ball.y = 0.0
+        ball.z = 0.0
+        ball.radius = 0.0
+    }
+    let dx = width / real(cols - 1)
+    let dy = height / real(rows - 1)
+    let diagonal = sqrt(dx * dx + dy * dy)
+    for r in 0..rows {
+        for c in 0..cols {
+            let i = r * cols + c
+            let d = real(r) * dy
+            clPlace(i, x + real(c) * dx, y -
+                    (horizontal ? 0.0 : d), z + (horizontal ? d : 0.0))
+            clPoint[i].im = clMassInv
+            clPoint[i].fx = 0.0
+            clPoint[i].fy = 0.0
+            clPoint[i].fz = 0.0
+            if c > 0 {
+                clBetween(i - 1, i, 0, dx)
+            }
+            if r > 0 {
+                clBetween(i - cols, i, 0, dy)
+            }
+            if c > 0 && r > 0 {
+                clBetween(i - cols - 1, i, 1, diagonal)
+                clBetween(i - cols, i - 1, 1, diagonal)
+            }
+            if c > 1 {
+                clBetween(i - 2, i, 2, dx * 2.0)
+            }
+            if r > 1 {
+                clBetween(i - 2 * cols, i, 2, dy * 2.0)
+            }
+        }
+    }
+    var unused = clEdges
+    while unused < previous {
+        clLink[unused].a = 0
+        clLink[unused].b = 0
+        clLink[unused].kind = 0
+        clLink[unused].rest = 0.0
+        clLink[unused].multiplier = 0.0
+        unused += 1
+    }
+    return true
+}
+
+pub fn clConfigure(hz: int, steps: int, iterations: int, drag: real,
+    stretch: real, shear: real, bend: real) -> bool {
+    guard hz >= 10 && hz <= 480 && steps >= 1 && steps <= 16 &&
+        iterations >= 1 && iterations <= 64 && drag >= 0.0 && drag <= 500.0 &&
+        stretch >= 0.0 && stretch <= 100.0 && shear >= 0.0 && shear <= 100.0 &&
+        bend >= 0.0 && bend <= 100.0 else {
+        return false
+    }
+    clRate, clSteps = hz, steps
+    clIterations = iterations
+    clDrag = drag
+    clStretch = stretch
+    clShear = shear
+    clBend = bend
+    return true
+}
+
+pub fn clAcceleration(x: real, y: real, z: real) -> bool {
+    guard clXYZ(x, y, z) else {
+        return false
+    }
+    clGravityX = x
+    clGravityY = y
+    clGravityZ = z
+    return true
+}
+
+pub fn clPin(i: int, x: real, y: real, z: real) -> bool {
+    guard i >= 0 && i < clCount && clXYZ(x, y, z) else {
+        return false
+    }
+    clPoint[i].im = 0.0
+    clPlace(i, x, y, z)
+    return true
+}
+
+pub fn clRelease(i: int) -> bool {
+    guard i >= 0 && i < clCount else {
+        return false
+    }
+    clPoint[i].im = clMassInv
+    return true
+}
+
+pub fn clLoad(i: int, x: real, y: real, z: real) -> bool {
+    guard i >= 0 && i < clCount && clXYZ(x, y, z) else {
+        return false
+    }
+    clPoint[i].fx = x
+    clPoint[i].fy = y
+    clPoint[i].fz = z
+    return true
+}
+
+pub fn clSphere(i: int, x: real, y: real, z: real, radius: real) -> bool {
+    guard i >= 0 && i < CL_BALLS && clXYZ(x, y, z) &&
+        radius >= 0.0 && radius <= 1000.0 else {
+        return false
+    }
+    clBall[i].x = x
+    clBall[i].y = y
+    clBall[i].z = z
+    clBall[i].radius = radius
+    clSpheres = max(clSpheres, i + 1)
+    while clSpheres > 0 && clBall[clSpheres - 1].radius == 0.0 {
+        clSpheres -= 1
+    }
+    return true
+}
+
+pub fn clGround(y: real) -> bool {
+    guard clValid(y) || y == -1000000.0 else {
+        return false
+    }
+    clFloor = y
+    return true
+}
+
+fn clIntegrate(dt: real) {
+    let retain = 1.0 / (1.0 + dt * clDrag)
+    for i in 0..clCount {
+        let w = clPoint[i].im
+        if w == 0.0 {
+            continue
+        }
+        clPoint[i].px = clPoint[i].x
+        clPoint[i].py = clPoint[i].y
+        clPoint[i].pz = clPoint[i].z
+        clPoint[i].x += dt * (retain * clPoint[i].vx +
+                dt * (clGravityX + w * clPoint[i].fx))
+        clPoint[i].y += dt * (retain * clPoint[i].vy +
+                dt * (clGravityY + w * clPoint[i].fy))
+        clPoint[i].z += dt * (retain * clPoint[i].vz +
+                dt * (clGravityZ + w * clPoint[i].fz))
+    }
+    for j in 0..clEdges {
+        clLink[j].multiplier = 0.0
+    }
+}
+
+fn clSolve(e: int, scale: real) {
+    let a = clLink[e].a
+    let b = clLink[e].b
+    let wa = clPoint[a].im
+    let wb = clPoint[b].im
+    if wa + wb == 0.0 {
+        return
+    }
+    let x = clPoint[b].x - clPoint[a].x
+    let y = clPoint[b].y - clPoint[a].y
+    let z = clPoint[b].z - clPoint[a].z
+    let d2 = x * x + y * y + z * z
+    if d2 < .00000000000001 {
+        return
+    }
+    let length = sqrt(d2)
+    let kind = clLink[e].kind
+    let softness = kind == 0 ? clStretch : (kind == 1 ? clShear : clBend)
+    let alpha = softness * scale
+    let change = (clLink[e].rest - length -
+            alpha * clLink[e].multiplier) / (wa + wb + alpha)
+    clLink[e].multiplier += change
+    let factor = change / length
+    let left = wa * factor
+    let right = wb * factor
+    clPoint[a].x -= left * x
+    clPoint[a].y -= left * y
+    clPoint[a].z -= left * z
+    clPoint[b].x += right * x
+    clPoint[b].y += right * y
+    clPoint[b].z += right * z
+}
+
+fn clCollide() {
+    if clFloor == -1000000.0 && clSpheres == 0 {
+        return
+    }
+    for i in 0..clCount {
+        if clPoint[i].im == 0.0 {
+            continue
+        }
+        for j in 0..clSpheres {
+            let radius = clBall[j].radius
+            if radius == 0.0 {
+                continue
+            }
+            let x = clPoint[i].x - clBall[j].x
+            let y = clPoint[i].y - clBall[j].y
+            let z = clPoint[i].z - clBall[j].z
+            let d2 = x * x + y * y + z * z
+            if d2 >= radius * radius {
+                continue
+            }
+            if d2 < .000000000001 {
+                clPoint[i].y = clBall[j].y + radius
+                continue
+            }
+            let amount = radius / sqrt(d2) - 1.0
+            clPoint[i].x += x * amount
+            clPoint[i].y += y * amount
+            clPoint[i].z += z * amount
+        }
+        clPoint[i].y = max(clPoint[i].y, clFloor)
+    }
+}
+
+pub fn clStep() {
+    let rate = real(clRate * clSteps)
+    repeat clSteps {
+        clIntegrate(1.0 / rate)
+        for pass in 0..clIterations {
+            let reverse = (pass & 1) != 0
+            for j in 0..clEdges {
+                clSolve(reverse ? clEdges - j - 1 : j, rate * rate)
+            }
+            clCollide()
+        }
+        for i in 0..clCount {
+            if clPoint[i].im == 0.0 {
+                continue
+            }
+            clPoint[i].vx = (clPoint[i].x - clPoint[i].px) * rate
+            clPoint[i].vy = (clPoint[i].y - clPoint[i].py) * rate
+            clPoint[i].vz = (clPoint[i].z - clPoint[i].pz) * rate
+        }
+    }
+    clTick += 1
+}

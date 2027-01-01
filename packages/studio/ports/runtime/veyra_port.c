@@ -20,6 +20,9 @@ struct vgp_game {
     vg_game *simulation;
     DrawContext target;
     vgp_layout layout;
+#if IS_STAGE
+    uint32_t base_width, base_height;
+#endif
     uint8_t *art;
     int32_t *log;
     uint32_t length, capacity, hz, cursor;
@@ -151,6 +154,8 @@ int vgp_open(vgp_game **out, const vgp_options *o, const void *art, size_t bytes
         return VGP_MEMORY;
     }
 #if IS_STAGE
+    p->base_width = layout.width;
+    p->base_height = layout.height;
     size_t pixels = (size_t)c->width * c->height;
     c->depth = (float *)((unsigned char *)c->picture + pixels * sizeof(Pixel));
     c->lightMap = c->depth + pixels;
@@ -167,6 +172,32 @@ int vgp_open(vgp_game **out, const vgp_options *o, const void *art, size_t bytes
 }
 
 const vgp_layout *vgp_size(const vgp_game *p) { return p ? &p->layout : NULL; }
+int vgp_viewport(vgp_game *p, uint32_t width, uint32_t height) {
+    if (!p || (!width != !height)) return VGP_INVALID;
+    if (width > 32768 || height > 32768) return VGP_LIMIT;
+#if IS_STAGE
+    uint32_t w = p->base_width, h = p->base_height;
+    if (width) {
+        const uint32_t capacity = w * h;
+        const double scale = fmin(1.0, fmin(4096.0 / fmax(width, height),
+                             sqrt((double)capacity / ((double)width * height))));
+        w = (uint32_t)fmax(1.0, floor(width * scale));
+        h = (uint32_t)fmax(1.0, floor(height * scale));
+        /* One dimension can round up to one on an extremely thin target. */
+        if (w > capacity) w = capacity;
+        if (h > capacity / w) h = capacity / w;
+    }
+    if (w != p->layout.width || h != p->layout.height) {
+        /* Leave depth and lightMap at their original offsets. */
+        p->layout.width = w;
+        p->layout.height = h;
+        p->target.width = (int)w;
+        p->target.height = p->target.total = (int)h;
+        p->dirty = 1;
+    }
+#endif
+    return VGP_OK;
+}
 const vg_frame *vgp_read(vgp_game *p) { return p ? vg_read(p->simulation) : NULL; }
 int vgp_paused(const vgp_game *p) { return p && p->paused; }
 void vgp_clear(vgp_game *p) {

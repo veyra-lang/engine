@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 // Public, versioned C interface shared by the independent hosts. Only this
 // build step needs a JS runtime. A finished game contains C and local art.
 import { artwork } from './desktop.mjs'
@@ -151,14 +152,51 @@ Include \`veyra_port.h\` from C or C++. The handle owns its scene and copies \`a
 The portable native renderer shares the Windows and Linux colour, lighting, mesh, sprite and event code. The returned pixels cover the game itself. Draw status and accessible platform controls in the host. A native render does not replicate the browser's CSS or shaders.
 `
 
+const optionalRenderer = `
+option(VEYRA_VULKAN "Build the optional offscreen Vulkan renderer" OFF)
+if(VEYRA_VULKAN)
+  find_package(Vulkan REQUIRED)
+  target_sources(veyra_game PRIVATE vulkan/veyra_vk.c)
+  target_link_libraries(veyra_game PRIVATE Vulkan::Vulkan)
+  add_executable(veyra_vulkan vulkan/sample.c)
+  target_link_libraries(veyra_vulkan PRIVATE veyra_game)
+endif()
+`
+const vkFiles = [
+  'README.md',
+  'frame.glsl',
+  'parts.glsl',
+  'texel.glsl',
+  'sea.vert',
+  'sea.frag',
+  'shadow.frag',
+  'world.vert',
+  'world.frag',
+  'shaders.h',
+  'veyra_vk.h',
+  'veyra_vk.c',
+  'sample.c',
+]
+
 export function writeABI(dir, bundle) {
   emitFiles(dir, bundle.files)
   emitFiles(dir, bundle.resources)
   put(dir, 'demo.c', ownFile('abi-demo.c'))
   put(dir, 'verify.c', ownFile('abi-verify.c'))
   put(dir, 'Makefile', makefile)
-  put(dir, 'CMakeLists.txt', cmake)
-  put(dir, 'README.md', guide)
+  const stage = bundle.profile.mode.startsWith('stage-')
+  if (stage)
+    for (const name of vkFiles)
+      put(dir, 'vulkan/' + name, readFileSync(new URL('./vulkan/' + name, import.meta.url)))
+  put(dir, 'CMakeLists.txt', cmake + (stage ? optionalRenderer : ''))
+  put(
+    dir,
+    'README.md',
+    guide +
+      (stage
+        ? '\nFor optional offscreen Vulkan rendering, see [the device guide](vulkan/README.md).\n'
+        : ''),
+  )
   put(dir, 'LICENSE', license())
   return { type: 'abi', entry: 'veyra_port.h', version: 1, profile: 'abi/profile.json' }
 }

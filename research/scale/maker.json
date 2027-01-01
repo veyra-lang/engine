@@ -1,0 +1,40 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "backend": "WebGPU · PBR",
+    "material": "malachite",
+    "nodes": 7,
+    "invalid": 4,
+    "roundTrip": true,
+    "undo": true,
+    "png": true,
+    "widths": [
+      1360,
+      390,
+      320,
+      768,
+      844,
+      1024
+    ]
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "backend": "WebGL 2 · PBR",
+    "material": "malachite",
+    "nodes": 7,
+    "invalid": 4,
+    "roundTrip": true,
+    "undo": true,
+    "png": true,
+    "widths": [
+      1360,
+      390,
+      320,
+      768,
+      844,
+      1024
+    ]
+  }
+]

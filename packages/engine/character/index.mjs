@@ -1,3 +1,4 @@
+import { moduleBytes } from '../app/binary.mjs'
 import { characterKernel, startingRules, bytecode } from './source.mjs'
 import {
   readCharacter,
@@ -157,7 +158,7 @@ function instantiate(input) {
   return { api, module, ...rows(api, metadata) }
 }
 function stockProgram() {
-  stock ??= new WebAssembly.Module(Uint8Array.from(atob(bytecode), c => c.charCodeAt(0)))
+  stock ??= new WebAssembly.Module(moduleBytes(bytecode))
   return stock
 }
 /** The default module never executes rules in an imported JSON file. */

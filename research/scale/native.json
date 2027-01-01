@@ -1,0 +1,625 @@
+{
+  "platforms": [
+    "linux-arm64",
+    "linux-x64",
+    "win32-arm64",
+    "win32-x64",
+    "macos"
+  ],
+  "programs": 30,
+  "results": [
+    {
+      "id": "orchard",
+      "ticks": 366,
+      "binaries": {
+        "linux-arm64": {
+          "sha256": "57bfd34e31c74f3f0607ed7782a5d995e950aed1b3285019713ca730755f9010",
+          "bytes": 3079816,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "linux-x64": {
+          "sha256": "ac24ca6bd8ca474f4e48e1f03b2b779b60f005593991ffb5d12029f6f337e95c",
+          "bytes": 3090104,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "win32-arm64": {
+          "sha256": "f4e9e7cc74a4ec095f01ba24b90fac35b16ca370aaaacb64b116e32e1c59ce78",
+          "bytes": 3097600,
+          "format": "PE32+"
+        },
+        "win32-x64": {
+          "sha256": "bffab81e4eb67828142e4dbe9bfb888ce84879be1ef58fb8282ab70bb476173b",
+          "bytes": 3157504,
+          "format": "PE32+"
+        },
+        "macos": {
+          "sha256": "07ee3f65fb106e4184c29a5353644bfb48e167f1c403fe96d15c98e7e7743260",
+          "bytes": 244336,
+          "format": "Mach-O 64",
+          "cpu": "arm64"
+        }
+      },
+      "mac": {
+        "closed": false,
+        "falls": 0,
+        "grounded": true,
+        "home": 10,
+        "jumps": 1,
+        "lights": 3,
+        "playerX": 8.278230667114258,
+        "playerY": 1.350000023841858,
+        "playerZ": 0,
+        "required": 3,
+        "ride": 15,
+        "score": 500,
+        "shield": 0,
+        "tick": 366,
+        "vx": 5.399999141693115,
+        "vy": 0,
+        "vz": 0,
+        "won": true
+      },
+      "reference": {
+        "tick": 366,
+        "result": 1,
+        "nodes": 22,
+        "shapes": 0,
+        "events": 10,
+        "pixels": 587520,
+        "frame": "86270817",
+        "values": [
+          500,
+          3,
+          3,
+          1,
+          0,
+          8.278230667114258,
+          1.350000023841858,
+          0,
+          5.399999141693115,
+          0,
+          0,
+          1,
+          15,
+          10,
+          0,
+          0
+        ]
+      },
+      "png": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc",
+      "verified": [
+        {
+          "target": "linux-arm64",
+          "description": "Linux ARM64",
+          "values": 16,
+          "final": "86270817",
+          "png": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · Rosetta",
+          "values": 16,
+          "final": "86270817",
+          "png": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · QEMU",
+          "values": 16,
+          "final": "86270817",
+          "png": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc"
+        },
+        {
+          "target": "win32-x64",
+          "description": "PE x64 · Wine + Rosetta",
+          "values": 16,
+          "final": "86270817",
+          "png": "4b2e4da5a0cf041ff9104c7c53efb79da37d8d8fc5f98d82b9dd8f0168e3f3bc"
+        }
+      ]
+    },
+    {
+      "id": "crossing",
+      "ticks": 604,
+      "binaries": {
+        "linux-arm64": {
+          "sha256": "184aa6e4a1b93227e1f98b55c1cc9fd37a5a7b27680fc686fc23451bfe97f235",
+          "bytes": 3275960,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "linux-x64": {
+          "sha256": "001f79f02ce8adaead2f08517aa15006d53b969f780c28fdc52ce7ce2a2c7794",
+          "bytes": 3286712,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "win32-arm64": {
+          "sha256": "84194ce84088f0a09a5f73713bde683df6306e3f3b3ef9e30ca4db079293ec0e",
+          "bytes": 3294208,
+          "format": "PE32+"
+        },
+        "win32-x64": {
+          "sha256": "a938fcb73aba76b7415570b991bb582f2824d40504a5b08434fa404aaa156668",
+          "bytes": 3354112,
+          "format": "PE32+"
+        },
+        "macos": {
+          "sha256": "292602a63a4bc2797a66f0ff7f4cf97c020971db8da301c8f0fdba7800f70430",
+          "bytes": 244336,
+          "format": "Mach-O 64",
+          "cpu": "arm64"
+        }
+      },
+      "mac": {
+        "closed": false,
+        "falls": 0,
+        "grounded": false,
+        "home": 8,
+        "jumps": 1,
+        "lights": 3,
+        "playerX": 5.8360700607299805,
+        "playerY": 0.21083146333694458,
+        "playerZ": -3.387812852859497,
+        "required": 3,
+        "ride": -1,
+        "score": 500,
+        "shield": 0,
+        "tick": 604,
+        "vx": 0.7597655057907104,
+        "vy": -8.066671371459961,
+        "vz": -5.085292339324951,
+        "won": true
+      },
+      "reference": {
+        "tick": 604,
+        "result": 1,
+        "nodes": 17,
+        "shapes": 0,
+        "events": 8,
+        "pixels": 587520,
+        "frame": "d45133c6",
+        "values": [
+          500,
+          3,
+          3,
+          1,
+          0,
+          5.8360700607299805,
+          0.21083146333694458,
+          -3.387812852859497,
+          0.7597655057907104,
+          -8.066671371459961,
+          -5.085292339324951,
+          0,
+          -1,
+          8,
+          0,
+          0
+        ]
+      },
+      "png": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757",
+      "verified": [
+        {
+          "target": "linux-arm64",
+          "description": "Linux ARM64",
+          "values": 16,
+          "final": "d45133c6",
+          "png": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · Rosetta",
+          "values": 16,
+          "final": "d45133c6",
+          "png": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · QEMU",
+          "values": 16,
+          "final": "d45133c6",
+          "png": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757"
+        },
+        {
+          "target": "win32-x64",
+          "description": "PE x64 · Wine + Rosetta",
+          "values": 16,
+          "final": "d45133c6",
+          "png": "eed144d87ad46b24c13e8ec048aa13e79138164779e264a96934d4881347a757"
+        }
+      ]
+    },
+    {
+      "id": "midnight",
+      "ticks": 336,
+      "binaries": {
+        "linux-arm64": {
+          "sha256": "d0264693d7c1bebaa9b0a1cfc002f5939816161b204344b80f7e39eeaef655ca",
+          "bytes": 1919240,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "linux-x64": {
+          "sha256": "3be7c8c8b024ce3242a7d74579b30549a1e4d347edcfea65eaf0d0a9430e8705",
+          "bytes": 1926840,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "win32-arm64": {
+          "sha256": "05f444552d2a8564c3efcd704f16644885e2c5ceeb4aefc73e896ecee8f41fc1",
+          "bytes": 1937408,
+          "format": "PE32+"
+        },
+        "win32-x64": {
+          "sha256": "ecd7d7b67289ef964ec8d9fc3f5030ab36042802a33c9c57f5f07f480df6442a",
+          "bytes": 1996288,
+          "format": "PE32+"
+        },
+        "macos": {
+          "sha256": "e8243e02b44def99b0343e6b0f083f9c690add45d7808c4583c5ad06cc3cc448",
+          "bytes": 244336,
+          "format": "Mach-O 64",
+          "cpu": "arm64"
+        }
+      },
+      "mac": {
+        "closed": false,
+        "falls": 0,
+        "grounded": false,
+        "home": 0,
+        "jumps": 3,
+        "lights": 3,
+        "playerX": 6.769595623016357,
+        "playerY": 2.450416088104248,
+        "playerZ": 0,
+        "required": 3,
+        "ride": -1,
+        "score": 300,
+        "shield": 0,
+        "tick": 336,
+        "vx": 5.399999141693115,
+        "vy": -0.9166691899299622,
+        "vz": 0,
+        "won": true
+      },
+      "reference": {
+        "tick": 336,
+        "result": 1,
+        "nodes": 12,
+        "shapes": 0,
+        "events": 10,
+        "pixels": 587520,
+        "frame": "f06a42ed",
+        "values": [
+          300,
+          3,
+          3,
+          3,
+          0,
+          6.769595623016357,
+          2.450416088104248,
+          0,
+          5.399999141693115,
+          -0.9166691899299622,
+          0,
+          0,
+          -1,
+          0,
+          0,
+          0
+        ]
+      },
+      "png": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567",
+      "verified": [
+        {
+          "target": "linux-arm64",
+          "description": "Linux ARM64",
+          "values": 16,
+          "final": "f06a42ed",
+          "png": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · Rosetta",
+          "values": 16,
+          "final": "f06a42ed",
+          "png": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · QEMU",
+          "values": 16,
+          "final": "f06a42ed",
+          "png": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567"
+        },
+        {
+          "target": "win32-x64",
+          "description": "PE x64 · Wine + Rosetta",
+          "values": 16,
+          "final": "f06a42ed",
+          "png": "29b9a45858c9e7c938489e8e954fa2622aebcd35e57f5ccad2e2aabd65f05567"
+        }
+      ]
+    },
+    {
+      "id": "tidepost",
+      "ticks": 7200,
+      "binaries": {
+        "linux-arm64": {
+          "sha256": "9803f250f3bf1bf77777ec7850623d4dc19511b33fefe0562d12d550cbbfadaf",
+          "bytes": 92712,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "linux-x64": {
+          "sha256": "5e2b4eb130ac86e44536db0abb9d36417941c71355bb3d8956579405de78829c",
+          "bytes": 100104,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "win32-arm64": {
+          "sha256": "057551f751454e1f743fe994e706998bd233fadfa06732f40bf1063a74ee76c6",
+          "bytes": 114176,
+          "format": "PE32+"
+        },
+        "win32-x64": {
+          "sha256": "2f86fc345de802a34b18e5a57deb053a0c639b2e76dd29b4c8f3ad4245db19d0",
+          "bytes": 174080,
+          "format": "PE32+"
+        },
+        "macos": {
+          "sha256": "5b769373bead9ed4874c92eaa0854fc1d44fe41867cf9f20869fc879375aa9b1",
+          "bytes": 230448,
+          "format": "Mach-O 64",
+          "cpu": "arm64"
+        }
+      },
+      "mac": {
+        "boatX": 182.60723876953125,
+        "boatY": 447.2411804199219,
+        "charge": 25,
+        "hearts": 3,
+        "knockedOut": 5,
+        "lost": false,
+        "mail": 41,
+        "seconds": 0,
+        "strikes": 10,
+        "target": 8,
+        "tick": 7200,
+        "won": true
+      },
+      "reference": {
+        "tick": 7200,
+        "result": 1,
+        "nodes": 0,
+        "shapes": 61,
+        "events": 10,
+        "pixels": 1013760,
+        "frame": "fbd7c826",
+        "values": [
+          41,
+          8,
+          3,
+          0,
+          25,
+          182.60723876953125,
+          447.2411804199219,
+          5,
+          10
+        ]
+      },
+      "png": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f",
+      "verified": [
+        {
+          "target": "linux-arm64",
+          "description": "Linux ARM64",
+          "values": 9,
+          "final": "fbd7c826",
+          "png": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · Rosetta",
+          "values": 9,
+          "final": "fbd7c826",
+          "png": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · QEMU",
+          "values": 9,
+          "final": "fbd7c826",
+          "png": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f"
+        },
+        {
+          "target": "win32-x64",
+          "description": "PE x64 · Wine + Rosetta",
+          "values": 9,
+          "final": "fbd7c826",
+          "png": "0292b95395c1cc5855d1689647db88d8faf51c5f420bf696e83a94db076af30f"
+        }
+      ]
+    },
+    {
+      "id": "prism",
+      "ticks": 227,
+      "binaries": {
+        "linux-arm64": {
+          "sha256": "714f364e399ae77e38e47fcf6311889b00e65274e4ad840c013d47cff04875e2",
+          "bytes": 119752,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "linux-x64": {
+          "sha256": "c211f0d4d72dde0aaa199e1941be1e207cb0adff7700b6dae0d58337a0f25319",
+          "bytes": 132872,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "win32-arm64": {
+          "sha256": "f5e1a0ee2be0ef92726cb8e0230320c0ffe549cd4f9732eddb876f9490a35367",
+          "bytes": 146432,
+          "format": "PE32+"
+        },
+        "win32-x64": {
+          "sha256": "9711b396c610e0aa7ad6be9a80602b6b64cd450fdf76ff5d92a35fe0210fc072",
+          "bytes": 214528,
+          "format": "PE32+"
+        },
+        "macos": {
+          "sha256": "8c4ffdbac22480b7b1c2ea76af0310bbc38e26bfda8b7147c06113d996cc3f5c",
+          "bytes": 231072,
+          "format": "Mach-O 64",
+          "cpu": "arm64"
+        }
+      },
+      "mac": {
+        "chosenX": 380,
+        "chosenY": 668,
+        "locked": 3,
+        "lost": false,
+        "moves": 6,
+        "required": 3,
+        "tick": 227,
+        "turnScore": 270,
+        "won": true
+      },
+      "reference": {
+        "tick": 227,
+        "result": 1,
+        "nodes": 0,
+        "shapes": 349,
+        "events": 2,
+        "pixels": 874800,
+        "frame": "c3d063dc",
+        "values": [
+          3,
+          3,
+          6,
+          270,
+          380,
+          668
+        ]
+      },
+      "png": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4",
+      "verified": [
+        {
+          "target": "linux-arm64",
+          "description": "Linux ARM64",
+          "values": 6,
+          "final": "c3d063dc",
+          "png": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · Rosetta",
+          "values": 6,
+          "final": "c3d063dc",
+          "png": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · QEMU",
+          "values": 6,
+          "final": "c3d063dc",
+          "png": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4"
+        },
+        {
+          "target": "win32-x64",
+          "description": "PE x64 · Wine + Rosetta",
+          "values": 6,
+          "final": "c3d063dc",
+          "png": "13cc794f038f71e1bd0711327b60d62adf0cede155df993f9292ceea336d16f4"
+        }
+      ]
+    },
+    {
+      "id": "sparks",
+      "ticks": 145,
+      "binaries": {
+        "linux-arm64": {
+          "sha256": "7268ccd2a31f32b15920ada09ff81ec3d8c2a7f29ead2010be6e76774b2909ae",
+          "bytes": 35928,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "linux-x64": {
+          "sha256": "e9d867294438d37244cd23c8b97653ef501abc4e647d4683dcff1e3102358887",
+          "bytes": 42760,
+          "format": "ELF64",
+          "zeroFill": 1
+        },
+        "win32-arm64": {
+          "sha256": "d61b8a816e732ad46e15379fc94d0ecc0377abfe3b36518a7b9767e51e15f8cb",
+          "bytes": 52224,
+          "format": "PE32+"
+        },
+        "win32-x64": {
+          "sha256": "4a243286ac1fcddbe1b8665c2de550992eff5aa608c41b5be695582cc89cd8d8",
+          "bytes": 112128,
+          "format": "PE32+"
+        },
+        "macos": {
+          "sha256": "71ac7056bb0084c2db49ff40cbe24ea7eb60dc0d0f91bbe94222c4b58c234919",
+          "bytes": 181184,
+          "format": "Mach-O 64",
+          "cpu": "arm64"
+        }
+      },
+      "mac": {
+        "lit": 5,
+        "lost": false,
+        "playObjects": 5,
+        "tick": 145,
+        "won": true
+      },
+      "reference": {
+        "tick": 145,
+        "result": 1,
+        "nodes": 0,
+        "shapes": 16,
+        "events": 2,
+        "pixels": 616320,
+        "frame": "4513e1b8",
+        "values": [
+          5,
+          5
+        ]
+      },
+      "png": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57",
+      "verified": [
+        {
+          "target": "linux-arm64",
+          "description": "Linux ARM64",
+          "values": 2,
+          "final": "4513e1b8",
+          "png": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · Rosetta",
+          "values": 2,
+          "final": "4513e1b8",
+          "png": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57"
+        },
+        {
+          "target": "linux-x64",
+          "description": "Linux x64 · QEMU",
+          "values": 2,
+          "final": "4513e1b8",
+          "png": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57"
+        },
+        {
+          "target": "win32-x64",
+          "description": "PE x64 · Wine + Rosetta",
+          "values": 2,
+          "final": "4513e1b8",
+          "png": "fd4a7faeca9fca4ec6a42263307ec8f928e298829c69d13321ab6d6338446b57"
+        }
+      ]
+    }
+  ]
+}

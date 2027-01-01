@@ -1,10 +1,11 @@
+import { positionMessage } from '../position-worker.mjs'
 import { timingMessage } from '../playtest/worker.mjs'
 import { Game, gameSources, readGame } from '@veyra-lang/engine/play'
 import { compareRuns } from '@veyra-lang/engine/compare'
 import { testRules } from '../rule-worker.mjs'
 
 self.onmessage = ({ data }) => {
-  if (timingMessage(data)) return
+  if (positionMessage(data) || timingMessage(data)) return
   try {
     if (data.op === 'review') {
       const checked = testRules(data, gameSources, project => {

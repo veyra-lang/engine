@@ -1,7 +1,9 @@
 import { Mat4, Vec3 } from '../render/math.mjs'
 import { assetLimits as limits, fail } from './bounds.mjs'
 
-const paths = new Set(['translation', 'rotation', 'scale'])
+import { displacement, envelope } from './morph.mjs'
+
+const paths = new Set(['translation', 'rotation', 'scale', 'weights'])
 const methods = new Set(['STEP', 'LINEAR', 'CUBICSPLINE'])
 
 export function malformedRig() {
@@ -84,7 +86,10 @@ function trackFor(channel, samplers, reader, tree, budget) {
     b = get(reader.accessors, sampler?.output, badClip)
   const rotation = path === 'rotation',
     cubic = method === 'CUBICSPLINE'
-  const width = rotation ? 4 : 3
+  const morph = path === 'weights'
+  const width = morph ? part.weights?.length : rotation ? 4 : 3
+  if (!width) badClip()
+  const components = morph ? 1 : width
   if (
     a.type !== 5126 ||
     a.components !== 1 ||
@@ -92,12 +97,12 @@ function trackFor(channel, samplers, reader, tree, budget) {
     !a.max ||
     a.interleaved ||
     a.target !== undefined ||
-    b.components !== width ||
+    b.components !== components ||
     b.interleaved ||
     b.target !== undefined ||
-    b.count !== a.count * (cubic ? 3 : 1) ||
+    b.count !== a.count * (cubic ? 3 : 1) * (morph ? width : 1) ||
     (cubic && a.count < 2) ||
-    (b.type !== 5126 && !(rotation && b.normalised))
+    (b.type !== 5126 && !((rotation || morph) && b.normalised))
   )
     badClip()
   // Account per channel, even when many samplers alias the same accessors.
@@ -106,7 +111,7 @@ function trackFor(channel, samplers, reader, tree, budget) {
   budget.keys += a.count
   if (budget.tracks > limits.tracks || budget.keys > limits.keyframes) overBudget()
   const times = new Float32Array(a.count)
-  const data = new Float32Array(b.count * width)
+  const data = new Float32Array(b.count * components)
   budget.bytes += times.byteLength + data.byteLength
   for (let i = 0; i < times.length; i++) {
     const t = reader.value(a, i, 0)
@@ -117,9 +122,9 @@ function trackFor(channel, samplers, reader, tree, budget) {
   if (Math.fround(a.min[0]) !== times[0] || Math.fround(a.max[0]) !== times.at(-1)) badClip()
   for (let i = 0; i < b.count; i++) {
     let norm = 0
-    for (let j = 0; j < width; j++) {
+    for (let j = 0; j < components; j++) {
       const value = reader.value(b, i, j)
-      data[i * width + j] = value
+      data[i * components + j] = value
       norm += value * value
     }
     if (rotation && (!cubic || i % 3 === 1)) {
@@ -203,11 +208,22 @@ function chain(base, next) {
     translation: base.translation + base.scale * next.translation,
   }
 }
-function verifyEnvelope({ nodes, clips, skins }, bindings) {
+export function verifyEnvelope({ nodes, clips, skins }, bindings) {
   const sizes = new Map(nodes.map(n => [n.index, magnitude(n.local)]))
+  const peaks = new Map()
+  for (const node of nodes)
+    if (node.weights)
+      peaks.set(
+        node.index,
+        node.weights.map(w => Math.max(1, Math.abs(w))),
+      )
   for (const c of clips)
     for (const track of c.tracks) {
       if (track.path === 'rotation') continue
+      if (track.path === 'weights') {
+        envelope(track, peaks.get(track.node))
+        continue
+      }
       const row = sizes.get(track.node)
       row[track.path] = Math.max(row[track.path], trackBound(track))
     }
@@ -216,6 +232,7 @@ function verifyEnvelope({ nodes, clips, skins }, bindings) {
     if (n.parent !== null) sizes.set(n.index, chain(sizes.get(n.parent), row))
   }
   for (const binding of bindings) {
+    binding.envelope = peaks.get(binding.node)
     let list
     if (binding.skin === undefined) list = [sizes.get(binding.node)]
     else {
@@ -239,7 +256,9 @@ export function readRig(gltf, reader, plan) {
     if (weighted) get(skins, part.skin, malformedRig)
     return { node: part.node, skin: part.skin }
   })
-  if (!skins.length && !clips.length) return null
+  const weightBytes = plan.tree.reduce((sum, node) => sum + (node.weights?.byteLength ?? 0), 0)
+  if (!skins.length && !clips.length && !weightBytes) return null
+  budget.bytes += weightBytes * 2
   const result = { nodes: plan.tree, bindings, clips, skins, bytes: budget.bytes }
   result.bytes +=
     plan.tree.length * 16 * 8 + skins.reduce((n, s) => n + s.joints.length * 16 * 8, 0)
@@ -281,5 +300,6 @@ export function verifyInfluences(part, rig, index) {
       if (other) other[i * 4 + k] /= sum
     }
   }
+  if (binding.targets) radius += displacement(binding)
   if (binding.translation + binding.scale * radius > 1e8) badClip()
 }

@@ -1,0 +1,742 @@
+{
+  "suite": "release",
+  "passed": true,
+  "units": {
+    "tests": 682,
+    "pass": 682,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "checks": [
+    {
+      "step": 1,
+      "command": "node tools/compiler.mjs",
+      "ms": 53,
+      "ok": true
+    },
+    {
+      "step": 2,
+      "command": "node tools/physics-study.mjs",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "step": 3,
+      "command": "node tools/engine-kernels.mjs --check",
+      "ms": 110,
+      "ok": true
+    },
+    {
+      "step": 4,
+      "command": "node tools/render-program.mjs --check",
+      "ms": 102,
+      "ok": true
+    },
+    {
+      "step": 5,
+      "command": "node tools/vulkan-shaders.mjs --check",
+      "ms": 210,
+      "ok": true
+    },
+    {
+      "step": 6,
+      "command": "node tools/gamepad-source.mjs --check",
+      "ms": 55,
+      "ok": true
+    },
+    {
+      "step": 7,
+      "command": "node tools/character-source.mjs --check",
+      "ms": 58,
+      "ok": true
+    },
+    {
+      "step": 8,
+      "command": "node tools/lighting-kernel.mjs --check",
+      "ms": 67,
+      "ok": true
+    },
+    {
+      "step": 9,
+      "command": "node tools/island-source.mjs --check",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "step": 10,
+      "command": "node tools/arena-template.mjs --check",
+      "ms": 59,
+      "ok": true
+    },
+    {
+      "step": 11,
+      "command": "node tools/glass-template.mjs --check",
+      "ms": 55,
+      "ok": true
+    },
+    {
+      "step": 12,
+      "command": "node tools/bridge-source.mjs --check",
+      "ms": 135,
+      "ok": true
+    },
+    {
+      "step": 13,
+      "command": "node tools/physics3-source.mjs --check",
+      "ms": 282,
+      "ok": true
+    },
+    {
+      "step": 14,
+      "command": "node tools/cloth-source.mjs --check",
+      "ms": 90,
+      "ok": true
+    },
+    {
+      "step": 15,
+      "command": "node tools/particle-kernel.mjs --check",
+      "ms": 77,
+      "ok": true
+    },
+    {
+      "step": 16,
+      "command": "node tools/nav-source.mjs --check",
+      "ms": 124,
+      "ok": true
+    },
+    {
+      "step": 17,
+      "command": "node tools/fbx.mjs --check",
+      "ms": 69,
+      "ok": true
+    },
+    {
+      "step": 18,
+      "command": "node node_modules/typescript-compat/bin/tsc --noEmit --strict --module nodenext --target es2022 --lib es2022,dom tests/scale-api.mts",
+      "ms": 946,
+      "ok": true
+    },
+    {
+      "step": 19,
+      "command": "node node_modules/typescript/bin/tsc --noEmit --strict --module nodenext --target es2022 --lib es2022,dom tests/scale-api.mts",
+      "ms": 142,
+      "ok": true
+    },
+    {
+      "step": 20,
+      "command": "node --test",
+      "ms": 35050,
+      "ok": true,
+      "files": [
+        "tests/agent.test.mjs",
+        "tests/audio-mixer.test.mjs",
+        "tests/behavior.test.mjs",
+        "tests/breakpoints.test.mjs",
+        "tests/bridge-physics.test.mjs",
+        "tests/character-motor.test.mjs",
+        "tests/character-rally.test.mjs",
+        "tests/character-routes.test.mjs",
+        "tests/cloth.test.mjs",
+        "tests/coedit.test.mjs",
+        "tests/crowd.test.mjs",
+        "tests/directory.test.mjs",
+        "tests/dispatch.test.mjs",
+        "tests/ecs.test.mjs",
+        "tests/engine-assets-appearance.test.mjs",
+        "tests/engine-assets-history.test.mjs",
+        "tests/engine-assets.test.mjs",
+        "tests/engine-audio.test.mjs",
+        "tests/engine-cli.test.mjs",
+        "tests/engine-clips.test.mjs",
+        "tests/engine-compare.test.mjs",
+        "tests/engine-motion.test.mjs",
+        "tests/engine-native-audio.test.mjs",
+        "tests/engine-playtest.test.mjs",
+        "tests/engine-projection.test.mjs",
+        "tests/engine-references.test.mjs",
+        "tests/engine-scale.test.mjs",
+        "tests/engine-surfaces.test.mjs",
+        "tests/engine-transforms.test.mjs",
+        "tests/engine.test.mjs",
+        "tests/examples.test.mjs",
+        "tests/extensions.test.mjs",
+        "tests/fbx.test.mjs",
+        "tests/frame-profiler.test.mjs",
+        "tests/game-lab.test.mjs",
+        "tests/gamepad-input.test.mjs",
+        "tests/gamepad-play.test.mjs",
+        "tests/godot.test.mjs",
+        "tests/grid-routes.test.mjs",
+        "tests/heightfield.test.mjs",
+        "tests/input-map.test.mjs",
+        "tests/island.test.mjs",
+        "tests/languages.test.mjs",
+        "tests/lighting.test.mjs",
+        "tests/lightmap.test.mjs",
+        "tests/locale.test.mjs",
+        "tests/manual-examples.test.mjs",
+        "tests/material.test.mjs",
+        "tests/menu.test.mjs",
+        "tests/mesh-bake.test.mjs",
+        "tests/module-blocks.test.mjs",
+        "tests/morph.test.mjs",
+        "tests/mosaic.test.mjs",
+        "tests/murmuration.test.mjs",
+        "tests/nav-tasks.test.mjs",
+        "tests/nav.test.mjs",
+        "tests/navmesh.test.mjs",
+        "tests/occlusion.test.mjs",
+        "tests/particles.test.mjs",
+        "tests/physics3-compat.test.mjs",
+        "tests/physics3-compound.test.mjs",
+        "tests/physics3-contacts.test.mjs",
+        "tests/physics3-rays.test.mjs",
+        "tests/physics3-sweep.test.mjs",
+        "tests/physics3.test.mjs",
+        "tests/picking-index.test.mjs",
+        "tests/play-paint.test.mjs",
+        "tests/play-recording-source.test.mjs",
+        "tests/play-runtime-arena.test.mjs",
+        "tests/play-runtime.test.mjs",
+        "tests/pose-mix.test.mjs",
+        "tests/prefabs-engine.test.mjs",
+        "tests/prefabs-history.test.mjs",
+        "tests/prefabs-nesting.test.mjs",
+        "tests/ragdoll.test.mjs",
+        "tests/render-batch.test.mjs",
+        "tests/render-glb.test.mjs",
+        "tests/render-graph.test.mjs",
+        "tests/render-shapes.test.mjs",
+        "tests/render-streams.test.mjs",
+        "tests/render-surface.test.mjs",
+        "tests/render.test.mjs",
+        "tests/replay-expectations.test.mjs",
+        "tests/retime.test.mjs",
+        "tests/rig-motion.test.mjs",
+        "tests/rollback-engine.test.mjs",
+        "tests/rollback-lantern.test.mjs",
+        "tests/rooms.test.mjs",
+        "tests/scale-evidence.test.mjs",
+        "tests/spatial.test.mjs",
+        "tests/splats.test.mjs",
+        "tests/sprite-sheets.test.mjs",
+        "tests/stage-rules.test.mjs",
+        "tests/studio-app.test.mjs",
+        "tests/studio-macos.test.mjs",
+        "tests/studio-offline.test.mjs",
+        "tests/studio-routes.test.mjs",
+        "tests/study.test.mjs",
+        "tests/terrain-export.test.mjs",
+        "tests/terrain-stream.test.mjs",
+        "tests/tiles.test.mjs",
+        "tests/timeline.test.mjs",
+        "tests/triangle-surface.test.mjs",
+        "tests/vehicle.test.mjs",
+        "tests/wheel-acting.test.mjs",
+        "tests/wheel-archipelago.test.mjs",
+        "tests/wheel-campaign.test.mjs",
+        "tests/wheel-craft.test.mjs",
+        "tests/wheel-effects.test.mjs",
+        "tests/wheel-gear.test.mjs",
+        "tests/wheel-mesh.test.mjs",
+        "tests/wheel-modes.test.mjs",
+        "tests/wheel-motor.test.mjs",
+        "tests/wheel-moulds.test.mjs",
+        "tests/wheel-regatta.test.mjs",
+        "tests/wheel-release.test.mjs",
+        "tests/wheel-sailing.test.mjs",
+        "tests/wheel-skins.test.mjs",
+        "tests/wheel-sound.test.mjs",
+        "tests/wheel-visibility.test.mjs"
+      ]
+    },
+    {
+      "step": 21,
+      "command": "node packages/studio/agent/cli.mjs --self-test",
+      "ms": 153,
+      "ok": true
+    },
+    {
+      "step": 22,
+      "command": "node packages/studio/agent/cli.mjs --rules --self-test",
+      "ms": 156,
+      "ok": true
+    },
+    {
+      "step": 23,
+      "command": "node tools/studio-docs-test.mjs",
+      "ms": 1554,
+      "ok": true
+    },
+    {
+      "step": 24,
+      "command": "node tools/wheel-contact.mjs",
+      "ms": 2266,
+      "ok": true
+    },
+    {
+      "step": 25,
+      "command": "node tools/site.mjs",
+      "ms": 3681,
+      "ok": true
+    },
+    {
+      "step": 26,
+      "command": "node tools/check-site.mjs",
+      "ms": 673,
+      "ok": true
+    },
+    {
+      "step": 27,
+      "command": "node tools/home-test.mjs <loopback>/ --chromium",
+      "ms": 10379,
+      "ok": true
+    },
+    {
+      "step": 28,
+      "command": "node tools/manual-test.mjs <loopback>/ --chromium",
+      "ms": 17096,
+      "ok": true
+    },
+    {
+      "step": 29,
+      "command": "node tools/techniques-test.mjs <loopback>/ --chromium",
+      "ms": 8103,
+      "ok": true
+    },
+    {
+      "step": 30,
+      "command": "node tools/compare-test.mjs <loopback>/ --chromium",
+      "ms": 3941,
+      "ok": true
+    },
+    {
+      "step": 31,
+      "command": "node tools/studio-test.mjs <loopback>/ --chromium",
+      "ms": 59954,
+      "ok": true
+    },
+    {
+      "step": 32,
+      "command": "node tools/studio-games-test.mjs <loopback>/ --chromium",
+      "ms": 371512,
+      "ok": true
+    },
+    {
+      "step": 33,
+      "command": "node tools/studio-versions-test.mjs <loopback>/ --chromium",
+      "ms": 4799,
+      "ok": true
+    },
+    {
+      "step": 34,
+      "command": "node tools/home-test.mjs <loopback>/ --webkit",
+      "ms": 9837,
+      "ok": true
+    },
+    {
+      "step": 35,
+      "command": "node tools/manual-test.mjs <loopback>/ --webkit",
+      "ms": 26103,
+      "ok": true
+    },
+    {
+      "step": 36,
+      "command": "node tools/techniques-test.mjs <loopback>/ --webkit",
+      "ms": 10705,
+      "ok": true
+    },
+    {
+      "step": 37,
+      "command": "node tools/compare-test.mjs <loopback>/ --webkit",
+      "ms": 6128,
+      "ok": true
+    },
+    {
+      "step": 38,
+      "command": "node tools/studio-test.mjs <loopback>/ --webkit",
+      "ms": 61842,
+      "ok": true
+    },
+    {
+      "step": 39,
+      "command": "node tools/studio-games-test.mjs <loopback>/ --webkit",
+      "ms": 395888,
+      "ok": true
+    },
+    {
+      "step": 40,
+      "command": "node tools/studio-versions-test.mjs <loopback>/ --webkit",
+      "ms": 4949,
+      "ok": true
+    },
+    {
+      "step": 41,
+      "command": "node tools/studio-start-test.mjs <loopback>/ 320 1440 --playtest",
+      "ms": 23791,
+      "ok": true
+    },
+    {
+      "step": 42,
+      "command": "node tools/replay-test.mjs <loopback>/",
+      "ms": 5661,
+      "ok": true
+    },
+    {
+      "step": 43,
+      "command": "node tools/studio-docs-test.mjs --browser",
+      "ms": 5822,
+      "ok": true
+    },
+    {
+      "step": 44,
+      "command": "node tools/audio-browser-test.mjs <loopback>/",
+      "ms": 4352,
+      "ok": true
+    },
+    {
+      "step": 45,
+      "command": "node tools/spatial-browser.mjs",
+      "ms": 1394,
+      "ok": true
+    },
+    {
+      "step": 46,
+      "command": "node tools/rays-browser.mjs",
+      "ms": 2828,
+      "ok": true
+    },
+    {
+      "step": 47,
+      "command": "node tools/mosaic-browser.mjs",
+      "ms": 7521,
+      "ok": true
+    },
+    {
+      "step": 48,
+      "command": "node tools/debug-browser.mjs",
+      "ms": 54782,
+      "ok": true
+    },
+    {
+      "step": 49,
+      "command": "node tools/extensions-browser.mjs",
+      "ms": 10040,
+      "ok": true
+    },
+    {
+      "step": 50,
+      "command": "node tests/play-paint-browser.mjs --both",
+      "ms": 12624,
+      "ok": true
+    },
+    {
+      "step": 51,
+      "command": "node tools/render-streams-test.mjs",
+      "ms": 1359,
+      "ok": true
+    },
+    {
+      "step": 52,
+      "command": "node tools/batch-browser.mjs",
+      "ms": 1850,
+      "ok": true
+    },
+    {
+      "step": 53,
+      "command": "node tools/device-browser.mjs",
+      "ms": 2044,
+      "ok": true
+    },
+    {
+      "step": 54,
+      "command": "node tools/particles-browser.mjs",
+      "ms": 1802,
+      "ok": true
+    },
+    {
+      "step": 55,
+      "command": "node tools/garden-browser.mjs",
+      "ms": 13970,
+      "ok": true
+    },
+    {
+      "step": 56,
+      "command": "node tools/splats-browser.mjs",
+      "ms": 1837,
+      "ok": true
+    },
+    {
+      "step": 57,
+      "command": "node tools/lab-browser.mjs",
+      "ms": 64458,
+      "ok": true
+    },
+    {
+      "step": 58,
+      "command": "node tools/maker-browser.mjs",
+      "ms": 14051,
+      "ok": true
+    },
+    {
+      "step": 59,
+      "command": "node tools/menu-browser.mjs",
+      "ms": 34600,
+      "ok": true
+    },
+    {
+      "step": 60,
+      "command": "node tools/nesting-browser.mjs",
+      "ms": 7223,
+      "ok": true
+    },
+    {
+      "step": 61,
+      "command": "node tools/fbx-browser.mjs",
+      "ms": 4571,
+      "ok": true
+    },
+    {
+      "step": 62,
+      "command": "node tools/rooms-browser.mjs",
+      "ms": 24565,
+      "ok": true
+    },
+    {
+      "step": 63,
+      "command": "node tools/pair-browser.mjs",
+      "ms": 6318,
+      "ok": true
+    },
+    {
+      "step": 64,
+      "command": "node tools/occlusion-browser.mjs",
+      "ms": 1645,
+      "ok": true
+    },
+    {
+      "step": 65,
+      "command": "node tools/beacon-browser.mjs",
+      "ms": 9248,
+      "ok": true
+    },
+    {
+      "step": 66,
+      "command": "node tools/dispatch-browser.mjs",
+      "ms": 13252,
+      "ok": true
+    },
+    {
+      "step": 67,
+      "command": "node tools/bindings-browser.mjs",
+      "ms": 5007,
+      "ok": true
+    },
+    {
+      "step": 68,
+      "command": "node tools/turns-browser.mjs",
+      "ms": 4942,
+      "ok": true
+    },
+    {
+      "step": 69,
+      "command": "node tools/composer-browser.mjs",
+      "ms": 10796,
+      "ok": true
+    },
+    {
+      "step": 70,
+      "command": "node tools/locale-browser.mjs",
+      "ms": 964,
+      "ok": true
+    },
+    {
+      "step": 71,
+      "command": "node tools/lighting-resources.mjs",
+      "ms": 3213,
+      "ok": true
+    },
+    {
+      "step": 72,
+      "command": "node tools/studio-offline-test.mjs",
+      "ms": 12177,
+      "ok": true
+    },
+    {
+      "step": 73,
+      "command": "node tools/ports-archive-test.mjs --out <results>/source --native --steam",
+      "ms": 12408,
+      "ok": true
+    },
+    {
+      "step": 74,
+      "command": "node tools/ports-archive-test.mjs --out <results>/webkit --native --steam --webkit",
+      "ms": 12371,
+      "ok": true
+    },
+    {
+      "step": 75,
+      "command": "node tools/ports-test.mjs --out <results>/ports",
+      "ms": 21157,
+      "ok": true
+    },
+    {
+      "step": 76,
+      "command": "node tools/ports-abi-test.mjs --out <results>/abi",
+      "ms": 15338,
+      "ok": true
+    },
+    {
+      "step": 77,
+      "command": "node tools/sprite-native.mjs",
+      "ms": 1945,
+      "ok": true
+    },
+    {
+      "step": 78,
+      "command": "node tools/murmuration-browser.mjs --out=<results>/flock",
+      "ms": 72413,
+      "ok": true
+    },
+    {
+      "step": 79,
+      "command": "node tools/murmuration-browser.mjs --out=<results>/flock --webkit",
+      "ms": 13733,
+      "ok": true
+    },
+    {
+      "step": 80,
+      "command": "node tools/character-browser.mjs",
+      "ms": 25606,
+      "ok": true
+    },
+    {
+      "step": 81,
+      "command": "node tools/island-browser.mjs",
+      "ms": 17811,
+      "ok": true
+    },
+    {
+      "step": 82,
+      "command": "node tools/wheel-browser.mjs <results>/wheel",
+      "ms": 49715,
+      "ok": true
+    },
+    {
+      "step": 83,
+      "command": "node tools/wheel-shop.mjs",
+      "ms": 25521,
+      "ok": true
+    },
+    {
+      "step": 84,
+      "command": "node tools/wheel-shop.mjs --webkit",
+      "ms": 33669,
+      "ok": true
+    },
+    {
+      "step": 85,
+      "command": "node tools/wheel-skins-proof.mjs",
+      "ms": 6584,
+      "ok": true
+    },
+    {
+      "step": 86,
+      "command": "node tools/wheel-scenery.mjs",
+      "ms": 13213,
+      "ok": true
+    },
+    {
+      "step": 87,
+      "command": "node tools/wheel-touch.mjs",
+      "ms": 23374,
+      "ok": true
+    },
+    {
+      "step": 88,
+      "command": "node tools/wheel-sound.mjs",
+      "ms": 23767,
+      "ok": true
+    },
+    {
+      "step": 89,
+      "command": "node tools/wheel-sailing.mjs",
+      "ms": 22955,
+      "ok": true
+    },
+    {
+      "step": 90,
+      "command": "node tests/wheel-archipelago.browser.mjs",
+      "ms": 3519,
+      "ok": true
+    },
+    {
+      "step": 91,
+      "command": "node tests/character-rally.browser.mjs",
+      "ms": 76169,
+      "ok": true
+    },
+    {
+      "step": 92,
+      "command": "node tests/character-routes.browser.mjs",
+      "ms": 59001,
+      "ok": true
+    },
+    {
+      "step": 93,
+      "command": "node tools/wheel-sound.mjs --webkit",
+      "ms": 2906,
+      "ok": true
+    },
+    {
+      "step": 94,
+      "command": "node tools/wheel-sailing.mjs --webkit",
+      "ms": 26562,
+      "ok": true
+    },
+    {
+      "step": 95,
+      "command": "node tests/wheel-archipelago.browser.mjs --webkit",
+      "ms": 5547,
+      "ok": true
+    },
+    {
+      "step": 96,
+      "command": "node tests/character-rally.browser.mjs --webkit",
+      "ms": 25348,
+      "ok": true
+    },
+    {
+      "step": 97,
+      "command": "node tests/character-routes.browser.mjs --webkit",
+      "ms": 60173,
+      "ok": true
+    },
+    {
+      "step": 98,
+      "command": "node tools/gamepad-browser.mjs --out=<results>/pad --chromium",
+      "ms": 45565,
+      "ok": true
+    },
+    {
+      "step": 99,
+      "command": "node tools/gamepad-browser.mjs --out=<results>/pad --webkit",
+      "ms": 65102,
+      "ok": true
+    },
+    {
+      "step": 100,
+      "command": "node tools/lighting-browser.mjs --engine chromium --out <results>/lighting-chromium",
+      "ms": 12494,
+      "ok": true
+    },
+    {
+      "step": 101,
+      "command": "node tools/lighting-browser.mjs --engine webkit --out <results>/lighting-webkit",
+      "ms": 10675,
+      "ok": true
+    }
+  ]
+}

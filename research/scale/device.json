@@ -1,0 +1,1024 @@
+[
+  {
+    "browser": "chromium",
+    "version": "147.0.7727.15",
+    "backend": "webgpu",
+    "software": false,
+    "reason": "This primitive, render hook or instance layout requires WebGL.",
+    "changes": 1,
+    "images": [
+      {
+        "feature": "scene",
+        "backend": "webgpu",
+        "w": 317,
+        "h": 229,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 20513,
+        "calls": 8,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgpu",
+        "w": 317,
+        "h": 229,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 20513,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgpu",
+        "w": 512,
+        "h": 384,
+        "average": 0.000005086263020833333,
+        "off": 0,
+        "max": 1,
+        "covered": 56558,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgpu",
+        "w": 383,
+        "h": 231,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 23013,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgpu",
+        "w": 371,
+        "h": 341,
+        "average": 0.000015808901992712097,
+        "off": 0,
+        "max": 1,
+        "covered": 13697,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "albedo",
+        "backend": "webgpu",
+        "w": 301,
+        "h": 225,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 6454,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "uv channel",
+        "backend": "webgpu",
+        "w": 303,
+        "h": 227,
+        "average": 0.000014538898823803086,
+        "off": 0,
+        "max": 1,
+        "covered": 7439,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "bitmap and mipmaps",
+        "backend": "webgpu",
+        "w": 331,
+        "h": 211,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 7560,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "alpha blend",
+        "backend": "webgpu",
+        "w": 256,
+        "h": 192,
+        "average": 0.000040690104166666664,
+        "off": 0,
+        "max": 1,
+        "covered": 5309,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "PBR and alpha maps",
+        "backend": "webgpu",
+        "w": 311,
+        "h": 243,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 4982,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "independent map transforms",
+        "backend": "webgpu",
+        "w": 291,
+        "h": 191,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 3659,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "vertex alpha",
+        "backend": "webgpu",
+        "w": 321,
+        "h": 211,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 4460,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "material groups",
+        "backend": "webgpu",
+        "w": 295,
+        "h": 215,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 4811,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "override material",
+        "backend": "webgpu",
+        "w": 295,
+        "h": 215,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 2460,
+        "calls": 7,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "add without depth test",
+        "backend": "webgpu",
+        "w": 305,
+        "h": 217,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 5030,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "multiply",
+        "backend": "webgpu",
+        "w": 305,
+        "h": 217,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 5030,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "color mask",
+        "backend": "webgpu",
+        "w": 305,
+        "h": 217,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 2998,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "WebGL hook fallback",
+        "backend": "webgl2",
+        "w": 256,
+        "h": 192,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 5307,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      }
+    ],
+    "timings": {
+      "cpu": {
+        "count": 36,
+        "median": 0.10000000149011612,
+        "p95": 1.4000000059604645,
+        "max": 5.100000001490116
+      },
+      "gpu": {
+        "count": 34,
+        "median": 0.1615,
+        "p95": 0.196608,
+        "max": 0.33149999999999996
+      },
+      "scene": {
+        "count": 36,
+        "median": 0,
+        "p95": 0.20000000298023224,
+        "max": 0.30000000447034836
+      },
+      "prepare": {
+        "count": 34,
+        "median": 0,
+        "p95": 0.20000000298023224,
+        "max": 0.29999999701976776
+      },
+      "shadows": {
+        "count": 36,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "main": {
+        "count": 36,
+        "median": 0,
+        "p95": 0.8000000044703484,
+        "max": 4.9000000059604645
+      },
+      "submit": {
+        "count": 34,
+        "median": 0,
+        "p95": 0.10000000149011612,
+        "max": 0.10000000149011612
+      }
+    },
+    "materials": {
+      "backend": "webgpu",
+      "operations": 16,
+      "stats": [
+        {
+          "graph": 0,
+          "state": 0,
+          "drawn": 16367,
+          "mean": 0.00008138020833333333,
+          "max": 1,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 0,
+          "state": 1,
+          "drawn": 16410,
+          "mean": 0.00006103515625,
+          "max": 1,
+          "off": 0,
+          "changed": 8221
+        },
+        {
+          "graph": 1,
+          "state": 0,
+          "drawn": 16211,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 1,
+          "state": 1,
+          "drawn": 16334,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 6234
+        },
+        {
+          "graph": 2,
+          "state": 0,
+          "drawn": 16429,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 2,
+          "state": 1,
+          "drawn": 16429,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 4112
+        },
+        {
+          "graph": 3,
+          "state": 0,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 3,
+          "state": 1,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 7169
+        },
+        {
+          "graph": 4,
+          "state": 0,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 4,
+          "state": 1,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 8228
+        },
+        {
+          "graph": 5,
+          "state": 0,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 5,
+          "state": 1,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 8158
+        }
+      ]
+    },
+    "shadows": [
+      {
+        "backend": "webgl2",
+        "shaded": 2490,
+        "timings": {
+          "cpu": {
+            "count": 4,
+            "median": 0,
+            "p95": 5.299999997019768,
+            "max": 5.299999997019768
+          },
+          "scene": {
+            "count": 4,
+            "median": 0,
+            "p95": 0.10000000149011612,
+            "max": 0.10000000149011612
+          },
+          "shadows": {
+            "count": 4,
+            "median": 0,
+            "p95": 1,
+            "max": 1
+          },
+          "main": {
+            "count": 4,
+            "median": 0,
+            "p95": 4.200000002980232,
+            "max": 4.200000002980232
+          }
+        }
+      },
+      {
+        "backend": "webgpu",
+        "shaded": 2490,
+        "timings": {
+          "cpu": {
+            "count": 4,
+            "median": 0,
+            "p95": 0.30000000447034836,
+            "max": 0.30000000447034836
+          },
+          "gpu": {
+            "count": 3,
+            "median": 0.091918,
+            "p95": 0.15125,
+            "max": 0.15125
+          },
+          "scene": {
+            "count": 4,
+            "median": 0,
+            "p95": 0.10000000149011612,
+            "max": 0.10000000149011612
+          },
+          "prepare": {
+            "count": 4,
+            "median": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "shadows": {
+            "count": 4,
+            "median": 0,
+            "p95": 0.10000000149011612,
+            "max": 0.10000000149011612
+          },
+          "main": {
+            "count": 4,
+            "median": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "submit": {
+            "count": 4,
+            "median": 0,
+            "p95": 0.10000000149011612,
+            "max": 0.10000000149011612
+          }
+        }
+      }
+    ],
+    "distant": [
+      232,
+      41,
+      19
+    ],
+    "lightmap": [
+      {
+        "backend": "webgpu",
+        "covered": 1024,
+        "rays": 1024,
+        "bounces": 0,
+        "rgb": [
+          0,
+          0,
+          0
+        ],
+        "peak": 0
+      },
+      {
+        "backend": "webgpu",
+        "covered": 1024,
+        "rays": 78330,
+        "bounces": 1,
+        "rgb": [
+          112,
+          34,
+          5
+        ],
+        "peak": 0
+      }
+    ]
+  },
+  {
+    "browser": "webkit",
+    "version": "26.4",
+    "backend": "webgl2",
+    "software": null,
+    "reason": "WebGPU is unavailable on this page.",
+    "changes": 0,
+    "images": [
+      {
+        "feature": "scene",
+        "backend": "webgl2",
+        "w": 317,
+        "h": 229,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 20513,
+        "calls": 8,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgl2",
+        "w": 317,
+        "h": 229,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 20513,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgl2",
+        "w": 512,
+        "h": 384,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 56558,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgl2",
+        "w": 383,
+        "h": 231,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 23013,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "scene",
+        "backend": "webgl2",
+        "w": 371,
+        "h": 341,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 13697,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "albedo",
+        "backend": "webgl2",
+        "w": 301,
+        "h": 225,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 6454,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "uv channel",
+        "backend": "webgl2",
+        "w": 303,
+        "h": 227,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 7439,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "bitmap and mipmaps",
+        "backend": "webgl2",
+        "w": 331,
+        "h": 211,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 7560,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "alpha blend",
+        "backend": "webgl2",
+        "w": 256,
+        "h": 192,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 5309,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "PBR and alpha maps",
+        "backend": "webgl2",
+        "w": 311,
+        "h": 243,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 4982,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "independent map transforms",
+        "backend": "webgl2",
+        "w": 291,
+        "h": 191,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 3659,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "vertex alpha",
+        "backend": "webgl2",
+        "w": 321,
+        "h": 211,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 4460,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "material groups",
+        "backend": "webgl2",
+        "w": 295,
+        "h": 215,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 4811,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "override material",
+        "backend": "webgl2",
+        "w": 295,
+        "h": 215,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 2460,
+        "calls": 7,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "add without depth test",
+        "backend": "webgl2",
+        "w": 305,
+        "h": 217,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 5030,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "multiply",
+        "backend": "webgl2",
+        "w": 305,
+        "h": 217,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 5030,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "color mask",
+        "backend": "webgl2",
+        "w": 305,
+        "h": 217,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 2998,
+        "calls": 8,
+        "triangles": 3596,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      },
+      {
+        "feature": "WebGL hook fallback",
+        "backend": "webgl2",
+        "w": 256,
+        "h": 192,
+        "average": 0,
+        "off": 0,
+        "max": 0,
+        "covered": 5307,
+        "calls": 6,
+        "triangles": 3584,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
+      }
+    ],
+    "timings": {
+      "cpu": {
+        "count": 36,
+        "median": 0,
+        "p95": 6,
+        "max": 7
+      },
+      "scene": {
+        "count": 36,
+        "median": 0,
+        "p95": 1,
+        "max": 1.0000000000000142
+      },
+      "shadows": {
+        "count": 36,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "main": {
+        "count": 36,
+        "median": 0,
+        "p95": 6,
+        "max": 7
+      }
+    },
+    "materials": {
+      "backend": "webgl2",
+      "operations": 16,
+      "stats": [
+        {
+          "graph": 0,
+          "state": 0,
+          "drawn": 16367,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 0,
+          "state": 1,
+          "drawn": 16410,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 8221
+        },
+        {
+          "graph": 1,
+          "state": 0,
+          "drawn": 16211,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 1,
+          "state": 1,
+          "drawn": 16334,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 6234
+        },
+        {
+          "graph": 2,
+          "state": 0,
+          "drawn": 16429,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 2,
+          "state": 1,
+          "drawn": 16429,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 4112
+        },
+        {
+          "graph": 3,
+          "state": 0,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 3,
+          "state": 1,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 7169
+        },
+        {
+          "graph": 4,
+          "state": 0,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 4,
+          "state": 1,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 8228
+        },
+        {
+          "graph": 5,
+          "state": 0,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 0
+        },
+        {
+          "graph": 5,
+          "state": 1,
+          "drawn": 16456,
+          "mean": 0,
+          "max": 0,
+          "off": 0,
+          "changed": 8158
+        }
+      ]
+    },
+    "shadows": [
+      {
+        "backend": "webgl2",
+        "shaded": 2490,
+        "timings": {
+          "cpu": {
+            "count": 4,
+            "median": 0,
+            "p95": 7,
+            "max": 7
+          },
+          "scene": {
+            "count": 4,
+            "median": 0,
+            "p95": 1,
+            "max": 1
+          },
+          "shadows": {
+            "count": 4,
+            "median": 0,
+            "p95": 2,
+            "max": 2
+          },
+          "main": {
+            "count": 4,
+            "median": 0,
+            "p95": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "backend": "webgl2",
+        "shaded": 2490,
+        "timings": {
+          "cpu": {
+            "count": 4,
+            "median": 0,
+            "p95": 7,
+            "max": 7
+          },
+          "scene": {
+            "count": 4,
+            "median": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "shadows": {
+            "count": 4,
+            "median": 0,
+            "p95": 2,
+            "max": 2
+          },
+          "main": {
+            "count": 4,
+            "median": 0,
+            "p95": 5,
+            "max": 5
+          }
+        }
+      }
+    ],
+    "distant": null,
+    "lightmap": [
+      {
+        "backend": "webgl2",
+        "covered": 1024,
+        "rays": 1024,
+        "bounces": 0,
+        "rgb": [
+          0,
+          0,
+          0
+        ],
+        "peak": 0
+      },
+      {
+        "backend": "webgl2",
+        "covered": 1024,
+        "rays": 78330,
+        "bounces": 1,
+        "rgb": [
+          112,
+          34,
+          5
+        ],
+        "peak": 0
+      }
+    ]
+  }
+]

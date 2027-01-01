@@ -1,9 +1,10 @@
+import { fontStyle } from './font.mjs'
 import { caption, clamp, tau } from './geometry.mjs'
 import { random, mix } from './surface.mjs'
 
 // A pure function of recorded time and seed. Scrubbing back to a tick never
 // depends on requestAnimationFrame frequency or hidden particle history.
-export function effect(g, item, reduced = false) {
+export function effect(g, item, reduced = false, font) {
   const { color, dx, dy, age, duration } = item
   const p = clamp(age / duration, 0, 1)
   if (p >= 1) return
@@ -15,7 +16,7 @@ export function effect(g, item, reduced = false) {
   g.lineCap = 'round'
   g.globalAlpha = fade
   if (item.effect === 'label') {
-    g.font = '800 16px system-ui, sans-serif'
+    g.font = fontStyle(font, 16, 800)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     const text = caption(item.text ?? item.label, item.value)

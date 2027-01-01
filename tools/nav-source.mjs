@@ -1,3 +1,4 @@
+import { packModule, packVariants } from './lib/module-blocks.mjs'
 import { readFileSync as read, writeFileSync as write, existsSync } from 'node:fs'
 import { displaySource } from './style.mjs'
 import { compile } from '../vendor/veyra/src/index.mjs'
@@ -20,8 +21,56 @@ persist('source.mjs', intro + 'export const navKernel = ' + JSON.stringify(kerne
 const sizes = { cells: 16384, fields: 4, blockers: 256, points: 512 }
 const program = compile(assemble(kernel, '', sizes), { simd: false, maxBytes: 64 << 20 })
 const bytes = directory(program.bytes, { library: true })
-persist(
-  'bytes.mjs',
-  intro + 'export const bytes = ' + JSON.stringify(Buffer.from(bytes).toString('base64')) + '\n',
-)
+persist('bytes.mjs', intro + 'export const bytes = ' + JSON.stringify(packModule(bytes)) + '\n')
 console.log('Navigation', bytes.length, 'bytes')
+
+// Only hosts that import the crowd layer pay for its arrays and code.
+const crowd = displaySource(read(new URL('crowd.vey', root), 'utf8'), 'crowd.vey')
+persist('crowd.vey', crowd)
+persist('crowd-source.mjs', intro + 'export const crowdKernel = ' + JSON.stringify(crowd) + '\n')
+const combined = compile(assemble(kernel, crowd, sizes), { simd: false, maxBytes: 64 << 20 })
+const crowdBytes = directory(combined.bytes, { library: true })
+persist(
+  'crowd-bytes.mjs',
+  intro + 'export const bytes = ' + JSON.stringify(packModule(crowdBytes)) + '\n',
+)
+console.log('Crowd', crowdBytes.length, 'bytes')
+
+// The independent triangle graph shares no linear memory with grid worlds.
+// Pick the smallest ready module that fits. Source hosts can choose exactly.
+const mesh = displaySource(read(new URL('navmesh.vey', root), 'utf8'), 'navmesh.vey')
+persist('navmesh.vey', mesh)
+persist('mesh-source.mjs', intro + 'export const meshKernel = ' + JSON.stringify(mesh) + '\n')
+const prepared = {}
+for (const count of [256, 4096, 65536, 262144]) {
+  const src = mesh.replace('const NM_FACES = 4096', 'const NM_FACES = ' + count)
+  const mod = compile(src, { simd: false, maxBytes: 64 << 20 })
+  const bin = directory(mod.bytes, { library: true })
+  prepared[count] = bin
+  console.log('Triangle graph', count, bin.length, 'bytes')
+}
+persist(
+  'mesh-bytes.mjs',
+  intro + 'export const programs = ' + JSON.stringify(packVariants(prepared)) + '\n',
+)
+
+// The tree compiler fills the program in this kernel at game build time.
+const behavior = displaySource(read(new URL('behavior.vey', root), 'utf8'), 'behavior.vey')
+compile(behavior)
+persist('behavior.vey', behavior)
+persist(
+  'behavior-source.mjs',
+  intro + 'export const behaviorKernel = ' + JSON.stringify(behavior) + '\n',
+)
+
+// Optional index for repeated queries on four-connected grids.
+const routes = displaySource(read(new URL('routes.vey', root), 'utf8'), 'routes.vey')
+persist('routes.vey', routes)
+persist('routes-source.mjs', intro + 'export const routesKernel = ' + JSON.stringify(routes) + '\n')
+const routeProgram = compile(assemble(kernel, routes, sizes), { simd: false, maxBytes: 64 << 20 })
+const routeBytes = directory(routeProgram.bytes, { library: true })
+persist(
+  'routes-bytes.mjs',
+  intro + 'export const bytes = ' + JSON.stringify(packModule(routeBytes)) + '\n',
+)
+console.log('Indexed grid', routeBytes.length, 'bytes')

@@ -1,0 +1,65 @@
+{
+  "server": {
+    "started": 1,
+    "finished": 1,
+    "abandoned": 0,
+    "faults": 0,
+    "rejected": 0,
+    "duplicates": 0,
+    "accepted": 2400,
+    "missing": 0,
+    "waiting": 0,
+    "active": 0,
+    "assigned": 0
+  },
+  "runs": [
+    {
+      "browser": "chromium",
+      "version": "147.0.7727.15",
+      "offline": false,
+      "ticks": 1200,
+      "hash": 2628288559,
+      "corrections": 4,
+      "score": [
+        8,
+        2
+      ]
+    },
+    {
+      "browser": "chromium",
+      "version": "147.0.7727.15",
+      "offline": true,
+      "ticks": 1200,
+      "hash": 1737247271,
+      "corrections": 18,
+      "score": [
+        11,
+        16
+      ]
+    },
+    {
+      "browser": "webkit",
+      "version": "26.4",
+      "offline": false,
+      "ticks": 1200,
+      "hash": 2628288559,
+      "corrections": 4,
+      "score": [
+        8,
+        2
+      ]
+    },
+    {
+      "browser": "webkit",
+      "version": "26.4",
+      "offline": true,
+      "ticks": 1200,
+      "hash": 570778336,
+      "corrections": 18,
+      "score": [
+        9,
+        17
+      ]
+    }
+  ]
+}

@@ -114,3 +114,11 @@ The compiler emits one function for the value and one for the velocity. A balanc
 The first time must be zero. Supply 2 to 256 keys per curve and up to 4,096 per module. Key times and values must be finite constants representable as `real`. Times must still increase after conversion to that type. Excessive slopes are rejected. For long-running simulations, keep the time argument close to the active cycle. A 32-bit floating-point clock loses fine timing as its value grows.
 
 The same Veyra source can drive both a native executable and a WebAssembly host.
+
+## Retime a whole track
+
+Use `retimeTrack(track, frames)` from `@veyra-lang/engine/motion` or change **Duration** in Studio. Supply a whole number of ticks from the number of keys minus one up to 21,600. Duration measures one traversal. A pingpong animation returns over a second traversal. The function returns an independent track.
+
+The first key stays at zero and the final key lands on the requested tick. Interior keys aim for proportional times. To keep neighbours at least one tick apart, subtract the key index from each target, pool adjacent blocks with decreasing means, clamp the monotone result between endpoint offsets and round. Adding the indices restores strict ordering. This minimizes the sum of squared timing errors on the integer clock. A duration that cannot give every key a distinct tick is rejected. Offsets, interpolation modes and playback stay intact.
+
+Run `node --test tests/retime.test.mjs` for exhaustive comparisons against a small discrete search and high-density examples. Run `node tools/composer-browser.mjs` for a keyframe edit, undo, conditional win and exported playthrough.

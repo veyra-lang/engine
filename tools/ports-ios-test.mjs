@@ -87,6 +87,21 @@ try {
       assert.equal(status.tick, expected.tick)
       assert.equal(status.result, expected.result)
       assert.equal(status.frame, expected.finish)
+      if (status.viewportSupported) {
+        const layout = load(join(data, 'Library/Application Support/viewport.json'))
+        assert.equal(layout.separated, true, name + ' controls overlap')
+        if (type.name.startsWith('iPad'))
+          assert.ok(layout.deviceWidth >= 600, 'iPad compatibility view')
+        assert.equal(layout.tick, status.tick)
+        if (layout.stage) {
+          assert.ok(layout.width * layout.height <= 960 * 540)
+          assert.ok(layout.visible > 0.55, name + ' occupies too little of the screen')
+          assert.ok(
+            Math.abs(layout.frameWidth / layout.frameHeight - layout.width / layout.height) < 0.005,
+          )
+        }
+        status.viewport = layout
+      }
       runs.push({ name, ...status })
       sim('terminate', device, id)
       console.log(name, status.tick, status.frame)

@@ -108,3 +108,52 @@ node tools/studio-prefabs-test.mjs --orchard 320 1440 --webkit --exchange --audi
 ```
 
 Omit `--orchard` from both browser commands to exercise a second route in 2D and 3D. It builds three independent switches with gates and traps, checks an invalid import, moves a component into another project, recovers unfinished code, verifies the source archive and finishes the exported HTML game offline.
+
+## Nest components
+
+In **Components**, capture two ordinary branches. Choose **Nest components**, the parent, one of its parts as the attachment point, and a child. Set the local offset and create the new definition. Place copies through the usual preview. You can use the new definition in another composition. A component may occur more than once.
+
+To change the shared detail, edit a copy of the original source and choose **Update all** there. Studio previews every affected copy, including copies of dependent definitions several levels away. Properties you have changed on an individual copy stay local. Editing an expanded group does not edit its source definitions. Use **Save variant** for a separate definition. To share the dependency tree, save the linked project. Exporting a single component creates a portable expanded component with no library dependencies.
+
+```js
+import { compose, place, publish } from '@veyra-lang/engine/prefabs'
+
+const garden = compose(project, 'Garden', [
+  { key: 'fence', template: 'component2' },
+  { key: 'oak', template: 'component1', parent: 'fence',
+    part: 'part1', at: { x: 2.5 } },
+])
+const placed = place(garden, garden.templates.at(-1).id, { count: 2, step: { x: 6 } })
+// After an edit to the original linked tree
+const next = publish(placed, 'tree')
+```
+
+A definition contains 2–64 members. The first is the root. Attach the others to an earlier member and optionally specify a part key in it. Omission attaches to the root part of that member. Member keys use 1–12 alphanumeric ASCII characters starting with a letter. Each key adds a prefix and an underscore to part and port IDs. The 48-character limit and normal project budgets apply to expanded definitions. Two members share matching channel numbers by default. The API accepts an explicit per-member channel map. Each external port is scoped to its member.
+
+The editable scene keeps one owner per branch. It never puts one live instance inside another. The library resolves definitions in dependency order and verifies the expanded nodes, actions and ports when reading the project. It rejects cycles, stale data, deleting an attachment point and removing a component used by another. A failed publication leaves all levels of the library unchanged.
+
+## Edit the same scene from two windows
+
+Run `node examples/pair/server.mjs`, open the printed loopback address in two windows and move an object. The first window can change its colour while the second changes its width. Edits to independent properties merge. If both windows change the same property from an old revision, the second receives the current value and can choose how to proceed. Download the project to keep the result. The local room is held in memory and disappears when its process stops.
+
+```js
+import { createSceneRoom, applyScenePatch } from '@veyra-lang/engine/coedit'
+
+const room = createSceneRoom(project, { capacity: 8, history: 32 })
+const alice = room.join()
+const bob = room.join()
+let view = room.snapshot()
+const { id, x } = view.project.level.nodes[0]
+const edit = alice.commit({ base: view.revision, edits: [{ id, field: 'x', value: x + 1 }] })
+if (edit.ok && edit.patch) view = applyScenePatch(view, edit.patch)
+const conflict = bob.commit({ base: 0, edits: [{ id, field: 'x', value: x + 2 }] })
+if (!conflict.ok) console.log(conflict.conflicts[0].current)
+alice.leave()
+bob.leave()
+```
+
+One authority owns the project. Assign a connection its editor when it joins. A commit checks the complete candidate project before publishing one revision. The supported fields are name, colour, position and size on existing nodes. The player's size is fixed. Submit one through 32 distinct property writes. Changes to project code and new node creation stay outside this protocol. A write that already equals the live value is a no-op.
+
+A revision gap requires a fresh snapshot. Each participant has an independent bounded undo and redo history. Check `editor.state()` before showing the controls. `blocked` means the property belongs to a newer edit, even if another participant put back the same visible value. A blocked batch leaves the scene unchanged. Call `leave()` on disconnect. The example binds to loopback and provides no user accounts or persistent storage. A hosted application would have to supply its own transport, access policy and persistence.
+
+Run `node --test tests/coedit.test.mjs` and `node tools/pair-browser.mjs` to exercise competing edits, history and exported projects.

@@ -107,6 +107,12 @@ export async function library(kind, onSave = () => {}) {
                 revision: copy ? 1 : slot.revision + 1,
                 count: model.nodes?.length ?? model.objects?.length ?? 0,
                 draft: typeof draft === 'string',
+                ...(slot.id === id && read.result?.versions
+                  ? {
+                      versions: read.result.versions,
+                      versionStamp: read.result.versionStamp,
+                    }
+                  : {}),
               }
               if (slot.id !== id || project !== slot.previous) projects.put(project, id)
               if (info.draft) pending.put(draft, id)
@@ -164,7 +170,102 @@ export async function library(kind, onSave = () => {}) {
         )
     })
   }
+  // Versions are explicit, immutable checkpoints. Keep their keys distinct
+  // from the string keys of current projects without upgrading the database.
+  async function changeVersion(operation, value) {
+    const slot = current
+    if (!slot.id || !(await flush()) || current !== slot || slot.busy)
+      throw Error('Save the current project first.')
+    const id = slot.id
+    return access(db, 'readwrite', ({ shelf, projects, pending }, done, stop) => {
+      const read = shelf.get(id)
+      read.onsuccess = () => {
+        const info = read.result
+        if (current !== slot || slot.busy || info?.kind !== kind || info.revision !== slot.revision)
+          return stop(Error('This project changed. Reopen it before managing versions.'))
+        const versions = info.versions ?? []
+        const save = next => {
+          shelf.put({ ...info, versions: next, versionStamp: key() }, id)
+          done(next)
+        }
+        try {
+          if (operation === 'save') {
+            if (typeof value !== 'string' || value.length > 64)
+              throw Error('Use up to 64 characters for the name.')
+            if (versions.length >= 12)
+              throw Error('Remove a saved version before keeping another one.')
+            if (versions.some(v => v.revision === info.revision))
+              throw Error('This version is already saved.')
+            const version = {
+              key: key(),
+              name: value.trim() || 'Version ' + info.revision,
+              time: Date.now(),
+              revision: info.revision,
+              count: info.count,
+              draft: info.draft,
+            }
+            const data = projects.get(id)
+            const draft = pending.get(id)
+            // Requests finish in the transaction's queuing order.
+            draft.onsuccess = () => {
+              try {
+                if (!data.result || current !== slot || slot.busy)
+                  throw Error('Project changed before the version was saved.')
+                projects.add({ data: data.result, draft: draft.result }, [
+                  'version',
+                  id,
+                  version.key,
+                ])
+                save([version, ...versions])
+              } catch (error) {
+                stop(error)
+              }
+            }
+            return
+          }
+          const version = versions.find(v => v.key === value)
+          if (!version) throw Error('This version is no longer available.')
+          const path = ['version', id, version.key]
+          if (operation === 'remove') {
+            projects.delete(path)
+            save(versions.filter(v => v.key !== value))
+            return
+          }
+          const load = projects.get(path)
+          load.onsuccess = () => {
+            try {
+              const entry = load.result
+              if (!entry?.data) throw Error('This version could not be opened.')
+              if (current !== slot || slot.busy)
+                throw Error('Project changed while opening the version.')
+              const copy = key()
+              const meta = {
+                kind,
+                id: copy,
+                revision: 1,
+                time: Date.now(),
+                count: version.count,
+                name: (entry.data.level ?? entry.data).name,
+                draft: typeof entry.draft === 'string',
+              }
+              shelf.add(meta, copy)
+              projects.add(entry.data, copy)
+              if (meta.draft) pending.add(entry.draft, copy)
+              done({ info: meta, data: entry.data, draft: entry.draft })
+            } catch (error) {
+              stop(error)
+            }
+          }
+        } catch (error) {
+          stop(error)
+        }
+      }
+    })
+  }
   return {
+    saveVersion: (name = '') => changeVersion('save', name),
+    openVersion: id => changeVersion('open', id),
+    removeVersion: id => changeVersion('remove', id),
     get available() {
       return !!db
     },
@@ -208,10 +309,16 @@ export async function library(kind, onSave = () => {}) {
       return access(db, 'readwrite', ({ shelf, pending, projects }, done, stop) => {
         const req = shelf.get(info.id)
         req.onsuccess = () => {
-          if (req.result?.kind !== kind || req.result.revision !== info.revision)
+          if (
+            req.result?.kind !== kind ||
+            req.result.revision !== info.revision ||
+            req.result.versionStamp !== info.versionStamp
+          )
             return stop(Error('The project changed. Open the list again.'))
           shelf.delete(info.id)
           projects.delete(info.id)
+          for (const version of req.result.versions ?? [])
+            projects.delete(['version', info.id, version.key])
           pending.delete(info.id)
           done(true)
         }
@@ -266,11 +373,99 @@ export function projectMenu(container, { shelf, tr, open, clone, issue, name }) 
   head.className = 'row'
   head.append(title, copy)
   container.append(head, list)
+  const history = element('details')
+  history.id = 'versionHistory'
+  const summary = element('summary')
+  const entries = element('div')
+  history.append(summary, entries)
+  history.hidden = true
+  container.append(history)
+  function versionPanel(info) {
+    const versions = info?.versions ?? []
+    history.hidden = !info
+    if (!info) return
+    summary.textContent = 'Saved versions · ' + versions.length
+    const label = element('input')
+    label.maxLength = 64
+    label.placeholder = 'Version name (optional)'
+    label.setAttribute('aria-label', 'Version name')
+    label.id = 'versionName'
+    const save = action('Save version', async button => {
+      const generation = shelf.generation
+      const updated = await shelf.saveVersion(label.value)
+      if (button.isConnected && shelf.generation === generation) {
+        versionPanel({ ...info, versions: updated })
+        summary.focus()
+      }
+    })
+    save.id = 'saveVersion'
+    save.disabled = versions.length >= 12 || versions.some(v => v.revision === info.revision)
+    const edit = element('div')
+    edit.className = 'version-edit'
+    edit.append(label, save)
+    const hint =
+      versions.length === 12
+        ? 'All 12 slots are full. Remove a version to free a slot.'
+        : save.disabled
+          ? 'This revision is saved. Edit the project to save another version.'
+          : 'Keep up to 12 versions of this project in this browser. Each opens as a new copy.'
+    entries.replaceChildren(element('p', hint), edit)
+    for (const v of versions) {
+      const row = element('div')
+      row.className = 'version-row'
+      const title = element('strong', v.name)
+      const time = new Date(v.time).toLocaleString('en', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+      const details = element(
+        'small',
+        time + ' · revision ' + v.revision + (v.draft ? ' · code draft' : ''),
+      )
+      const restore = action('Open as copy', async button => {
+        const generation = shelf.generation
+        const record = await shelf.openVersion(v.key)
+        if (button.isConnected && button.closest('dialog[open]') && generation === shelf.generation)
+          await open(record)
+      })
+      restore.dataset.version = v.key
+      restore.setAttribute('aria-label', 'Open ' + v.name + ' as a copy')
+      const remove = action('Remove', async button => {
+        if (!button.dataset.confirm) {
+          button.dataset.confirm = 'yes'
+          button.classList.add('danger')
+          button.textContent = 'Remove version?'
+          button.onblur = () => {
+            delete button.dataset.confirm
+            button.classList.remove('danger')
+            button.textContent = 'Remove'
+          }
+          return
+        }
+        const generation = shelf.generation
+        const updated = await shelf.removeVersion(v.key)
+        if (button.isConnected && generation === shelf.generation) {
+          versionPanel({ ...info, versions: updated })
+          summary.focus()
+        }
+      })
+      remove.dataset.removeVersion = v.key
+      remove.setAttribute('aria-label', 'Remove version ' + v.name)
+      const actions = element('div')
+      actions.className = 'version-actions'
+      actions.append(restore, remove)
+      row.append(title, details, actions)
+      entries.append(row)
+    }
+  }
   async function paint() {
     await shelf.flush()
     const items = await shelf.list()
     if (!list.isConnected) return
     list.replaceChildren()
+    versionPanel(items.find(row => row.id === shelf.id))
     if (!items.length)
       list.append(
         element('p', 'The first edit starts a local draft. Templates open as separate projects.'),
@@ -318,7 +513,7 @@ export function projectMenu(container, { shelf, tr, open, clone, issue, name }) 
         const remove = action('Remove', async b => {
           if (!b.dataset.again) {
             b.dataset.again = 'yes'
-            b.textContent = 'Delete locally?'
+            b.textContent = item.versions?.length ? 'Delete with versions?' : 'Delete locally?'
             b.classList.add('danger')
             b.onblur = () => {
               b.dataset.again = ''

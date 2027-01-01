@@ -152,36 +152,55 @@ const mirrorSurface = `
   }
 `
 
-// Camera coordinates are right-handed. Reflection reverses handedness.
-// Project the clipping plane through the mirrored camera basis and replace
-// just the depth row, keeping the image rays identical to the true camera.
+// Reflect the eye, forward and up in a world-space plane. Building a
+// right-handed camera from those directions reverses its horizontal axis.
+// Transform the clip plane into camera space for an oblique near plane.
+// The opposite frustum corner stays at the far depth.
 export function reflectedCamera(camera, mirror, level, matrix) {
+  const world = typeof level === 'number' ? new R.Plane(new R.Vec3(0, 1, 0), -level) : level
+  const { x, y, z } = world.normal
+  const length = Math.hypot(x, y, z)
+  if (!(length > 1e-10 && Number.isFinite(length) && Number.isFinite(world.constant))) return null
   const c = camera.matrixWorld.elements
-  mirror.position.set(c[12], 2 * level - c[13], c[14])
-  mirror.up.set(c[4], -c[5], c[6])
-  mirror.lookAt(c[12] - c[8], 2 * level - c[13] + c[9], c[14] - c[10])
+  const signed = (c[12] * x + c[13] * y + c[14] * z + world.constant) / length
+  if (!Number.isFinite(signed) || Math.abs(signed) < 1e-6) return null
+  const orientation = Math.sign(signed) / length
+  const nx = x * orientation,
+    ny = y * orientation,
+    nz = z * orientation
+  const distance = 2 * Math.abs(signed)
+  mirror.position.set(c[12] - distance * nx, c[13] - distance * ny, c[14] - distance * nz)
+  const up = 2 * (nx * c[4] + ny * c[5] + nz * c[6])
+  mirror.up.set(c[4] - up * nx, c[5] - up * ny, c[6] - up * nz)
+  const back = 2 * (nx * c[8] + ny * c[9] + nz * c[10])
+  mirror.lookAt(
+    mirror.position.x - c[8] + back * nx,
+    mirror.position.y - c[9] + back * ny,
+    mirror.position.z - c[10] + back * nz,
+  )
   mirror.near = camera.near
   mirror.far = camera.far
+  mirror.layers.mask = camera.layers.mask
   mirror.updateMatrixWorld(true)
   mirror.projectionMatrix.copy(camera.projectionMatrix)
-  const m = mirror.matrixWorld.elements
-  const p = mirror.projectionMatrix.elements
-  const a = m[1],
-    b = m[5],
-    c0 = m[9],
-    d = m[13] - level
+  const m = mirror.matrixWorld.elements,
+    p = mirror.projectionMatrix.elements
+  p[8] = -p[8]
+  const a = nx * m[0] + ny * m[1] + nz * m[2],
+    b = nx * m[4] + ny * m[5] + nz * m[6],
+    c0 = nx * m[8] + ny * m[9] + nz * m[10],
+    d = nx * m[12] + ny * m[13] + nz * m[14] + world.constant * orientation
   const dot =
     (a * (Math.sign(a) + p[8])) / p[0] +
     (b * (Math.sign(b) + p[9])) / p[5] -
     c0 +
     (d * (1 + p[10])) / p[14]
-  if (Math.abs(dot) > 1e-5) {
-    const scale = 2 / dot
-    p[2] = a * scale
-    p[6] = b * scale
-    p[10] = c0 * scale + 1 - 0.0008
-    p[14] = d * scale
-  }
+  if (!(dot > 1e-6 && Number.isFinite(dot))) return null
+  const scale = 2 / dot
+  p[2] = a * scale
+  p[6] = b * scale
+  p[10] = c0 * scale + 1 - 0.0008
+  p[14] = d * scale
   mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
   matrix.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)
   return mirror

@@ -1,0 +1,226 @@
+// Optional four-wheel suspension in the same fixed memory as the world.
+// +Z is forward, +X is right. Two front wheels steer. A controller belongs
+// to a dynamic chassis and is automatically detached upon body removal.
+const RV_WHEELS = 4 * P3_BODIES
+
+field rvCar[P3_BODIES] {
+    layers: int, base: real, width: real, radius: real, rest: real, mount: real,
+    spring: real, damper: real, engine: real, brake: real, grip: real, steer: real,
+    gas: real, hand: real, stop: real
+}
+field rvWheel[RV_WHEELS] {
+    hit: int, travel: real, load: real, angle: real, rotation: real,
+    x: real, y: real, z: real, nx: real, ny: real, nz: real,
+    side: real, drive: real, speed: real, slip: real
+}
+
+fn rvZero(w: int, travel: real) {
+    rvWheel[w].hit = -1
+    rvWheel[w].travel = travel
+    rvWheel[w].load = 0.0
+    rvWheel[w].x = 0.0
+    rvWheel[w].y = 0.0
+    rvWheel[w].z = 0.0
+    rvWheel[w].nx = 0.0
+    rvWheel[w].ny = 0.0
+    rvWheel[w].nz = 0.0
+    rvWheel[w].side = 0.0
+    rvWheel[w].drive = 0.0
+    rvWheel[w].speed = 0.0
+    rvWheel[w].slip = 0.0
+}
+
+fn rvReset() {
+    each car in rvCar {
+        car.layers = 0
+    }
+}
+
+pub fn rvDetach(i: int) -> bool {
+    guard p3Alive(i) && rvCar[i].layers != 0 else {
+        return false
+    }
+    rvCar[i].layers = 0
+    return true
+}
+
+pub fn rvAttach(i: int, base: real, width: real, radius: real, rest: real,
+    mount: real, spring: real, damper: real, engine: real, brake: real,
+    grip: real, steer: real, layers: int) -> bool {
+    guard p3Alive(i) && p3Body[i].kind == P3_DYNAMIC && p3Body[i].sensor == 0 &&
+        base >= .1 && base <= 20.0 && width >= .1 && width <= 10.0 &&
+        radius >= .02 && radius <= 3.0 && rest >= .01 && rest <= 3.0 &&
+        abs(mount) <= 4.0 && spring > 0.0 && spring <= 1000000.0 &&
+        damper >= 0.0 && damper <= 1000000.0 && engine >= 0.0 && engine <= 1000000.0 &&
+        brake >= 0.0 && brake <= 1000000.0 && grip >= 0.0 && grip <= 8.0 &&
+        steer >= 0.0 && steer <= 1.15 && layers > 0 else {
+        return false
+    }
+    rvCar[i].base = base
+    rvCar[i].width = width
+    rvCar[i].radius = radius
+    rvCar[i].rest = rest
+    rvCar[i].mount = mount
+    rvCar[i].spring = spring
+    rvCar[i].damper = damper
+    rvCar[i].engine = engine
+    rvCar[i].brake = brake
+    rvCar[i].grip = grip
+    rvCar[i].steer = steer
+    rvCar[i].layers = layers
+    rvCar[i].gas = 0.0
+    rvCar[i].hand = 0.0
+    rvCar[i].stop = 0.0
+    for j in 0..4 {
+        let w = i * 4 + j
+        rvZero(w, rest)
+        rvWheel[w].angle = 0.0
+        rvWheel[w].rotation = 0.0
+    }
+    return true
+}
+
+pub fn rvDrive(i: int, throttle: real, steering: real, brake: real) -> bool {
+    guard p3Alive(i) && rvCar[i].layers > 0 && abs(throttle) <= 1.0 &&
+        abs(steering) <= 1.0 && brake >= 0.0 && brake <= 1.0 else {
+        return false
+    }
+    rvCar[i].gas = throttle
+    rvCar[i].hand = steering
+    rvCar[i].stop = brake
+    return true
+}
+
+fn rvSpeedAt(i: int, x: real, y: real, z: real) {
+    let ax = x - p3Body[i].x
+    let ay = y - p3Body[i].y
+    let az = z - p3Body[i].z
+    p3OutX = p3Body[i].vx + p3Body[i].wy * az - p3Body[i].wz * ay
+    p3OutY = p3Body[i].vy + p3Body[i].wz * ax - p3Body[i].wx * az
+    p3OutZ = p3Body[i].vz + p3Body[i].wx * ay - p3Body[i].wy * ax
+}
+
+fn rvForceAt(i: int, x: real, y: real, z: real) {
+    if p3Body[i].kind != P3_DYNAMIC {
+        return
+    }
+    let ax = p3HitX - p3Body[i].x
+    let ay = p3HitY - p3Body[i].y
+    let az = p3HitZ - p3Body[i].z
+    p3Wake(i)
+    p3Body[i].fx += x
+    p3Body[i].fy += y
+    p3Body[i].fz += z
+    p3Body[i].tx += ay * z - az * y
+    p3Body[i].ty += az * x - ax * z
+    p3Body[i].tz += ax * y - ay * x
+}
+
+fn rvContact(i: int, corner: int) {
+    let w = i * 4 + corner
+    let x = rvCar[i].width * ((corner & 1) == 0 ? -.5 : .5)
+    let z = rvCar[i].base * (corner < 2 ? .5 : -.5)
+    let rest = rvCar[i].rest
+    let radius = rvCar[i].radius
+    rvZero(w, rest)
+    var angle = 0.0
+    if corner < 2 {
+        // Inside and outside wheels turn about a common rear-axle centre.
+        let turn = rvCar[i].hand * rvCar[i].steer
+        let s = p3Sin(turn)
+        angle = p3Atan2(s, max(.05, p3Cos(turn) - x * s / rvCar[i].base))
+    }
+    rvWheel[w].angle = angle
+    p3World(i, x, rvCar[i].mount, z)
+    let ox = p3Body[i].x + p3OutX
+    let oy = p3Body[i].y + p3OutY
+    let oz = p3Body[i].z + p3OutZ
+    let other = p3Ray(ox, oy, oz, -p3Body[i].yx, -p3Body[i].yy, -p3Body[i].yz,
+        rest + radius, rvCar[i].layers, i)
+    if other < 0 {
+        return
+    }
+    let nx = p3HitNX
+    let ny = p3HitNY
+    let nz = p3HitNZ
+    if nx * p3Body[i].yx + ny * p3Body[i].yy + nz * p3Body[i].yz < .35 {
+        return
+    }
+    rvSpeedAt(i, p3HitX, p3HitY, p3HitZ)
+    let vx = p3OutX
+    let vy = p3OutY
+    let vz = p3OutZ
+    rvSpeedAt(other, p3HitX, p3HitY, p3HitZ)
+    let dx = vx - p3OutX
+    let dy = vy - p3OutY
+    let dz = vz - p3OutZ
+    let up = dx * nx + dy * ny + dz * nz
+    // Project the steered forward direction onto the actual contact plane.
+    p3World(i, p3Sin(angle), 0.0, p3Cos(angle))
+    let dotN = nx * p3OutX + ny * p3OutY + nz * p3OutZ
+    let ux = p3OutX - nx * dotN
+    let uy = p3OutY - ny * dotN
+    let uz = p3OutZ - nz * dotN
+    let inv = 1.0 / sqrt(ux * ux + uy * uy + uz * uz)
+    let fx = ux * inv
+    let fy = uy * inv
+    let fz = uz * inv
+    let sx = ny * fz - nz * fy
+    let sy = nz * fx - nx * fz
+    let sz = nx * fy - ny * fx
+    let forward = dx * fx + dy * fy + dz * fz
+    let lateral = dx * sx + dy * sy + dz * sz
+    let travel = max(0.0, p3HitDistance - radius)
+    let rate = real(p3Rate)
+    let share = .25 / (p3Body[i].im + p3Body[other].im)
+    // Bound stiffness and damping at low tick rates and on light platforms.
+    let k = min(rvCar[i].spring, share * rate * rate * .48)
+    let c = min(rvCar[i].damper, share * rate * .64)
+    let load = clamp(k * (rest - travel) - c * up, 0.0, 80.0 * share)
+    let stop = rvCar[i].brake * rvCar[i].stop * .25
+    var drive = rvCar[i].gas * rvCar[i].engine * .25 -
+        clamp(forward * rate * share, -stop, stop)
+    var side = -lateral * share * min(16.0, .4 * rate)
+    // One friction budget per tyre, shared by braking and steering.
+    let limit = p3Body[other].friction * rvCar[i].grip * load
+    let wanted = drive * drive + side * side
+    if wanted > limit * limit {
+        let fraction = limit / sqrt(wanted)
+        drive *= fraction
+        side *= fraction
+    }
+    let ax = load * nx + side * sx + drive * fx
+    let ay = load * ny + side * sy + drive * fy
+    let az = load * nz + side * sz + drive * fz
+    rvForceAt(i, ax, ay, az)
+    rvForceAt(other, -ax, -ay, -az)
+    rvWheel[w].hit = other
+    rvWheel[w].x = p3HitX
+    rvWheel[w].y = p3HitY
+    rvWheel[w].z = p3HitZ
+    rvWheel[w].nx = nx
+    rvWheel[w].ny = ny
+    rvWheel[w].nz = nz
+    rvWheel[w].load = load
+    rvWheel[w].side = side
+    rvWheel[w].drive = drive
+    rvWheel[w].slip = lateral
+    rvWheel[w].travel = travel
+    rvWheel[w].speed = forward
+    let spin = rvWheel[w].rotation + forward / (rate * radius)
+    rvWheel[w].rotation = spin - round(spin / (2.0 * pi)) * 2.0 * pi
+}
+
+fn rvForces() {
+    for i in 1..P3_BODIES {
+        if i >= p3High {
+            break
+        }
+        if rvCar[i].layers > 0 && p3Body[i].kind == P3_DYNAMIC &&
+            p3Body[i].sensor == 0 {
+            for j in 0..4 {
+                rvContact(i, j)
+            }
+        }
+    }
+}

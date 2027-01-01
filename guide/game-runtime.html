@@ -236,13 +236,13 @@
 </nav>
 <div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
 </div></header>
-<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly the Stamp Rally</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a aria-current="page" href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="command-line.html">Start from a terminal</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly the Stamp Rally</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a href="physics3.html">Stack crates and swing a gate</a><a href="nav.html">Find a way and lead a crowd</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a aria-current="page" href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
    <article class="prose">
     <div class="section-label"><a href="index.html">Manual</a> / Shape a game</div>
     <h1>Build a game from a Veyra program</h1>
     <div class="chapter-actions"><a href="https://github.com/veyra-lang/engine/blob/main/manual/game-runtime.md">View source <span aria-hidden="true">↗</span></a></div>
     
-    <details class="compact outline"><summary>On this page</summary><a href="#try-a-complete-game">Try a complete game</a><a href="#start-with-one-action">Start with one action</a><a href="#connect-an-existing-game">Connect an existing game</a><a href="#choose-the-data">Choose the data</a><a href="#follow-a-specific-object">Follow a specific object</a><a href="#read-the-controls">Read the controls</a><a href="#draw-without-coupling-rules-to-graphics">Draw without coupling rules to graphics</a><a href="#rewind-replace-and-verify">Rewind, replace and verify</a><a href="#limits">Limits</a></details>
+    <details class="compact outline"><summary>On this page</summary><a href="#try-a-complete-game">Try a complete game</a><a href="#start-with-one-action">Start with one action</a><a href="#connect-an-existing-game">Connect an existing game</a><a href="#choose-the-data">Choose the data</a><a href="#follow-a-specific-object">Follow a specific object</a><a href="#read-the-controls">Read the controls</a><a href="#draw-without-coupling-rules-to-graphics">Draw without coupling rules to graphics</a><a href="#rewind-replace-and-verify">Rewind, replace and verify</a><a href="#add-sound-to-a-simulation-step">Add sound to a simulation step</a><a href="#limits">Limits</a></details>
     <p>The <code>Game</code> runtime advances a Veyra program one recorded input at a time. The program can describe a boat, a board, a machine or any other fixed-size simulation. A project describes its controls, score readouts, objects, drawing layers and effects. The renderer gets a frame of numbers and shapes. It needs no knowledge of the rules.</p>
 <details class="task">
     <summary>Ask an agent <span>· Replay a course without a browser</span></summary>
@@ -437,6 +437,47 @@ fn driveMachine(command: int) {
 <li><code>game.project</code>, <code>game.state</code> and <code>game.frame()</code> return copies for editing, comparison and rendering. Treat <code>game.vm</code> and <code>game.loop</code> as live internals. External writes can invalidate a recording.</li>
 </ul>
 <p>To run an exported simulation by name, call <code>gameTestProgram(project, inputs, state)</code> from <code>@veyra-lang/engine/play</code>. It returns <code>{ source, entry }</code>. The generated function resets the game, applies the inputs and returns the final tick. When your own code uses <code>main</code>, the generator picks a separate function name for the replay and leaves your declaration intact. Use the actual <code>entry</code> in the host or follow the first comment in <code>playthrough.vey</code>.</p>
+<h2 id="add-sound-to-a-simulation-step">Add sound to a simulation step</h2><p>The engine has nine short effects. Projects without <code>sounds</code> stay silent. A scene uses event names such as <code>JUMPED</code>. A board uses IDs from <code>project.events</code>, such as <code>light</code> in Sparks. Settings live alongside the project. Changing them preserves the Veyra simulation and the input tape.</p>
+<p>Start with a scene and a button in a bundled browser page. A user gesture lets the browser start its audio device.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { Stage, sampleScene } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine'</span>
+<span class="lit-keyword">import</span> { connectAudio, stageSounds } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/audio'</span>
+
+<span class="lit-keyword">const</span> level = <span class="lit-call">sampleScene</span>(<span class="lit-value">'orchard'</span>)
+level.sounds = stageSounds
+<span class="lit-keyword">const</span> game = <span class="lit-keyword">new</span> <span class="lit-call">Stage</span>(level)
+<span class="lit-keyword">const</span> sound = <span class="lit-call">connectAudio</span>(game)
+document.<span class="lit-call">querySelector</span>(<span class="lit-value">'button'</span>).onclick = <span class="lit-call">async</span> () =&gt; {
+  <span class="lit-keyword">await</span> sound.<span class="lit-call">resume</span>()
+  game.<span class="lit-call">reset</span>()
+  game.<span class="lit-call">step</span>()
+  game.<span class="lit-call">step</span>(<span class="lit-value">16</span>)
+}</code></pre></div><p>The first step lands the player. The next one presses Jump. Use <code>sound.volume = 0.4</code> to change the gain of future events or <code>sound.pause()</code> to mute and stop current voices. Call <code>sound.resume()</code> on the next play gesture. <code>game.dispose()</code> also releases its sound output. To swap outputs on the same game, call <code>sound.dispose()</code> before connecting another.</p>
+<p>To set up a board, try <code>project.sounds = { cues: { light: &#39;click&#39; } }</code> before constructing a <code>Game</code>. Each cue can also take an object such as <code>{ effect: &#39;land&#39;, volume: 0.3 }</code>. Use <code>effects</code> from the audio module for the list of names. The built-in sounds are generated locally. A scene file cannot specify a sample URL.</p>
+<p>Both <code>volume</code> and <code>stereo</code> accept 0 through 1. Stereo width zero centres both channels. The listener is at the player for a stage and the centre of the board for a game. The emitter is the event node&#39;s current world origin or the event&#39;s board coordinates. Positive X pans right. At <code>distance</code>, the level falls by half and horizontal panning reaches the selected width. The default distance is six metres on a stage and half a board width on a board. Each effect uses the position at the end of its tick.</p>
+<h3 id="check-the-sound-without-a-device">Check the sound without a device</h3><p>Run this example with Node. The custom output records one cue per event. Each cue has a tick and serial number, an absolute sample frame and two channel gains. The mixer returns interleaved signed 16-bit stereo at 24,000 frames per second.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { Stage, sampleScene } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine'</span>
+<span class="lit-keyword">import</span> { connectAudio, stageSounds, renderPCM, sampleRate } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/audio'</span>
+
+<span class="lit-keyword">const</span> game = <span class="lit-keyword">new</span> <span class="lit-call">Stage</span>(<span class="lit-call">sampleScene</span>(<span class="lit-value">'orchard'</span>))
+<span class="lit-keyword">const</span> cues = []
+<span class="lit-keyword">const</span> sound = <span class="lit-call">connectAudio</span>(game, {
+  sounds: stageSounds,
+  output: { play: cue =&gt; { cues.<span class="lit-call">push</span>(cue) } },
+})
+<span class="lit-keyword">await</span> sound.<span class="lit-call">resume</span>()
+game.<span class="lit-call">step</span>()
+game.<span class="lit-call">step</span>(<span class="lit-value">16</span>)
+<span class="lit-keyword">const</span> first = JSON.<span class="lit-call">stringify</span>(cues)
+<span class="lit-keyword">const</span> pcm = <span class="lit-call">renderPCM</span>(cues, sampleRate)
+cues.length = <span class="lit-value">0</span>
+game.<span class="lit-call">seek</span>(<span class="lit-value">0</span>)
+<span class="lit-call">if</span> (cues.length) throw <span class="lit-call">Error</span>(<span class="lit-value">'A seek played an event'</span>)
+<span class="lit-call">while</span> (game.<span class="lit-call">stepRecorded</span>()) {}
+console.<span class="lit-call">log</span>(first === JSON.<span class="lit-call">stringify</span>(cues), pcm.length)
+game.<span class="lit-call">dispose</span>()</code></pre></div><p>The output is <code>true 48000</code>. Seeking to any tick restores state silently, even when it runs intermediate steps internally. Use <code>stepRecorded()</code> to play one saved step with sound while preserving the following commands. Calling <code>step(input)</code> instead starts a new branch. Reading the same visual frame many times cannot replay an effect. An event can sound again on an intentional replay or a new branch. Validating a file with <code>fromReplay</code> is silent.</p>
+<p>The output receives events from the current committed tick, up to the last 32 stage events or 128 board events. Sixteen voices can overlap. A new sound replaces the oldest active voice when all slots are occupied. The output may implement <code>clear()</code> to cancel scheduled voices on a seek, pause, edit or reset, plus <code>resume()</code> and <code>dispose()</code>. A failed callback disables that output and sets <code>sound.error</code>. Simulation and export remain available. A custom WebAssembly host can call <code>createAudio(project)</code>, then <code>sync(vm)</code> at reset or seek and <code>step(vm)</code> after each successful live step.</p>
 <h2 id="limits">Limits</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
 <thead>
 <tr>
@@ -481,7 +522,7 @@ fn driveMachine(command: int) {
 
     <div class="next-article"><a href="playtesting.html">Next · Test the last jump <span aria-hidden="true">↗</span></a></div>
    </article>
-   <aside class="outline"><h3>On this page</h3><a href="#try-a-complete-game">Try a complete game</a><a href="#start-with-one-action">Start with one action</a><a href="#connect-an-existing-game">Connect an existing game</a><a href="#choose-the-data">Choose the data</a><a href="#follow-a-specific-object">Follow a specific object</a><a href="#read-the-controls">Read the controls</a><a href="#draw-without-coupling-rules-to-graphics">Draw without coupling rules to graphics</a><a href="#rewind-replace-and-verify">Rewind, replace and verify</a><a href="#limits">Limits</a></aside>
+   <aside class="outline"><h3>On this page</h3><a href="#try-a-complete-game">Try a complete game</a><a href="#start-with-one-action">Start with one action</a><a href="#connect-an-existing-game">Connect an existing game</a><a href="#choose-the-data">Choose the data</a><a href="#follow-a-specific-object">Follow a specific object</a><a href="#read-the-controls">Read the controls</a><a href="#draw-without-coupling-rules-to-graphics">Draw without coupling rules to graphics</a><a href="#rewind-replace-and-verify">Rewind, replace and verify</a><a href="#add-sound-to-a-simulation-step">Add sound to a simulation step</a><a href="#limits">Limits</a></aside>
    </div></main>
 <footer><div class="rail foot">
 <a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">

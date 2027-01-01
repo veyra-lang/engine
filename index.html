@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/mmSwR+ksaYpXCW3jOG6KKV3KeczLNfc9PNpF9PqPes=' 'sha256-vPHbuGjPYoVFg0g8nLU1wmMElEpEEaxJrQ6PVQnqEUM='; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-qlFt8iKvx1duE5uEzQyUFObw3MyOS577tgWW/Ge77FY=' 'sha256-/mmSwR+ksaYpXCW3jOG6KKV3KeczLNfc9PNpF9PqPes='; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#075f85">
 <title>Veyra Engine for 2D and 3D games</title>
@@ -400,17 +400,44 @@
 .room-copy .actions {
   gap: 16px 24px;
 }
-.two-col {
+.editor-shot {
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px -30px #0b2a2f99;
+}
+.editor-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.parts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(26px, 2.6vw, 48px) clamp(22px, 3vw, 56px);
+  margin: clamp(30px, 3.6vw, 64px) 0 0;
 }
-.two-col > div {
-  border-top: 1px solid var(--stroke);
-  padding-top: 27px;
+.parts dt {
+  font-size: clamp(22px, 1.7vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
-.two-col p {
+.parts dd {
+  margin: 8px 0 0;
   color: var(--quiet);
+  font-size: clamp(16px, 1.1vw, 19px);
+  line-height: 1.5;
+}
+@media (max-width: 1100px) {
+  .parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .parts {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
 }
 .studio .actions {
   gap: 12px 24px;
@@ -490,9 +517,6 @@
     flex-wrap: wrap;
     gap: 10px;
   }
-  .two-col {
-    gap: 30px;
-  }
   .lesson-actions {
     justify-content: flex-start;
   }
@@ -564,10 +588,6 @@
   }
   .home .frame.live {
     aspect-ratio: auto;
-  }
-  .two-col {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 38px;
   }
 }
 @media (max-width: 530px) {
@@ -736,8 +756,7 @@
 .trip-grid h3 {
   margin-top: 24px;
 }
-.trip-grid p,
-.try-run > div > p {
+.trip-grid p {
   margin-top: 14px;
   max-width: 49ch;
   line-height: 1.6;
@@ -822,24 +841,6 @@
 .trip-request button {
   color: var(--sea);
   margin: 8px 0 0;
-}
-.try-run {
-  display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.6fr);
-  gap: clamp(28px, 4vw, 85px);
-  align-items: center;
-  margin-bottom: clamp(30px, 5vw, 81px);
-}
-.try-run .jump-study {
-  margin: 0;
-}
-@media (max-width: 980px) {
-  .try-run {
-    grid-template-columns: 1fr;
-  }
-  .try-run > div > p {
-    max-width: 61ch;
-  }
 }
 @media (max-width: 740px) {
   .trip-grid {
@@ -973,25 +974,360 @@
     max-width: 48%;
   }
 }
-.jump-study{background:#fffcf5;border:1px solid var(--stroke);border-radius:11px;overflow:hidden;margin:22px 0 36px}
-.jump-readout,.jump-time,.jump-cases{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:14px 22px}
-.jump-readout{justify-content:space-between}
-#jump-score{font-size:.92em;color:#a43b1d;letter-spacing:-.02em}
-#jump-score.won{color:#086348}
-#trajectory{width:100%;aspect-ratio:760/243}
-.jump-time{padding-bottom:0}
-.jump-time label{font-weight:800}
-#jump-shift{color:var(--quiet);font-size:.88em}
-#jump-play{margin-left:auto;padding:8px 18px;min-height:44px}
-#jump-tick{font:800 1.14em var(--mono);letter-spacing:-.04em}
-#jump-at{margin:0 22px;width:calc(100% - 44px);min-height:44px;accent-color:var(--sea)}
-.jump-cases{padding-top:0;gap:4px 20px}
-.jump-cases button{font-size:.87em;min-height:38px;line-height:1.28;font-weight:700;border-bottom:2px solid transparent}
-.jump-cases button[aria-pressed=true]{color:var(--sea);border-color:var(--sea)}
-.jump-cases span{font-family:var(--mono)}
-.jump-study .jump-note{font-size:.89em;padding:12px 22px 20px;margin:0;color:var(--quiet);max-width:80ch}
-.jump-note a{font-weight:800;color:var(--sea)}
-@media(max-width:540px){.jump-study{border-radius:8px}.jump-time,.jump-readout,.jump-cases{padding-left:13px;padding-right:13px;gap:3px 14px}.jump-time{display:grid;grid-template-columns:1fr auto}.jump-time label{font-size:.96em}.jump-time .btn{grid-column:2;grid-row:1/3;padding:6px 10px}.jump-cases button{font-size:.83em}.jump-study .jump-note{padding:10px 13px 15px}#jump-at{margin:0 13px;width:calc(100% - 26px)}}
+.bench {
+  background: #0d1a2f;
+  color: #f7f3e6;
+  padding: clamp(70px, 8vw, 130px) 0 clamp(60px, 7vw, 110px);
+}
+.bench :focus-visible {
+  outline-color: #fee66e;
+}
+.bench h2 {
+  font-size: clamp(42px, 6.2vw, 112px);
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  max-width: 9.5em;
+}
+.bench-head p {
+  max-width: 38em;
+  margin-top: 1.5em;
+  font-size: clamp(17px, 1.35vw, 22px);
+  line-height: 1.5;
+}
+.steps {
+  margin-top: clamp(40px, 5vw, 80px);
+  display: grid;
+  gap: 26px;
+}
+.step {
+  position: sticky;
+  top: calc(4svh + var(--n, 0) * 14px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  min-height: min(76svh, 760px);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 -18px 50px -20px #0009;
+}
+.step-play {
+  background: #2b1b5e;
+}
+.step-look {
+  background: #ffb3ec;
+  color: #2c0b2a;
+  --n: 1;
+}
+.step-film {
+  background: #ff6a2b;
+  color: #240c02;
+  --n: 2;
+}
+.step-check {
+  background: #0d6b4f;
+  --n: 3;
+}
+.step-ship {
+  background: #ffd23c;
+  color: #221a02;
+  --n: 4;
+}
+.step-copy {
+  padding: clamp(26px, 3vw, 54px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+}
+.step h3 {
+  font-size: clamp(32px, 3.5vw, 66px);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.step-copy > p {
+  font-size: clamp(16px, 1.2vw, 20px);
+  line-height: 1.5;
+  margin: 1.1em 0 0;
+}
+.cmd {
+  margin: 1.7em 0 0;
+  max-width: 100%;
+  background: #0b0f17;
+  color: #f7f3e6;
+  border-radius: 10px;
+  padding: 15px 18px;
+  font:
+    500 clamp(12px, 0.95vw, 15.5px)/1.5 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmd code {
+  font: inherit;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.cmd i {
+  font-style: normal;
+  color: #ffd23c;
+}
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.3em;
+}
+.answer b {
+  font-size: clamp(20px, 1.9vw, 34px);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.step-stage {
+  position: relative;
+  min-height: 260px;
+  background: #0b1020;
+  min-width: 0;
+}
+.step-stage > img,
+.step-stage > video,
+.step-stage > iframe,
+.start-game,
+.start-game img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  display: block;
+}
+.step-stage > [hidden] {
+  display: none;
+}
+.nights {
+  position: absolute;
+  inset: 0;
+}
+.nights img,
+.nights canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nights img {
+  filter: brightness(0.5) saturate(0.8);
+}
+.nights-bar {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #0b1020e6;
+  border-radius: 12px;
+  padding: 8px 16px 8px 8px;
+}
+.nights-bar button {
+  min-width: 78px;
+  min-height: 40px;
+  border-radius: 8px;
+  background: #f7f3e6;
+  color: #15101f;
+  font-weight: 800;
+}
+.nights-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  accent-color: #ffd23c;
+}
+.nights-bar output {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.moments {
+  display: flex;
+  gap: 8px;
+  margin-top: 1.5em;
+}
+.moments button {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 2px solid #2c0b2a;
+  font-weight: 800;
+  font-size: 17px;
+}
+.moments [aria-pressed='true'] {
+  background: #2c0b2a;
+  color: #ffb3ec;
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: clamp(22px, 2.6vw, 46px);
+  min-height: 100%;
+  background: #07412f;
+  color: #eafff4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.checks li {
+  padding: clamp(7px, 1.05svh, 13px) 0;
+  border-bottom: 1px solid #ffffff2b;
+  font-size: clamp(15px, 1.35vw, 23px);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  display: flex;
+  gap: 0.8em;
+  overflow-wrap: anywhere;
+}
+.checks li::before {
+  content: '✓';
+  color: #7dffb8;
+}
+.start-game {
+  cursor: pointer;
+  padding: 0;
+}
+.start-game span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffd23c;
+  color: #221a02;
+  font-weight: 800;
+  font-size: clamp(20px, 2vw, 34px);
+  letter-spacing: -0.04em;
+  padding: 0.7em 1.3em;
+  border-radius: 14px;
+  transition: transform 0.18s;
+}
+.start-game:hover span {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+.step-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+}
+.step-ship .btn {
+  background: #221a02;
+  color: #ffd23c;
+  border-color: #221a02;
+}
+.step-ship .minor {
+  color: inherit;
+}
+.rivals {
+  padding-block: clamp(70px, 7vw, 110px);
+}
+.rivals > p {
+  max-width: 40em;
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.55;
+  margin: 0 0 1.8em;
+}
+.rivals > .fine {
+  font-size: 14px;
+  margin: 1.4em 0 0;
+}
+.rivals-scroll {
+  overflow-x: auto;
+}
+.rivals table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.rivals th,
+.rivals td {
+  text-align: left;
+  vertical-align: top;
+  padding: 15px 18px;
+  border-bottom: 1px solid #1d28302b;
+  width: 26%;
+}
+.rivals tbody th {
+  width: 22%;
+  padding-left: 0;
+}
+.rivals thead th {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+}
+.rivals tr > :nth-child(2) {
+  background: #0d1a2f;
+  color: #f7f3e6;
+  border-color: #ffffff26;
+}
+.rivals .plus {
+  font-weight: 800;
+  color: #0a6147;
+}
+.rivals tr > .plus:nth-child(2) {
+  color: #ffd23c;
+}
+.rivals thead a {
+  color: inherit;
+}
+@media (max-width: 860px) {
+  .step {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    min-height: 0;
+    top: calc(8px + var(--n, 0) * 8px);
+    border-radius: 16px;
+  }
+  .step-stage {
+    order: -1;
+    aspect-ratio: 16/10;
+    min-height: 0;
+  }
+  .step-check .step-stage {
+    aspect-ratio: auto;
+    order: 1;
+  }
+  .step-check {
+    position: relative;
+    top: 0;
+  }
+  .step-copy {
+    padding: 24px 22px 28px;
+  }
+  .nights-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    position: relative;
+    top: 0;
+  }
+}
+.step-stage .clip-btn {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+}
 </style>
 <script src="./assets/site.js" defer></script>
 </head>
@@ -1022,13 +1358,50 @@
     <div class="rail sea-inner">
       <div class="hero-copy">
         <h1 id="name">Veyra <br>Engine</h1>
-        <p>Make 2D and 3D games in <a href="./studio/start.html">Studio</a>, in Veyra code or with an AI agent. Start with this island.</p>
+        <p>Make 2D and 3D games in <a href="./studio/start.html">Studio</a>, in Veyra code or with an AI agent. Play them in a browser or ship them as apps.</p>
         <div class="actions">
           <a class="btn light" href="./island/?lang=en" data-mode="edit">Build on the island</a>
           <a class="btn ghost" href="./island/?lang=en&amp;walk=1" data-mode="walk">Take a walk</a>
         </div>
       </div>
       <div class="caption"><span>Cala Luma</span><button type="button" class="clip-btn" id="pause-island" data-start="Resume motion" data-stop="Pause motion" aria-label="Pause motion · Cala Luma" title="Pause motion" data-label="Cala Luma"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="stop" d="M5 3h3v14H5zM12 3h3v14h-3z"/><path class="start" d="M5 3L17 10 5 17Z"/></svg></button></div>
+    </div>
+  </section>
+  <section class="rail studio" id="studio" aria-labelledby="studio-title">
+    <div class="headline"><h2 id="studio-title">Build a whole game in one place</h2>
+      <div class="actions"><a class="btn" href="./studio/start.html">Open Studio</a><a class="minor" href="./guide/index.html">Make your first game</a></div>
+    </div>
+    <a class="editor-shot" href="./studio/index.html#orchard"><img src="./assets/studio.webp" loading="lazy" width="2200" height="1314" alt="Studio in a browser. A scene tree on the left, three islands with a small robot in the middle, the robot’s speed, jump and gravity on the right, a timeline below."></a>
+    <dl class="parts">
+      <div><dt>Editor</dt><dd>Place objects, draw levels, animate them, change a rule and press Play. <a href="./guide/studio.html">Studio</a> runs in a browser, also offline.</dd></div><div><dt>Rules</dt><dd>Write them in Veyra. They run as WebAssembly on the web and as <a href="./guide/desktop.html">machine code</a> in an app.</dd></div><div><dt>Graphics</dt><dd>2D, side view and 3D. Animated glTF models, shadows, reflections and <a href="./guide/lighting.html">16 lighting effects</a>.</dd></div><div><dt>Physics</dt><dd><a href="./guide/physics3.html">Solid bodies</a> with joints, ropes, <a href="./guide/nav.html">path finding</a> and crowds.</dd></div><div><dt>Play</dt><dd>Keyboard, touch and <a href="./guide/gamepad.html">gamepad</a>. Sound. <a href="./guide/rollback.html">Online rooms</a> for two to four players.</dd></div><div><dt>Tests</dt><dd>Every run is a recording that repeats to the last bit. <a href="./guide/agents.html">Agents</a> play, look and check from a terminal.</dd></div><div><dt>Release</dt><dd>One web page, or projects for Windows, macOS, Linux, iPhone, Android and Steam. <a href="./guide/ports.html">Choose a target</a>.</dd></div><div><dt>Price</dt><dd>Free, and the <a href="https://github.com/veyra-lang/engine">whole source</a> is on GitHub. The <a href="https://github.com/veyra-lang/engine/blob/main/LICENSE">license</a> says who may use it.</dd></div>
+    </dl>
+  </section>
+  <section class="bench" id="agent" aria-labelledby="bench-title">
+    <div class="rail bench-head"><h2 id="bench-title">Give an agent the controller</h2>
+      <p>In Hedgehog Hour you roll through a garden at night and keep beetles away from a moonflower. An agent can play it, look at it, film it and ship it from a terminal. The answers below come from real runs.</p></div>
+    <div class="rail steps">
+    <article class="step step-play">
+    <div class="step-copy"><h3>Play twenty nights in one go</h3><p>Each line is one night. Pull the handle to any second.</p><pre class="cmd" tabindex="0"><code><i>$</i> npx veyra-engine playtest --bot bot.mjs --runs 20</code></pre><p class="answer"><b>20 of 20 won</b><b>4 s</b><b>843 beetles</b></p></div>
+    <div class="step-stage"><div class="nights" id="nights"><img src="./assets/hedgehog/00000.jpg" alt="A garden at night seen from above, with a glowing flower in the middle" width="1600" height="900" loading="lazy"><canvas width="1600" height="900" aria-hidden="true"></canvas>
+      <div class="nights-bar"><button type="button" id="nights-play" aria-pressed="true">Pause</button><input type="range" id="nights-at" min="0" max="60" step="0.05" value="0" aria-label="Second of the night"><output id="nights-time">0:00</output></div></div>
+      <script type="application/json" id="night-tracks">{"every":15,"scale":9,"tracks":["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"]}</script></div>
+  </article>
+    <article class="step step-look">
+    <div class="step-copy"><h3>Look at any moment</h3><p>Name the ticks and get the pictures. A tick always holds the same scene, so a change shows up at once.</p><pre class="cmd" tabindex="0"><code><i>$</i> npx veyra-engine shot --at 900,2100,3420</code></pre><div class="moments" role="group" aria-label="Moment of the night"><button type="button" data-moment="0" aria-pressed="true">0:15</button><button type="button" data-moment="1" aria-pressed="false">0:35</button><button type="button" data-moment="2" aria-pressed="false">0:57</button></div></div>
+    <div class="step-stage"><img data-shot="0"  src="./assets/hedgehog/00900.jpg" alt="The garden at 0:15" width="1600" height="900" loading="lazy"><img data-shot="1" hidden src="./assets/hedgehog/02100.jpg" alt="The garden at 0:35" width="1600" height="900" loading="lazy"><img data-shot="2" hidden src="./assets/hedgehog/03420.jpg" alt="The garden at 0:57" width="1600" height="900" loading="lazy"></div>
+  </article>
+    <article class="step step-film">
+    <div class="step-copy"><h3>Film the last ten seconds</h3><p>The film tool renders every tick in turn, so a slow computer makes a smooth video too.</p><pre class="cmd" tabindex="0"><code><i>$</i> npx veyra-engine record --from 3000 --to 3600</code></pre></div>
+    <div class="step-stage"><video data-control="pause-dawn" playsinline muted loop preload="none" poster="./assets/hedgehog/03420.jpg" data-clip="./assets/hedgehog/dawn.mp4" width="1280" height="720" aria-label="The sun rises over the garden while the last beetles run"></video><button type="button" class="clip-btn" id="pause-dawn" data-start="Resume motion" data-stop="Pause motion" aria-label="Pause motion · Film of the last ten seconds" title="Pause motion" data-label="Film of the last ten seconds"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="stop" d="M5 3h3v14H5zM12 3h3v14h-3z"/><path class="start" d="M5 3L17 10 5 17Z"/></svg></button></div>
+  </article>
+    <article class="step step-check">
+    <div class="step-copy"><h3>Check it before you ship</h3><p>Rules, tests, a recorded win and the size of the page. The command fails if one line fails.</p><pre class="cmd" tabindex="0"><code><i>$</i> npx veyra-engine verify</code></pre></div>
+    <div class="step-stage"><ul class="checks"><li>the hedgehog waits on its feet</li><li>it rolls without sliding until a hedge stops it</li><li>beetles keep to open ground and bite</li><li>a log across the path is a detour</li><li>the gate opens for the hedgehog and closes</li><li>a dash puts beetles on their backs</li><li>dawn wins, the last petal loses</li><li>test/ 2 passed</li><li>replays/dawn.json · won at tick 3600 · 212751c4</li><li>page 393.5 KiB (136.4 KiB gzipped), rules 134.4 KiB, limit 2.00 MiB</li></ul></div>
+  </article>
+    <article class="step step-ship">
+    <div class="step-copy"><h3>Send one file</h3><p>The finished game is a single page of 393 KB, or 136 KB on the wire. It starts without a server.</p><pre class="cmd" tabindex="0"><code><i>$</i> npx veyra-engine build</code></pre><p class="step-links"><a class="btn" href="./hedgehog/">Play Hedgehog Hour</a><a class="minor" href="https://github.com/veyra-lang/engine/tree/main/examples/hedgehog">Read the source</a></p></div>
+    <div class="step-stage"><button type="button" class="start-game" id="start-hedgehog" data-src="./hedgehog/"><img src="./assets/hedgehog/02100.jpg" alt="" width="1600" height="900" loading="lazy"><span>Play here</span></button></div>
+  </article>
     </div>
   </section>
   <section class="rail lesson" id="build">
@@ -1114,14 +1487,14 @@
     <div class="trip-grid">
       <article>
         <div class="roll-shot">
-         <a class="still" href="https://veyra-lang.github.io/veyra/games/mimo/"><video data-control="pause-wheel" playsinline muted loop preload="none" poster="./assets/wheel.jpg" data-clip="./assets/wheel.mp4" width="960" height="540" aria-label="Mimo rides a wheel of cheese, recovers from a slide and opens a parasol."></video><span>Play Mimo &amp; the Moonwheel ↗</span></a>
+         <a class="still" href="./wheel/"><video data-control="pause-wheel" playsinline muted loop preload="none" poster="./assets/wheel.jpg" data-clip="./assets/wheel.mp4" width="960" height="540" aria-label="Mimo rides a wheel of cheese, recovers from a slide and opens a parasol."></video><span>Play Mimo &amp; the Moonwheel ↗</span></a>
          <button type="button" class="clip-btn" id="pause-wheel" data-start="Resume motion" data-stop="Pause motion" aria-label="Pause motion · Mimo" title="Pause motion" data-label="Mimo"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="stop" d="M5 3h3v14H5zM12 3h3v14h-3z"/><path class="start" d="M5 3L17 10 5 17Z"/></svg></button>
         </div>
         <h3>Race the tide</h3>
-        <p>Catch a tailwind on the climb. Listen for the change from stone to wood. At <a href="https://veyra-lang.github.io/veyra/games/mimo/?stage=48&amp;cover=1">The Breakwater</a>, brake before the floating bridge sinks.</p>
+        <p>Race your own ghost through 50 islands, or start a Night Shift and pick a new cheese between runs. Catch a tailwind on the climb. Listen for the change from stone to wood. At <a href="./wheel/?stage=48&amp;cover=1">The Breakwater</a>, brake before the floating bridge sinks.</p>
         <div class="trip-links">
           <a class="minor" href="./guide/wheel.html">Rider’s guide</a>
-          <a class="minor" href="https://veyra-lang.github.io/veyra/games/mimo/project.zip" download>Download project ZIP</a>
+          <a class="minor" href="./wheel/project.zip" download>Download project ZIP</a>
         </div>
         <details class="trip-edit">
     <summary>Change the speed limit</summary>
@@ -1138,18 +1511,18 @@
   </details>
       </article>
       <article>
-        <a class="still" href="https://veyra-lang.github.io/veyra/games/kite-post/"><img src="./assets/character.jpg" loading="lazy" alt="A courier with a red wing flies over the mountains on a postage stamp." width="1280" height="720"><span>Play Kite Post ↗</span></a>
+        <a class="still" href="./character/?campaign=1"><img src="./assets/character.jpg" loading="lazy" alt="A courier with a red wing flies over the mountains on a postage stamp." width="1280" height="720"><span>Play Kite Post ↗</span></a>
         <h3>Deliver the last letter</h3>
         <p>Follow the post bird through five districts. Fold your wing at the striped hoop. Open it over the spring.</p>
         <div class="trip-links">
           <a class="minor" href="./guide/character.html">Pilot’s guide</a>
-          <a class="minor" href="https://veyra-lang.github.io/veyra/games/kite-post/project.zip" download>Download project ZIP</a>
+          <a class="minor" href="./character/project.zip" download>Download project ZIP</a>
         </div>
         <details class="trip-edit">
     <summary>Change the glide speed</summary>
     <p>Open the editor and replace onControl() with this rule. Choose Run rules and try the same takeoff again.</p>
     <div class="trip-editor">
-      <div><a href="https://veyra-lang.github.io/veyra/games/kite-post/?tab=code">Veyra editor</a>
+      <div><a href="./character/?tab=code">Veyra editor</a>
       <button type="button" data-trip-copy="code" aria-live="polite">Copy code</button></div>
       <pre tabindex="0"><code><span class="lit-keyword" data-v="fn" data-context="onControl() → void">fn</span> <span class="lit-call" data-v="fn" data-context="onControl() → void">onControl</span>() {
     <span class="lit-keyword" data-v="if">if</span> wingOpen {
@@ -1179,65 +1552,12 @@
       <figcaption class="caption"><span>Murmuration</span><button type="button" class="clip-btn" id="pause-flight" data-start="Resume motion" data-stop="Pause motion" aria-label="Pause motion · Murmuration" title="Pause motion" data-label="Murmuration"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="stop" d="M5 3h3v14H5zM12 3h3v14h-3z"/><path class="start" d="M5 3L17 10 5 17Z"/></svg></button></figcaption>
     </figure>
   </section>
-  <section class="rail studio" id="studio">
-    <div class="headline"><h2>One tick can change the landing</h2></div>
-    <div class="try-run">
-      <div>
-        <h3>Move the jump</h3>
-        <p>The player runs to the right for 366 ticks. Move the start of the jump and watch the same level play out with a different takeoff.</p>
-        <p>Try tick 58, then 59. The only change is when the player presses Jump.</p>
-        <div class="actions"><a class="btn" href="./guide/agents.html">Check a change with an agent</a></div>
-      </div>
-      <section class="jump-study" id="jump-window" aria-label="Orchard recording">
-    <div class="jump-readout"><span class="eyebrow">Orchard · 120 ticks/s</span><strong id="jump-score" aria-live="polite"></strong></div>
-    <svg id="trajectory" aria-label="Side view of the player’s measured path" role="img" viewBox="0 0 760 243" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#f0b495"/><stop offset="1" stop-color="#fbe7b9"/></linearGradient>
-        <linearGradient id="river" x2="0" y2="1"><stop stop-color="#57b7ac"/><stop offset="1" stop-color="#107276"/></linearGradient>
-        <pattern id="rock" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M2 5l3-1" stroke="#ffe0a2" stroke-width="2" opacity=".27"/></pattern>
-      </defs>
-      <rect width="760" height="243" fill="url(#dawn)"/>
-      <circle cx="566" cy="69" r="44" fill="#fff1bc"/>
-      <path d="M0 167L57 94 87 101 151 43 244 124 280 109 316 147 352 115 412 144 464 81 541 139 613 73 664 103 706 59 760 128V243H0" fill="#d99873"/>
-      <path d="M0 157L86 109 118 130 165 85 213 130 276 98 357 173 430 117 493 160 575 124 632 149 686 116 760 142V243H0" fill="#af8273"/>
-      <path d="M0 161Q65 100 149 148T312 164T519 144T760 127V243H0" fill="#508579"/>
-      <path d="M0 191H760V243H0" fill="url(#river)"/>
-      <path d="M93 212h121m9-7h25m-46 17h64m245-19h107m-118 13h78m-49 14h16" fill="none" stroke="#c7edce" opacity=".7" stroke-width="2"/>
-      <g id="jump-level"></g>
-      <path id="jump-ghost" stroke="#fff9eb" stroke-width="4" stroke-dasharray="3 7" stroke-linecap="round" fill="none"/>
-      <path id="jump-line" stroke="#111f2a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-      <g id="runner">
-        <path d="M-5-3l-5 3m12-3 5 3" stroke="#142932" stroke-width="5" stroke-linecap="round"/>
-        <rect x="-7" y="-19" width="14" height="16" rx="4" fill="#1e7871" stroke="#152932" stroke-width="2"/>
-        <path d="M-5-15l-16 5 5-6-4-3 14-1" fill="#da4726"/>
-        <rect x="-10" y="-31" width="22" height="17" rx="6" fill="#fab83c" stroke="#19282c" stroke-width="2"/>
-        <rect x="-5" y="-27" width="17" height="10" rx="4" fill="#142932"/>
-        <path d="M1-24v4m7-4v4" stroke="#fff" stroke-width="2.5"/>
-      </g>
-    </svg>
-    <div class="jump-time">
-      <label for="jump-at">Press Jump at tick <output id="jump-tick">90</output></label>
-      <span id="jump-shift"></span><button type="button" class="btn" id="jump-play">Replay</button>
-    </div>
-    <input id="jump-at" type="range" min="1" max="267" value="90" step="1">
-    <div class="jump-cases"><button type="button" data-press="58" aria-pressed="false">One tick early <span>58</span></button><button type="button" data-press="59" aria-pressed="false">First win <span>59</span></button><button type="button" data-press="90" aria-pressed="true">Original <span>90</span></button><button type="button" data-press="132" aria-pressed="false">Last win <span>132</span></button><button type="button" data-press="133" aria-pressed="false">One tick late <span>133</span></button></div>
-    <p class="jump-note">Hold Jump for 100 ticks. The dotted path is the original run. 74 of 267 starting ticks reach the gate with all three lights. <a href="./studio/index.html#orchard">Open the level</a></p>
-    <script type="application/json" id="jump-tape">{"items":[["floor",-6.5,0,7],["light",-5.6,0.26,0.56],["floor",1.25,0.4,5],["light",1.25,0.68,0.56],["pad",3.0300000000000002,0.4,1],["floor",7.9,1.35,5.6],["light",7.65,1.6400000000000001,0.56],["portal",9.3,1.35,1.55]],"hold":100,"first":1,"last":267,"original":90,"hz":120,"ticks":366,"spans":[{"first":1,"last":58,"outcome":"open"},{"first":59,"last":132,"outcome":"won"},{"first":133,"last":267,"outcome":"open"}],"won":74,"words":[[2,89],[18,100],[2,177]],"bytes":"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IjoiaXRlbS5sb2NhbFkiLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6NTEyLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmxvY2FsWiIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0Ijo2NDAsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0ueCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0Ijo3NjgsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0ueSIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0Ijo4OTYsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0ueiIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxMDI0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLnNoaWZ0WCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxMTUyLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLnJpc2UiLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MTI4MCwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiaXRlbS5zaGlmdFoiLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MTQwOCwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiaXRlbS53aWR0aCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxNTM2LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmhlaWdodCIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoxNjY0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmRlcHRoIiwidHkiOiJyZWFsIiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjE3OTIsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0uYXhpcyIsInR5IjoiaW50Iiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjE5MjAsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0udHJhdmVsIiwidHkiOiJyZWFsIiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjIwNDgsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0uZHVyYXRpb24iLCJ0eSI6InJlYWwiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MjE3NiwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiaXRlbS5waGFzZSIsInR5IjoicmVhbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyMzA0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmZvcmNlIiwidHkiOiJyZWFsIiwia2luZCI6ImJ1ZmZlciIsInNpemUiOjMyLCJvZmZzZXQiOjI0MzIsImJ5dGVzIjoxMjh9LHsibmFtZSI6Iml0ZW0uZW5hYmxlZCIsInR5IjoiYm9vbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyNTYwLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJpdGVtLmFjdGl2ZSIsInR5IjoiYm9vbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyNjg4LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJzb2xpZHMiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjoyODE2LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJzZW5zb3JzIiwidHkiOiJpbnQiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6Mjk0NCwiYnl0ZXMiOjEyOH0seyJuYW1lIjoiYW5pbWF0ZWQiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjozMDcyLCJieXRlcyI6MTI4fSx7Im5hbWUiOiJnYXRlcyIsInR5IjoiYm9vbCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjoxNiwib2Zmc2V0IjozMjAwLCJieXRlcyI6NjR9LHsibmFtZSI6Im1lc3NhZ2VzLmtpbmQiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjozMjY0LCJieXRlcyI6MTI4fSx7Im5hbWUiOiJtZXNzYWdlcy5ub2RlIiwidHkiOiJpbnQiLCJraW5kIjoiYnVmZmVyIiwic2l6ZSI6MzIsIm9mZnNldCI6MzM5MiwiYnl0ZXMiOjEyOH0seyJuYW1lIjoibWVzc2FnZXMuYXQiLCJ0eSI6ImludCIsImtpbmQiOiJidWZmZXIiLCJzaXplIjozMiwib2Zmc2V0IjozNTIwLCJieXRlcyI6MTI4fV0sImdsb2JhbHMiOlt7Im5hbWUiOiJub2RlQ291bnQiLCJ0eSI6ImludCJ9LHsibmFtZSI6InNvbGlkQ291bnQiLCJ0eSI6ImludCJ9LHsibmFtZSI6InNlbnNvckNvdW50IiwidHkiOiJpbnQifSx7Im5hbWUiOiJtb3ZpbmdDb3VudCIsInR5IjoiaW50In0seyJuYW1lIjoibWVzc2FnZUNvdW50IiwidHkiOiJpbnQifSx7Im5hbWUiOiJ0aWNrIiwidHkiOiJpbnQifSx7Im5hbWUiOiJzaWRlVmlldyIsInR5IjoiYm9vbCJ9LHsibmFtZSI6ImdyYXZpdHkiLCJ0eSI6InJlYWwifSx7Im5hbWUiOiJzcGVlZCIsInR5IjoicmVhbCJ9LHsibmFtZSI6Imp1bXBTcGVlZCIsInR5IjoicmVhbCJ9LHsibmFtZSI6ImZhbGxMaW1pdCIsInR5IjoicmVhbCJ9LHsibmFtZSI6InBsYXllcklkIiwidHkiOiJpbnQifSx7Im5hbWUiOiJob21lIiwidHkiOiJpbnQifSx7Im5hbWUiOiJob21lRGVjayIsInR5IjoiaW50In0seyJuYW1lIjoid2FpdGluZ0ZvclJvb20iLCJ0eSI6ImJvb2wifSx7Im5hbWUiOiJwbGF5ZXJYIiwidHkiOiJyZWFsIn0seyJuYW1lIjoicGxheWVyWSIsInR5IjoicmVhbCJ9LHsibmFtZSI6InBsYXllcloiLCJ0eSI6InJlYWwifSx7Im5hbWUiOiJ2eCIsInR5IjoicmVhbCJ9LHsibmFtZSI6InZ5IiwidHkiOiJyZWFsIn0seyJuYW1lIjoidnoiLCJ0eSI6InJlYWwifSx7Im5hbWUiOiJheGlzWCIsInR5IjoicmVhbCJ9LHsibmFtZSI6ImF4aXNaIiwidHkiOiJyZWFsIn0seyJuYW1lIjoiZ3JvdW5kZWQiLCJ0eSI6ImJvb2wifSx7Im5hbWUiOiJyaWRlIiwidHkiOiJpbnQifSx7Im5hbWUiOiJjb3lvdGUiLCJ0eSI6ImludCJ9LHsibmFtZSI6InBlbmRpbmdKdW1wIiwidHkiOiJpbnQifSx7Im5hbWUiOiJoZWxkIiwidHkiOiJib29sIn0seyJuYW1lIjoic2hpZWxkIiwidHkiOiJpbnQifSx7Im5hbWUiOiJqdW1wcyIsInR5IjoiaW50In0seyJuYW1lIjoiZmFsbHMiLCJ0eSI6ImludCJ9LHsibmFtZSI6ImxpZ2h0cyIsInR5IjoiaW50In0seyJuYW1lIjoicmVxdWlyZWQiLCJ0eSI6ImludCJ9LHsibmFtZSI6InNjb3JlIiwidHkiOiJpbnQifSx7Im5hbWUiOiJ3b24iLCJ0eSI6ImJvb2wifSx7Im5hbWUiOiJjbG9zZWQiLCJ0eSI6ImJvb2wifV0sImZvb3RwcmludCI6eyJwYXlsb2FkIjozNjQ4LCJhbGlnbm1lbnQiOjAsInBhZ2VzIjoxLCJ1bnVzZWQiOjYxODg4LCJnbG9iYWxzIjoxNDR9LCJmdW5jdGlvbnMiOlt7Im5hbWUiOiJvcGVuIiwicmVzdWx0Ijoidm9pZCIsInBhcmFtcyI6W3sibmFtZSI6ImNoYW5uZWwiLCJ0eXBlIjoiaW50In1dfSx7Im5hbWUiOiJzdGFydCIsInJlc3VsdCI6InZvaWQiLCJwYXJhbXMiOltdfSx7Im5hbWUiOiJhZHZhbmNlIiwicmVzdWx0Ijoidm9pZCIsInBhcmFtcyI6W3sibmFtZSI6ImJ1dHRvbnMiLCJ0eXBlIjoiaW50In1dfSx7Im5hbWUiOiJob2xkIiwicmVzdWx0Ijoidm9pZCIsInBhcmFtcyI6W3sibmFtZSI6ImJ1dHRvbnMiLCJ0eXBlIjoiaW50In0seyJuYW1lIjoiZnJhbWVzIiwidHlwZSI6ImludCJ9XX1dLCJpbXBvcnRzIjpbInNpbiJdLCJwYWNrZXRzIjpbXSwidGVzdHMiOltdfQ=="}</script>
-  </section>
-    </div>
-    <div class="two-col">
-      <div>
-        <h3>Try the last jump</h3>
-        <p>Start with a recorded run. Take the controls just before the jump. Move the platform and replay the same inputs to see exactly when the two runs diverge.</p>
-        <div class="actions"><a class="btn" href="./studio/start.html#orchard">Open Studio</a>
-        <a class="minor" href="./guide/playtesting.html">Test a jump</a></div>
-      </div>
-      <div>
-        <h3>Build beyond the browser</h3>
-        <p>Download a Studio project with its code and recording. Build a desktop player, make a mobile project or stage a Steam depot. Check the same recording on each target.</p>
-        <div class="actions"><a class="btn" href="./guide/ports.html">Export a game</a><a class="minor" href="./compare/">Compare engines</a></div>
-      </div>
-    </div>
+  <section class="rail rivals" id="rivals" aria-labelledby="rivals-title">
+    <div class="headline"><h2 id="rivals-title">Next to Clay and Godot</h2><a class="minor" href="./compare/">Longer comparison</a></div>
+    <p>Pick Veyra Engine for a game that opens from a link, replays to the last bit and can be tested by an agent. Pick Clay for a native 3D app. Pick Godot for a big editor and a big community.</p>
+    <div class="rivals-scroll" tabindex="0" role="region" aria-label="Engines compared"><table><thead><tr><td></td><th scope="col"><a href="https://github.com/veyra-lang/engine">Veyra Engine</a></th><th scope="col"><a href="https://clayengine.com/">Clay Engine</a></th><th scope="col"><a href="https://docs.godotengine.org/en/stable/">Godot 4.8</a></th></tr></thead>
+    <tbody><tr><th scope="row">Runs in a browser tab</th><td class="plus">Yes, with WebGL 2</td><td>Not listed. Builds native apps</td><td class="plus">Yes, with WebGL 2</td></tr><tr><th scope="row">Download for a small game</th><td class="plus">136 KB for all of Hedgehog Hour</td><td>Not measured</td><td>9.6 MB for the engine of an empty project</td></tr><tr><th scope="row">Same input, same result</th><td class="plus">Every tick, checked by hash</td><td>Not stated</td><td>Not promised for physics</td></tr><tr><th scope="row">An agent can play and film</th><td class="plus">Yes, plus exact ticks and seeds</td><td class="plus">Yes, plus publishing to its launcher</td><td>Through add-ons</td></tr><tr><th scope="row">Native apps</th><td>Desktop and mobile projects</td><td class="plus">Windows, macOS, Linux, iOS and Android</td><td class="plus">Desktop, mobile and consoles through partners</td></tr><tr><th scope="row">Graphics</th><td>WebGL 2 with 16 effects</td><td class="plus">Cascaded shadows, compute shaders</td><td class="plus">Vulkan, Metal and Direct3D 12, global illumination</td></tr><tr><th scope="row">Physics</th><td>2D, and 3D bodies with joints</td><td class="plus">Rapier in 2D and 3D</td><td class="plus">Jolt in 3D, own engine in 2D</td></tr><tr><th scope="row">Online play</th><td>Rollback for two to four</td><td class="plus">Multiplayer server</td><td class="plus">High-level networking</td></tr><tr><th scope="row">Source</th><td class="plus">Open, MIT</td><td>Closed, sign-in needed</td><td class="plus">Open, MIT</td></tr><tr><th scope="row">Community</th><td>Small</td><td>New</td><td class="plus">Very large</td></tr></tbody></table></div>
+    <p class="fine">Checked on 30 December 2026. We have not run Clay Engine. Its column follows public descriptions of its site and documentation. The Godot download is the gzipped WebAssembly file of an empty web export that we made ourselves.</p>
   </section></main>
 <footer><div class="rail foot">
 <a class="wordmark" href="./" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
@@ -1255,6 +1575,6 @@
 <a href="./LICENSE.txt">MIT</a>
 </nav>
 </div></footer>
-<script defer src="./assets/home.js"></script><script defer src="./assets/jump.js"></script><script defer src="./assets/help.js"></script>
+<script defer src="./assets/home.js"></script><script defer src="./assets/bench.js"></script><script defer src="./assets/help.js"></script>
 </body>
 </html>

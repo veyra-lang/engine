@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval' ; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data:"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ed">
+<title>Stack crates and swing a gate · Veyra Engine</title>
+<meta name="description" content="Drop, push and join solid bodies in 3D, from JavaScript or Veyra rules.">
+<link rel="canonical" href="https://veyra-lang.github.io/engine/guide/physics3.html">
+<meta property="og:title" content="Stack crates and swing a gate">
+<meta property="og:description" content="Drop, push and join solid bodies in 3D, from JavaScript or Veyra rules.">
+<meta property="og:image" content="https://veyra-lang.github.io/engine/assets/cala.jpg">
+<link rel="icon" type="image/svg+xml" href="../assets/sail.svg">
+<link rel="preload" href="../assets/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<style>.manual{padding:clamp(34px,4.7vw,87px) 0}
+.manual>.eyebrow,.section-label{color:var(--sea)}
+.manual h1{margin:.19em 0 .50em}
+.manual h2{font-size:clamp(27px,2.4vw,48px)}
+.opening{background:#183331;color:#f8f6ed;display:grid;grid-template-columns:1.07fr 1fr;border-radius:12px;overflow:hidden}
+.opening img,.chapter-image{width:100%;height:auto;object-fit:cover}
+.opening img{height:100%;max-height:min(28vw,455px);min-height:290px;aspect-ratio:1.67}
+.opening>div{align-self:center;padding:clamp(30px,4vw,82px)}
+.opening>div>div,.chapter-actions{display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap;font-size:.94rem;font-weight:800}
+.opening p{margin:1em 0 1.5em;color:#e6eeea;max-width:43ch;font-size:clamp(17px,1.3vw,23px)}
+.opening a:not(.btn):hover{color:#ffcca2}
+.filter{display:flex;align-items:center;padding:clamp(28px,4vw,62px) 0 25px;gap:10px 24px}
+.filter label{font-size:1.2rem;font-weight:800;letter-spacing:-.03em}
+.filter input{padding:10px 16px;width:clamp(210px,45%,540px);max-width:100%;min-height:47px;border:1px solid #878e82;border-radius:7px;background:#fffef9;font-size:16px}
+.filter output{color:var(--quiet);margin-left:auto;font:700 14px var(--mono)}
+#reset-filter{text-decoration:underline;color:var(--sea);min-height:44px;font-weight:700}
+.topic-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:30px;padding:clamp(28px,3vw,53px) 0;border-top:1px solid var(--stroke)}
+.topic-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 52px}
+.topic{display:block;text-decoration:none}
+.topic h3,.sections .overview{font-size:clamp(19px,1.55vw,27px);font-weight:800;letter-spacing:-.025em}
+.topic p,.lookup p{margin-top:8px;color:var(--quiet);max-width:39ch}
+.topic h3 span{color:var(--sea)}
+.topic:hover h3{text-decoration:underline;text-underline-offset:.2em}
+.lookup{border-top:1px solid var(--stroke);padding-top:30px}
+.lookup p{max-width:76ch}.lookup a{color:var(--sea);font-weight:800}
+.article-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,3.8fr) minmax(155px,1fr);gap:clamp(25px,3.1vw,65px);padding-block:clamp(30px,3.8vw,64px) 80px}
+.sections,aside.outline{align-self:start;position:sticky;top:15px;max-height:calc(100dvh - 30px);overflow:auto;padding:3px 12px 5px 3px;scrollbar-width:thin}
+.sections h3,.outline h3,.section-label{font-size:.86rem;font-weight:800;letter-spacing:0;line-height:1.38}
+.section-label a{font-weight:800}
+.sections h3,.outline h3{color:var(--quiet);margin-bottom:5px}
+.sections a,.outline a{display:block;font-size:.88rem;text-decoration:none;line-height:1.35;padding:7px 0;font-weight:700;overflow-wrap:anywhere}
+.sections .overview{font-size:1.18rem;line-height:1.2;padding-top:0}
+.sections section{margin-top:19px;border-top:1px solid var(--stroke);padding-top:17px}
+.sections a[aria-current]{color:var(--accent);font-weight:800}
+.sections a:hover,.outline a:hover{text-decoration:underline}
+.outline.compact{display:none;margin:1.3em 0}
+.outline.compact summary{cursor:pointer;font-weight:800}
+.prose{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:clamp(17px,1.08vw,20px)}
+.prose :is(p,li){max-width:75ch;line-height:1.68}
+.prose :is(h1,h2,h3){scroll-margin-block-start:18px;text-wrap:pretty}
+.prose h1{font-size:clamp(39px,4.1vw,76px);margin:10px 0 14px}
+.prose h2{font-size:clamp(26px,2.05vw,39px);line-height:1.16;margin:1.5em 0 .5em}
+.prose h3{font-size:1.25em;margin:1.6em 0 .7em}
+.prose p,.prose li{margin:.78em 0}
+.prose a:not(.btn){color:var(--sea);font-weight:700}
+.prose a:hover:not(.btn){color:var(--accent)}
+.prose ol,.prose ul{padding-left:1.3em}
+.chapter-actions{margin-top:13px;font-size:.9em}
+.chapter-image{margin:22px 0;border-radius:10px;aspect-ratio:16/8.5}
+.prose :not(pre)>code{background:#e8e7dd;color:#1c342e;font-size:.86em;padding:.1em .3em;border-radius:4px}
+.prose .scroll{overflow-x:auto;margin:22px 0}
+.prose table{border-collapse:collapse;font-size:.91em;width:100%;min-width:min(580px,80vw);overflow-wrap:normal}
+.prose td,.prose th{border-bottom:1px solid var(--stroke);text-align:left;padding:11px 15px;vertical-align:top}
+.prose th{background:#e9e9de}.prose tr:last-child td{border-bottom:1px solid var(--stroke)}
+.prose td:first-child{min-width:7rem}
+.prose td code{overflow-wrap:anywhere}
+.snippet{margin:1.3em 0;border-radius:9px;overflow:hidden;color:#f9f8ef;background:#18201f}
+.snip-head{padding:3px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff36;gap:12px}
+.snip-head span{font:500 14px var(--mono);color:#dadfd5}
+.copy{font-size:.87rem;font-weight:800;min-height:42px}
+.copy:hover{text-decoration:underline;text-underline-offset:.22em}
+.snippet pre{margin:0;padding:19px 21px;overflow:auto;tab-size:4;line-height:1.62;font-size:clamp(15px,1.05vw,18px)}
+.snippet code{font-size:1em}
+.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.snippet pre code span{white-space:inherit}
+@media(min-width:1350px){.snippet pre{overflow-wrap:break-word}}
+.snippet pre:focus-visible{outline-offset:-3px;outline-color:#65d5be}
+.lit-keyword{color:#ffa07e}.lit-value{color:#ffde86}.lit-comment{color:#bbc6bd}.lit-call{color:#98e3be}.lit-type{color:#b4ceff}
+.snippet :focus-visible{outline-color:#ffd092}
+.task{border-radius:8px;background:#e4eee6;margin:1.3em 0;color:#163f34}
+.task summary{cursor:pointer;padding:16px 21px;font-weight:800;line-height:1.35}
+.task summary span{font-weight:700}
+.task>div{padding:0 21px 14px}
+.task p{margin:0}
+.task .copy{margin-top:6px;color:var(--sea);text-decoration:underline;text-underline-offset:.2em}
+.task-index>div{display:flex;align-items:start;gap:15px;margin:.6em 0}
+.task-index .task{flex:1;margin:0}
+.task-index a{padding:13px 0;font-size:.9em}
+.next-article{border-top:1px solid var(--stroke);margin-top:3em;padding-top:1.3em;font-weight:800;display:flex;justify-content:end}
+@media(min-width:1500px){.sections a,.outline a{font-size:.95rem}}
+@media(max-width:1220px){.article-layout{grid-template-columns:minmax(185px,1fr) minmax(0,3.8fr)}aside.outline{display:none}.outline.compact{display:block}.topic-group>div{gap:26px}}
+@media(max-width:920px){.topic-group{display:block}.topic-group h2{margin-bottom:26px}.opening>div{padding:28px}.article-layout{display:block;max-width:min(770px,100% - var(--side)*2)}.sections{display:none}.prose h1{font-size:clamp(36px,7vw,56px)}.filter{flex-wrap:wrap}.filter input{flex:1}}
+@media(max-width:720px){.opening{grid-template-columns:auto}.opening img{min-height:0;max-height:330px;height:auto;aspect-ratio:1.6}.filter input{flex:auto;order:3;flex-basis:100%}.prose table{min-width:560px}.task-index>div{flex-direction:column;gap:2px}.task-index a{padding:8px 0;min-height:40px}.task-index .task{width:100%}.chapter-image{aspect-ratio:1.52}.topic-group>div{grid-template-columns:auto}.topic p{max-width:50ch}.topic-group h3{font-size:21px}.snippet pre{font-size:14px}.opening>div{padding:23px}.task summary{padding:14px 16px}.task>div{padding:0 16px 11px}}
+.chapter-image.game-cover{aspect-ratio:16/9}
+[data-v] {
+  cursor: help;
+  text-underline-offset: 0.2em;
+}
+[data-v]:hover,
+[data-v].v-lit {
+  background: #ffcb672a;
+  text-decoration: underline;
+  text-decoration-color: #ffd17c;
+  border-radius: 2px;
+}
+#term-help {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483645;
+  width: 374px;
+  margin: 0;
+  padding: 16px 18px 17px;
+  border-radius: 5px;
+  border: 1px solid #2b302b;
+  box-shadow:
+    0 6px 0 #15201838,
+    0 16px 45px #0e191941;
+  color: #1c211e;
+  background: #fffdf6;
+  font:
+    600 14px/1.53 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  pointer-events: auto;
+}
+#term-help[hidden] {
+  display: none;
+}
+#term-help header {
+  display: flex;
+  position: static;
+  background: none;
+  color: #17221a;
+  line-height: 1.2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  height: auto;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 0;
+  border-bottom: 1px solid #dbdbcd;
+}
+#term-help header b {
+  font:
+    500 19px/1.3 Plex,
+    ui-monospace,
+    monospace;
+  color: #ac3514;
+}
+#term-help header small {
+  font:
+    600 11px/1.2 Manrope,
+    Arial,
+    sans-serif;
+  color: #59625d;
+  flex-shrink: 0;
+}
+#term-help p {
+  font:
+    600 14px/1.5 Manrope,
+    Arial,
+    sans-serif;
+  color: #212722;
+  margin: 0;
+}
+#term-help strong {
+  display: block;
+  font:
+    800 12px/1.25 Manrope,
+    Arial,
+    sans-serif;
+  margin: 13px 0 4px;
+  color: #40514a;
+}
+#term-help .term-context {
+  color: #535b54;
+  margin: 0 0 7px;
+  font:
+    500 12px/1.5 Plex,
+    ui-monospace,
+    monospace;
+}
+#term-help samp {
+  display: block;
+  color: #175240;
+  font:
+    500 13px/1.6 Plex,
+    ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  #term-help {
+    padding: 12px 14px;
+  }
+  #term-help p {
+    font-size: 13px;
+  }
+  #term-help header small {
+    max-width: 48%;
+  }
+}
+</style>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="">
+<a href="#main" class="skip">Skip to content</a>
+<header class="mast">
+<div class="rail mastrow">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav id="primary" aria-label="Main navigation">
+<a href="../studio/start.html#orchard">Studio</a>
+<a href="../guide/" aria-current="page">Manual</a>
+<a href="../compare/">Compare</a>
+<a href="https://github.com/veyra-lang/engine">GitHub</a>
+</nav>
+<div class="utilities"><button aria-controls="primary" aria-expanded="false" id="toggle-nav">Menu</button></div>
+</div></header>
+<main id="main"><div class="rail article-layout"><nav class="sections" aria-label="Manual chapters"><a class="overview" href="index.html">Engine manual</a><section><h3>Start a project</h3><a href="studio.html">Build a 3D platformer</a><a href="game-editor.html">Make a 2D game</a><a href="command-line.html">Start from a terminal</a><a href="agents.html">Work with an agent</a><a href="tiles.html">Draw a level</a></section><section><h3>Create a world</h3><a href="island.html">Build a harbour</a><a href="character.html">Fly the Stamp Rally</a><a href="wheel.html">Balance on a wheel</a><a href="lighting.html">Light an observatory</a><a href="rendering.html">Keep a scene sharp</a></section><section><h3>Shape a game</h3><a href="assets.html">Bring your artwork</a><a href="motion.html">Animate a lift</a><a aria-current="page" href="physics3.html">Stack crates and swing a gate</a><a href="nav.html">Find a way and lead a crowd</a><a href="prefabs.html">Reuse a group</a><a href="game-drawing.html">Draw a puzzle</a><a href="offscreen.html">Draw in a worker</a><a href="gamepad.html">Add a gamepad</a><a href="game-runtime.html">Write the game loop</a></section><section><h3>Test and share</h3><a href="playtesting.html">Test the last jump</a><a href="compare.html">Compare two runs</a><a href="rollback.html">Handle late input</a><a href="desktop.html">Run a desktop game</a><a href="ports.html">Choose your targets</a><a href="studio-offline.html">Take Studio offline</a></section></nav>
+   <article class="prose">
+    <div class="section-label"><a href="index.html">Manual</a> / Shape a game</div>
+    <h1>Stack crates and swing a gate</h1>
+    <div class="chapter-actions"><a href="https://github.com/veyra-lang/engine/blob/main/manual/physics3.md">View source <span aria-hidden="true">↗</span></a></div>
+    
+    <details class="compact outline"><summary>On this page</summary><a href="#knock-over-a-stack">Knock over a stack</a><a href="#choose-a-body">Choose a body</a><a href="#hang-a-gate">Hang a gate</a><a href="#find-what-is-in-the-way">Find what is in the way</a><a href="#use-it-from-veyra-rules">Use it from Veyra rules</a><a href="#rewind-and-compare">Rewind and compare</a><a href="#know-the-limits">Know the limits</a></details>
+    <p><code>@veyra-lang/engine/physics3</code> moves rigid bodies in three dimensions. Spheres, capsules, boxes and planes collide, slide, roll and come to rest. Joints connect them. The solver is a Veyra program, so the same calls give the same bits in every browser and in Node.</p>
+<p>Units are metres, kilograms, seconds and radians. Y points up.</p>
+<h2 id="knock-over-a-stack">Knock over a stack</h2><p><code>createWorld3</code> is ready to use and needs no compiler. Save this as <code>stack.mjs</code> in a game folder and run it with <code>node stack.mjs</code>.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { createWorld3 } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/physics3'</span>
+
+<span class="lit-keyword">const</span> <span class="lit-keyword">world</span> = <span class="lit-call">createWorld3</span>()
+<span class="lit-keyword">world</span>.<span class="lit-call">plane</span>({})
+<span class="lit-keyword">const</span> crates = [<span class="lit-value">0</span>, <span class="lit-value">1</span>, <span class="lit-value">2</span>].<span class="lit-call">map</span>(i =&gt; <span class="lit-keyword">world</span>.<span class="lit-call">box</span>({ position: [<span class="lit-value">0</span>, <span class="lit-value">0.5</span> + i, <span class="lit-value">0</span>], mass: <span class="lit-value">4</span> }))
+<span class="lit-keyword">const</span> ball = <span class="lit-keyword">world</span>.<span class="lit-call">sphere</span>({ position: [-<span class="lit-value">6</span>, <span class="lit-value">1.5</span>, <span class="lit-value">0</span>], radius: <span class="lit-value">0.4</span>, mass: <span class="lit-value">12</span> })
+
+<span class="lit-keyword">world</span>.<span class="lit-call">step</span>(<span class="lit-value">60</span>)
+console.<span class="lit-call">log</span>(<span class="lit-value">'top crate at'</span>, <span class="lit-keyword">world</span>.<span class="lit-call">position</span>(crates[<span class="lit-value">2</span>])[<span class="lit-value">1</span>].<span class="lit-call">toFixed</span>(<span class="lit-value">2</span>), <span class="lit-value">'m'</span>)
+
+<span class="lit-keyword">world</span>.<span class="lit-call">setVelocity</span>(ball, [<span class="lit-value">14</span>, <span class="lit-value">3</span>, <span class="lit-value">0</span>])
+<span class="lit-call">while</span> (!<span class="lit-keyword">world</span>.<span class="lit-call">touching</span>(ball, crates[<span class="lit-value">1</span>])) <span class="lit-keyword">world</span>.<span class="lit-call">step</span>()
+console.<span class="lit-call">log</span>(<span class="lit-value">'hit after'</span>, <span class="lit-keyword">world</span>.stats.tick - <span class="lit-value">60</span>, <span class="lit-value">'steps'</span>)
+
+<span class="lit-keyword">world</span>.<span class="lit-call">step</span>(<span class="lit-value">300</span>)
+console.<span class="lit-call">log</span>(<span class="lit-value">'top crate at'</span>, <span class="lit-keyword">world</span>.<span class="lit-call">position</span>(crates[<span class="lit-value">2</span>])[<span class="lit-value">1</span>].<span class="lit-call">toFixed</span>(<span class="lit-value">2</span>), <span class="lit-value">'m'</span>)
+console.<span class="lit-call">log</span>(<span class="lit-value">'awake:'</span>, <span class="lit-keyword">world</span>.stats.awake, <span class="lit-value">'state:'</span>, <span class="lit-keyword">world</span>.hash)</code></pre></div><p>It prints this on every machine.</p>
+<div class="snippet"><div class="snip-head"><span>text</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>top crate at <span class="lit-value">2.50</span> m
+hit after <span class="lit-value">22</span> steps
+top crate at <span class="lit-value">0.50</span> m
+awake: <span class="lit-value">1</span> <span class="lit-keyword">state</span>: 2f76e3ec</code></pre></div><p>A step is always 1/60 of a second, whatever the display does. <code>configure({ hz: 120, substeps: 4, gravity: [0, -9.81, 0] })</code> changes that. More substeps make tall stacks and long chains stiffer.</p>
+<h2 id="choose-a-body">Choose a body</h2><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Shape</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sphere({ radius })</code></td>
+<td>A ball</td>
+</tr>
+<tr>
+<td><code>capsule({ radius, height })</code></td>
+<td>A rod with round ends along its local Y axis. The height includes both ends</td>
+</tr>
+<tr>
+<td><code>box({ size: [w, h, d] })</code></td>
+<td>A box with its full width, height and depth</td>
+</tr>
+<tr>
+<td><code>plane({ position, normal })</code></td>
+<td>Solid ground without an edge</td>
+</tr>
+</tbody></table>
+</div><p>Every call takes <code>position</code>, <code>rotation</code> as a quaternion, <code>friction</code> and <code>restitution</code>. All bodies except planes also take <code>mass</code>, <code>velocity</code>, <code>spin</code>, <code>linearDamping</code>, <code>angularDamping</code> and <code>gravityScale</code>.</p>
+<ul>
+<li><code>mass: 0</code> makes a static body. It never moves.</li>
+<li><code>kinematic: true</code> makes a lift or a door that you move with <code>drive(id, position)</code>. It pushes and carries others.</li>
+<li><code>sensor: true</code> reports touches and pushes nothing.</li>
+<li><code>upright: true</code> keeps a character from tipping over.</li>
+<li><code>layer</code> and <code>accepts</code> are bit masks. Two bodies meet if each accepts the layer of the other.</li>
+</ul>
+<p><code>force</code> and <code>torque</code> act for one step. <code>kick(id, impulse, point)</code> changes the speed at once. <code>events()</code> lists the touches that began in the last step, with the place and the speed of the hit.</p>
+<p>A body that has rested for half a second falls asleep and costs almost nothing. A hit wakes everything that it leans on. If you write to <code>world.lanes</code> yourself, call <code>wake(id)</code>.</p>
+<h2 id="hang-a-gate">Hang a gate</h2><p>Joints take world positions at the moment you create them. Body 0 is the world.</p>
+<div class="snippet"><div class="snip-head"><span>js</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword">import</span> { createWorld3 } <span class="lit-keyword">from</span> <span class="lit-value">'@veyra-lang/engine/physics3'</span>
+
+<span class="lit-keyword">const</span> <span class="lit-keyword">world</span> = <span class="lit-call">createWorld3</span>()
+<span class="lit-keyword">const</span> gate = <span class="lit-keyword">world</span>.<span class="lit-call">box</span>({ position: [<span class="lit-value">1</span>, <span class="lit-value">1</span>, <span class="lit-value">0</span>], size: [<span class="lit-value">2</span>, <span class="lit-value">2</span>, <span class="lit-value">0.1</span>], mass: <span class="lit-value">20</span> })
+<span class="lit-keyword">const</span> hinge = <span class="lit-keyword">world</span>.<span class="lit-call">hinge</span>(<span class="lit-value">0</span>, gate, {
+  anchor: [<span class="lit-value">0</span>, <span class="lit-value">1</span>, <span class="lit-value">0</span>],
+  axis: [<span class="lit-value">0</span>, <span class="lit-value">1</span>, <span class="lit-value">0</span>],
+  limits: [-<span class="lit-value">1.6</span>, <span class="lit-value">1.6</span>],
+  motor: { speed: <span class="lit-value">1</span>, torque: <span class="lit-value">60</span> },
+})
+<span class="lit-keyword">world</span>.<span class="lit-call">step</span>(<span class="lit-value">120</span>)
+console.<span class="lit-call">log</span>(<span class="lit-value">'open by'</span>, <span class="lit-keyword">world</span>.<span class="lit-call">joint</span>(hinge).angle.<span class="lit-call">toFixed</span>(<span class="lit-value">2</span>), <span class="lit-value">'rad'</span>)
+
+<span class="lit-keyword">const</span> lamp = <span class="lit-keyword">world</span>.<span class="lit-call">sphere</span>({ position: [<span class="lit-value">5</span>, <span class="lit-value">2</span>, <span class="lit-value">0</span>], radius: <span class="lit-value">0.2</span> })
+<span class="lit-keyword">world</span>.<span class="lit-call">distance</span>(<span class="lit-value">0</span>, lamp, { start: [<span class="lit-value">5</span>, <span class="lit-value">4</span>, <span class="lit-value">0</span>], max: <span class="lit-value">2.5</span> })
+<span class="lit-keyword">world</span>.<span class="lit-call">step</span>(<span class="lit-value">180</span>)
+console.<span class="lit-call">log</span>(<span class="lit-value">'lamp hangs at'</span>, <span class="lit-keyword">world</span>.<span class="lit-call">position</span>(lamp)[<span class="lit-value">1</span>].<span class="lit-call">toFixed</span>(<span class="lit-value">2</span>), <span class="lit-value">'m'</span>)</code></pre></div><div class="snippet"><div class="snip-head"><span>text</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code>open by <span class="lit-value">1.60</span> rad
+lamp hangs at <span class="lit-value">1.50</span> m</code></pre></div><div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Joint</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ball(a, b, { anchor })</code></td>
+<td>Chains, ragdolls, pendulums</td>
+</tr>
+<tr>
+<td><code>hinge(a, b, { anchor, axis, limits, motor })</code></td>
+<td>Doors, wheels, levers. A motor with speed 0 is a brake</td>
+</tr>
+<tr>
+<td><code>distance(a, b, { length })</code></td>
+<td>A rod</td>
+</tr>
+<tr>
+<td><code>distance(a, b, { max })</code></td>
+<td>A rope</td>
+</tr>
+<tr>
+<td><code>distance(a, b, { length, hertz, damping })</code></td>
+<td>A spring</td>
+</tr>
+</tbody></table>
+</div><p>Add <code>strength</code> in newtons to let a joint break. Joined bodies do not collide with each other.</p>
+<h2 id="find-what-is-in-the-way">Find what is in the way</h2><p><code>ray(origin, direction, { reach, layers, skip })</code> returns the first body with <code>point</code>, <code>normal</code> and <code>distance</code>, or <code>null</code>. It ignores sensors, and the shape that it starts in.</p>
+<h2 id="use-it-from-veyra-rules">Use it from Veyra rules</h2><p>Name the library in <code>game.json</code>. Its functions start with <code>p3</code>. The 3D template of <code>veyra-engine new</code> is built this way.</p>
+<div class="snippet"><div class="snip-head"><span>json</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-value">&quot;libraries&quot;</span>: { <span class="lit-value">&quot;physics3&quot;</span>: { <span class="lit-value">&quot;bodies&quot;</span>: <span class="lit-value">160</span> } }</code></pre></div><div class="snippet"><div class="snip-head"><span>veyra</span><button aria-live="polite" type="button" class="copy">Copy code</button></div>
+      <pre tabindex="0"><code><span class="lit-keyword" data-v="state" data-context="ball">state</span> <span data-v="state" data-context="ball">ball</span> = <span class="lit-value">0</span>
+
+<span class="lit-keyword" data-v="fn" data-context="start() → void">fn</span> <span class="lit-call" data-v="fn" data-context="start() → void">start</span>() {
+    <span class="lit-call">p3Reset</span>()
+    <span class="lit-call">p3Plane</span>(<span class="lit-value">0.0</span>, <span class="lit-value">0.0</span>, <span class="lit-value">0.0</span>, <span class="lit-value">0.0</span>, <span class="lit-value">1.0</span>, <span class="lit-value">0.0</span>)
+    <span data-v="state" data-context="ball">ball</span> = <span class="lit-call">p3Sphere</span>(<span class="lit-value">0.0</span>, <span class="lit-value">4.0</span>, <span class="lit-value">0.0</span>, <span class="lit-value">0.5</span>, <span class="lit-value">2.0</span>)
+}
+<span class="lit-keyword" data-v="fn" data-context="advance(command: int) → void">fn</span> <span class="lit-call" data-v="fn" data-context="advance(command: int) → void">advance</span>(command: <span class="lit-type" data-v="int">int</span>) {
+    <span class="lit-keyword" data-v="if">if</span> <span class="lit-call">playHeld</span>(command, ACT_right) { <span class="lit-call">p3Force</span>(<span data-v="state" data-context="ball">ball</span>, <span class="lit-value">20.0</span>, <span class="lit-value">0.0</span>, <span class="lit-value">0.0</span>) }
+    <span class="lit-call">p3Step</span>()
+}</code></pre></div><p>A body is an index into <code>p3Body</code>. Rules and views read the lanes directly, such as <code>p3Body[ball].x</code> or <code>vm.arrays[&#39;p3Body.x&#39;]</code>. Boxes take half sizes here: <code>p3Box(x, y, z, hx, hy, hz, mass)</code>. <code>p3Event[0..p3Events]</code> holds the new touches.</p>
+<p>Without the command line, compile <code>physics3Source(rules, { bodies: 160 })</code> and pass the instance to <code>bindPhysics3</code>.</p>
+<p>The game in <a href="https://github.com/veyra-lang/engine/blob/main/examples/hedgehog/README.md">examples/hedgehog</a> uses these functions for a rolling hero, a gate, crates and logs.</p>
+<h2 id="rewind-and-compare">Rewind and compare</h2><p><code>snapshot()</code> copies the complete state and <code>restore(snapshot)</code> returns to it. The steps after a restore repeat bit for bit. <code>hash</code> is a fingerprint of the state. Compare it in a test or between two players.</p>
+<details class="task">
+    <summary>Ask an agent <span>· Try it</span></summary>
+    <div><p>Add a rope bridge of ten planks between the first two stones. Use ball joints with a strength, so that it breaks if two crates and the marble stand on it. Add a rule test for both cases and show me a picture of the bridge under load.</p><button class="copy" type="button" aria-live="polite">Copy prompt</button></div>
+  </details><h2 id="know-the-limits">Know the limits</h2><p>The table shows milliseconds for one step of 1/60 s, in the middle of 120 steps. Spheres, capsules and boxes lie in a pit and are kept awake. That is the expensive case.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bodies</th>
+<th>Touching pairs</th>
+<th>Awake</th>
+<th>Slowest 5 %</th>
+<th>Asleep</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>200</td>
+<td>509</td>
+<td>0.8</td>
+<td>1.0</td>
+<td>0.02</td>
+</tr>
+<tr>
+<td>1000</td>
+<td>2568</td>
+<td>4.3</td>
+<td>5.2</td>
+<td>0.07</td>
+</tr>
+<tr>
+<td>4000</td>
+<td>10748</td>
+<td>22</td>
+<td>25</td>
+<td>still moving after 50 s</td>
+</tr>
+</tbody></table>
+</div><p>Measured on one shared core of a 2.1 GHz Xeon server with Node 22. Repeat it with <code>node tools/physics3-bench.mjs</code>. At 60 steps per second, 1000 busy bodies fit well and 4000 do not.</p>
+<ul>
+<li><code>createWorld3</code> holds 2048 bodies. <code>physics3Source</code> goes up to 16,384. A full world refuses new bodies and sets <code>stats.overflow</code>.</li>
+<li>There are no triangle meshes, height fields or compound shapes. Build a level from boxes and planes.</li>
+<li>Fast spheres stop at thin walls. A box or capsule can pass a wall if it moves further in one step than its own size.</li>
+<li>A light body gives way below a very heavy one. A 2 m box of 100 kg sinks by 4 cm on a crate of 1 kg, and by 14 cm if it weighs 400 kg.</li>
+<li>The simulation runs on one thread.</li>
+</ul>
+
+    <div class="next-article"><a href="nav.html">Next · Find a way and lead a crowd <span aria-hidden="true">↗</span></a></div>
+   </article>
+   <aside class="outline"><h3>On this page</h3><a href="#knock-over-a-stack">Knock over a stack</a><a href="#choose-a-body">Choose a body</a><a href="#hang-a-gate">Hang a gate</a><a href="#find-what-is-in-the-way">Find what is in the way</a><a href="#use-it-from-veyra-rules">Use it from Veyra rules</a><a href="#rewind-and-compare">Rewind and compare</a><a href="#know-the-limits">Know the limits</a></aside>
+   </div></main>
+<footer><div class="rail foot">
+<a class="wordmark" href="../" aria-label="Veyra Engine"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-4 1 46 46" fill="currentColor">
+  <path d="M19 19Q20 4 38 3L31 19Z"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(120 24 24)"/>
+  <path d="M19 19Q20 4 38 3L31 19Z" transform="rotate(240 24 24)"/>
+</svg>
+<span>Veyra <b>Engine</b></span></a>
+<nav aria-label="Project links">
+<a href="https://veyra-lang.github.io/veyra/">Language</a>
+<a href="https://veyra-lang.github.io/veyra/#gallery">Games</a>
+<a href="../techniques/">Reference</a>
+<a href="../guide/ports.html">Export</a>
+<a href="https://github.com/veyra-lang/engine/blob/main/CONTRIBUTING.md">Contribute</a>
+<a href="../LICENSE.txt">MIT</a>
+</nav>
+</div></footer>
+<script src="../assets/manual.js" defer></script><script src="../assets/help.js" defer></script>
+</body>
+</html>

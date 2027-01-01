@@ -176,45 +176,45 @@
         <div role="group" class="picker" aria-label="Choose an execution target"><button type="button" data-mode="web" aria-pressed="true">WebAssembly</button><button type="button" data-mode="native" aria-pressed="false">Native</button></div>
       </div>
       <div aria-live="polite" aria-atomic="true"><article class="result" data-panel="impulses-web">
-   <div><h3>Veyra was 1.23× faster than Rust.</h3><p>Check 4,095 adjacent pairs. Add an impulse only when the two positions are close and the first body is moving faster.</p><p>Most pairs skip the division. A different position distribution changes how often that happens.</p></div>
+   <div><h3>Veyra was 1.12× faster than Rust.</h3><p>Check 4,095 adjacent pairs. Add an impulse only when the two positions are close and the first body is moving faster.</p><p>Most pairs skip the division. A different position distribution changes how often that happens.</p></div>
    <div class="plot">
-    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:25.1480973235102%"></span><b>2.130 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:29.560881031346515%"></span><b>2.504 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:31.02227324713277%"></span><b>2.628 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:60.48394456771048%"></span><b>5.123 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>8.470 µs</b></dd></div></dl>
-    <p>Rust time divided by Veyra time, 95% interval from 1.200 to 1.281.</p>
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:28.625361321671424%"></span><b>2.100 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:31.73832110055844%"></span><b>2.328 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:31.99363394878282%"></span><b>2.347 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:61.17740861685634%"></span><b>4.487 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>7.335 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 1.101 to 1.140.</p>
    </div>
   </article><article class="result" data-panel="impulses-native" hidden>
-   <div><h3>Veyra was 2.59× faster than Rust.</h3><p>Check 4,095 adjacent pairs. Add an impulse only when the two positions are close and the first body is moving faster.</p><p>Most pairs skip the division. A different position distribution changes how often that happens.</p></div>
+   <div><h3>Veyra was 1.76× faster than Rust.</h3><p>Check 4,095 adjacent pairs. Add an impulse only when the two positions are close and the first body is moving faster.</p><p>Most pairs skip the division. A different position distribution changes how often that happens.</p></div>
    <div class="plot">
-    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:21.30429103415018%"></span><b>1.249 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:55.07506982108953%"></span><b>3.230 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:55.546875879264846%"></span><b>3.257 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>5.864 µs</b></dd></div></dl>
-    <p>Rust time divided by Veyra time, 95% interval from 2.337 to 2.753.</p>
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:30.055192873236024%"></span><b>1.643 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:52.86636915111119%"></span><b>2.890 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:54.920759365255435%"></span><b>3.002 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>5.467 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 1.719 to 1.829.</p>
    </div>
   </article><article class="result" data-panel="gravity-web" hidden>
-   <div><h3>Veyra was 2.08× faster than Rust.</h3><p>For each of 96 bodies, add up the force contributed by all 96. A small offset keeps the denominator positive.</p><p>The same square root and division run for every pair. Double the body count and there are four times as many pairs.</p></div>
+   <div><h3>Veyra was 2.04× faster than Rust.</h3><p>For each of 96 bodies, add up the force contributed by all 96. A small offset keeps the denominator positive.</p><p>The same square root and division run for every pair. Double the body count and there are four times as many pairs.</p></div>
    <div class="plot">
-    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:26.42140583538493%"></span><b>4.368 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:54.8430382578274%"></span><b>9.067 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:55.24849359831075%"></span><b>9.134 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:58.142995063535416%"></span><b>9.612 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>16.532 µs</b></dd></div></dl>
-    <p>Rust time divided by Veyra time, 95% interval from 1.992 to 2.131.</p>
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:26.702839380490527%"></span><b>3.991 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:54.36646740179963%"></span><b>8.125 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:54.68868416534188%"></span><b>8.173 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:58.7972189014385%"></span><b>8.787 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>14.945 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 2.014 to 2.061.</p>
    </div>
   </article><article class="result" data-panel="gravity-native" hidden>
-   <div><h3>Veyra was 1.27× faster than Rust.</h3><p>For each of 96 bodies, add up the force contributed by all 96. A small offset keeps the denominator positive.</p><p>The same square root and division run for every pair. Double the body count and there are four times as many pairs.</p></div>
+   <div><h3>Veyra was 1.44× faster than Rust.</h3><p>For each of 96 bodies, add up the force contributed by all 96. A small offset keeps the denominator positive.</p><p>The same square root and division run for every pair. Double the body count and there are four times as many pairs.</p></div>
    <div class="plot">
-    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:60.23641312139018%"></span><b>5.672 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:76.53458270636371%"></span><b>7.207 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:79.01154190457885%"></span><b>7.441 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>9.417 µs</b></dd></div></dl>
-    <p>Rust time divided by Veyra time, 95% interval from 1.096 to 1.670.</p>
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:47.354328241587346%"></span><b>4.168 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:68.22065249978216%"></span><b>6.005 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:68.35829447999538%"></span><b>6.017 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:100%"></span><b>8.803 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 1.305 to 1.460.</p>
    </div>
   </article><article class="result" data-panel="pendulum-web" hidden>
-   <div><h3>Veyra was 6.16× faster than Rust.</h3><p>Simulate 128 pendulums for 80 steps each. Each step uses the previous position and speed.</p><p>The 128 pendulums are independent of one another. Each individual trajectory must still advance in order.</p></div>
+   <div><h3>Veyra was 6.33× faster than Rust.</h3><p>Simulate 128 pendulums for 80 steps each. Each step uses the previous position and speed.</p><p>The 128 pendulums are independent of one another. Each individual trajectory must still advance in order.</p></div>
    <div class="plot">
-    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:16.222819631707523%"></span><b>13.386 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:99.38022280358638%"></span><b>82.005 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:99.43566157004729%"></span><b>82.051 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:99.60253291151105%"></span><b>82.188 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:100%"></span><b>82.516 µs</b></dd></div></dl>
-    <p>Rust time divided by Veyra time, 95% interval from 5.880 to 6.397.</p>
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:15.431465159989402%"></span><b>11.485 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:97.63289943082147%"></span><b>72.665 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:98.34442667358458%"></span><b>73.195 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:98.88800565310315%"></span><b>73.599 µs</b></dd></div><div class="bar" data-v="false"><dt>TypeScript</dt><dd><span aria-hidden="true" style="width:100%"></span><b>74.427 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 6.003 to 6.536.</p>
    </div>
   </article><article class="result" data-panel="pendulum-native" hidden>
-   <div><h3>Veyra was 7.01× faster than Rust.</h3><p>Simulate 128 pendulums for 80 steps each. Each step uses the previous position and speed.</p><p>The 128 pendulums are independent of one another. Each individual trajectory must still advance in order.</p></div>
+   <div><h3>Veyra was 6.28× faster than Rust.</h3><p>Simulate 128 pendulums for 80 steps each. Each step uses the previous position and speed.</p><p>The 128 pendulums are independent of one another. Each individual trajectory must still advance in order.</p></div>
    <div class="plot">
-    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:14.266068139435149%"></span><b>13.882 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:60.17346051348479%"></span><b>58.555 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:95.15537040341498%"></span><b>92.595 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:100%"></span><b>97.310 µs</b></dd></div></dl>
-    <p>Rust time divided by Veyra time, 95% interval from 5.911 to 7.432.</p>
+    <dl><div class="bar" data-v="true"><dt>Veyra</dt><dd><span aria-hidden="true" style="width:15.831321404903909%"></span><b>11.945 µs</b></dd></div><div class="bar" data-v="false"><dt>Go</dt><dd><span aria-hidden="true" style="width:73.40838701126573%"></span><b>55.387 µs</b></dd></div><div class="bar" data-v="false"><dt>Rust</dt><dd><span aria-hidden="true" style="width:99.49824917163686%"></span><b>75.071 µs</b></dd></div><div class="bar" data-v="false"><dt>C++</dt><dd><span aria-hidden="true" style="width:100%"></span><b>75.450 µs</b></dd></div></dl>
+    <p>Rust time divided by Veyra time, 95% interval from 6.084 to 6.465.</p>
    </div>
   </article></div>
       <p class="note" id="runtime-note">The web run used Node v25.9.0 and V8. TypeScript compiled to JavaScript. The four other versions ran as WebAssembly.</p>
       <p class="note" id="native-note" hidden>Native code ran on darwin arm64 25.4.0. Go used a separate timing harness. TypeScript only appears in the web run.</p>
-      <p class="note">These three examples use the first random input set from 2026-12-28. Other languages win some tasks in the full study. Compare all four input sets before estimating a frame budget.</p>
+      <p class="note">These three examples use the first random input set from 2027-01-01. Other languages win some tasks in the full study. Compare all four input sets before estimating a frame budget.</p>
       <div class="tabs"><a href="https://veyra-lang.github.io/veyra/benchmarks/">All 120 tasks and outcomes</a><a href="observations.json" download>Raw samples</a><a href="https://github.com/veyra-lang/engine/tree/main/research/physics">Method</a></div>
     </section>
     <section id="shipping">
@@ -228,7 +228,7 @@
        <div><dt>Steam</dt><dd>Validated 30 launch paths locally. Uploads and storefront configuration are separate steps.</dd></div>
        <div><dt>Unreal</dt><dd>The standalone C++ host ran the recordings. Verify the component in the editor and in a packaged level.</dd></div>
       </dl>
-      <div class="tabs"><a href="../guide/ports.html">Build a game</a><a href="../guide/verified-native-ports.json">Verification report</a></div>
+      <div class="tabs"><a href="../guide/ports.html">Build a game</a><a href="../guide/verified-compiler.json">Compiler checks</a><a href="../guide/verified-native-ports.json">Earlier platform tests</a></div>
     </section>
    </div></main>
 <footer><div class="rail foot">

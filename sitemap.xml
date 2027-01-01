@@ -2,10 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://veyra-lang.github.io/engine/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/island/</loc></url>
-  <url><loc>https://veyra-lang.github.io/veyra/games/mimo/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/wheel/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/murmuration/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/lighting/</loc></url>
-  <url><loc>https://veyra-lang.github.io/veyra/games/kite-post/</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/character/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/techniques/</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/compare/</loc></url>
@@ -15,6 +15,7 @@
   <url><loc>https://veyra-lang.github.io/engine/studio/rollback.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/studio.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/game-editor.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/command-line.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/agents.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/tiles.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/island.html</loc></url>
@@ -24,6 +25,8 @@
   <url><loc>https://veyra-lang.github.io/engine/guide/rendering.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/assets.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/motion.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/physics3.html</loc></url>
+  <url><loc>https://veyra-lang.github.io/engine/guide/nav.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/prefabs.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/game-drawing.html</loc></url>
   <url><loc>https://veyra-lang.github.io/engine/guide/offscreen.html</loc></url>

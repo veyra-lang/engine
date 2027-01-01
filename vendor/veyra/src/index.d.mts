@@ -17,8 +17,9 @@ export interface Options {
   /** Trap on unmarked integer overflow. Defaults to true for test artifacts only. */
   checked?: boolean
   metadata?: boolean
-  /** true (default) favours speed. 'size' limits loop expansion. false skips the optimizer. */
-  optimize?: boolean | 'size'
+  /** "speed" also optimizes metered scalar Wasm. true keeps the baseline
+   * metered profile. "size" limits loop expansion. false disables optimization. */
+  optimize?: boolean | 'size' | 'speed'
   maxBytes?: number
   /** Count calls, loop iterations, bulk writes and scratch initialization. Set the exported $fuel before each independent call. */
   fuel?: boolean | number
@@ -421,8 +422,9 @@ export class LiveModule {
       budget?: number
       maxBytes?: number
       simd?: boolean
-      /** Runs synchronously on an isolated copy. Throw to reject the edit. */
+      optimize?: Options['optimize']
       checked?: boolean
+      /** Runs synchronously on an isolated copy. Throw to reject the edit. */
       probe?: (vm: Program) => void
       /** Runs synchronously after a call. Throw to reject the result. */
       validate?: (vm: Program, name: string, value: ReturnValue) => void

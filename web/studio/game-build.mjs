@@ -149,6 +149,7 @@ try {
   const { bytes } = compile(sceneSources(level), {
     maxBytes: sceneMemory(level),
     fuel: 300000,
+    optimize: 'speed',
     simd: false,
   })
   const vm = instantiate(bytes)

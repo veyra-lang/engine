@@ -26,7 +26,8 @@ export interface CompilerOptions {
   file?: string
   maxBytes?: number
   metadata?: boolean
-  optimize?: boolean | 'size'
+  /** "speed" also optimizes metered scalar Wasm without changing the charges. */
+  optimize?: boolean | 'size' | 'speed'
   simd?: boolean
   /** Trap on unmarked integer overflow. Defaults to true for test artifacts only. */
   checked?: boolean

@@ -155,6 +155,7 @@ export class TickLoop {
   #newMachine(source) {
     const { maxBytes, budget, validate, probe, init, step, maxHistory } = this.#config
     const machine = new LiveModule(source, {
+      optimize: 'speed',
       maxBytes,
       budget,
       validate,

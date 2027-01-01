@@ -191,6 +191,7 @@ export function compileGame(game, options = {}) {
       maxBytes: game.memory,
       fuel: true,
       simd: false,
+      optimize: 'speed',
       ...options,
     })
   } catch (error) {

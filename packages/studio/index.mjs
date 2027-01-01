@@ -32,6 +32,7 @@ export function buildGame(input) {
       const { bytes } = compile(gameSources(project), {
         maxBytes: gameLimits.bytes,
         fuel: gameLimits.budget,
+        optimize: 'speed',
         simd: false,
       })
       return { html: gamePage(markup('flat'), project, bytes), bytes }
@@ -43,6 +44,7 @@ export function buildGame(input) {
   const { bytes } = compile(sceneSources(scene), {
     maxBytes: sceneMemory(scene),
     fuel: 300000,
+    optimize: 'speed',
     simd: false,
   })
   const vm = instantiate(bytes)

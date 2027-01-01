@@ -213,6 +213,7 @@ export class LiveModule {
       budget = 50000,
       maxBytes = 1 << 20,
       simd = supportsSIMD(),
+      optimize = true,
       checked = false,
       probe,
       validate,
@@ -232,7 +233,7 @@ export class LiveModule {
       )
         throw TypeError(name + ' must be a synchronous function.')
     }
-    this.#options = { budget, maxBytes, simd, checked, probe, validate }
+    this.#options = { budget, maxBytes, simd, optimize, checked, probe, validate }
     this.#active = this.#stage(source)
   }
   get vm() {
@@ -260,8 +261,8 @@ export class LiveModule {
       source = Object.freeze(
         source.map(unit => Object.freeze({ name: unit?.name, source: unit?.source })),
       )
-    const { budget, maxBytes, simd, checked, probe } = this.#options
-    const artifact = compile(source, { maxBytes, simd, checked, fuel: true })
+    const { budget, maxBytes, simd, optimize, checked, probe } = this.#options
+    const artifact = compile(source, { maxBytes, simd, optimize, checked, fuel: true })
     const undo = this.#active ? compatibility(this.vm.manifest, artifact.manifest) : null
     const vm = instantiate(artifact)
     if (this.#active) transfer(this.vm, vm)

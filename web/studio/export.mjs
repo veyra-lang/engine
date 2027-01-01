@@ -14,6 +14,7 @@ export function exportGame(level) {
   const { bytes } = compile(sceneSources(scene), {
     maxBytes: sceneMemory(scene),
     fuel: 300000,
+    optimize: 'speed',
     simd: false,
   })
   const vm = instantiate(bytes)

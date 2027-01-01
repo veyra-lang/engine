@@ -180,12 +180,16 @@ export function createCompiler(binary) {
     if (trace && (!tracing || !traceUnit))
       throw new TypeError('This compiler cannot emit debugging callbacks.')
     if (tracing && tracing(trace) !== 0) throw new RangeError('Invalid trace mode.')
-    const level = optimize === false ? 0 : !simd || optimize === 'size' ? 1 : 2
     const budget =
       options.budget ??
       (options.fuel === true ? 100000 : options.fuel === false ? 0 : (options.fuel ?? 0))
-    if (typeof optimize !== 'boolean' && optimize !== 'size')
-      throw new TypeError('Expected optimize: true, false or "size".')
+    if (typeof optimize !== 'boolean' && optimize !== 'size' && optimize !== 'speed')
+      throw new TypeError('Expected optimize: true, false, "size" or "speed".')
+    // Level 3 copies complete charges with their failure sites. It never
+    // inserts SIMD instructions and retains scalar accounting on all exits.
+    const metered =
+      optimize === 'speed' && budget && !tests && !trace && [0, 3, 4, 7].includes(target)
+    const level = metered ? 3 : optimize === false ? 0 : !simd || optimize === 'size' ? 1 : 2
     if (typeof tests !== 'boolean' || typeof simd !== 'boolean')
       throw new TypeError('Expected boolean flags.')
     if (!Number.isInteger(budget) || budget < 0 || budget > 2147483647)

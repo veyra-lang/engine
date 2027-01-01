@@ -2,8 +2,8 @@
   "format": "veyra.compiler-verification.1",
   "date": "2027-01-01",
   "compiler": {
-    "revision": "bf2b997801b0f08912a8f7074eb4bc764ea5943f",
-    "wasmSHA256": "424604015b6fc213dcd788124467bae40d23f252e8f00a832b78d2a9ed7e2cbb"
+    "revision": "11636ed125bb7983afefc65a0d78d0e632b2c74b",
+    "wasmSHA256": "2af4dc318e7edd0f91f6cd868937a99368ecbeb5d907db1f9a951eb271b6ab28"
   },
   "platform": "darwin-arm64",
   "node": "v25.9.0",
@@ -18,7 +18,7 @@
     {
       "id": "orchard",
       "ticks": 366,
-      "wasmSHA256": "496e93e5076b1d2fc882f50bec02c0f5e9b52f063d1862ec31dfea2ce5413265",
+      "wasmSHA256": "2a003530ea29ce7bbef29633391105b08382e903e54e4bed6f5794f14bd3b5ef",
       "projectSHA256": "bee59031ab626d938bf806cf10561e6d41fd540066e0dcc0b203d23a6c4635e3",
       "start": "7430af5d",
       "finish": "ff864a03",
@@ -29,7 +29,7 @@
     {
       "id": "crossing",
       "ticks": 604,
-      "wasmSHA256": "68507bf90ed6a0d5b443098f0dfe8c2aa08dca7066f10ad5c6f6f0f172914a7e",
+      "wasmSHA256": "e456c64a7dc7ed54e5ad6ed13faeb572c4638f668ec6840b97b4bd9affaf877f",
       "projectSHA256": "a5150a36b03161468e9afcf755d42d2a5b3b5e6b5a508b126c635269eed29386",
       "start": "c6516e8f",
       "finish": "ef498754",
@@ -40,7 +40,7 @@
     {
       "id": "midnight",
       "ticks": 336,
-      "wasmSHA256": "9d936ef05bf0542558ae1dbb9fc55592435614b84fbd36be203211ebf66411b6",
+      "wasmSHA256": "d46f31ba50a5b328c9c6448a2ffd730eae3655001cd8402f0bd2c3c846429202",
       "projectSHA256": "bc3fc8b2e11e9f6a987ffb01122f3bb433032bf172bcdacd5c63122d77680642",
       "start": "fca835c6",
       "finish": "d442ddad",
@@ -51,7 +51,7 @@
     {
       "id": "tidepost",
       "ticks": 7200,
-      "wasmSHA256": "ad762680a47a0b77d50742813e5f42c2de8977bed1b31d4991cdea346305a56b",
+      "wasmSHA256": "3fbcbff8d539d4d6b4bc328a419ccc14f46f066b31c7dc01b37df1254eadab5e",
       "projectSHA256": "9a53977668d1878601e716e3776d4668ab9df2e28275e52bf48588df68bb3c06",
       "start": "0a5ab69f",
       "finish": "11d33f93",
@@ -62,7 +62,7 @@
     {
       "id": "prism",
       "ticks": 227,
-      "wasmSHA256": "04d74948cc1038644ddb8de970fa9c17e5c098936f908676ec6e159805d77d08",
+      "wasmSHA256": "0daaf526e8de93422916a0432213c45816b91155030ed8e923da81f4a23649b5",
       "projectSHA256": "25221336f022afc68c0a0b2b6160d8d13b10e09fe25d310bfba8a09500966b59",
       "start": "0d1745b5",
       "finish": "61831951",
@@ -73,7 +73,7 @@
     {
       "id": "sparks",
       "ticks": 145,
-      "wasmSHA256": "f2239592006233e68065fc63ed50430664e8f354b19fb859eee4f999b538afa6",
+      "wasmSHA256": "dc9ece1c905407e0af609a5a0c3078747574a97147197e70c47a628259ce54e9",
       "projectSHA256": "8ef377d9c1193e099d2d45b5bae4235b71b474e3ef8c6a51d1d9f628e7827c41",
       "start": "fecc50cb",
       "finish": "a5e8f143",

@@ -213,6 +213,15 @@ try {
   assert.equal(clear.falls, 0)
   await page.keyboard.up('w')
   await snap(page, 'first-delivery')
+  const ribbon = page.locator('#arrival .ribbon.moon')
+  await ribbon.waitFor({ state: 'visible' })
+  assert.ok(
+    await ribbon.evaluate(node => {
+      const panel = node.closest('.award')
+      return panel.scrollWidth === panel.clientWidth && node.offsetWidth < panel.clientWidth
+    }),
+    'The loading screen artwork must stay out of the award panel.',
+  )
   for (const route of routePlans) await play(page, route)
   console.log(`All ${routePlans.length} complete route replays and a manual market jump passed`)
   await load(page, '?stage=6#look=0-19')

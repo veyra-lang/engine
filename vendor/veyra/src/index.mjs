@@ -15,7 +15,7 @@ export { format } from './format.mjs'
 export { Timeline } from './timeline.mjs'
 export { LiveModule, LiveCallError } from './live.mjs'
 export const version = '0.4.0'
-import { debuggerFor, RuntimeFault, faultWord } from './debug.mjs'
+import { debuggerFor, RuntimeFault, faultWord, accessFault } from './debug.mjs'
 import { compilerInstance } from './compiler-instance.mjs'
 import { emitUnits } from './units.mjs'
 
@@ -206,8 +206,7 @@ export function instantiate(artifact, imports = { math: Math }) {
             rangeLength +
             ').'
         } else if (code === 'V3001') {
-          Object.assign(detail, { index: a, length: b, buffer })
-          message = 'Index ' + a + ' is out of bounds for ' + buffer + ' (length ' + b + ').'
+          message = accessFault(detail, siteInfo, a, b)
         } else if (code === 'V3002') {
           Object.assign(detail, { left: a, right: b })
           message =

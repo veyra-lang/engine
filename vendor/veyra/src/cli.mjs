@@ -821,6 +821,8 @@ try {
         length: err.length,
         excerpt: err.excerpt,
         index: err.index,
+        tag: err.tag,
+        caseCount: err.caseCount,
         buffer: err.buffer,
         operation: err.operation,
         left: err.left,

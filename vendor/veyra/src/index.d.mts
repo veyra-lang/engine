@@ -59,6 +59,10 @@ export class RuntimeFault extends Error implements Location {
   expected?: Argument | string
   buffer?: string
   index?: number
+  tag?: number
+  caseCount?: number
+  start?: number
+  end?: number
   length?: number
   operator?: string
   collection?: string
@@ -141,7 +145,9 @@ interface FaultSite {
 export interface Manifest {
   snapshots?: Array<{ start: number; end: number; ty: 'int' | 'bool'; prior?: number }>
   integerFaults?: Array<FaultSite & { operation: string }>
-  runtimeFaults?: Array<FaultSite & { code: string; buffer?: string; rangeLength?: number }>
+  runtimeFaults?: Array<
+    FaultSite & { code: string; buffer?: string; rangeLength?: number; enumTag?: boolean }
+  >
   views?: ViewSpec[]
   big?: Array<{ name: string; index: number; precision: number; offset: number; span: number }>
   collections?: CollectionSpec[]
@@ -166,7 +172,10 @@ export interface Manifest {
   globals: Array<{ name: string; ty: Scalar; enum?: string }>
   enums?: Array<{
     name: string
-    cases: Array<{ name: string; payload: Array<{ name: string; type: Scalar; column: string }> }>
+    cases: Array<{
+      name: string
+      payload: Array<{ name: string; type: Scalar; column: string; enum?: string }>
+    }>
   }>
   arrays: Array<{
     name: string

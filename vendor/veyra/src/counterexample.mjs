@@ -153,6 +153,8 @@ function reproduce(files, test, fault, options) {
         expected: e.expected,
         operator: e.operator,
         index: e.index,
+        tag: e.tag,
+        caseCount: e.caseCount,
         buffer: e.buffer,
       },
     }

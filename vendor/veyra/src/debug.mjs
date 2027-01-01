@@ -73,6 +73,17 @@ function localValues(visible, values) {
   }
   return Object.fromEntries(entries)
 }
+// The same V3001 status protects indices and enum tags. A tag limit is
+// the number of cases, which can differ from the number of stored rows.
+export function accessFault(detail, site, value, limit) {
+  const buffer = site.buffer
+  if (site.enumTag) {
+    Object.assign(detail, { buffer, tag: value, caseCount: limit })
+    return 'Invalid enum tag ' + value + ' for ' + buffer + ' (' + limit + ' cases).'
+  }
+  Object.assign(detail, { buffer, index: value, length: limit })
+  return 'Index ' + value + ' is out of bounds for ' + buffer + ' (length ' + limit + ').'
+}
 export class RuntimeFault extends WebAssembly.RuntimeError {
   constructor(where, detail, message) {
     super(message)
@@ -200,10 +211,7 @@ export function debuggerFor({ sites, files, lines }) {
               message = `Cannot fill ${s.buffer} from ${a} to ${b}. Use 0 <= start <= end <= ${s.rangeLength}.`
               break
             }
-            data.index = a
-            data.length = b
-            data.buffer = s.buffer
-            message = `Index ${a} is out of bounds for ${s.buffer} (length ${b}).`
+            message = accessFault(data, s, a, b)
             break
           case 'V3002':
             data.left = a

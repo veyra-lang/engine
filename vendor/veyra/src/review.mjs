@@ -139,6 +139,8 @@ function receipt(error) {
     'expected',
     'operator',
     'index',
+    'tag',
+    'caseCount',
     'left',
     'right',
     'start',

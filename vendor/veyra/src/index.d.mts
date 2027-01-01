@@ -166,7 +166,7 @@ export interface Manifest {
   globals: Array<{ name: string; ty: Scalar; enum?: string }>
   enums?: Array<{
     name: string
-    cases: Array<{name:string;payload:Array<{name:string;type:Scalar;column:string}>}>
+    cases: Array<{ name: string; payload: Array<{ name: string; type: Scalar; column: string }> }>
   }>
   arrays: Array<{
     name: string

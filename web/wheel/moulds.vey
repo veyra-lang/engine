@@ -303,7 +303,7 @@ state napDraws = 0
 state napLeft = 0
 
 fn napRandom() -> double {
-    napSeed = napSeed * 1664525 + 1013904223
+    napSeed = napSeed *% 1664525 +% 1013904223
     return (double(napSeed) + (napSeed < 0 ? 4294967296.0 : 0.0)) / 4294967296.0
 }
 

@@ -36,6 +36,8 @@ export function format(source, { file = '<source>' } = {}) {
     blocks: new Set(),
     statements: new Set(),
     prefix: new Set(),
+    tight: new Set(),
+    loose: new Set(),
     ternary: new Set(),
     top: new Set(),
   }
@@ -67,7 +69,8 @@ export function format(source, { file = '<source>' } = {}) {
     if (line) {
       const call = text === '(' && prev.kind === 'id' && !control.has(prior)
       const join =
-        (tight.has(text) && !(text === '[' && prior === '=')) ||
+        layout.tight.has(t.pos) ||
+        (tight.has(text) && !layout.loose.has(t.pos) && !(text === '[' && prior === '=')) ||
         glue.has(prior) ||
         (text === ':' && !layout.ternary.has(t.pos)) ||
         call ||

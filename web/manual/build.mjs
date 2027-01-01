@@ -82,7 +82,7 @@ function link(path) {
     if (!chapters.some(item => item.id === id)) throw Error('Missing manual ' + path)
     return path.replace(/\.md([#]|$)/, '.html$1')
   }
-  if (['verified-ports.json', 'verified-native-ports.json'].includes(path)) return path
+  if (['verified-ports.json', 'verified-native-ports.json', 'verified-compiler.json'].includes(path)) return path
   if (path.startsWith('../')) {
     if (!existsSync('manual/' + path.split('#')[0])) throw Error('Missing source file ' + path)
     return github + '/blob/main/' + path.slice(3)
@@ -190,6 +190,8 @@ export function manual() {
   file('assets/manual.js', src('manual/manual.mjs'))
   file('assets/jump.js', src('site/jump.mjs'))
   file('guide/verified-ports.json', read('manual/verified-ports.json'))
+  if (existsSync('manual/verified-compiler.json'))
+    file('guide/verified-compiler.json', read('manual/verified-compiler.json'))
   if (existsSync('manual/verified-native-ports.json'))
     file('guide/verified-native-ports.json', read('manual/verified-native-ports.json'))
   const search = new Map(chapters.map((c, i) => [c.id, article(c, i)]))

@@ -41,7 +41,7 @@
     "veyra-playtest": "./agent/cli.mjs"
   },
   "dependencies": {
-    "@veyra-lang/veyra": "0.2.1",
+    "@veyra-lang/veyra": "0.4.0",
     "@veyra-lang/engine": "0.2.1",
     "fflate": "0.8.4"
   },

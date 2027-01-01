@@ -2,6 +2,11 @@
 // The ground plan uses X and Z in world units. A cell holds a weight from 1
 // to 64, or 0 for a wall. Costs are whole numbers: a step between two cells
 // costs 29 times both weights, a diagonal one 41 times. 58 is one plain cell.
+import NavTopology from "topology.vey" {
+    Corners as NvCorners, cornerRule as nvCornerRule, directions as nvDirections,
+    dx as nvDX, dz as nvDZ
+}
+
 const NV_CELLS = 4096
 const NV_FIELDS = 2
 const NV_BLOCKERS = 64
@@ -37,7 +42,7 @@ state nvDeep = 64
 state nvLeft = 0.0
 state nvTop = 0.0
 state nvSize = 1.0
-state nvDiagonal = 1 // 0 never, 1 past open corners, 2 past one wall, 3 always
+state nvDiagonal = NvCorners.Open
 state nvSmooth = true
 state nvClimb = 0.5
 state nvRadius = 0.0
@@ -83,7 +88,7 @@ pub fn nvReset(wide: int, deep: int, x: real, z: real, size: real) -> bool {
         nvFieldClear(f)
     }
     nvSearch, nvPoints = 0, 0
-    nvDiagonal = 1
+    nvDiagonal = NvCorners.Open
     nvSmooth = true
     nvClimb, nvRadius = 0.5, 0.0
     nvReach = 4
@@ -97,7 +102,7 @@ pub fn nvRules(diagonal: int, smooth: bool) -> bool {
     guard diagonal >= 0 && diagonal <= 3 else {
         return false
     }
-    nvDiagonal = diagonal
+    nvDiagonal = nvCornerRule(diagonal)
     nvSmooth = smooth && diagonal > 0
     nvVersion += 1
     return true
@@ -147,12 +152,6 @@ pub fn nvWeigh(x: real, z: real, hx: real, hz: real, weight: int) -> bool {
     return true
 }
 
-fn nvDX(d: int) -> int =
-    d == 0 || d == 4 || d == 6 ? 1 : d == 1 || d == 5 || d == 7 ? -1 : 0
-
-fn nvDZ(d: int) -> int =
-    d == 2 || d == 4 || d == 5 ? 1 : d == 3 || d == 6 || d == 7 ? -1 : 0
-
 fn nvLevel(a: int, b: int) -> bool = abs(nvFloor[a] - nvFloor[b]) <= nvClimb
 
 fn nvBeside(side: int, a: int, b: int) -> bool =
@@ -160,29 +159,27 @@ fn nvBeside(side: int, a: int, b: int) -> bool =
 
 // May a diagonal step from a to b pass the two cells at its sides?
 fn nvPass(a: int, b: int, one: int, two: int) -> bool {
-    if nvDiagonal == 3 {
-        return true
+    return match nvDiagonal {
+        .Always => true,
+        .One => nvBeside(one, a, b) || nvBeside(two, a, b),
+        .Never | .Open => nvBeside(one, a, b) && nvBeside(two, a, b)
     }
-    if nvDiagonal == 2 {
-        return nvBeside(one, a, b) || nvBeside(two, a, b)
-    }
-    return nvBeside(one, a, b) && nvBeside(two, a, b)
 }
-// The neighbour of a cell in one of eight directions, or -1. x and z are the
+// The neighbour of a cell in one of eight directions, or none. x and z are the
 // column and the row of the cell. A finished cell of the search is skipped.
-fn nvNext(i: int, x: int, z: int, d: int) -> int {
+fn nvNext(i: int, x: int, z: int, d: int) -> int? {
     let nx = x + nvDX(d)
     let nz = z + nvDZ(d)
     if nx < 0 || nz < 0 || nx >= nvWide || nz >= nvDeep {
-        return -1
+        return none
     }
     let n = nz * nvWide + nx
     if nvSeen[n] == nvSearch * 2 + 1 || nvCost[n] == 0 ||
         nvBusy[n] != 0 || !nvLevel(i, n) {
-        return -1
+        return none
     }
     if d >= 4 && !nvPass(i, n, z * nvWide + nx, nz * nvWide + x) {
-        return -1
+        return none
     }
     return n
 }
@@ -340,13 +337,13 @@ pub fn nvKeep(x: real, z: real) -> int {
         at += 1
         let cx = i % nvWide
         let cz = i / nvWide
-        for d in 0..(nvDiagonal == 0 ? 4 : 8) {
-            let n = nvNext(i, cx, cz, d)
-            if n >= 0 {
-                nvSeen[n] = nvSearch * 2 + 1
-                nvHeap[count] = n
-                count += 1
+        for d in 0..nvDirections(nvDiagonal) {
+            guard let n = nvNext(i, cx, cz, d) else {
+                continue
             }
+            nvSeen[n] = nvSearch * 2 + 1
+            nvHeap[count] = n
+            count += 1
         }
     }
     for i in 0..NV_CELLS {
@@ -534,7 +531,8 @@ fn nvReachCell(i: int, from: int, g: int, h: int) {
 fn nvGuess(i: int, goal: int) -> int {
     let dx = abs(i % nvWide - goal % nvWide)
     let dz = abs(i / nvWide - goal / nvWide)
-    return nvDiagonal == 0 ? 58 * (dx + dz) : 58 * max(dx, dz) + 24 * min(dx, dz)
+    return nvDiagonal == NvCorners.Never ? 58 * (dx +
+            dz) : 58 * max(dx, dz) + 24 * min(dx, dz)
 }
 // Returns the cell where the search ended. Without a way to the goal this
 // is the visited cell closest to it.
@@ -558,12 +556,12 @@ fn nvSolve(start: int, goal: int) -> int {
         }
         let cx = i % nvWide
         let cz = i / nvWide
-        for d in 0..(nvDiagonal == 0 ? 4 : 8) {
-            let n = nvNext(i, cx, cz, d)
-            if n >= 0 {
-                nvReachCell(n, i, nvG[i] +
-                        (d < 4 ? 29 : 41) * (nvCost[i] + nvCost[n]), nvGuess(n, goal))
+        for d in 0..nvDirections(nvDiagonal) {
+            guard let n = nvNext(i, cx, cz, d) else {
+                continue
             }
+            nvReachCell(n, i, nvG[i] +
+                    (d < 4 ? 29 : 41) * (nvCost[i] + nvCost[n]), nvGuess(n, goal))
         }
     }
     return best
@@ -877,12 +875,12 @@ pub fn nvFieldFlood(f: int) -> int {
         nvFlow[base + i] = nvFrom[i]
         let cx = i % nvWide
         let cz = i / nvWide
-        for d in 0..(nvDiagonal == 0 ? 4 : 8) {
-            let n = nvNext(i, cx, cz, d)
-            if n >= 0 {
-                nvReachCell(n, i, nvG[i] +
-                        (d < 4 ? 29 : 41) * (nvCost[i] + nvCost[n]), 0)
+        for d in 0..nvDirections(nvDiagonal) {
+            guard let n = nvNext(i, cx, cz, d) else {
+                continue
             }
+            nvReachCell(n, i, nvG[i] +
+                    (d < 4 ? 29 : 41) * (nvCost[i] + nvCost[n]), 0)
         }
     }
     nvFieldAt[f] = nvVersion

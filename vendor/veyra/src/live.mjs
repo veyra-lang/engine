@@ -21,10 +21,17 @@ function compatibility(old, next) {
     'function',
     (a, b) =>
       a.result === b.result &&
+      (a.result !== 'record' ||
+        (a.results.length === b.results.length &&
+          a.results.every(
+            (field, i) => field.type === b.results[i].type && field.name === b.results[i].name,
+          ))) &&
       a.params.length === b.params.length &&
       a.params.every(
         (v, i) =>
           v.type === b.params[i].type &&
+          (!(v.name.includes('.') || b.params[i].name.includes('.')) ||
+            v.name === b.params[i].name) &&
           (v.default === undefined || b.params[i].default !== undefined),
       ),
   )

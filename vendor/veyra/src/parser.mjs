@@ -32,7 +32,7 @@ const patterns = [
   ['id', /[\p{L}_][\p{L}\p{N}\p{M}_]*/uy],
   [
     'op',
-    />>>=|>>>|<<=|>>=|\.\.=|=>|->|\.\.|\|>|\|\||&&|==|!=|>=|<=|<<|>>|\+=|-=|\*=|\/=|%=|\^=|&=|\|=|[.,:;=+\-*/%^~!<>&|{}()[\]?]/uy,
+    /[+\-*]%=|[+\-*]%|>>>=|>>>|<<=|>>=|\.\.=|=>|->|\.\.|\|>|\|\||&&|==|!=|>=|<=|<<|>>|\+=|-=|\*=|\/=|%=|\^=|&=|\|=|[.,:;=+\-*/%^~!<>&|{}()[\]?]/uy,
   ],
 ]
 export function lex(source, name = '<source>', comments = false) {
@@ -104,11 +104,14 @@ const rank = new Map([
   ['>>>', 9],
   ['+', 10],
   ['-', 10],
+  ['+%', 10],
+  ['-%', 10],
   ['*', 11],
+  ['*%', 11],
   ['/', 11],
   ['%', 11],
 ])
-const assigns = new Set('= += -= *= /= %= |= &= ^= <<= >>= >>>='.split(' '))
+const assigns = new Set('= += -= *= /= %= |= &= ^= <<= >>= >>>= +%= -%= *%='.split(' '))
 const reserved = new Set(
   'if else unless match true false fn pub const state rng big buffer mask field let var repeat each for in while break continue return guard net tensor kernel world volume test assert packet'.split(
     ' ',
@@ -119,6 +122,9 @@ const aliases = new Map([
   ['f32', 'real'],
   ['f64', 'double'],
   ['int', 'int'],
+  ['u32', 'u32'],
+  ['i64', 'i64'],
+  ['u64', 'u64'],
   ['real', 'real'],
   ['double', 'double'],
   ['bool', 'bool'],
@@ -177,11 +183,29 @@ export function parseTokens(input, layout) {
       fail(t, 'Expected a name. Keywords cannot be used as identifiers.')
     return take()
   }
+  // A struct or enum name is a type too. The compiler checks that it exists.
   function type(voidOK = false) {
     const t = take(),
       ty = aliases.get(t.text)
+    if (t.text === 'int' && at('?')) {
+      const suffix = take()
+      layout?.tight?.add(suffix.pos)
+      return 'int?'
+    }
+    if (!ty && t.kind === 'id' && !reserved.has(t.text) && t.text !== 'byte') return t.text
     if (!ty || (ty === 'void' && !voidOK)) fail(t, 'Expected int, real, double or bool.')
     return ty
+  }
+  // A buffer parameter reads as int[] or mut int[].
+  function parameterType() {
+    const writable = at('mut') && peek(1).kind === 'id' && !!take()
+    const element = eat('byte') ? 'byte' : type()
+    if (writable || element === 'byte' || at('[')) {
+      take('[')
+      take(']')
+      return (writable ? 'mut ' : '') + element + '[]'
+    }
+    return element
   }
   function list(end, read) {
     const items = []
@@ -225,28 +249,58 @@ export function parseTokens(input, layout) {
       take('}')
       return node('choose', t, { test, yes, no })
     }
-    if (eat('match')) {
-      const key = expr()
-      take('{')
-      const arms = list('}', () => {
-        const pat = eat('_') ? null : expr()
-        take('=>')
-        return { pat, value: expr() }
-      })
-      if (arms.length < 2 || arms.at(-1).pat || arms.slice(0, -1).some(a => !a.pat))
-        fail(t, 'End the match with a default arm like _ => 0.')
-      return node('match', t, { key, arms })
+    if (eat('match')) return choice(t)
+    if (eat('.')) {
+      layout?.loose?.add(t.pos)
+      const prop = name()
+      return idNode({ ...prop, text: '.' + prop.text })
     }
     if (t.kind === 'id') return idNode(name())
     fail(t, `Expected an expression, found ${t.text}.`)
+  }
+  // Enum cases name their payloads. The compiler checks that all cases are there.
+  function choice(t, asStatement = false) {
+    const key = expr()
+    if (asStatement) layout?.blocks.add(peek().pos)
+    take('{')
+    const arms = []
+    while (!at('}')) {
+      if (asStatement) layout?.statements.add(peek().pos)
+      let pat = eat('_') || eat('else') ? null : expr()
+      if (pat && (at('..') || at('..='))) {
+        const op = take()
+        pat = node('interval', op, { a: pat, b: expr(), closed: op.text === '..=' })
+      }
+      const condition = eat('if') ? expr() : null
+      take('=>')
+      if (asStatement) {
+        arms.push({ pat, ...(condition && { condition }), body: block(false, true) })
+        eat(',')
+      } else {
+        arms.push({ pat, ...(condition && { condition }), value: expr() })
+        if (!eat(',')) break
+      }
+    }
+    take('}')
+    // Coverage depends on enum layouts and typed integer bounds.
+    if (!arms.length || arms.slice(0, -1).some(a => !a.pat))
+      fail(t, 'End the match with a default arm like _ => 0.')
+    return node('match', t, { key, arms })
   }
   function expr(min = 0) {
     let a = atom()
     while (true) {
       const t = peek()
       if (eat('[')) {
-        const index = expr(),
-          second = eat(',') ? expr() : null,
+        const index = expr()
+        if (eat('..')) {
+          // samples[4..8] passes part of a buffer to a function.
+          const end = expr()
+          take(']')
+          a = node('slice', t, { a, start: index, end })
+          continue
+        }
+        const second = eat(',') ? expr() : null,
           third = second && eat(',') ? expr() : null
         take(']')
         a = node('index', t, { a, index, second, third })
@@ -261,6 +315,7 @@ export function parseTokens(input, layout) {
         }
         if (a.kind !== 'id') fail(t, 'Only named functions can be called.')
         const args = list(')', () => {
+          if (eat('..')) return { spread: true, x: expr() }
           let label = null
           if (peek().kind === 'id' && peek(1).text === ':') {
             label = name()
@@ -293,7 +348,10 @@ export function parseTokens(input, layout) {
     const id = name(),
       ty = eat(':') ? type() : null
     take('=')
-    return node(t.text, t, { id, ty, x: expr() })
+    let x = expr()
+    if ((t.text === 'let' || t.text === 'var') && eat('else'))
+      x = node('fallback', t, { a: x, b: expr() })
+    return node(t.text, t, { id, ty, x })
   }
   function readBuffer(t, id, local) {
     let byte = false,
@@ -327,14 +385,26 @@ export function parseTokens(input, layout) {
       copies,
     })
   }
-  function block(allowScratch = false) {
-    layout?.blocks.add(peek().pos)
+  // A short arm such as Cell.Free => { hits += 1 } may stay on its line.
+  function short() {
+    const { line } = peek()
+    if (peek(1).text === '}') return false
+    for (let n = 1, depth = 1; ; n++) {
+      const t = peek(n)
+      if (t.kind === 'end' || t.line !== line || t.text === ';') return false
+      if (t.text === '{') depth++
+      if (t.text === '}' && !--depth) return true
+    }
+  }
+  function block(allowScratch = false, arm = false) {
+    const inline = arm && short()
+    if (!inline) layout?.blocks.add(peek().pos)
     take('{')
     const body = []
     while (!eat('}')) {
       if (peek().kind === 'end') fail(peek(), 'Unclosed block. Add }.')
       if (eat(';')) continue
-      layout?.statements.add(peek().pos)
+      if (!inline || body.length) layout?.statements.add(peek().pos)
       if (at('buffer')) {
         const t = take(),
           id = name()
@@ -370,13 +440,25 @@ export function parseTokens(input, layout) {
   function statement() {
     const t = peek()
     if (eat('let') || eat('var')) return binding(t)
+    if (at('expect') && peek(1).text !== '(') {
+      take()
+      return node('expect', t, { test: expr() })
+    }
     if (eat('assert')) return node('assert', t, { test: expr() })
     if (eat('return')) {
       const empty = peek().line !== t.line || at('}') || at(';')
       return node('return', t, { x: empty ? null : expr() })
     }
     if (eat('break') || eat('continue')) return node(t.text, t)
+    if (eat('match')) return choice(t, true)
     if (eat('if') || eat('unless') || eat('guard')) {
+      if (t.text === 'guard' && eat('let')) {
+        const id = name()
+        take('=')
+        const x = expr()
+        take('else')
+        return node('guardLet', t, { id, x, yes: block() })
+      }
       const test = expr()
       if (t.text === 'guard') take('else')
       const yes = block(),
@@ -437,14 +519,65 @@ export function parseTokens(input, layout) {
     if (a.kind !== 'call') fail(t, 'Expected an assignment or a function call.')
     return node('discard', t, { x: a })
   }
-  function top() {
+  function top(inModule = false) {
     const exported = !!eat('pub'),
       kernel = !!eat('kernel'),
       t = take(),
       flow = !kernel && t.text === 'flow',
       pub = exported || kernel || flow
-    if (pub && t.text !== 'fn' && !flow)
+    const shared = inModule && ['struct', 'enum', 'const'].includes(t.text)
+    if (pub && t.text !== 'fn' && !flow && !shared)
       fail(t, 'Expected fn or kernel fn after pub. State is exported automatically.')
+    if (t.text === 'module' && !inModule) {
+      const id = name()
+      layout?.blocks.add(peek().pos)
+      take('{')
+      const defs = []
+      while (!eat('}')) {
+        if (peek().kind === 'end') fail(peek(), 'Unclosed module. Add }.')
+        if (eat(';')) continue
+        layout?.top.add(peek().pos)
+        defs.push(top(true))
+      }
+      return node('module', t, { id, defs })
+    }
+    if (t.text === 'import') {
+      const id = name()
+      const path = eat('from') ? atom() : undefined
+      if (path && path.kind !== 'text') fail(path.t, 'Expected a quoted source path.')
+      take('{')
+      const names = list('}', () => {
+        const from = name()
+        return { from, id: eat('as') ? name() : from }
+      })
+      return node('import', t, { id, names, ...(path && { path }) })
+    }
+    if (t.text === 'struct') {
+      const id = name()
+      take('{')
+      const fields = list('}', () => {
+        const id = name()
+        take(':')
+        return { id, ty: type() }
+      })
+      return node('struct', t, { id, pub, fields })
+    }
+    if (t.text === 'enum') {
+      const id = name()
+      take('{')
+      const cases = list('}', () => {
+        const id = name()
+        const fields = eat('(')
+          ? list(')', () => {
+              const id = name()
+              take(':')
+              return { id, ty: type() }
+            })
+          : []
+        return { id, fields }
+      })
+      return node('enum', t, { id, pub, cases })
+    }
     if (t.text === 'view') {
       if (peek().kind !== 'text')
         fail(peek(), 'Give the view a title, as in view "Height" = plot(samples).', 'V2401')
@@ -597,10 +730,11 @@ export function parseTokens(input, layout) {
       let ty = null,
         fields = []
       if (t.text === 'buffer') return readBuffer(t, id, false)
+      if (t.text === 'field' && eat(':')) ty = type()
       take('[')
       const size = expr()
       take(']')
-      if (t.text === 'field') {
+      if (t.text === 'field' && !ty) {
         take('{')
         fields = list('}', () => {
           const id = name()
@@ -614,17 +748,39 @@ export function parseTokens(input, layout) {
     if (t.text !== 'fn' && !flow)
       fail(t, 'Expected a top-level declaration such as fn, state, buffer or field.')
     const id = name()
+    let generic
+    if (at('<')) {
+      const start = take()
+      layout?.tight?.add(start.pos)
+      layout?.prefix.add(start.pos)
+      const parameter = name()
+      take(':')
+      const constraint = name()
+      const end = take('>')
+      layout?.tight?.add(end.pos)
+      layout?.prefix.add(end.pos)
+      generic = { parameter, constraint }
+    }
     take('(')
     const params = list(')', () => {
       const id = name()
       take(':')
-      const ty = type(),
+      const ty = parameterType(),
         init = eat('=') ? expr() : null
       return { id, ty, init }
     })
     const ty = eat('->') ? type(true) : 'void'
     const body = eat('=') ? [node('return', t, { x: expr() })] : block(!kernel && !flow)
-    return node('fn', t, { id, pub, kernel, params, ty, body, ...(flow ? { flow } : {}) })
+    return node('fn', t, {
+      id,
+      pub,
+      kernel,
+      params,
+      ty,
+      body,
+      ...(generic && { generic }),
+      ...(flow ? { flow } : {}),
+    })
   }
   const defs = []
   while (peek().kind !== 'end') {

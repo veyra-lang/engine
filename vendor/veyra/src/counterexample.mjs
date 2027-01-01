@@ -72,6 +72,7 @@ function reproduce(files, test, fault, options) {
   const settings = {
     file: options.file ?? test.file,
     tests: true,
+    checked: options.checked ?? fault.code === 'V3009',
     debug: true,
     fuel: Math.min(options.fuel || options.budget || 10000000, 10000000),
     maxBytes: options.maxBytes ?? 64 * 1024 * 1024,
@@ -158,7 +159,7 @@ function reproduce(files, test, fault, options) {
   }
 }
 export function counterexample(input, test, fault, options = {}) {
-  if (!test?.samples || !fault || !/^V300[123567]$/.test(fault.code)) return
+  if (!test?.samples || !fault || !/^V300[1235679]$/.test(fault.code)) return
   const files = Array.isArray(input) ? input : [{ name: options.file ?? test.file, source: input }]
   try {
     const replay = reproduce(files, test, fault, options)

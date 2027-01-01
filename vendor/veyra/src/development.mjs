@@ -7,12 +7,75 @@ import {
   watchFile,
   unwatchFile,
   lstatSync,
+  statSync,
   mkdtempSync,
   renameSync,
   rmSync,
 } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { emitUnits } from './units.mjs'
+
+// Only the file CLI resolves paths. An in-memory compilation never
+// reads from disk. Keep explicit source units in their supplied order.
+export function localSources(roots, compiler) {
+  if (!roots.some(unit => unit.source.includes('import') && unit.source.includes('from')))
+    return roots
+  compiler ??= createCompiler(read(new URL(import.meta.resolve('@veyra-lang/veyra/veyrac.wasm'))))
+  const active = new Set()
+  const seen = new Set()
+  const ordered = []
+  let total = 0
+  function identity(name) {
+    if (name === '-') return name
+    const s = statSync(name, { bigint: true })
+    return s.dev + ':' + s.ino
+  }
+  const files = new Map(roots.map(unit => [identity(unit.name), unit]))
+  function visit(unit, id) {
+    if (seen.has(id)) return
+    active.add(id)
+    total += Buffer.byteLength(unit.source) + (seen.size || active.size > 1 ? 3 : 0)
+    if (total > 2097152 || files.size > 256)
+      throw RangeError('Too many or too large Veyra sources.')
+    for (const { path, offset } of compiler.importPaths(unit.source, unit.name)) {
+      function problem(code, message) {
+        const prefix = Buffer.from(unit.source)
+          .subarray(0, offset)
+          .toString()
+          .split(/\r\n?|\n/)
+        return Object.assign(Error(message + ' ' + path), {
+          file: unit.name,
+          line: prefix.length,
+          column: prefix.at(-1).length + 1,
+          code,
+        })
+      }
+      if (unit.name === '-') throw problem('V8022', 'A relative import needs a named source.')
+      let child = dirname(unit.name)
+      const parts = path.split('/')
+      let info
+      for (const [i, part] of parts.entries()) {
+        child = join(child, part)
+        info = lstatSync(child, { bigint: true, throwIfNoEntry: false })
+        if (!info || !(i === parts.length - 1 ? info.isFile() : info.isDirectory()))
+          throw problem('V8022', 'Expected a regular local .vey source without symbolic links.')
+      }
+      const key = info.dev + ':' + info.ino
+      if (active.has(key)) throw problem('V8023', 'Cyclic source import of')
+      if (!files.has(key)) {
+        if (files.size >= 256 || info.size > 2097152n - BigInt(total))
+          throw problem('V8002', 'Too many or too large Veyra sources at')
+        files.set(key, { name: child, source: read(child, 'utf8') })
+      }
+      visit(files.get(key), key)
+    }
+    active.delete(id)
+    seen.add(id)
+    ordered.push(unit)
+  }
+  for (const root of roots) visit(root, identity(root.name))
+  return ordered
+}
 
 function stamp(name) {
   const item = lstatSync(name, { throwIfNoEntry: false, bigint: true })
@@ -24,6 +87,7 @@ export function develop(initial, path, settings, { outputPath, print, json, link
   const target = resolve(path)
   const options = {
     optimize: settings.optimize,
+    cpu: settings.cpu,
     threads: settings.threads,
     maxBytes: maxBytes ?? 256 * 1024 * 1024,
     budget,
@@ -46,6 +110,7 @@ export function develop(initial, path, settings, { outputPath, print, json, link
       inputs,
       {
         optimize: options.optimize,
+        checked: settings.checked,
         maxBytes: options.maxBytes,
         simd: !scalar,
         budget: budget || 0,
@@ -110,17 +175,35 @@ export function develop(initial, path, settings, { outputPath, print, json, link
     )
     return info
   }
-  if (!watch) return build(initial)
+  if (!watch) return build(localSources(initial, compiler))
   let timer,
     closed = false
-  const names = [...new Set(initial.map(i => i.name))]
+  const names = new Set(initial.map(i => i.name))
   function refresh(first = false) {
     if (closed) return
     try {
-      const files = first
+      const roots = first
         ? initial
         : initial.map(({ name }) => ({ name, source: read(name, 'utf8') }))
-      if (previous && files.every(({ source }, i) => previous[i].source === source)) return
+      const files = localSources(roots, compiler)
+      const current = new Set(files.map(file => file.name))
+      for (const name of names)
+        if (!current.has(name)) {
+          unwatchFile(name, dirty)
+          names.delete(name)
+        }
+      for (const name of current)
+        if (!names.has(name)) {
+          watchFile(name, { interval: 90 }, dirty)
+          names.add(name)
+        }
+      if (
+        previous?.length === files.length &&
+        files.every(
+          ({ name, source }, i) => previous[i].name === name && previous[i].source === source,
+        )
+      )
+        return
       previous = files
       build(files)
     } catch (error) {

@@ -11,7 +11,7 @@ state sparkSeed = 40693
 state sparksAlive = 0
 
 fn chance() -> real {
-    sparkSeed = (sparkSeed * 1103515245 + 12345) & 0x7fffffff
+    sparkSeed = (sparkSeed *% 1103515245 +% 12345) & 0x7fffffff
     return real((sparkSeed >> 8) & 0xffff) / 65536.0
 }
 

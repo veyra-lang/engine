@@ -11,7 +11,7 @@ import { describe, size } from './report.mjs'
 
 /** Run each `test "..." {}` block of the rules in a fresh instance. */
 export function testRules(game) {
-  const artifact = compileGame(game, { tests: true, fuel: game.fuel })
+  const artifact = compileGame(game, { tests: true, checked: true, fuel: game.fuel })
   const module = new WebAssembly.Module(artifact.bytes)
   let slow
   return artifact.manifest.tests
@@ -23,7 +23,7 @@ export function testRules(game) {
       } catch (first) {
         row.ok = false
         // The failing test runs once more with locations and values.
-        slow ??= compileGame(game, { tests: true, debug: true, fuel: game.fuel })
+        slow ??= compileGame(game, { tests: true, checked: true, debug: true, fuel: game.fuel })
         try {
           instantiate(slow).call(t.name)
           row.error = describe(first)

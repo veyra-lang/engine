@@ -169,7 +169,7 @@ fn scBar(tone: int, ax: real, ay: real, az: real, bx: real, by: real, bz: real,
 
 // Hash only the address of a detail, never a gameplay random sequence.
 fn scPick(seed: int) -> real {
-    let a = (seed * 1664525 + 1013904223) * 15731
+    let a = (seed *% 1664525 +% 1013904223) *% 15731
     return real(((a >> 13) ^ a) & 65535) / 65536.0
 }
 

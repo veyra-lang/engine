@@ -55,6 +55,24 @@ export function wireDebug(mod, manifest) {
 }
 const numeric = n => (Number.isFinite(n) ? n : String(n))
 const typed = (n, ty) => (ty === 'bool' ? !!n : numeric(n))
+// Keep exact 64-bit values printable and JSON-safe. The callback ABI
+// transports two exact 32-bit numbers rather than one rounded double.
+const longWord = ty => ty === 'u64' || ty === 'i64'
+export function faultWord(low, high, ty) {
+  if (!longWord(ty)) return ty === 'u32' ? low >>> 0 : low
+  const bits = (BigInt(high >>> 0) << 32n) | BigInt(low >>> 0)
+  return String(ty === 'i64' ? BigInt.asIntN(64, bits) : bits)
+}
+function localValues(visible, values) {
+  let i = 0
+  const entries = []
+  for (const [name, ty] of visible) {
+    if (i >= values.length) break
+    const low = values[i++]
+    entries.push([name, longWord(ty) ? faultWord(low, values[i++], ty) : typed(low, ty)])
+  }
+  return Object.fromEntries(entries)
+}
 export class RuntimeFault extends WebAssembly.RuntimeError {
   constructor(where, detail, message) {
     super(message)
@@ -159,9 +177,7 @@ export function debuggerFor({ sites, files, lines }) {
       },
       frame(id) {
         const s = sites[id]
-        const locals = Object.fromEntries(
-          s.visible.slice(0, values.length).map(([k, ty], i) => [k, typed(values[i], ty)]),
-        )
+        const locals = localValues(s.visible, values)
         values.length = 0
         if (recorder) recorder.frame(id, total, locals)
         else throw new RuntimeFault(locate(id), { step: total, locals }, 'Paused before statement.')
@@ -169,7 +185,11 @@ export function debuggerFor({ sites, files, lines }) {
       trap(id, a, b) {
         const s = sites[id],
           where = locate(id)
-        const locals = Object.fromEntries(s.visible.map(([k, ty], i) => [k, typed(values[i], ty)]))
+        if (longWord(s.ty)) {
+          b = faultWord(b, values.pop(), s.ty)
+          a = faultWord(a, values.pop(), s.ty)
+        }
+        const locals = localValues(s.visible, values)
         values.length = 0
         const data = { step: total, locals, ...(trial >= 0 ? { trial } : {}) }
         let message
@@ -190,7 +210,7 @@ export function debuggerFor({ sites, files, lines }) {
             data.right = b
             data.operator = s.op
             message =
-              b === 0
+              b === 0 || b === '0'
                 ? 'Integer division or remainder by zero.'
                 : 'Signed integer division overflow.'
             break
@@ -202,6 +222,12 @@ export function debuggerFor({ sites, files, lines }) {
               data.operator = s.op
               message = `Assertion failed. Expected ${data.actual} ${s.op} ${data.expected}.`
             }
+            break
+          case 'V3009':
+            data.operation = s.operation
+            data.left = a
+            if (['add', 'sub', 'mul'].includes(s.operation)) data.right = b
+            message = 'Integer result out of range (' + s.operation + ').'
             break
           case 'V3004':
             message = 'Execution budget exhausted.'

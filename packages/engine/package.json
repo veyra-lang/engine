@@ -140,7 +140,7 @@
     }
   },
   "dependencies": {
-    "@veyra-lang/veyra": "0.2.1",
+    "@veyra-lang/veyra": "0.4.0",
     "fflate": "0.8.4"
   },
   "peerDependencies": {

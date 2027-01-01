@@ -9,7 +9,7 @@ export interface NativeManifest extends Manifest {
   }
 }
 
-export type NativeOptions = Pick<Options, 'file' | 'simd' | 'optimize' | 'maxBytes'> & {
+export type NativeOptions = Pick<Options, 'file' | 'simd' | 'optimize' | 'maxBytes' | 'checked'> & {
   budget?: number
 } & (
     | {

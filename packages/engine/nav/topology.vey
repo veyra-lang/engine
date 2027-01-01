@@ -1,0 +1,21 @@
+// A diagonal step may cross two open neighbours, one wall or any corner.
+// The enum order is also the public code used by nvRules and saved paths.
+module NavTopology {
+
+    pub enum Corners { Never, Open, One, Always }
+
+    pub fn cornerRule(code: int) -> Corners = match code {
+        0 => .Never,
+        1 => .Open,
+        2 => .One,
+        else => .Always
+    }
+
+    pub fn directions(rule: Corners) -> int = rule == Corners.Never ? 4 : 8
+
+    pub fn dx(d: int) -> int =
+        d == 0 || d == 4 || d == 6 ? 1 : d == 1 || d == 5 || d == 7 ? -1 : 0
+
+    pub fn dz(d: int) -> int =
+        d == 2 || d == 4 || d == 5 ? 1 : d == 3 || d == 6 || d == 7 ? -1 : 0
+}

@@ -92,7 +92,7 @@ export function compare() {
        <div><dt>Steam</dt><dd>Validated 30 launch paths locally. Uploads and storefront configuration are separate steps.</dd></div>
        <div><dt>Unreal</dt><dd>The standalone C++ host ran the recordings. Verify the component in the editor and in a packaged level.</dd></div>
       </dl>
-      <div class="tabs"><a href="../guide/ports.html">Build a game</a><a href="../guide/verified-native-ports.json">Verification report</a></div>
+      <div class="tabs"><a href="../guide/ports.html">Build a game</a><a href="../guide/verified-compiler.json">Compiler checks</a><a href="../guide/verified-native-ports.json">Earlier platform tests</a></div>
     </section>
    </div>`
   file('compare/observations.json', read('research/physics/observations.json'))

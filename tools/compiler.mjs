@@ -49,7 +49,16 @@ export function checkCompiler(checkout) {
     const pkg = json('packages/' + name + '/package.json')
     assert.equal(pkg.dependencies[language.name], language.version, name + ' compiler version')
   }
-  const proof = json('manual/verified-native-ports.json').compiler
+  // Historical platform reports remain tied to the compiler they actually used.
+  const current = json('manual/verified-compiler.json')
+  assert.equal(current.format, 'veyra.compiler-verification.1')
+  assert.equal(new Set(current.games.map(game => game.id)).size, 6)
+  for (const game of current.games) {
+    assert.ok(game.ticks > 0 && game.checkpointBytes > 0)
+    for (const key of ['wasmSHA256', 'projectSHA256', 'executableSHA256', 'previewSHA256'])
+      assert.match(game[key], /^[a-f0-9]{64}$/)
+  }
+  const proof = current.compiler
   assert.equal(proof.revision, data.revision, 'Update the native test report for this compiler')
   assert.equal(
     proof.wasmSHA256,

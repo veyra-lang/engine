@@ -9,6 +9,7 @@ export declare const compilerLimits: Readonly<{
 export declare class CompilerDiagnostic extends SyntaxError {
   /** Stable compiler status, also returned by the native driver. */
   readonly code: string
+  readonly related?: readonly CompilerDiagnostic[]
   /** Diagnostic used by language clients. */
   readonly sourceCode: string
   readonly hint?: string
@@ -27,9 +28,12 @@ export interface CompilerOptions {
   metadata?: boolean
   optimize?: boolean | 'size'
   simd?: boolean
+  /** Trap on unmarked integer overflow. Defaults to false in the compiler API. */
+  checked?: boolean
   budget?: number
   fuel?: boolean | number
   tests?: boolean
+  updateSnapshots?: boolean
   debug?: boolean
   record?: boolean
   /** UTF-8 byte positions in the combined source, used by WebAssembly metadata and debugging. */
@@ -75,6 +79,7 @@ export type EditPreparation =
     }
 
 export interface Compiler {
+  importPaths(source: string, file?: string): Array<{ offset: number; path: string }>
   prepareEdit(
     files: readonly { name: string; source: string }[],
     request: EditRequest,

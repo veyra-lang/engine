@@ -1068,7 +1068,7 @@ fn p3Box3(i: int, dt: real) {
 }
 // Neighbours along X share consecutive buckets. A query then reads nine
 // short runs instead of 27 cells.
-fn p3Hash(y: int, z: int) -> int = (y * 73856093) ^ (z * 19349663)
+fn p3Hash(y: int, z: int) -> int = (y *% 73856093) ^ (z *% 19349663)
 
 fn p3Search() {
     let inv = 1.0 / p3CellSize
@@ -3420,19 +3420,19 @@ pub fn p3Print() -> int {
         if p3Body[i].alive == 0 {
             continue
         }
-        h = (h ^ floatBits(p3Body[i].x)) * 16777619
-        h = (h ^ floatBits(p3Body[i].y)) * 16777619
-        h = (h ^ floatBits(p3Body[i].z)) * 16777619
-        h = (h ^ floatBits(p3Body[i].qx)) * 16777619
-        h = (h ^ floatBits(p3Body[i].qy)) * 16777619
-        h = (h ^ floatBits(p3Body[i].qz)) * 16777619
-        h = (h ^ floatBits(p3Body[i].qw)) * 16777619
-        h = (h ^ floatBits(p3Body[i].vx)) * 16777619
-        h = (h ^ floatBits(p3Body[i].vy)) * 16777619
-        h = (h ^ floatBits(p3Body[i].vz)) * 16777619
-        h = (h ^ floatBits(p3Body[i].wx)) * 16777619
-        h = (h ^ floatBits(p3Body[i].wy)) * 16777619
-        h = (h ^ floatBits(p3Body[i].wz)) * 16777619
+        h = (h ^ floatBits(p3Body[i].x)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].y)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].z)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].qx)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].qy)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].qz)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].qw)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].vx)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].vy)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].vz)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].wx)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].wy)) *% 16777619
+        h = (h ^ floatBits(p3Body[i].wz)) *% 16777619
     }
     return h
 }

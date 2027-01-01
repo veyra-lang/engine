@@ -30,6 +30,20 @@ def checkout(source, folder, index):
         del os.environ["GIT_INDEX_FILE"]
 
 
+def keep_game_routes(site, parent):
+    # The downloadable archives include standalone games. The public site
+    # keeps invitations and saves on the canonical Veyra game routes.
+    for old, game in (("wheel", "mimo"), ("character", "kite-post")):
+        path = old + "/index.html"
+        target = "https://veyra-lang.github.io/veyra/games/" + game + "/"
+        page = git("show", parent + ":" + path)
+        require('<html lang="en" data-moved>' in page and f'href="{target}"' in page
+                and "location.search+location.hash" in page, "Check public redirect " + path)
+        (site / path).write_text(page + "\n", encoding="utf-8")
+        require(git("hash-object", str(site / path)) == git("rev-parse", parent + ":" + path),
+                "Redirect changed: " + path)
+
+
 def stage(site, index):
     os.environ["GIT_INDEX_FILE"] = str(index)
     try:
@@ -100,6 +114,8 @@ def main():
         previous = git("branch", "-r", "--list", "origin/gh-pages")
         require(options.first == (not previous), "Fetch origin before preparing the Pages branch.")
         parent = [] if options.first else ["-p", git("rev-parse", "--verify", "origin/gh-pages")]
+        if parent:
+            keep_game_routes(site, parent[1])
         tree = stage(site, tmp / "site-index")
         names = git("ls-tree", "-r", "--name-only", tree).splitlines()
         require(set(names) == set(files), "Unexpected file in staged tree.")

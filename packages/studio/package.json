@@ -1,6 +1,6 @@
 {
   "name": "@veyra-lang/studio",
-  "version": "0.2.1",
+  "version": "0.4.0",
   "description": "Build and replay 2D and 3D games. Export HTML, C11, desktop players, mobile projects and native plugins.",
   "type": "module",
   "license": "MIT",
@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@veyra-lang/veyra": "0.4.0",
-    "@veyra-lang/engine": "0.2.1",
+    "@veyra-lang/engine": "0.4.0",
     "fflate": "0.8.4"
   },
   "files": [

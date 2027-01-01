@@ -6,11 +6,33 @@ import { readers } from '../play/frame.mjs'
 import { loadState, saveState, stateHash, stateParts } from './state.mjs'
 export { stateHash }
 
+// Commands cross this boundary as one already coerced i32. Resolve the
+// signature once per instance. Debuggers, fault metadata, extra controls
+// or defaults still use the full runtime dispatcher.
+function stepEntry(vm) {
+  const { exports, manifest } = vm
+  const spec = manifest.functions.find(f => f.name === 'playStep')
+  if (
+    !vm.inspector &&
+    typeof exports.playStep === 'function' &&
+    exports.playStep.length === 1 &&
+    spec?.params.length === 1 &&
+    spec.params[0].type === 'int' &&
+    spec.params[0].default === undefined &&
+    spec.result === 'void' &&
+    !Object.keys(exports).some(name => name.startsWith('$') && name !== '$fuel')
+  )
+    return exports.playStep
+  return command => vm.call('playStep', command)
+}
+
 export class Simulation {
   #module
   #fuel
   #parts
   #reader
+  #stepEntry
+  #budget
   constructor(project, program, { fuel = 50000000 } = {}) {
     if (!Number.isInteger(fuel) || fuel < 1 || fuel > 2147483647)
       throw RangeError('Choose a positive number of work units per tick.')
@@ -19,10 +41,8 @@ export class Simulation {
     this.#module = program instanceof WebAssembly.Module ? program : new WebAssembly.Module(program)
     this.reset()
   }
-  #call(name, ...args) {
-    const { exports } = this.vm
-    if (exports.$fuel) exports.$fuel.value = this.#fuel
-    this.vm.call(name, ...args)
+  #refill() {
+    if (this.#budget) this.#budget.value = this.#fuel
   }
   // A fresh instance is the only restart that also clears state which the
   // rules forgot to reset. A replay therefore starts exactly like a page.
@@ -30,7 +50,10 @@ export class Simulation {
     this.vm = instantiate(this.#module)
     this.#parts = stateParts(this.vm)
     this.#reader = readers(this.project, this.vm)
-    this.#call('playReset')
+    this.#budget = this.vm.exports.$fuel
+    this.#stepEntry = stepEntry(this.vm)
+    this.#refill()
+    this.vm.call('playReset')
     this.#reader.validate(0)
   }
   get tick() {
@@ -60,7 +83,9 @@ export class Simulation {
   step(command = 0) {
     if (this.result !== 'running') return false
     const next = this.tick + 1
-    this.#call('playStep', command | 0)
+    const input = command | 0
+    this.#refill()
+    this.#stepEntry(input)
     this.#reader.validate(next)
     return true
   }
